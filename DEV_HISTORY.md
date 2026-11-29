@@ -1,3 +1,9 @@
+## .1254 — selected island bounds fill readout
+
+Cris passed .1253 compact Paint Adjust panel. Continue UV4 chart-quality feedback with a read-only selected-island measure in the existing UV Editor: the sum of every saved face polygon's UV area divided by that island's bounding rectangle area. A triangle fills 50% of its rectangle; a rectangular island fills 100%. The label explicitly says “bounds fill sum” because stacked or overlapping faces can exceed 100%; this is not unique texture coverage or a stretch/overlap verdict. The measure includes faces beyond the bounded preview, updates on selection and UV edits, and leaves native UVs, image pixels, history, packing, and Paint unchanged. A collapsed rectangle yields no fill readout.
+
+Device check: select a triangular or irregular island in UV Editor; note bounds fill sum beneath the controls. Select a rectangular island for comparison, then Move/Rotate/Scale an island and Undo/Redo. The readout should follow its saved layout without changing the texture or mesh. Reply PASS/FAIL. Next UV4 quality work: actual overlap and surface stretch assessment.
+
 ## .1253 — compact Paint Adjust panel
 
 Cris passed .1252 radial Adjust access, but found the dialog too wide and large relative to standard BoxLab menus. Keep the existing single adjustment owner and fourteen controls. The dialog is now 300 px wide with 12 px base text, compact 82 px labels, 32 px slider touch height, smaller spacing and a 38 px sticky action row. It scrolls inside the available viewport height and respects the bottom safe area. No adjustment maths, source snapshot, preview, Apply, Cancel, Undo or button availability changed. Repin its Paint loader and release shell for Safari.
