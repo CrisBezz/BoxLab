@@ -41,12 +41,16 @@ test('1071 retained image is converted only on Apply; Cancel retains recipe and 
 test('1071 actual Paint UI exposes Sharpen with shared channel controls and Adjust layer via the selected layer settings',async()=>{
  const r=runtime(),u=uiRuntime(r);await u.api.open();await u.nodes.get('paint-tool-sharpen').click();assert.equal(u.nodes.get('paint-paint-action').value,'sharpen');assert.equal(u.nodes.get('paint-filter-label').textContent,'Sharpen amount');assert.equal(u.nodes.get('paint-blur-controls').hidden,false);assert.equal(u.nodes.get('paint-multi-channel-controls').hidden,false);assert.equal(u.nodes.get('paint-adjust-layer').disabled,false);u.api.close();
 });
-test('1251 Paint context has a direct Adjust layer shortcut with the original dialog owner',async()=>{
+test('1252 Paint radial Adjust opens the existing whole-layer dialog without a duplicate Layers action',async()=>{
  const r=runtime(),u=uiRuntime(r);await u.api.open();
- const shortcut=u.nodes.get('paint-adjust-shortcut');assert(shortcut);assert.equal(shortcut.disabled,false);
- assert.equal(shortcut.disabled,u.nodes.get('paint-adjust-layer').disabled);
+ const radial=u.nodes.get('paint-open-adjust'),layer=u.nodes.get('paint-adjust-layer');assert(radial);assert(layer);
+ assert.equal(radial.disabled,false);assert.equal(radial.disabled,layer.disabled);
+ assert.equal(u.nodes.has('paint-adjust-shortcut'),false);
+ await u.nodes.get('paint-page-layers').click();assert.equal(u.nodes.get('paint-adjust-layer'),layer);
  const source=(await import('node:fs')).readFileSync(new URL('../src/viewport-paint.js',import.meta.url),'utf8');
- assert.match(source,/input\('adjust-shortcut'\)\.addEventListener\('click',\(\)=>adjustments\.open\(\)\)/);
+ assert.match(source,/input\('open-adjust'\)\.addEventListener\('click',/);
+ assert.match(source,/adjustments\.open\(\)/);
+ assert.match(source,/input\('open-adjust'\)\.disabled=input\('adjust-layer'\)\.disabled/);
  u.api.close();
 });
 

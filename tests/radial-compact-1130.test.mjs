@@ -17,11 +17,11 @@ test('1130 all 73 modelling radial targets fit compact rings without intersectin
  assert.equal(total,73);assert(2*134+50<.83*(2*168+50),'packed envelope reduces at least 17% beyond .1134');
  const css=read('radial-compact.css');for(const value of ['width:50px;height:54px','translate(var(--radial-x),var(--radial-y))','border-radius:50%','background-size:28px 28px'])assert(css.includes(value));
 });
-test('1135 ten Paint targets fit packed252 wheel without shrinking the 48x52 targets',()=>{
- const s=read('src/viewport-paint.js');assert(s.includes('126+x'));assert(s.includes('126+y'));assert(s.includes('left:126px;top:126px'));
- const points=[[0,-100],[58,-84],[96,-30],[96,30],[58,84],[0,100],[-58,84],[-96,30],[-96,-30],[-58,-84]].map(([x,y])=>({x:126+x,y:126+y}));
- for(const p of points){assert(p.x-24>=0&&p.x+24<=252&&p.y-26>=0&&p.y+26<=252);for(const q of points)if(p!==q)assert(Math.abs(p.x-q.x)>=48||Math.abs(p.y-q.y)>=52);}
- assert(read('radial-compact.css').includes('#boxlabPaintRadial[data-state=tools] .paint-tool-wheel{width:252px;height:252px}'));
+test('1252 eleven Paint targets fit the 310 wheel without shrinking the 48x52 targets',()=>{
+ const s=read('src/viewport-paint.js');assert(s.includes('155+x'));assert(s.includes('155+y'));assert(s.includes('left:155px;top:155px'));assert(s.includes('data-layout-size="310"'));
+ const points=Array.from({length:11},(_,i)=>({x:155+Math.round(125*Math.sin(2*Math.PI*i/11)),y:155-Math.round(125*Math.cos(2*Math.PI*i/11))}));
+ for(const p of points){assert(p.x-24>=0&&p.x+24<=310&&p.y-26>=0&&p.y+26<=310);for(const q of points)if(p!==q)assert(Math.abs(p.x-q.x)>=48||Math.abs(p.y-q.y)>=52);}
+ assert(read('radial-compact.css').includes('#boxlabPaintRadial[data-state=tools] .paint-tool-wheel{width:310px;height:310px}'));
 });
 test('1130 captions preserve full original tool names, titles, targets and existing listener nodes idempotently',()=>{
  const original={target:'#makePlanarBtn'},attributes=new Map(),button={textContent:'Make Planar',dataset:original,clickOwner:()=>{},children:[],querySelector(){return this.children[0];},getAttribute:k=>attributes.get(k),setAttribute:(k,v)=>attributes.set(k,v),appendChild(c){this.children.push(c);this.textContent=c.textContent;}};

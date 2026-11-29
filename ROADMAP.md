@@ -1,3 +1,9 @@
+## .1252 — one Adjust button in Layers; Adjust on Paint radial
+
+The user reported .1251 duplicated Adjust layer inside Layers and requested radial access. The new contextual-header shortcut was visible in the Layers page alongside the existing selected-layer Adjust button. Remove that header shortcut; keep the original selected-layer button and its sole adjustment dialog owner. Add Adjust as the eleventh Paint tool-wheel action, evenly arranged on a 310 px ring with intact 48 × 52 px touch targets. The radial action mirrors the existing button disabled state for non-colour channels and AO and opens the same preview/Apply/Cancel/Undo flow. Brush Blur/Sharpen, Layers and UV remain intact. .1251 is not a device PASS; this is a user correction.
+
+Device check: open Paint tools wheel and tap Adjust. Blur/Sharpness preview then Cancel; reopen, Apply and Undo. Enter Layers and check only one Adjust layer button there. Switch to Roughness and confirm radial Adjust is disabled; return to Colour. Reply PASS/FAIL.
+
 ## .1251 — direct selected-layer Adjust access in Paint
 
 Cris passed .1250 selected UV island bounds and pixel dimensions. The recent Paint feedback showed that whole-layer Blur and Sharpness were difficult to find in Layers. The original Adjust layer dialog remains the sole adjustment owner; Paint's contextual header now has a direct Adjust layer button alongside Tools. It opens the same selected colour layer/Base preview with Blur, Sharpness, Definition, tone controls, Apply/Cancel and one Undo. The shortcut mirrors the original button's disabled state for scalar channels and AO. The Layers route, brush Blur/Sharpen tools, raster/history/texture ownership and UV Editor remain unchanged.
