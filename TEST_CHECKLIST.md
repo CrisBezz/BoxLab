@@ -1,3 +1,9 @@
+## .1250 — selected UV island bounds and pixel dimensions
+
+Cris passed .1249 full-layout UV area readout. Selecting an island in UV Editor now adds its full-corner U/V bounds and bounding-box width × height in pixels at the chosen 1024/2048 map size below the controls. It measures the complete island even if the canvas omits faces beyond its preview budget. Changing the Map choice updates only the readout; it does not resize maps or move UVs. Pack all still uses the chosen map size and gap. The .1249 area sum remains, and no mesh, texture image or history entry changes from reading these dimensions.
+
+Device check: select an island in UV Editor and note its U/V bounds and pixel size. Switch Map from 1024 to 2048: pixel dimensions should double while UV bounds and island stay put. Move or rotate the island, confirm the readout updates after commit, and Undo/Redo. Check Pack all with Rotate charts remains usable. Reply PASS/FAIL.
+
 ## .1249 — full-layout UV area readout
 
 Cris passed .1248 Rotate charts in UV Editor Pack all. The UV Editor now shows a read-only UV area sum immediately below its controls. It measures every face in the complete saved face-corner channel, including faces omitted from the bounded canvas preview, and refreshes after Pack all, Undo/Redo and other UV edits. The number is the sum of the face areas in 0–1 tile units, not unique painted coverage: stacked or overlapping charts may make it exceed 100%. The island count and outside-tile corner count are shown alongside it. No UV coordinates, mesh, image, history or pack behavior changes.

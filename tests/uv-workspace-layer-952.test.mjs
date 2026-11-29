@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createUVWorkspace,measureUVAtlas} from '../src/uv-workspace.js';
+import {createUVWorkspace,measureUVAtlas,measureUVIsland} from '../src/uv-workspace.js';
 const ready={state:'ready',islandCount:1,faceIslands:[0],previewFaceIndices:[0],previewIslands:[0],previewFaces:[[[0,0],[1,0],[0,1]]],previewSeams:[],bounds:{minU:0,minV:0,maxU:1,maxV:1}};
 function fixture(onTransform=()=>false,getTransformContext=()=>null){
  const keys=['document','window','ResizeObserver','devicePixelRatio','__boxlabUVWorkspace'],old=keys.map(k=>Object.getOwnPropertyDescriptor(globalThis,k));
@@ -67,5 +67,17 @@ test('1249 read-only atlas area measures all UV corners, including faces beyond 
   f.api.setReport({...report,outsideCorners:1},'Two islands');
   assert.equal(f.root.querySelector('[data-uv="atlas-area"]').textContent,'UV area sum 50.0% · 2 islands · 1 corner outside tile');
   assert.deepEqual(f.history,[]);
+ }finally{f.restore();}
+});
+test('1250 selected UV island reports full bounds and chosen-map pixel size without editing',()=>{
+ const payload={uvCorners:[[[0,0],[.5,0],[.5,.5],[0,.5]],[[.5,0],[1,0],[1,.25],[.5,.25]]]},report={...ready,faces:2,mappedFaces:2,islandCount:2,outsideCorners:0,faceIslands:[0,1]};
+ assert.deepEqual(measureUVIsland(payload,report,1),{minU:.5,minV:0,maxU:1,maxV:.25});
+ assert.equal(measureUVIsland(payload,report,2),null);
+ const f=fixture(()=>false,()=>({payload}));try{
+  f.api.setReport(report,'Two islands');f.api.open();f.api.retainSelection([1]);
+  assert.match(f.root.querySelector('[data-uv="atlas-area"]').textContent,/Island 2: U 0\.500–1\.000, V 0\.000–0\.250 · 512 × 256 px at 1024/);
+  const map=f.root.querySelector('[data-uv="pack-map"]');map.value='2048';map.fire('change');
+  assert.match(f.root.querySelector('[data-uv="atlas-area"]').textContent,/1024 × 512 px at 2048/);
+  assert.deepEqual(f.history,[]);assert.deepEqual(payload.uvCorners[1],[[.5,0],[1,0],[1,.25],[.5,.25]]);
  }finally{f.restore();}
 });
