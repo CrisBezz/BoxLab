@@ -376,7 +376,7 @@ function addSelectionHighlight(){if(selection?.type!=='face')return;selectionInd
 function selectedFillBoundary(){if(selection?.type!=='edge')return null;const ids=selectionIndices();if(ids.length<3||ids.length>4)return null;const allEdges=mesh.edges(),picked=ids.map(i=>allEdges[i]);if(picked.some(e=>!e||e.faces.length!==1))return null;const adjacency=new Map();for(const e of picked){if(!adjacency.has(e.a))adjacency.set(e.a,[]);if(!adjacency.has(e.b))adjacency.set(e.b,[]);adjacency.get(e.a).push(e.b);adjacency.get(e.b).push(e.a);}if(adjacency.size!==ids.length||[...adjacency.values()].some(n=>n.length!==2))return null;const start=adjacency.keys().next().value,cycle=[start];let prev=null,current=start;for(let step=0;step<ids.length;step++){const options=adjacency.get(current).filter(v=>v!==prev),next=options[0];if(next===undefined)return null;if(next===start){if(cycle.length!==ids.length)return null;break;}if(cycle.includes(next))return null;cycle.push(next);prev=current;current=next;}if(cycle.length!==ids.length)return null;const a=cycle[0],b=cycle[1],seed=picked.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a)),neighbor=seed?mesh.faces[seed.faces[0]]:null;if(!neighbor)return null;let neighborForward=false;for(let i=0;i<neighbor.length;i++)if(neighbor[i]===a&&neighbor[(i+1)%neighbor.length]===b){neighborForward=true;break;}if(neighborForward)cycle.reverse();return cycle;}
 function fillSelectedFace(){const boundary=selectedFillBoundary();if(!boundary)return;setDirectTool(null);clearLoopSlide();history.push(mesh);mesh.faces.push(boundary);const faceIndex=mesh.faces.length-1;selectionMode='face';selection=makeSelection('face',[faceIndex],faceIndex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();}
 function connectSelectedVertices(){if(selection?.type!=='vertex'||selectionCount()!==2)return;const [a,b]=selectionIndices(),before=mesh.clone();setDirectTool(null);clearLoopSlide();const result=mesh.connectVertices(a,b);if(!result?.ok){renderMesh();return;}const edgeIndex=mesh.edges().findIndex(e=>mesh.edgeKey(e.a,e.b)===result.edgeKey);if(edgeIndex<0){mesh=before;renderMesh();return;}history.push(before);selectionMode='edge';selection=makeSelection('edge',[edgeIndex],edgeIndex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();}
-function renderMesh(){const perf=globalThis.__boxlabPerformance,perfStart=perf?.start();const renderResources=root.userData ||= {};globalThis.__boxlabLiveMeshBridge?.publishCoreMesh?.(mesh);if(globalThis.__boxlabBridgeState)globalThis.__boxlabBridgeState.mesh=mesh;clearGroup(root);let phaseStart=perf?.start();const mirroredBase=(!subdEnabled||(showCage&&selectionMode!=='object'&&activeMirrorAxes().length))?modifiedBaseMesh():null,subdResult=subdEnabled?modifiedSubdDisplayResult(true):null,displayMesh=subdEnabled?subdResult.display:mirroredBase;perf?.stage?.('display',phaseStart);phaseStart=perf?.start();let geometry;const cached=renderResources.activeSubdGeometry;if(subdEnabled){if(cached?.display===displayMesh)geometry=cached.geometry;else{geometry=displayMesh.triangulatedGeometry();cached?.geometry.dispose();renderResources.activeSubdGeometry={display:displayMesh,geometry};}}else{cached?.geometry.dispose();delete renderResources.activeSubdGeometry;geometry=displayMesh.triangulatedGeometry();}const body=new THREE.Mesh(geometry,subdEnabled?subdMaterial:baseMaterial);body.userData.kind='body';if(subdResult?.uvPayload)body.userData.boxlabSubdUVPreview={mesh:displayMesh,payload:subdResult.uvPayload};perf?.stage?.('geometry',phaseStart);phaseStart=perf?.start();root.add(body);perf?.stage?.('scene',phaseStart);phaseStart=perf?.start();if(!subdEnabled||showCage){if(selectionMode!=='object'&&activeMirrorAxes().length)addMirrorCage(mirroredBase);addCage();}if(selection)addSelectionHighlight();perf?.stage?.('cage',phaseStart);if(drag?.kind==='component'&&drag.axisLock&&toolMode==='move')addMoveAxisGuide(drag.axisLock,drag.center);updateStatus(displayMesh);updateActionAvailability();syncDirectToolControls();syncTransformButtons();syncSelectionModeButtons();syncCreaseControl();syncMirrorAlignControl();if(perfStart!=null)perf.rebuild(perfStart);}
+function renderMesh(){const perf=globalThis.__boxlabPerformance,perfStart=perf?.start();const renderResources=root.userData ||= {};globalThis.__boxlabLiveMeshBridge?.publishCoreMesh?.(mesh);if(globalThis.__boxlabBridgeState)globalThis.__boxlabBridgeState.mesh=mesh;clearGroup(root);let phaseStart=perf?.start();const mirroredBase=(!subdEnabled||(showCage&&selectionMode!=='object'&&activeMirrorAxes().length))?modifiedBaseMesh():null,subdResult=subdEnabled?modifiedSubdDisplayResult(true):null,displayMesh=subdEnabled?subdResult.display:mirroredBase;perf?.stage?.('display',phaseStart);phaseStart=perf?.start();let geometry;const cached=renderResources.activeSubdGeometry;if(subdEnabled){if(cached?.display===displayMesh)geometry=cached.geometry;else{geometry=displayMesh.triangulatedGeometry();cached?.geometry.dispose();renderResources.activeSubdGeometry={display:displayMesh,geometry};}}else{cached?.geometry.dispose();delete renderResources.activeSubdGeometry;geometry=displayMesh.triangulatedGeometry();}const body=new THREE.Mesh(geometry,subdEnabled?subdMaterial:baseMaterial);body.userData.kind='body';if(subdResult?.uvPayload)body.userData.boxlabSubdUVPreview={mesh:displayMesh,payload:subdResult.uvPayload};perf?.stage?.('geometry',phaseStart);phaseStart=perf?.start();root.add(body);perf?.stage?.('scene',phaseStart);phaseStart=perf?.start();if(!subdEnabled||showCage){if(selectionMode!=='object'&&activeMirrorAxes().length)addMirrorCage(mirroredBase);addCage();}if(selection)addSelectionHighlight();perf?.stage?.('cage',phaseStart);if(drag?.kind==='component'&&drag.axisLock&&toolMode==='move')addMoveAxisGuide(drag.axisLock,drag.center);updateStatus(displayMesh);updateActionAvailability();syncDirectToolControls();syncTransformButtons();syncSelectionModeButtons();syncCreaseControl();syncMirrorAlignControl();globalThis.__boxlabFirstComponentSelection?.clear?.();if(perfStart!=null)perf.rebuild(perfStart);}
 function formatMoveDelta(delta){
   if(!delta?.isVector3)return'';
   const fmt=value=>(Math.abs(value)<.0005?0:value).toFixed(3);
@@ -472,8 +472,66 @@ window.addEventListener('blur',cancelNavigationGesture);window.addEventListener(
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelNavigationGesture();});
 
 
+// First component contact chooses the selection mode; later contacts remain
+// with native picking/hold/puck owners until the component selection is empty.
+function firstComponentHit(event){
+  if(event.target!==canvas||!['pen','mouse'].includes(event.pointerType))return null;
+  if(!['vertex','edge','face'].includes(selectionMode)||selectionIndices().length||directTool||drag)return null;
+  if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabTransformArming?.active?.())return null;
+  if(subdEnabled||activeMirrorAxes().length)return null;
+  const vertex=globalThis.__boxlabVertexPickAssist?.nearestVertexAt?.(event.clientX,event.clientY);
+  if(vertex)return {type:'vertex',index:vertex.i};
+  const edge=pickScreenEdges(event,camera,canvas,root.children,{firstOnly:true})[0];
+  if(edge)return edge;
+  setPointer(event);raycaster.setFromCamera(pointer,camera);
+  const surface=raycaster.intersectObjects(root.children.filter(o=>o.userData.kind==='body'),false)[0];
+  if(!surface)return null;
+  const normal=surface.face?.normal;
+  if(globalThis.__boxlabSelectionInput?.frontOnly?.()!==false&&normal&&normal.dot(raycaster.ray.direction)>=0)return null;
+  let triangle=surface.faceIndex;
+  for(let index=0;index<mesh.faces.length;index++){
+    const count=mesh.faces[index].length-2;
+    if(triangle<count)return {type:'face',index};
+    triangle-=count;
+  }
+  return null;
+}
+function chooseFirstComponentMode(event){
+  if(!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
+  const hit=firstComponentHit(event);
+  if(!hit||hit.type===selectionMode)return;
+  // Keep the mode button, native picking and hold cycle as the only selection owners.
+  document.querySelector(`#selectionModes button[data-mode="${hit.type}"]`)?.click();
+}
+var firstComponentHover=document.createElement('div');
+firstComponentHover.id='firstComponentHover';
+Object.assign(firstComponentHover.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'39'});
+document.querySelector('#viewportWrap')?.appendChild(firstComponentHover);
+function clearFirstComponentHover(){if(firstComponentHover)firstComponentHover.innerHTML='';}
+function previewFirstComponent(event){
+  clearFirstComponentHover();
+  if(event.buttons||event.pressure>0)return;
+  const hit=firstComponentHit(event);if(!hit)return;
+  const rect=canvas.getBoundingClientRect(),point=v=>{const p=worldToScreen(v);return `${p.x-rect.left},${p.y-rect.top}`;};
+  let shape='';
+  if(hit.type==='vertex'){
+    const p=worldToScreen(mesh.vertices[hit.index]);shape=`<circle cx="${p.x-rect.left}" cy="${p.y-rect.top}" r="7" fill="#50efc6" fill-opacity=".7"/>`;
+  }else if(hit.type==='edge'){
+    const edge=mesh.edges()[hit.index];shape=`<polyline points="${point(mesh.vertices[edge.a])} ${point(mesh.vertices[edge.b])}" fill="none" stroke-width="4"/>`;
+  }else shape=`<polygon points="${mesh.faces[hit.index].map(i=>point(mesh.vertices[i])).join(' ')}" fill="#50efc6" fill-opacity=".25"/>`;
+  firstComponentHover.innerHTML=`<svg width="100%" height="100%" stroke="#50efc6" stroke-width="2">${shape}</svg>`;
+}
+canvas.addEventListener('pointermove',previewFirstComponent);
+canvas.addEventListener('pointerleave',clearFirstComponentHover);
+canvas.addEventListener('pointerdown',clearFirstComponentHover);
+controls.addEventListener('change',clearFirstComponentHover);
+window.addEventListener('boxlab-bridge-state',clearFirstComponentHover);
+window.addEventListener('blur',clearFirstComponentHover);
+globalThis.__boxlabFirstComponentSelection={choose:chooseFirstComponentMode,preview:previewFirstComponent,clear:clearFirstComponentHover};
+
 // Existing background tap owner runs before canvas consumers, without consuming events.
 function beginBackgroundTap(event){
+  globalThis.__boxlabFirstComponentSelection?.choose?.(event);
   if(backgroundHold&&backgroundHold.pointerId!==event.pointerId)cancelBackgroundHold('secondary-contact');
   if(event.target!==canvas||(event.pointerType==='mouse'&&event.button!==0))return;
   if(backgroundTap&&backgroundTap.pointerId!==event.pointerId){backgroundTap.cancelled=true;backgroundSelectionTap.reset('secondary-contact');return;}
