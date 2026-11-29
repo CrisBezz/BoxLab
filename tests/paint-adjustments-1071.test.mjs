@@ -57,3 +57,21 @@ test('1252 Paint radial Adjust opens the existing whole-layer dialog without a d
 test('1071 actual Sharpen stroke commits Colour/Roughness/Metalness together with one Undo entry',async()=>{
  const r=await painted();r.painter.setMultiPaintChannels(['roughness','metalness']);r.painter.begin(p,{...brush,colour:'#806040'},'boxlab',0,100,160,'paint');r.painter.finish();const old=r.target().colourPaint,rough=r.target().roughnessPaint,metal=r.target().metalnessPaint,n=r.h.undoStack.length;r.painter.begin(p,{...brush,radius:24,blurAmount:8},'boxlab',0,100,160,'sharpen');assert(r.painter.finish());assert.equal(r.h.undoStack.length,n+1);assert.notDeepEqual(r.target().colourPaint.pixels,old.pixels);assert.notDeepEqual(r.target().roughnessPaint.pixels,rough.pixels);assert.notDeepEqual(r.target().metalnessPaint.pixels,metal.pixels);r.painter.close();r.h.undo(r.c.__boxlabBridgeState.mesh);assert.deepEqual(r.target().colourPaint,old);assert.deepEqual(r.target().roughnessPaint,rough);assert.deepEqual(r.target().metalnessPaint,metal);
 });
+
+test('1253 Adjust keeps all fourteen controls and preview actions in the compact BoxLab panel',async()=>{
+ const {createPaintAdjustmentUI}=await import('../src/paint-adjustments-ui.js');
+ class Element{
+  constructor(tag){this.tag=tag;this.children=[];this.style={};this.events=new Map();this.disabled=false;this.value='';this.open=false;}
+  setAttribute(){}append(...children){this.children.push(...children);for(let i=0;i<children.length;i++)if(i)this.children[i-1].nextElementSibling=children[i];}
+  addEventListener(type,fn){this.events.set(type,fn);}showModal(){this.open=true;}close(){this.open=false;}remove(){this.removed=true;}
+ }
+ const all=[],document={body:new Element('body'),createElement(tag){const element=new Element(tag);all.push(element);return element;},createTextNode(text){return {textContent:text};}};
+ const button=new Element('button'),pixels=sample(),source={pixels,size,name:'Layer 1',preview(){return true;},apply(){return true;},cancel(){}};
+ createPaintAdjustmentUI({document,button,painter:()=>({beginAdjustment:()=>source})});button.events.get('click')();
+ const dialog=all.find(element=>element.tag==='dialog');assert(dialog.open);
+ assert.match(dialog.style.cssText,/width:min\(300px,calc\(100vw - 16px\)\)/);
+ assert.match(dialog.style.cssText,/font:12px system-ui/);
+ assert.equal(all.filter(element=>element.tag==='input'&&element.type==='range').length,14);
+ assert.deepEqual(all.filter(element=>element.tag==='button').slice(-3).map(element=>element.textContent),['Reset','Cancel','Apply']);
+ all.filter(element=>element.tag==='button').at(-2).events.get('click')();assert(dialog.removed);
+});

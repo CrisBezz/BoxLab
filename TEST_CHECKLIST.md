@@ -1,3 +1,9 @@
+## .1253 — compact Paint Adjust panel
+
+Cris passed .1252 radial Adjust access, but found the dialog too wide and large relative to standard BoxLab menus. Keep the existing single adjustment owner and fourteen controls. The dialog is now 300 px wide with 12 px base text, compact 82 px labels, 32 px slider touch height, smaller spacing and a 38 px sticky action row. It scrolls inside the available viewport height and respects the bottom safe area. No adjustment maths, source snapshot, preview, Apply, Cancel, Undo or button availability changed. Repin its Paint loader and release shell for Safari.
+
+Device check: Paint radial → Adjust. Compare width/text with BoxLab menus; scroll through all fourteen controls, including Detail at the bottom, and check Reset/Cancel/Apply remain reachable. Preview Blur and Sharpness; Apply then Undo. Reply PASS/FAIL.
+
 ## .1252 — one Adjust button in Layers; Adjust on Paint radial
 
 The user reported .1251 duplicated Adjust layer inside Layers and requested radial access. The new contextual-header shortcut was visible in the Layers page alongside the existing selected-layer Adjust button. Remove that header shortcut; keep the original selected-layer button and its sole adjustment dialog owner. Add Adjust as the eleventh Paint tool-wheel action, evenly arranged on a 310 px ring with intact 48 × 52 px touch targets. The radial action mirrors the existing button disabled state for non-colour channels and AO and opens the same preview/Apply/Cancel/Undo flow. Brush Blur/Sharpen, Layers and UV remain intact. .1251 is not a device PASS; this is a user correction.
