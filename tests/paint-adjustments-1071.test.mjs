@@ -41,6 +41,14 @@ test('1071 retained image is converted only on Apply; Cancel retains recipe and 
 test('1071 actual Paint UI exposes Sharpen with shared channel controls and Adjust layer via the selected layer settings',async()=>{
  const r=runtime(),u=uiRuntime(r);await u.api.open();await u.nodes.get('paint-tool-sharpen').click();assert.equal(u.nodes.get('paint-paint-action').value,'sharpen');assert.equal(u.nodes.get('paint-filter-label').textContent,'Sharpen amount');assert.equal(u.nodes.get('paint-blur-controls').hidden,false);assert.equal(u.nodes.get('paint-multi-channel-controls').hidden,false);assert.equal(u.nodes.get('paint-adjust-layer').disabled,false);u.api.close();
 });
+test('1251 Paint context has a direct Adjust layer shortcut with the original dialog owner',async()=>{
+ const r=runtime(),u=uiRuntime(r);await u.api.open();
+ const shortcut=u.nodes.get('paint-adjust-shortcut');assert(shortcut);assert.equal(shortcut.disabled,false);
+ assert.equal(shortcut.disabled,u.nodes.get('paint-adjust-layer').disabled);
+ const source=(await import('node:fs')).readFileSync(new URL('../src/viewport-paint.js',import.meta.url),'utf8');
+ assert.match(source,/input\('adjust-shortcut'\)\.addEventListener\('click',\(\)=>adjustments\.open\(\)\)/);
+ u.api.close();
+});
 
 test('1071 actual Sharpen stroke commits Colour/Roughness/Metalness together with one Undo entry',async()=>{
  const r=await painted();r.painter.setMultiPaintChannels(['roughness','metalness']);r.painter.begin(p,{...brush,colour:'#806040'},'boxlab',0,100,160,'paint');r.painter.finish();const old=r.target().colourPaint,rough=r.target().roughnessPaint,metal=r.target().metalnessPaint,n=r.h.undoStack.length;r.painter.begin(p,{...brush,radius:24,blurAmount:8},'boxlab',0,100,160,'sharpen');assert(r.painter.finish());assert.equal(r.h.undoStack.length,n+1);assert.notDeepEqual(r.target().colourPaint.pixels,old.pixels);assert.notDeepEqual(r.target().roughnessPaint.pixels,rough.pixels);assert.notDeepEqual(r.target().metalnessPaint.pixels,metal.pixels);r.painter.close();r.h.undo(r.c.__boxlabBridgeState.mesh);assert.deepEqual(r.target().colourPaint,old);assert.deepEqual(r.target().roughnessPaint,rough);assert.deepEqual(r.target().metalnessPaint,metal);

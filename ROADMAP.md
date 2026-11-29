@@ -1,3 +1,9 @@
+## .1251 — direct selected-layer Adjust access in Paint
+
+Cris passed .1250 selected UV island bounds and pixel dimensions. The recent Paint feedback showed that whole-layer Blur and Sharpness were difficult to find in Layers. The original Adjust layer dialog remains the sole adjustment owner; Paint's contextual header now has a direct Adjust layer button alongside Tools. It opens the same selected colour layer/Base preview with Blur, Sharpness, Definition, tone controls, Apply/Cancel and one Undo. The shortcut mirrors the original button's disabled state for scalar channels and AO. The Layers route, brush Blur/Sharpen tools, raster/history/texture ownership and UV Editor remain unchanged.
+
+Device check: enter Paint with Colour selected; tap Adjust layer in the Paint contextual header, try Blur and Sharpness, Cancel once, then reopen and Apply. One Undo should restore the layer. Switch to Roughness or Metalness and confirm the shortcut is disabled; return to Colour and confirm the Layers → Adjust layer route still opens the same dialog. Reply PASS/FAIL.
+
 ## .1250 — selected UV island bounds and pixel dimensions
 
 Cris passed .1249 full-layout UV area readout. Selecting an island in UV Editor now adds its full-corner U/V bounds and bounding-box width × height in pixels at the chosen 1024/2048 map size below the controls. It measures the complete island even if the canvas omits faces beyond its preview budget. Changing the Map choice updates only the readout; it does not resize maps or move UVs. Pack all still uses the chosen map size and gap. The .1249 area sum remains, and no mesh, texture image or history entry changes from reading these dimensions.

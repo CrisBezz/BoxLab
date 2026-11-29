@@ -30,7 +30,7 @@ panel.innerHTML=`
 <div class="paint-layer-tools" aria-label="Texture and bake tools"><button data-paint="page-settings" type="button">Map size</button><button data-paint="page-ao" type="button">AO bake</button></div>
 
 </div>
-<div class="paint-context-head"><button data-paint="tools" type="button">◉ Tools</button><strong data-paint="context-title">Brush</strong><button data-paint="back-brush" type="button" hidden>Back to brush</button></div>
+<div class="paint-context-head"><button data-paint="tools" type="button">◉ Tools</button><strong data-paint="context-title">Brush</strong><button data-paint="adjust-shortcut" type="button" title="Blur, Sharpen and tone for the selected colour layer">Adjust layer</button><button data-paint="back-brush" type="button" hidden>Back to brush</button></div>
 <div data-paint="common-controls" class="paint-common-row"><label>Paint channel <select data-paint="channel"><option value="colour">Colour</option><option value="roughness">Roughness</option><option value="metalness">Metalness</option><option value="opacity">Opacity</option></select></label><span class="paint-lit-lock">Preview · Lit material</span></div>
 <label hidden>Preview <select data-paint="preview"><option value="channel">Channel</option><option value="material">Lit material</option></select></label>
 <div class="paint-page" data-paint-page="settings"><div class="paint-layer-controls" data-paint="resolution-controls"><label>Colour texture <output data-paint="resolution">1024 × 1024</output></label><button data-paint="increase-resolution" type="button" title="Enlarge this saved colour map; new paint and newly placed images gain detail">Increase to 1024 × 1024</button></div>
@@ -184,6 +184,7 @@ function endRadialDrag(e=null,rollback=false){
 }
 const layerList=createPaintLayerList({root:input('layer-list'),mapRoot:input('map-previews'),document,thumbnail:id=>controller?.layerThumbnail(id),mapThumbnail:channel=>controller?.materialMapThumbnail(channel),onSelect:id=>{input('layer').value=id;input('layer').dispatchEvent(new Event('change'));},onSettings:(id,key)=>{input('layer').value=id;input('layer').dispatchEvent(new Event('change'));input(key).focus();},onVisible:id=>{const layer=controller?.state?.layers.find(l=>l.id===id);if(!layer)return;input('layer').value=id;input('layer').dispatchEvent(new Event('change'));input('layer-visible').checked=!layer.visible;input('layer-visible').dispatchEvent(new Event('change'));}});
 const adjustments=createPaintAdjustmentUI({document,button:input('adjust-layer'),painter:()=>controller,before:()=>{clearImage();cancel();hideTools();},changed:syncLayers,say});
+input('adjust-shortcut').addEventListener('click',()=>adjustments.open());
 const colourControls=bindPaintColourControls(input);
 function paintHelpText(){
  const action=input('paint-action').value,target=controller?.state?.paintTarget;
@@ -216,7 +217,7 @@ function syncLayers(){input('filter-label').textContent=input('paint-action').va
  const ao=state.aoPreview||state.aoBusy;input('bake-ao').disabled=ao||state.paintTarget!=='colour'||state.layers.length>=4;input('apply-ao').hidden=!state.aoPreview;input('cancel-ao').hidden=!ao;
  for(const key of ['ao-radius','ao-strength','ao-resolution'])input(key).disabled=ao;
  if(ao)for(const key of ['channel','preview','paint-action','layer','add-layer','choose-image','adjust-layer','edit-image','rasterize-image','increase-resolution','layer-name','layer-visible','layer-opacity','layer-blend','remove-layer','layer-up','layer-down','merge-base','flatten-layers','base-to-layer','paint-target','add-mask','remove-mask','mask-enabled','mask-inverted','mask-hide','mask-reveal','mask-grey','mask-value'])input(key).disabled=true;
- layerList.update(state,ao||scalar);layerList.updateMaps();input('layer-list').hidden=false;input('map-previews').hidden=false;input('layer-settings').hidden=scalar;
+ input('adjust-shortcut').disabled=input('adjust-layer').disabled;layerList.update(state,ao||scalar);layerList.updateMaps();input('layer-list').hidden=false;input('map-previews').hidden=false;input('layer-settings').hidden=scalar;
  if(scalar)for(const key of ['layer','add-layer','choose-image','edit-image','rasterize-image','layer-name','layer-visible','layer-opacity','layer-blend','remove-layer','layer-up','layer-down'])input(key).disabled=true;
  syncPaintTools();
 }
