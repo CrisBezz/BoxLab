@@ -9,11 +9,11 @@ try{
   const s=globalThis.__boxlabBridgeState,m=s.mesh,r=document.querySelector('#viewport').getBoundingClientRect();
   const project=v=>{const p=v.clone().project(s.camera);return{x:r.left+(p.x*.5+.5)*r.width,y:r.top+(-p.y*.5+.5)*r.height};};
   const candidates=kind==='vertex'?m.vertices.map(project):kind==='edge'?m.edges().map(e=>project(m.vertices[e.a].clone().add(m.vertices[e.b]).multiplyScalar(.5))):m.faces.map((_,i)=>project(m.faceCenter(i)));
-  for(const p of candidates){const e={clientX:p.x,clientY:p.y};if(kind==='vertex'&&globalThis.__boxlabVertexPickAssist.nearestVertexAt(p.x,p.y)?.d<=1)return p;if(kind==='edge'&&globalThis.__boxlabSelectionBridge.pick('edge',e))return p;if(kind==='face'&&globalThis.__boxlabSelectionBridge.pick('face',e))return p;}
+  for(const p of candidates){const e={clientX:p.x,clientY:p.y};if(kind==='vertex'&&globalThis.__boxlabVertexPickAssist.nearestVertexAt(p.x,p.y)?.d<=1)return p;if(kind==='edge'&&!globalThis.__boxlabVertexPickAssist.nearestVertexAt(p.x,p.y)&&globalThis.__boxlabSelectionBridge.pick('edge',e))return p;if(kind==='face'&&!globalThis.__boxlabVertexPickAssist.nearestVertexAt(p.x,p.y)&&!globalThis.__boxlabSelectionBridge.pick('edge',e)&&globalThis.__boxlabSelectionBridge.pick('face',e))return p;}
  },kind);
  for(const kind of ['vertex','edge','face']){
   await page.evaluate(()=>{document.querySelector('#selectionModes [data-mode="face"]').click();globalThis.__boxlabSelectionBridge.set('face',[]);});
-  const p=await point(kind);assert(p,'visible '+kind+' candidate');await page.mouse.click(p.x,p.y);await page.waitForTimeout(80);
+  const p=await point(kind);assert(p,'visible '+kind+' candidate');await page.mouse.move(p.x,p.y);assert(await page.locator('#firstComponentHover').innerHTML(),'hover preview');assert.equal(await page.evaluate(()=>globalThis.__boxlabSelectionBridge.mode()),'face','hover does not switch mode');assert.equal(await page.evaluate(()=>globalThis.__boxlabSelectionBridge.indices().length),0,'hover does not select');await page.mouse.click(p.x,p.y);await page.waitForTimeout(80);
   const result=await page.evaluate(()=>({mode:globalThis.__boxlabSelectionBridge.mode(),ids:globalThis.__boxlabSelectionBridge.indices(),lit:document.querySelector('#selectionModes button.active')?.dataset.mode}));
   console.log(kind,result);assert.equal(result.mode,kind);assert.equal(result.lit,kind);assert(result.ids.length);
  }
