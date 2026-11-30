@@ -1,11 +1,11 @@
 const STORAGE_KEY='boxlab.general-settings.v1';
-const DEFAULTS=Object.freeze({pencilOrbit:true,pencilSelection:true,leftHanded:false,modeTop:false,selectTop:false});
+const DEFAULTS=Object.freeze({pencilOrbit:true,pencilSelection:true,leftHanded:false,modeTop:false,selectTop:false,hoverSelection:true,hoverColor:'#50efc6',edgeAxisColors:true,selectionColor:'#ff615f'});
 let current=load();
 
 function load(){
   try{
     const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
-    return Object.fromEntries(Object.keys(DEFAULTS).map(key=>[key,typeof saved?.[key]==='boolean'?saved[key]:DEFAULTS[key]]));
+    return Object.fromEntries(Object.keys(DEFAULTS).map(key=>[key,typeof DEFAULTS[key]==='boolean'?(typeof saved?.[key]==='boolean'?saved[key]:DEFAULTS[key]):(/^#[0-9a-f]{6}$/i.test(saved?.[key]||'')?saved[key]:DEFAULTS[key])]));
   }catch{return {...DEFAULTS};}
 }
 function apply(){
@@ -17,7 +17,7 @@ function apply(){
 }
 export function getGeneralSettings(){return {...current};}
 export function setGeneralSetting(key,value){
-  if(!(key in DEFAULTS)||typeof value!=='boolean')return false;
+  if(!(key in DEFAULTS)||(typeof DEFAULTS[key]==='boolean'?typeof value!=='boolean':typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value)))return false;
   current={...current,[key]:value};
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(current));}catch{}
   apply();
@@ -37,14 +37,18 @@ export function mountGeneralSettings(panel){
     <label><input type="checkbox" data-general-setting="modeTop"><span>Mode select at top left</span></label>
     <label><input type="checkbox" data-general-setting="selectTop"><span>Select options at top left</span></label>
     <label><input type="checkbox" data-general-setting="leftHanded"><span>Left-handed layout</span></label>
+    <label><input type="checkbox" data-general-setting="hoverSelection"><span>Hover selection</span></label>
+    <label><input type="color" data-general-setting="hoverColor"><span>Hover colour</span></label>
+    <label><input type="checkbox" data-general-setting="edgeAxisColors"><span>Edge axis colours</span></label>
+    <label><input type="color" data-general-setting="selectionColor"><span>Selection highlight colour</span></label>
   </div>`;
   host.append(section);
   const inputs=[...section.querySelectorAll('[data-general-setting]')];
-  function sync(){for(const input of inputs)input.checked=!!current[input.dataset.generalSetting];}
+  function sync(){for(const input of inputs){if(input.type==='color')input.value=current[input.dataset.generalSetting];else input.checked=!!current[input.dataset.generalSetting];}}
   section.addEventListener('change',event=>{
     const input=event.target.closest?.('[data-general-setting]');
     if(!input)return;
-    setGeneralSetting(input.dataset.generalSetting,input.checked);
+    setGeneralSetting(input.dataset.generalSetting,input.type==='color'?input.value:input.checked);
     sync();
   });
   sync();
@@ -53,6 +57,7 @@ export function mountGeneralSettings(panel){
 .general-settings-list{display:grid;gap:4px}
 .general-settings-list label{display:flex;align-items:center;gap:9px;min-height:38px;padding:3px 8px;border:1px solid rgba(255,255,255,.08);border-radius:7px;background:rgba(255,255,255,.025);font-size:12px;touch-action:manipulation}
 .general-settings-list input{width:18px;height:18px;margin:0;accent-color:#83b8ff;flex:0 0 auto}
+.general-settings-list input[type=color]{width:36px;height:30px;padding:2px;border-radius:6px}
 /* Moving Mode to the top releases its entire bottom slot. The remaining rails
    share the original status-lane anchor, keeping their existing 8px gap. */
 html.boxlab-mode-top #viewportWrap{--viewport-action-bottom:max(27px,calc(env(safe-area-inset-bottom) + 23px))!important}
