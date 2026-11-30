@@ -5,11 +5,11 @@ html.boxlab-compact-ui #portraitNotice{display:none!important}
 html.boxlab-compact-ui .brand{display:none!important}
 html.boxlab-compact-ui .topbar{padding-left:8px;padding-right:8px;gap:6px}
 html.boxlab-compact-ui .top-actions{gap:4px}
-html.boxlab-compact-ui #selectionModes button span{display:none!important}
-html.boxlab-compact-ui #selectionModes button{width:44px;min-width:44px;padding:7px!important;justify-content:center}
+html.boxlab-compact-ui #selectionModes button span{display:block!important}
+html.boxlab-compact-ui #selectionModes button{width:43px;min-width:43px;padding:4px 2px 3px!important;justify-content:center}
 html.boxlab-compact-ui #viewportSelectionControls{left:8px;max-width:calc(100% - 16px);gap:2px;padding:3px}
-html.boxlab-compact-ui #viewportPaintBtn{min-width:44px;width:44px!important;font-size:0!important}
-html.boxlab-compact-ui #viewportPaintBtn::before{content:'✎';font-size:25px;line-height:1}
+html.boxlab-compact-ui #viewportActionControls #viewportPaintBtn{min-width:44px;width:44px!important;font-size:0!important}
+html.boxlab-compact-ui #viewportActionControls #viewportPaintBtn::before{content:'✎';font-size:25px;line-height:1}
 html.boxlab-compact-ui .top-file-content{width:min(320px,calc(100vw - 16px))}
 html.boxlab-compact-ui #viewModesPanel{max-width:calc(100% - 16px)!important;right:8px!important}
 html.boxlab-compact-ui #totalGizmo .tg-tool-ring .tg-tool-sector{width:44px;height:44px;min-height:44px;margin:-22px;padding:4px;gap:0;font-size:0!important;line-height:0;transform:rotate(var(--a)) translateY(calc(-.5 * var(--compact-r))) rotate(calc(-1 * var(--a)))}
