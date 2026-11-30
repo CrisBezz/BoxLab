@@ -61,11 +61,11 @@ test('1249 read-only atlas area measures all UV corners, including faces beyond 
  assert.equal(measureUVAtlas({uvCorners:payload.uvCorners.slice(0,1)},report),null);
  const f=fixture(()=>false,()=>({payload}));try{
   f.api.setReport(report,'Two islands');f.api.open();
-  assert.equal(f.root.querySelector('[data-uv="atlas-area"]').textContent,'UV area sum 37.5% · 2 islands');
+  assert.equal(f.root.querySelector('[data-uv="atlas-area"]').textContent,'UV area sum 37.5% · 2 islands · Overlapping faces 0');
   assert.deepEqual(f.history,[]);
   payload.uvCorners[1]=[[.5,0],[1,0],[1,.5],[.5,.5]];
   f.api.setReport({...report,outsideCorners:1},'Two islands');
-  assert.equal(f.root.querySelector('[data-uv="atlas-area"]').textContent,'UV area sum 50.0% · 2 islands · 1 corner outside tile');
+  assert.equal(f.root.querySelector('[data-uv="atlas-area"]').textContent,'UV area sum 50.0% · 2 islands · 1 corner outside tile · Overlapping faces 0');
   assert.deepEqual(f.history,[]);
  }finally{f.restore();}
 });
