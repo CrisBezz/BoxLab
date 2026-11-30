@@ -59,9 +59,9 @@ style.textContent=`
 .top-file-content{top:calc(100% + 6px);max-height:calc(100dvh - var(--boxlab-topbar-h) - 18px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #viewportWrap{top:var(--boxlab-topbar-h)!important}
 #viewportWrap > #selectionModes{visibility:visible;position:absolute;z-index:130!important;left:max(16px,env(safe-area-inset-left));bottom:max(10px,calc(env(safe-area-inset-bottom) + 6px));top:auto;right:auto;display:flex!important;align-items:center;padding:4px;gap:4px;background:rgba(18,21,27,.92);border:1px solid rgba(255,255,255,.14);border-radius:13px;box-shadow:0 10px 28px rgba(0,0,0,.28);backdrop-filter:blur(16px);pointer-events:auto}
-#viewportWrap > #selectionModes button{min-width:46px;min-height:42px;padding:7px 11px;justify-content:center}
-#viewportWrap > #selectionModes svg{width:19px;height:19px;flex:0 0 auto}
-#viewportWrap > #selectionModes .mode-label{font-size:12px}
+#viewportWrap > #selectionModes button{width:47px;min-width:47px;min-height:58px;padding:4px 3px 3px;display:flex;flex-direction:column;gap:2px;justify-content:center;align-items:center;border-radius:8px}
+#viewportWrap > #selectionModes svg{width:32px;height:32px;flex:0 0 32px;padding:6px;border:1px solid currentColor;border-radius:7px}
+#viewportWrap > #selectionModes .mode-label{display:block;font-size:10px;line-height:12px;white-space:nowrap}
 #viewportWrap > .floating-panel.left-panel{bottom:72px;max-height:none;padding-bottom:14px}
 .top-actions{align-items:center}
 .top-actions>button,.top-actions>#viewModes>summary{min-height:38px;height:38px;padding:7px 10px;font-size:13px!important;font-weight:600;line-height:1}
@@ -69,8 +69,8 @@ style.textContent=`
 .top-actions>#viewModes>summary{border-radius:10px}
 @media(max-width:900px){
     #viewportWrap > #selectionModes{left:max(8px,env(safe-area-inset-left));bottom:max(8px,calc(env(safe-area-inset-bottom) + 4px));gap:2px;padding:3px}
-  #viewportWrap > #selectionModes button{min-width:42px;min-height:42px;padding:7px 8px}
-  #viewportWrap > #selectionModes .mode-label{display:none}
+  #viewportWrap > #selectionModes button{width:43px;min-width:43px;min-height:56px;padding:4px 2px 3px}
+  #viewportWrap > #selectionModes svg{width:30px;height:30px;flex-basis:30px}
     #viewportWrap > .floating-panel.left-panel{bottom:66px;max-height:none;padding-bottom:14px}
   .top-actions>button,.top-actions>#viewModes>summary{min-height:38px;height:38px;padding:7px 9px;font-size:13px!important}
   .top-file-content{width:min(300px,calc(100vw - 16px));max-width:calc(100vw - 16px)}
