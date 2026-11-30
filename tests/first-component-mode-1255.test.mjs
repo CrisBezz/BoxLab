@@ -15,9 +15,9 @@ function runtime(){
 }
 test('first visible corner chooses Vertex before an overlapping edge',()=>{const r=runtime();r.c.vertex={i:1,d:21};r.c.edge={index:2};r.down();assert.deepEqual(r.calls,['vertex']);});
 test('first visible edge chooses Edge; a face interior chooses Face',()=>{const r=runtime();r.c.vertex=null;r.c.edge={index:2};r.down();assert.deepEqual(r.calls,['edge']);r.c.edge=null;r.down();assert.deepEqual(r.calls,['edge','face']);});
-test('component selection holds its mode, and clearing permits a fresh choice',()=>{const r=runtime();r.c.edge={index:2};r.c.selectionIndices=()=>[7];r.down();assert.deepEqual(r.calls,[]);r.c.selectionIndices=()=>[];r.down();assert.deepEqual(r.calls,['edge']);});
+test('component selection holds its mode, and clearing permits a fresh choice even after a gizmo move',()=>{const r=runtime();r.c.edge={index:2};r.c.selectionIndices=()=>[7];r.down();assert.deepEqual(r.calls,[]);r.c.selectionIndices=()=>[];r.c.__boxlabTransformArming={active:()=>true};r.down();assert.deepEqual(r.calls,['edge']);});
 test('background, Object mode, tools and dedicated workspaces do not switch modes',()=>{
- for(const block of [c=>c.body=false,c=>c.selectionMode='object',c=>c.directTool='extrude',c=>c.drag={},c=>c.__boxlabRetopo={active:true},c=>c.__boxlabViewportPaint={active:true},c=>c.__boxlabUVWorkspace={active:true},c=>c.__boxlabToolSession={isActive:()=>true},c=>c.__boxlabLasso={isArmed:()=>true},c=>c.__boxlabSelectionInput={dragFaces:()=>true},c=>c.__boxlabTransformArming={active:()=>true},c=>c.subdEnabled=true,c=>c.activeMirrorAxes=()=>['x']]){const r=runtime();block(r.c);if(r.c.body)r.c.edge={index:2};r.down();assert.deepEqual(r.calls,[]);}
+ for(const block of [c=>c.body=false,c=>c.selectionMode='object',c=>c.directTool='extrude',c=>c.drag={},c=>c.__boxlabRetopo={active:true},c=>c.__boxlabViewportPaint={active:true},c=>c.__boxlabUVWorkspace={active:true},c=>c.__boxlabToolSession={isActive:()=>true},c=>c.__boxlabLasso={isArmed:()=>true},c=>c.__boxlabSelectionInput={dragFaces:()=>true},c=>c.subdEnabled=true,c=>c.activeMirrorAxes=()=>['x']]){const r=runtime();block(r.c);if(r.c.body)r.c.edge={index:2};r.down();assert.deepEqual(r.calls,[]);}
 });
 test('touch orbit and secondary contacts keep native navigation ownership',()=>{const r=runtime();r.c.edge={index:2};for(const event of [{pointerType:'touch',isPrimary:true},{pointerType:'pen',isPrimary:false},{pointerType:'mouse',isPrimary:true,button:2}])r.c.chooseFirstComponentMode({target:r.c.canvas,...event});assert.deepEqual(r.calls,[]);});
 test('hover previews the same corner/edge/face without selecting or switching, and contact clears it',()=>{
@@ -25,6 +25,7 @@ test('hover previews the same corner/edge/face without selecting or switching, a
  const a=source.indexOf('function clearFirstComponentHover('),b=source.indexOf("// Observe hover before canvas",a);vm.runInContext(source.slice(a,b),c);
  for(const [kind,svg]of [['vertex','circle'],['edge','polyline'],['face','polygon']]){
   c.vertex=kind==='vertex'?{i:0,d:21}:null;c.edge=kind==='edge'?{index:0}:null;
+  c.__boxlabTransformArming={active:()=>true};
   c.previewFirstComponent({target:c.canvas,pointerType:'pen',clientX:5,clientY:5,buttons:0,pressure:0});assert.match(c.firstComponentHover.innerHTML,new RegExp('<'+svg));assert.equal(c.selectionMode,'face');assert.deepEqual(r.calls,[]);const before=c.firstComponentHover.innerHTML;c.refreshFirstComponentHover();assert.equal(c.firstComponentHover.innerHTML,before,'camera/render refresh retains the candidate');
  }
  c.previewFirstComponent({target:c.canvas,pointerType:'pen',buttons:1,pressure:.5});assert.equal(c.firstComponentHover.innerHTML,'');c.refreshFirstComponentHover();assert.equal(c.firstComponentHover.innerHTML,'','contact clears the retained hover point');
