@@ -22,10 +22,10 @@ test('background, Object mode, tools and dedicated workspaces do not switch mode
 test('touch orbit and secondary contacts keep native navigation ownership',()=>{const r=runtime();r.c.edge={index:2};for(const event of [{pointerType:'touch',isPrimary:true},{pointerType:'pen',isPrimary:false},{pointerType:'mouse',isPrimary:true,button:2}])r.c.chooseFirstComponentMode({target:r.c.canvas,...event});assert.deepEqual(r.calls,[]);});
 test('hover previews the same corner/edge/face without selecting or switching, and contact clears it',()=>{
  const r=runtime(),c=r.c;c.canvas.getBoundingClientRect=()=>({left:0,top:0});c.firstComponentHover={innerHTML:''};c.worldToScreen=v=>v;c.mesh.vertices=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];c.mesh.edges=()=>[{a:0,b:1}];c.clearFirstComponentHover=()=>c.firstComponentHover.innerHTML='';
- const a=source.indexOf('function previewFirstComponent('),b=source.indexOf("canvas.addEventListener('pointermove',previewFirstComponent)",a);vm.runInContext(source.slice(a,b),c);
+ const a=source.indexOf('function clearFirstComponentHover('),b=source.indexOf("// Observe hover before canvas",a);vm.runInContext(source.slice(a,b),c);
  for(const [kind,svg]of [['vertex','circle'],['edge','polyline'],['face','polygon']]){
   c.vertex=kind==='vertex'?{i:0,d:21}:null;c.edge=kind==='edge'?{index:0}:null;
-  c.previewFirstComponent({target:c.canvas,pointerType:'pen',clientX:5,clientY:5,buttons:0,pressure:0});assert.match(c.firstComponentHover.innerHTML,new RegExp('<'+svg));assert.equal(c.selectionMode,'face');assert.deepEqual(r.calls,[]);
+  c.previewFirstComponent({target:c.canvas,pointerType:'pen',clientX:5,clientY:5,buttons:0,pressure:0});assert.match(c.firstComponentHover.innerHTML,new RegExp('<'+svg));assert.equal(c.selectionMode,'face');assert.deepEqual(r.calls,[]);const before=c.firstComponentHover.innerHTML;c.refreshFirstComponentHover();assert.equal(c.firstComponentHover.innerHTML,before,'camera/render refresh retains the candidate');
  }
- c.previewFirstComponent({target:c.canvas,pointerType:'pen',buttons:1,pressure:.5});assert.equal(c.firstComponentHover.innerHTML,'');
+ c.previewFirstComponent({target:c.canvas,pointerType:'pen',buttons:1,pressure:.5});assert.equal(c.firstComponentHover.innerHTML,'');c.refreshFirstComponentHover();assert.equal(c.firstComponentHover.innerHTML,'','contact clears the retained hover point');
 });
