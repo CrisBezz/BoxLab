@@ -4,6 +4,8 @@ Cris passed .1254. Before the UV mode build, the user requests an additional way
 
 The dedicated UV mode/radial is still pending, superseded for this build by the user's selection request. Draft adapter is parked outside the repository and is not shipped. Next: collect .1255 device feedback, then resume dedicated UV entry/radial before graphical seams and saved seam intent.
 
+Hover correction: observe at window capture before the Pencil hover gate, retain the hover point through camera/mesh redraws, and clear it on contact/exit/blur. Corrected main.js uses .1255.1; see docs/publication-1255.md for browser/CI evidence.
+
 Device check: hover with mouse or hover-capable Pencil and check a corner/edge/face preview without selecting. Clear component selection, tap a visible corner and confirm Vertex lights; clear, tap an edge and confirm Edge; add edges and hold for the normal cycle, then open the puck tools. Clear, tap a face interior and confirm Face. Check explicit Object, navigation and Retopo still work. Reply PASS/FAIL.
 
 ## .1254 — selected island bounds fill readout
