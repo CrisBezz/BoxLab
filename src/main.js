@@ -376,7 +376,7 @@ function addSelectionHighlight(){if(selection?.type!=='face')return;selectionInd
 function selectedFillBoundary(){if(selection?.type!=='edge')return null;const ids=selectionIndices();if(ids.length<3||ids.length>4)return null;const allEdges=mesh.edges(),picked=ids.map(i=>allEdges[i]);if(picked.some(e=>!e||e.faces.length!==1))return null;const adjacency=new Map();for(const e of picked){if(!adjacency.has(e.a))adjacency.set(e.a,[]);if(!adjacency.has(e.b))adjacency.set(e.b,[]);adjacency.get(e.a).push(e.b);adjacency.get(e.b).push(e.a);}if(adjacency.size!==ids.length||[...adjacency.values()].some(n=>n.length!==2))return null;const start=adjacency.keys().next().value,cycle=[start];let prev=null,current=start;for(let step=0;step<ids.length;step++){const options=adjacency.get(current).filter(v=>v!==prev),next=options[0];if(next===undefined)return null;if(next===start){if(cycle.length!==ids.length)return null;break;}if(cycle.includes(next))return null;cycle.push(next);prev=current;current=next;}if(cycle.length!==ids.length)return null;const a=cycle[0],b=cycle[1],seed=picked.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a)),neighbor=seed?mesh.faces[seed.faces[0]]:null;if(!neighbor)return null;let neighborForward=false;for(let i=0;i<neighbor.length;i++)if(neighbor[i]===a&&neighbor[(i+1)%neighbor.length]===b){neighborForward=true;break;}if(neighborForward)cycle.reverse();return cycle;}
 function fillSelectedFace(){const boundary=selectedFillBoundary();if(!boundary)return;setDirectTool(null);clearLoopSlide();history.push(mesh);mesh.faces.push(boundary);const faceIndex=mesh.faces.length-1;selectionMode='face';selection=makeSelection('face',[faceIndex],faceIndex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();}
 function connectSelectedVertices(){if(selection?.type!=='vertex'||selectionCount()!==2)return;const [a,b]=selectionIndices(),before=mesh.clone();setDirectTool(null);clearLoopSlide();const result=mesh.connectVertices(a,b);if(!result?.ok){renderMesh();return;}const edgeIndex=mesh.edges().findIndex(e=>mesh.edgeKey(e.a,e.b)===result.edgeKey);if(edgeIndex<0){mesh=before;renderMesh();return;}history.push(before);selectionMode='edge';selection=makeSelection('edge',[edgeIndex],edgeIndex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();}
-function renderMesh(){const perf=globalThis.__boxlabPerformance,perfStart=perf?.start();const renderResources=root.userData ||= {};globalThis.__boxlabLiveMeshBridge?.publishCoreMesh?.(mesh);if(globalThis.__boxlabBridgeState)globalThis.__boxlabBridgeState.mesh=mesh;clearGroup(root);let phaseStart=perf?.start();const mirroredBase=(!subdEnabled||(showCage&&selectionMode!=='object'&&activeMirrorAxes().length))?modifiedBaseMesh():null,subdResult=subdEnabled?modifiedSubdDisplayResult(true):null,displayMesh=subdEnabled?subdResult.display:mirroredBase;perf?.stage?.('display',phaseStart);phaseStart=perf?.start();let geometry;const cached=renderResources.activeSubdGeometry;if(subdEnabled){if(cached?.display===displayMesh)geometry=cached.geometry;else{geometry=displayMesh.triangulatedGeometry();cached?.geometry.dispose();renderResources.activeSubdGeometry={display:displayMesh,geometry};}}else{cached?.geometry.dispose();delete renderResources.activeSubdGeometry;geometry=displayMesh.triangulatedGeometry();}const body=new THREE.Mesh(geometry,subdEnabled?subdMaterial:baseMaterial);body.userData.kind='body';if(subdResult?.uvPayload)body.userData.boxlabSubdUVPreview={mesh:displayMesh,payload:subdResult.uvPayload};perf?.stage?.('geometry',phaseStart);phaseStart=perf?.start();root.add(body);perf?.stage?.('scene',phaseStart);phaseStart=perf?.start();if(!subdEnabled||showCage){if(selectionMode!=='object'&&activeMirrorAxes().length)addMirrorCage(mirroredBase);addCage();}if(selection)addSelectionHighlight();perf?.stage?.('cage',phaseStart);if(drag?.kind==='component'&&drag.axisLock&&toolMode==='move')addMoveAxisGuide(drag.axisLock,drag.center);updateStatus(displayMesh);updateActionAvailability();syncDirectToolControls();syncTransformButtons();syncSelectionModeButtons();syncCreaseControl();syncMirrorAlignControl();globalThis.__boxlabFirstComponentSelection?.clear?.();if(perfStart!=null)perf.rebuild(perfStart);}
+function renderMesh(){const perf=globalThis.__boxlabPerformance,perfStart=perf?.start();const renderResources=root.userData ||= {};globalThis.__boxlabLiveMeshBridge?.publishCoreMesh?.(mesh);if(globalThis.__boxlabBridgeState)globalThis.__boxlabBridgeState.mesh=mesh;clearGroup(root);let phaseStart=perf?.start();const mirroredBase=(!subdEnabled||(showCage&&selectionMode!=='object'&&activeMirrorAxes().length))?modifiedBaseMesh():null,subdResult=subdEnabled?modifiedSubdDisplayResult(true):null,displayMesh=subdEnabled?subdResult.display:mirroredBase;perf?.stage?.('display',phaseStart);phaseStart=perf?.start();let geometry;const cached=renderResources.activeSubdGeometry;if(subdEnabled){if(cached?.display===displayMesh)geometry=cached.geometry;else{geometry=displayMesh.triangulatedGeometry();cached?.geometry.dispose();renderResources.activeSubdGeometry={display:displayMesh,geometry};}}else{cached?.geometry.dispose();delete renderResources.activeSubdGeometry;geometry=displayMesh.triangulatedGeometry();}const body=new THREE.Mesh(geometry,subdEnabled?subdMaterial:baseMaterial);body.userData.kind='body';if(subdResult?.uvPayload)body.userData.boxlabSubdUVPreview={mesh:displayMesh,payload:subdResult.uvPayload};perf?.stage?.('geometry',phaseStart);phaseStart=perf?.start();root.add(body);perf?.stage?.('scene',phaseStart);phaseStart=perf?.start();if(!subdEnabled||showCage){if(selectionMode!=='object'&&activeMirrorAxes().length)addMirrorCage(mirroredBase);addCage();}if(selection)addSelectionHighlight();perf?.stage?.('cage',phaseStart);if(drag?.kind==='component'&&drag.axisLock&&toolMode==='move')addMoveAxisGuide(drag.axisLock,drag.center);updateStatus(displayMesh);updateActionAvailability();syncDirectToolControls();syncTransformButtons();syncSelectionModeButtons();syncCreaseControl();syncMirrorAlignControl();globalThis.__boxlabFirstComponentSelection?.refresh?.();if(perfStart!=null)perf.rebuild(perfStart);}
 function formatMoveDelta(delta){
   if(!delta?.isVector3)return'';
   const fmt=value=>(Math.abs(value)<.0005?0:value).toFixed(3);
@@ -503,14 +503,16 @@ function chooseFirstComponentMode(event){
   // Keep the mode button, native picking and hold cycle as the only selection owners.
   document.querySelector(`#selectionModes button[data-mode="${hit.type}"]`)?.click();
 }
+var firstComponentHoverPoint=null;
 var firstComponentHover=document.createElement('div');
 firstComponentHover.id='firstComponentHover';
 Object.assign(firstComponentHover.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'39'});
 document.querySelector('#viewportWrap')?.appendChild(firstComponentHover);
-function clearFirstComponentHover(){if(firstComponentHover)firstComponentHover.innerHTML='';}
+function clearFirstComponentHover(){firstComponentHoverPoint=null;if(firstComponentHover)firstComponentHover.innerHTML='';}
 function previewFirstComponent(event){
   clearFirstComponentHover();
-  if(event.buttons||event.pressure>0)return;
+  if(event.target!==canvas||event.buttons||event.pressure>0)return;
+  firstComponentHoverPoint={target:canvas,pointerType:event.pointerType,clientX:event.clientX,clientY:event.clientY,buttons:0,pressure:0};
   const hit=firstComponentHit(event);if(!hit)return;
   const rect=canvas.getBoundingClientRect(),point=v=>{const p=worldToScreen(v);return `${p.x-rect.left},${p.y-rect.top}`;};
   let shape='';
@@ -521,13 +523,15 @@ function previewFirstComponent(event){
   }else shape=`<polygon points="${mesh.faces[hit.index].map(i=>point(mesh.vertices[i])).join(' ')}" fill="#50efc6" fill-opacity=".25"/>`;
   firstComponentHover.innerHTML=`<svg width="100%" height="100%" stroke="#50efc6" stroke-width="2">${shape}</svg>`;
 }
-canvas.addEventListener('pointermove',previewFirstComponent);
+function refreshFirstComponentHover(){const point=firstComponentHoverPoint;if(point)previewFirstComponent(point);}
+// Observe hover before canvas navigation gates swallow zero-pressure Pencil events.
+window.addEventListener('pointermove',previewFirstComponent,{capture:true,passive:true});
 canvas.addEventListener('pointerleave',clearFirstComponentHover);
-canvas.addEventListener('pointerdown',clearFirstComponentHover);
-controls.addEventListener('change',clearFirstComponentHover);
-window.addEventListener('boxlab-bridge-state',clearFirstComponentHover);
+window.addEventListener('pointerdown',clearFirstComponentHover,true);
+controls.addEventListener('change',refreshFirstComponentHover);
+window.addEventListener('boxlab-bridge-state',refreshFirstComponentHover);
 window.addEventListener('blur',clearFirstComponentHover);
-globalThis.__boxlabFirstComponentSelection={choose:chooseFirstComponentMode,preview:previewFirstComponent,clear:clearFirstComponentHover};
+globalThis.__boxlabFirstComponentSelection={choose:chooseFirstComponentMode,preview:previewFirstComponent,clear:clearFirstComponentHover,refresh:refreshFirstComponentHover};
 
 // Existing background tap owner runs before canvas consumers, without consuming events.
 function beginBackgroundTap(event){
