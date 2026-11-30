@@ -6,7 +6,7 @@ const source=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('function firstComponentHit('),source.indexOf('var firstComponentHover='));
 function runtime(){
  const canvas={},calls=[];
- const c={canvas,selectionMode:'face',selectionIndices:()=>[],directTool:null,drag:null,subdEnabled:false,activeMirrorAxes:()=>[],camera:{},root:{children:[]},vertex:null,edge:null,body:true,
+ const c={canvas,selectionMode:'face',selectionIndices:()=>[],directTool:null,drag:null,subdEnabled:false,activeMirrorAxes:()=>[],selectionAppearance:()=>({hoverSelection:true,hoverColor:'#50efc6'}),camera:{},root:{children:[]},vertex:null,edge:null,body:true,
  mesh:{faces:[[0,1,2,3]]},pointer:{},setPointer(){},raycaster:{ray:{direction:{}},setFromCamera(){},intersectObjects:()=>c.body?[{faceIndex:0}]:[]},pickScreenEdges:()=>c.edge?[{type:"edge",...c.edge}]:[],
  document:{querySelector:q=>({click(){const mode=q.match(/data-mode="(.*?)"/)[1];calls.push(mode);c.selectionMode=mode;}})},
  __boxlabVertexPickAssist:{nearestVertexAt:()=>c.vertex}};
@@ -20,6 +20,7 @@ test('background, Object mode, tools and dedicated workspaces do not switch mode
  for(const block of [c=>c.body=false,c=>c.selectionMode='object',c=>c.directTool='extrude',c=>c.drag={},c=>c.__boxlabRetopo={active:true},c=>c.__boxlabViewportPaint={active:true},c=>c.__boxlabUVWorkspace={active:true},c=>c.__boxlabToolSession={isActive:()=>true},c=>c.__boxlabLasso={isArmed:()=>true},c=>c.__boxlabSelectionInput={dragFaces:()=>true},c=>c.subdEnabled=true,c=>c.activeMirrorAxes=()=>['x']]){const r=runtime();block(r.c);if(r.c.body)r.c.edge={index:2};r.down();assert.deepEqual(r.calls,[]);}
 });
 test('touch orbit and secondary contacts keep native navigation ownership',()=>{const r=runtime();r.c.edge={index:2};for(const event of [{pointerType:'touch',isPrimary:true},{pointerType:'pen',isPrimary:false},{pointerType:'mouse',isPrimary:true,button:2}])r.c.chooseFirstComponentMode({target:r.c.canvas,...event});assert.deepEqual(r.calls,[]);});
+test('hover selection switch disables preview and inferred mode',()=>{const r=runtime();r.c.edge={index:2};r.c.selectionAppearance=()=>({hoverSelection:false,hoverColor:'#aabbcc'});r.down();assert.deepEqual(r.calls,[]);});
 test('hover previews the same corner/edge/face without selecting or switching, and contact clears it',()=>{
  const r=runtime(),c=r.c;c.canvas.getBoundingClientRect=()=>({left:0,top:0});c.firstComponentHover={innerHTML:''};c.worldToScreen=v=>v;c.mesh.vertices=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];c.mesh.edges=()=>[{a:0,b:1}];c.clearFirstComponentHover=()=>c.firstComponentHover.innerHTML='';
  const a=source.indexOf('function clearFirstComponentHover('),b=source.indexOf("// Observe hover before canvas",a);vm.runInContext(source.slice(a,b),c);
