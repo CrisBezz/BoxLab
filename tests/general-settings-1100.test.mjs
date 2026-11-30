@@ -41,7 +41,7 @@ test('General Settings exposes the remaining toggles in the View panel and synch
  const inputs=[];const section={className:'',id:'',attrs:{},listeners:{},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,f){this.listeners[k]=f;},querySelectorAll(){return inputs;},set innerHTML(markup){this.markup=markup;for(const [,key]of markup.matchAll(/data-general-setting="([^"]+)"/g))inputs.push({dataset:{generalSetting:key},checked:false});}};
  const host={children:[],querySelector(){return null;},append(node){this.children.push(node);}};
  r.context.document.createElement=()=>section;r.context.document.head.append=()=>{};
- r.api.mountGeneralSettings({querySelector:()=>host});assert.equal(host.children[0],section);assert.deepEqual(inputs.map(input=>input.dataset.generalSetting),['pencilOrbit','pencilSelection','modeTop','selectTop','leftHanded']);
+ r.api.mountGeneralSettings({querySelector:()=>host});assert.equal(host.children[0],section);assert.deepEqual(inputs.map(input=>input.dataset.generalSetting),['pencilOrbit','pencilSelection','modeTop','selectTop','leftHanded','hoverSelection','hoverColor','edgeAxisColors','selectionColor']);
  inputs[4].checked=true;section.listeners.change({target:{closest:()=>inputs[4]}});assert.equal(r.api.getGeneralSettings().leftHanded,true);assert.equal(inputs[4].checked,true);
 });
 
