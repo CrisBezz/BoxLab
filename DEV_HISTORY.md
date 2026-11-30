@@ -1,3 +1,11 @@
+## .1259 — Edge seam actions in UV mode; .1258 user PASS
+
+Cris passed .1258. From Edge mode, the UV button now opens a four-action seam radial without switching to Object or transferring the selection. Mark Seams, Clear Seams, Cut UVs and Stitch UVs click their existing Edge controls, preserving their native validation, history, preview and refusal paths. Tap UV again to reopen; Done closes the radial and keeps Edge mode and its selected edges. From Object/Face/Vertex, the existing UV projection session and radial are unchanged. This is a selection-preserving UI handoff; there is no second UV operation owner.
+
+Device check: select an internal edge and tap UV, Mark Seams, tap UV again and Clear Seams; confirm the edge stays selected. With a suitable unpainted UV island, try Cut UVs and Undo, then Stitch UVs where two compatible islands meet. Done should retain Edge mode. Enter UV from Object and confirm Auto atlas and Editor still work. Reply PASS/FAIL.
+
+Next: bring selected edge seam guidance into the Object UV unwrap flow without losing source selection, then island manipulation radial.
+
 ## .1258 — dedicated UV entry and radial; .1257 user PASS
 
 Cris passed the hover and highlight settings in .1257. Add a UV button to the existing bottom mode dock. It opens the original UV tools session from Object context and presents a radial launcher for UV Editor, Auto atlas, Face atlas, Box, Cylinder, Sphere, Torus, three planar projections and Facegroup refinement. Every radial action clicks its original control; the existing UV panel retains the join angle, Facegroup choice, help, clear paint, preview and Undo ownership. Tap UV again to reopen the radial; Done closes the workspace and restores the previous component mode. Existing Edge seam mark/cut/stitch actions remain in Edge mode until a later focused build. No UV kernel, image or history paths change. .1258 awaits device feedback.
