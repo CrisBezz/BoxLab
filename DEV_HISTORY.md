@@ -1,3 +1,11 @@
+## .1260 — UV radial removed; existing UV menu reorganised
+
+Cris passed .1259 and asked to remove the UV radial while reconsidering the interaction. The UV dock button now directly opens/closes the original UV tools panel from Object/Face/Vertex. From Edge it keeps Edge mode and selected edges, locating the existing seam controls. No floating UV radial remains. The right-side UV panel groups existing controls as Inspect & edit, Make islands, Project by shape or plane, Refine a Facegroup, Projection help and Reset paint or UVs. Projection/refinement/help/reset sections collapse; common Editor and Auto atlas access are first. Original controls and IDs retain all click owners, validation and history. Audit: docs/UV_MENU_AUDIT_2026-11-30.md. .1260 awaits device feedback.
+
+Device check: tap UV from Object or Face and inspect the reorganised right-side menu. Open UV Editor, Back to 3D, try Auto atlas on an unpainted cube and Undo. Expand the projection and reset sections without applying reset. From Edge with edges selected, tap UV and confirm Edge selection remains and seam actions can be reached. Close UV and check the prior mode returns. Reply PASS/FAIL.
+
+Next: await the user's UV mode interaction decision; preserve the current panel owners and edge selection until then.
+
 ## .1259 — Edge seam actions in UV mode; .1258 user PASS
 
 Cris passed .1258. From Edge mode, the UV button now opens a four-action seam radial without switching to Object or transferring the selection. Mark Seams, Clear Seams, Cut UVs and Stitch UVs click their existing Edge controls, preserving their native validation, history, preview and refusal paths. Tap UV again to reopen; Done closes the radial and keeps Edge mode and its selected edges. From Object/Face/Vertex, the existing UV projection session and radial are unchanged. This is a selection-preserving UI handoff; there is no second UV operation owner.
