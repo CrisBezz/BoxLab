@@ -6,7 +6,7 @@ const source=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('function firstComponentHit('),source.indexOf('var firstComponentHover='));
 function runtime(){
  const canvas={},calls=[];
- const c={canvas,selectionMode:'face',selectionIndices:()=>[],directTool:null,drag:null,subdEnabled:false,activeMirrorAxes:()=>[],selectionAppearance:()=>({hoverSelection:true,hoverColor:'#50efc6'}),camera:{},root:{children:[]},vertex:null,edge:null,body:true,
+ const c={canvas,selectionMode:'face',selectionIndices:()=>[],manuallyLockedMode:null,inferredModeClick:false,directTool:null,drag:null,subdEnabled:false,activeMirrorAxes:()=>[],selectionAppearance:()=>({hoverSelection:true,hoverColor:'#50efc6'}),camera:{},root:{children:[]},vertex:null,edge:null,body:true,
  mesh:{faces:[[0,1,2,3]]},pointer:{},setPointer(){},raycaster:{ray:{direction:{}},setFromCamera(){},intersectObjects:()=>c.body?[{faceIndex:0}]:[]},pickScreenEdges:()=>c.edge?[{type:"edge",...c.edge}]:[],
  document:{querySelector:q=>({click(){const mode=q.match(/data-mode="(.*?)"/)[1];calls.push(mode);c.selectionMode=mode;}})},
  __boxlabVertexPickAssist:{nearestVertexAt:()=>c.vertex}};
@@ -16,6 +16,16 @@ function runtime(){
 test('first visible corner chooses Vertex before an overlapping edge',()=>{const r=runtime();r.c.vertex={i:1,d:21};r.c.edge={index:2};r.down();assert.deepEqual(r.calls,['vertex']);});
 test('first visible edge chooses Edge; a face interior chooses Face',()=>{const r=runtime();r.c.vertex=null;r.c.edge={index:2};r.down();assert.deepEqual(r.calls,['edge']);r.c.edge=null;r.down();assert.deepEqual(r.calls,['edge','face']);});
 test('component selection holds its mode, and clearing permits a fresh choice even after a gizmo move',()=>{const r=runtime();r.c.edge={index:2};r.c.selectionIndices=()=>[7];r.down();assert.deepEqual(r.calls,[]);r.c.selectionIndices=()=>[];r.c.__boxlabTransformArming={active:()=>true};r.down();assert.deepEqual(r.calls,['edge']);});
+test('explicit mode lock picks only its component type until selection clears',()=>{const r=runtime();r.c.manuallyLockedMode='face';r.c.edge={index:2};r.c.pickKind=(_,kind)=>kind==='face'?{type:'face',index:0}:null;r.down();assert.deepEqual(r.calls,[]);r.c.manuallyLockedMode=null;r.down();assert.deepEqual(r.calls,['edge']);});
+test('manual mode indicator stays blue through selection and returns to white on clear',()=>{
+ const buttons=['vertex','edge','face'].map(mode=>({dataset:{mode},classes:new Set(),classList:{toggle(name,on){on?this.owner.classes.add(name):this.owner.classes.delete(name);}}}));buttons.forEach(b=>b.classList.owner=b);
+ const c={selectionMode:'edge',selection:null,selectedEdgeCutT:.5,selectionIndices:()=>[],document:{querySelectorAll:()=>buttons}};vm.createContext(c);
+ const start=source.indexOf('let manuallyLockedMode='),end=source.indexOf('function toggleSelection(',start);
+ vm.runInContext(source.slice(start,end)+'\n'+source.split('\n').find(line=>line.startsWith('function syncSelectionModeButtons(')),c);
+ vm.runInContext("manuallyLockedMode='edge';syncSelectionModeButtons()",c);assert(buttons[1].classes.has('mode-locked'));
+ c.selectionIndices=()=>[2];vm.runInContext('syncSelectionModeButtons()',c);c.selectionIndices=()=>[];vm.runInContext('syncSelectionModeButtons()',c);assert(!buttons[1].classes.has('mode-locked'));assert(buttons[1].classes.has('active'));
+ vm.runInContext("manuallyLockedMode='edge';clearSelection()",c);assert(!buttons[1].classes.has('mode-locked'));
+});
 test('background, Object mode, tools and dedicated workspaces do not switch modes',()=>{
  for(const block of [c=>c.body=false,c=>c.selectionMode='object',c=>c.directTool='extrude',c=>c.drag={},c=>c.__boxlabRetopo={active:true},c=>c.__boxlabViewportPaint={active:true},c=>c.__boxlabUVWorkspace={active:true},c=>c.__boxlabToolSession={isActive:()=>true},c=>c.__boxlabLasso={isArmed:()=>true},c=>c.__boxlabSelectionInput={dragFaces:()=>true},c=>c.subdEnabled=true,c=>c.activeMirrorAxes=()=>['x']]){const r=runtime();block(r.c);if(r.c.body)r.c.edge={index:2};r.down();assert.deepEqual(r.calls,[]);}
 });
