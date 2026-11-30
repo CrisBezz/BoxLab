@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createUVWorkspace,measureUVAtlas,measureUVIsland,measureUVIslandFill} from '../src/uv-workspace.js';
+import {EditableMesh} from '../src/mesh.js';
 const ready={state:'ready',islandCount:1,faceIslands:[0],previewFaceIndices:[0],previewIslands:[0],previewFaces:[[[0,0],[1,0],[0,1]]],previewSeams:[],bounds:{minU:0,minV:0,maxU:1,maxV:1}};
 function fixture(onTransform=()=>false,getTransformContext=()=>null){
  const keys=['document','window','ResizeObserver','devicePixelRatio','__boxlabUVWorkspace'],old=keys.map(k=>Object.getOwnPropertyDescriptor(globalThis,k));
@@ -96,4 +97,17 @@ test('1254 selected island bounds fill uses all saved faces and stays read-only'
  }finally{f.restore();}
  const stacked={uvCorners:[[[0,0],[1,0],[1,1],[0,1]],[[0,0],[1,0],[1,1],[0,1]]]};
  assert.deepEqual(measureUVIslandFill(stacked,{...report,faceIslands:[0,0]},0),{area:2,percentage:200});
+});
+
+test('1263 workspace shows shape stretch for the complete mesh and selected island without editing',()=>{
+ const mesh=new EditableMesh([[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,1,2,3]]);
+ const payload={uvCorners:[[[0,0],[2,0],[2,1],[0,1]]]};
+ const report={...ready,faces:1,mappedFaces:1};
+ const f=fixture(()=>false,()=>({mesh,payload}));try{
+  f.api.setReport(report,'One island');f.api.open();
+  assert.match(f.root.querySelector('[data-uv="atlas-area"]').textContent,/Shape stretch max 2\.00×/);
+  f.api.retainSelection([0]);
+  assert.match(f.root.querySelector('[data-uv="atlas-area"]').textContent,/island shape stretch 2\.00×/);
+  assert.deepEqual(f.history,[]);assert.deepEqual(payload.uvCorners[0],[[0,0],[2,0],[2,1],[0,1]]);
+ }finally{f.restore();}
 });
