@@ -7,3 +7,10 @@ The workspace Chromium executable was missing and downloading Playwright Chromiu
 All staged application, tests, workflow and handover files are checked against local Git blob hashes before main publication. Release markers, shell-comparison identity and changed main.js loader are .1255; canonical release-version parent pins are refreshed. The UV mode/radial draft is deferred while this user-directed selection build is tested.
 
 Device: with component selection empty, hover a visible corner/edge/face (mouse or hover-capable Pencil), then press and check the matching mode lights. Select more edges, hold for the existing cycle and use puck tools. Clear selection and choose a different component type. Check Object, navigation and Retopo.
+
+
+## Hover correction before device handover
+
+The initial hosted run 46325969137 passed Auto Unwrap, modelling and Retopo browsers but failed the new immediate-hover assertion. Local Chromium was subsequently obtained from the official Chrome for Testing storage endpoint after the Playwright CDN refusal. The real page reproduced a camera-change event clearing a stationary cursor preview. The observer now runs at window capture before the zero-pressure Pencil canvas gate and refreshes the retained hover point after camera/mesh redraws. Pointer down, pointer exit and blur clear the point; this supplies no selection or navigation gesture ownership. The main.js correction uses cache key .1255.1 while the release remains .1255.
+
+The corrected local real-browser check passes mouse hover, zero-pressure Pencil hover, no selection/mode change on hover, then Vertex/Edge/Face selection and lit mode buttons with no page errors. Original modelling and Retopo browser scripts pass. Six focused behavior checks additionally cover refreshing the hover after redraw and clearing its retained point on contact. The original 3,633-test full run passed before this observer-lifecycle correction; final hosted regression is required and will be recorded below rather than inferred from that earlier run.
