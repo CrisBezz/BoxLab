@@ -1,3 +1,11 @@
+## .1261 — explicit component mode lock; .1260 user PASS
+
+Cris passed the UV menu build and requested a deliberate Vertex, Edge or Face button choice to constrain hover and subsequent picks to that type. A directly chosen component button turns blue; automatic hover inference remains white. The lock stays through selection changes and releases when the selection is cleared, returning to free hover inference. A tap on a different mesh component while the locked selection is still empty leaves the lock in place. Existing UV, Paint, Retopo and Object workspaces retain their owners. .1261 awaits device feedback.
+
+Device check: tap Edge and verify blue, hover/tap a face and verify it stays Edge; select an edge, then Deselect or tap blank space and verify white. Hover a face and verify Face is inferred with a white icon. Repeat for Vertex and Face; test selection clear after gizmo cancel. Reply PASS/FAIL.
+
+Next: user review of component lock and current UV menu arrangement.
+
 ## .1260 — UV radial removed; existing UV menu reorganised
 
 Cris passed .1259 and asked to remove the UV radial while reconsidering the interaction. The UV dock button now directly opens/closes the original UV tools panel from Object/Face/Vertex. From Edge it keeps Edge mode and selected edges, locating the existing seam controls. No floating UV radial remains. The right-side UV panel groups existing controls as Inspect & edit, Make islands, Project by shape or plane, Refine a Facegroup, Projection help and Reset paint or UVs. Projection/refinement/help/reset sections collapse; common Editor and Auto atlas access are first. Original controls and IDs retain all click owners, validation and history. Audit: docs/UV_MENU_AUDIT_2026-11-30.md. .1260 awaits device feedback.
