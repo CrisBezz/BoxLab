@@ -62,6 +62,7 @@ style.textContent=`
 #viewportWrap > #selectionModes button{width:47px;min-width:47px;min-height:58px;padding:4px 3px 3px;display:flex;flex-direction:column;gap:2px;justify-content:center;align-items:center;border-radius:8px}
 #viewportWrap > #selectionModes svg{width:32px;height:32px;flex:0 0 32px;padding:6px;border:1px solid currentColor;border-radius:7px}
 #viewportWrap > #selectionModes .mode-label{display:block;font-size:10px;line-height:12px;white-space:nowrap}
+#viewportWrap > #selectionModes button.mode-locked.active{background:#245b91;color:#eef6ff;box-shadow:inset 0 0 0 2px #83bfff}
 #viewportWrap > .floating-panel.left-panel{bottom:72px;max-height:none;padding-bottom:14px}
 .top-actions{align-items:center}
 .top-actions>button,.top-actions>#viewModes>summary{min-height:38px;height:38px;padding:7px 10px;font-size:13px!important;font-weight:600;line-height:1}
