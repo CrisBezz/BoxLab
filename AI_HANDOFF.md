@@ -1,3 +1,9 @@
+## .1257 — selection appearance settings; .1256 user PASS
+
+Cris passed .1256. View → General Settings now offers Hover selection, Hover colour, Edge axis colours and Selection highlight colour. Defaults preserve existing behaviour. Preferences persist in the existing settings storage. Turning hover off suppresses both mint preview and first-contact mode inference; when on, the chosen hover colour draws Vertex/Edge/Face previews. Turning edge axis colours off renders selected edges with the shared Face/Vertex highlight colour; unselected edges and transform axis guides retain their normal appearance. Changing the highlight colour updates Face, Vertex and selected Edge visuals. No selection geometry or transform maths changed. Next: collect device feedback, then dedicated UV mode/radial.
+
+Device check: change hover colour and verify Vertex/Edge/Face previews; turn Hover selection off and verify no preview or automatic mode switch, then on. Turn Edge axis colours off, select three differently oriented edges and compare them with Face/Vertex selection, change the Selection highlight colour, refresh and confirm preferences persist. Reply PASS/FAIL.
+
 ## .1256 — compact mode buttons and auto hover after gizmo cancel
 
 Cris passed .1255 auto selection and requested square icons with labels below in the bottom mode dock. The six existing mode entries retain their owners and order; their icons now sit in square outlines above visible labels, including the compact layout. The dock is narrower. After a component gizmo move and selection clear, an armed transform no longer blocks the first-component hover classifier. Existing selected components, direct tools, navigation and workspaces still gate inference; choosing a different mode goes through its original button and disarms the transform. No transform maths or selection kernel changed. .1255 is user-PASS; .1256 awaits device feedback.
