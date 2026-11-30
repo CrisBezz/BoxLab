@@ -558,7 +558,7 @@ function beginBackgroundTap(event){
   if(globalThis.__boxlabToolBackgroundExit?.ownsPoint?.(event)){backgroundTap=null;return;}
   if(selectionMode==='vertex'&&globalThis.__boxlabVertexPickAssist?.pick?.(event)){backgroundSelectionTap.reset('vertex-assist-hit');backgroundTap=null;return;}
   if(pick(event)){backgroundSelectionTap.reset('mesh-hit');backgroundTap=null;return;}
-  if(manuallyLockedMode&&!selectionIndices().length&&pickObject(event)){backgroundSelectionTap.reset('locked-mode-mesh-hit');backgroundTap=null;return;}
+  if(typeof manuallyLockedMode!=='undefined'&&manuallyLockedMode&&!selectionIndices().length&&pickObject(event)){backgroundSelectionTap.reset('locked-mode-mesh-hit');backgroundTap=null;return;}
   backgroundTap={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,startedAt:event.timeStamp,moved:false,cancelled:false};
   beginBackgroundHold(event);
   gestureDebug('BACKGROUND TAP DOWN',{pid:event.pointerId,pointer:event.pointerType,mode:selectionMode,lasso:!!globalThis.__boxlabLasso?.isArmed?.(),direct:directTool});
