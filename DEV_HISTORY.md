@@ -1,3 +1,11 @@
+## .1263 — UV shape stretch readout; .1262 user PASS
+
+Cris passed the UV overlap count. The UV Editor now reports the worst local UV shape stretch ratio across the complete saved mesh, the responsible face, and the selected island’s worst ratio. A 1.00× ratio preserves triangle shape, regardless of uniform island scale or rotation; larger values flag uneven U/V scaling or shear. It triangulates source polygons for this read-only measurement and reports collapsed UVs or an oversized check rather than a misleading ratio. The existing density and overlap measurements remain separate. Native UVs, Paint, export, history and geometry are untouched. .1263 awaits device feedback.
+
+Device check: open UV Editor on a simple cube; note Shape stretch max. Select an island and compare island shape stretch. Use UV Scale with a uniform factor: the ratio should stay the same. Use a layout with stretched U or V to see the ratio rise; Undo should restore it. Reply PASS/FAIL.
+
+Next: contextual availability and clarity of the current UV tools menu, then UV mode interaction decisions after user feedback.
+
 ## .1262 — read-only UV overlap count; .1261 user PASS
 
 Cris passed the explicit component mode lock. The UV Editor now reports how many distinct faces have positive-area overlap in the saved face-corner UV layout, beside the existing UV area sum. Adjacent faces touching only at a seam are excluded. Concave polygons are triangulated with the existing Three.js utility. The check is bounded to 20,000 triangles and 250,000 candidate pairs; it says “Overlap check too large” if exceeded rather than claiming no overlap. It runs when the native UV report refreshes, including Undo/Redo, and changes no UVs, textures, history or paint. .1262 awaits device feedback.
