@@ -1,3 +1,11 @@
+## .1262 — read-only UV overlap count; .1261 user PASS
+
+Cris passed the explicit component mode lock. The UV Editor now reports how many distinct faces have positive-area overlap in the saved face-corner UV layout, beside the existing UV area sum. Adjacent faces touching only at a seam are excluded. Concave polygons are triangulated with the existing Three.js utility. The check is bounded to 20,000 triangles and 250,000 candidate pairs; it says “Overlap check too large” if exceeded rather than claiming no overlap. It runs when the native UV report refreshes, including Undo/Redo, and changes no UVs, textures, history or paint. .1262 awaits device feedback.
+
+Device check: open UV Editor with separate islands and see Overlapping faces 0; move one island over another and check a nonzero count, Undo and check 0 again. Touching seams should stay 0. Confirm normal orbit, selection and Paint still work. Reply PASS/FAIL.
+
+Next: UV surface stretch assessment, then contextual menu availability; revisit the UV mode interaction after user feedback.
+
 ## .1261 — explicit component mode lock; .1260 user PASS
 
 Cris passed the UV menu build and requested a deliberate Vertex, Edge or Face button choice to constrain hover and subsequent picks to that type. A directly chosen component button turns blue; automatic hover inference remains white. The lock stays through selection changes and releases when the selection is cleared, returning to free hover inference. A tap on a different mesh component while the locked selection is still empty leaves the lock in place. Existing UV, Paint, Retopo and Object workspaces retain their owners. .1261 awaits device feedback.
