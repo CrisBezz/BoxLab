@@ -477,7 +477,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelNavig
 function firstComponentHit(event){
   if(event.target!==canvas||!['pen','mouse'].includes(event.pointerType))return null;
   if(!['vertex','edge','face'].includes(selectionMode)||selectionIndices().length||directTool||drag)return null;
-  if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabSelectionInput?.dragFaces?.()||globalThis.__boxlabTransformArming?.active?.())return null;
+  if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabSelectionInput?.dragFaces?.())return null;
   if(subdEnabled||activeMirrorAxes().length)return null;
   const vertex=globalThis.__boxlabVertexPickAssist?.nearestVertexAt?.(event.clientX,event.clientY);
   if(vertex)return {type:'vertex',index:vertex.i};
