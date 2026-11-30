@@ -1,3 +1,11 @@
+## .1258 — dedicated UV entry and radial; .1257 user PASS
+
+Cris passed the hover and highlight settings in .1257. Add a UV button to the existing bottom mode dock. It opens the original UV tools session from Object context and presents a radial launcher for UV Editor, Auto atlas, Face atlas, Box, Cylinder, Sphere, Torus, three planar projections and Facegroup refinement. Every radial action clicks its original control; the existing UV panel retains the join angle, Facegroup choice, help, clear paint, preview and Undo ownership. Tap UV again to reopen the radial; Done closes the workspace and restores the previous component mode. Existing Edge seam mark/cut/stitch actions remain in Edge mode until a later focused build. No UV kernel, image or history paths change. .1258 awaits device feedback.
+
+Device check: from Face mode tap UV, choose Auto atlas on an unpainted cube and open UV Editor. Back to 3D, tap UV again and inspect the radial. Try Box and a planar projection with Undo, then Done and confirm Face mode returns. Check Paint and Retopo modes still open. Reply PASS/FAIL.
+
+Next: move Edge seam workflows into UV mode without losing their selected edge set, then expand the UV Editor island manipulation radial.
+
 ## .1257 — selection appearance settings; .1256 user PASS
 
 Cris passed .1256. View → General Settings now offers Hover selection, Hover colour, Edge axis colours and Selection highlight colour. Defaults preserve existing behaviour. Preferences persist in the existing settings storage. Turning hover off suppresses both mint preview and first-contact mode inference; when on, the chosen hover colour draws Vertex/Edge/Face previews. Turning edge axis colours off renders selected edges with the shared Face/Vertex highlight colour; unselected edges and transform axis guides retain their normal appearance. Changing the highlight colour updates Face, Vertex and selected Edge visuals. No selection geometry or transform maths changed. Next: collect device feedback, then dedicated UV mode/radial.
