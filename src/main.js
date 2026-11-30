@@ -326,7 +326,9 @@ globalThis.__boxlabModelessSelection={
   ownsPointer:(pointerId)=>vertexHold?.pointerId===pointerId||faceHold?.pointerId===pointerId||edgeHold?.pointerId===pointerId,
   browsing:(pointerId)=>(vertexHold?.pointerId===pointerId&&!!vertexHold.fired)||(faceHold?.pointerId===pointerId&&!!faceHold.fired)||(edgeHold?.pointerId===pointerId&&!!edgeHold.fired)
 };
-function clearSelection(){selection=null;selectedEdgeCutT=.5;}
+let manuallyLockedMode=null,manualLockSawSelection=false,inferredModeClick=false;
+function releaseManualModeLock(){manuallyLockedMode=null;manualLockSawSelection=false;syncSelectionModeButtons();}
+function clearSelection(){selection=null;selectedEdgeCutT=.5;releaseManualModeLock();}
 function toggleSelection(hit){if(!hit||hit.type==='object'){selection=hit;return;}const current=selection?.type===hit.type?selectionIndices():[],set=new Set(current);if(set.has(hit.index))set.delete(hit.index);else set.add(hit.index);selection=makeSelection(hit.type,[...set],hit.index);}
 function selectAllCurrent(){setDirectTool(null);if(selectionMode==='object')selection={type:'object',index:0};else{const n=selectionMode==='vertex'?mesh.vertices.length:selectionMode==='edge'?mesh.edges().length:mesh.faces.length;selection=makeSelection(selectionMode,Array.from({length:n},(_,i)=>i),n?0:null);}renderMesh();}
 function clearGroup(group){const disposed=new Set();while(group.children.length){const child=group.children.pop();globalThis.__boxlabRenderModes?.clear?.(child);if(child.isInstancedMesh)child.dispose();if(child.geometry&&child.geometry!==group.userData?.activeSubdGeometry?.geometry&&!disposed.has(child.geometry)){disposed.add(child.geometry);child.geometry.dispose();}if(child.material?.userData?.disposable)child.material.dispose();}}
@@ -348,7 +350,7 @@ function modifiedSubdDisplayResult(readOnly=false){
 function modifiedSubdMesh(readOnly=false){const display=modifiedSubdDisplayResult(readOnly).display;return readOnly?display:display.clone();}
 function clearLoopSlide(){activeLoopSlides=[];activeLoopSlide=null;const input=document.querySelector('#loopSlide');if(input)input.disabled=true;}
 function setActiveLoopGroup(group){activeLoopSlide=group||null;const input=document.querySelector('#loopSlide');if(!input)return;if(!activeLoopSlide?.length){input.disabled=true;return;}const pct=Math.round((activeLoopSlide[0].position??.5)*100);input.value=String(pct);input.disabled=false;document.querySelector('#loopSlideOut').textContent=`${pct}%`;}
-function syncSelectionModeButtons(){document.querySelectorAll('#selectionModes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===selectionMode));}
+function syncSelectionModeButtons(){if(manuallyLockedMode){if(selectionIndices().length)manualLockSawSelection=true;else if(manualLockSawSelection){manuallyLockedMode=null;manualLockSawSelection=false;}}document.querySelectorAll('#selectionModes button').forEach(b=>{b.classList.toggle('active',b.dataset.mode===selectionMode);b.classList.toggle('mode-locked',b.dataset.mode===manuallyLockedMode);});}
 function syncTransformButtons(){document.querySelectorAll('#toolModes button').forEach(b=>b.classList.toggle('active',!directTool&&b.dataset.tool===toolMode));}
 function setDirectTool(tool){const previous=directTool;directTool=tool||null;if(previous==='loopCut'&&directTool!=='loopCut')clearLoopSlide();if(directTool){multiSelectEnabled=false;const toggle=document.querySelector('#multiSelectToggle');if(toggle)toggle.checked=false;}if(directTool==='loopCut'||directTool==='crease'){selectionMode='edge';clearSelection();}else if(directTool==='extrude'||directTool==='inset'){const keepFaces=selectionMode==='face'&&selection?.type==='face';selectionMode='face';if(!keepFaces)clearSelection();}else if(directTool==='addVertex'||directTool==='vertexBevel'){selectionMode='vertex';clearSelection();}syncSelectionModeButtons();syncTransformButtons();syncDirectToolControls();updateStatus();}
 globalThis.__boxlabMainDirectTool={
@@ -483,6 +485,7 @@ function firstComponentHit(event){
   if(!['vertex','edge','face'].includes(selectionMode)||selectionIndices().length||directTool||drag)return null;
   if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabSelectionInput?.dragFaces?.())return null;
   if(subdEnabled||activeMirrorAxes().length)return null;
+  if(manuallyLockedMode===selectionMode)return pickKind(event,selectionMode);
   const vertex=globalThis.__boxlabVertexPickAssist?.nearestVertexAt?.(event.clientX,event.clientY);
   if(vertex)return {type:'vertex',index:vertex.i};
   const edge=pickScreenEdges(event,camera,canvas,root.children,{firstOnly:true})[0];
@@ -505,7 +508,9 @@ function chooseFirstComponentMode(event){
   const hit=firstComponentHit(event);
   if(!hit||hit.type===selectionMode)return;
   // Keep the mode button, native picking and hold cycle as the only selection owners.
-  document.querySelector(`#selectionModes button[data-mode="${hit.type}"]`)?.click();
+  inferredModeClick=true;
+  try{document.querySelector(`#selectionModes button[data-mode="${hit.type}"]`)?.click();}
+  finally{inferredModeClick=false;}
 }
 var firstComponentHoverPoint=null;
 var firstComponentHover=document.createElement('div');
@@ -553,6 +558,7 @@ function beginBackgroundTap(event){
   if(globalThis.__boxlabToolBackgroundExit?.ownsPoint?.(event)){backgroundTap=null;return;}
   if(selectionMode==='vertex'&&globalThis.__boxlabVertexPickAssist?.pick?.(event)){backgroundSelectionTap.reset('vertex-assist-hit');backgroundTap=null;return;}
   if(pick(event)){backgroundSelectionTap.reset('mesh-hit');backgroundTap=null;return;}
+  if(manuallyLockedMode&&!selectionIndices().length&&pickObject(event)){backgroundSelectionTap.reset('locked-mode-mesh-hit');backgroundTap=null;return;}
   backgroundTap={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,startedAt:event.timeStamp,moved:false,cancelled:false};
   beginBackgroundHold(event);
   gestureDebug('BACKGROUND TAP DOWN',{pid:event.pointerId,pointer:event.pointerType,mode:selectionMode,lasso:!!globalThis.__boxlabLasso?.isArmed?.(),direct:directTool});
@@ -816,7 +822,7 @@ window.addEventListener('pointercancel',event=>{
 },true);
 
 function transferSelection(nextMode){if(selection?.type==='face'&&nextMode==='edge'){const edgeByKey=new Map(mesh.edges().map((edge,index)=>[mesh.edgeKey(edge.a,edge.b),index])),ids=new Set();selectionIndices().forEach(faceIndex=>{const face=mesh.faces[faceIndex]||[];for(let i=0;i<face.length;i++){const edgeIndex=edgeByKey.get(mesh.edgeKey(face[i],face[(i+1)%face.length]));if(Number.isInteger(edgeIndex))ids.add(edgeIndex);}});return makeSelection('edge',[...ids]);}if(selection?.type==='edge'&&nextMode==='vertex'){const ids=new Set(),edges=mesh.edges();selectionIndices().forEach(edgeIndex=>{const edge=edges[edgeIndex];if(edge){ids.add(edge.a);ids.add(edge.b);}});return makeSelection('vertex',[...ids]);}return null;}
-document.querySelectorAll('#selectionModes button').forEach(btn=>btn.addEventListener('click',()=>{finishPendingObjectMove();resetEdgeHoldCycle();cancelFaceHold();const nextMode=btn.dataset.mode,transferred=transferSelection(nextMode);setDirectTool(null);selectionMode=nextMode;selection=selectionMode==='object'?{type:'object',index:0}:transferred;if(selectionMode==='object'){multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;}selectedEdgeCutT=.5;renderMesh();}));
+document.querySelectorAll('#selectionModes button').forEach(btn=>btn.addEventListener('click',event=>{finishPendingObjectMove();resetEdgeHoldCycle();cancelFaceHold();const nextMode=btn.dataset.mode,transferred=transferSelection(nextMode);setDirectTool(null);selectionMode=nextMode;selection=selectionMode==='object'?{type:'object',index:0}:transferred;manuallyLockedMode=!inferredModeClick&&event.isTrusted&&['vertex','edge','face'].includes(nextMode)?nextMode:null;manualLockSawSelection=!!manuallyLockedMode&&selectionIndices().length>0;if(selectionMode==='object'){multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;}selectedEdgeCutT=.5;renderMesh();}));
 document.querySelectorAll('#toolModes button').forEach(btn=>btn.addEventListener('click',()=>{setDirectTool(null);toolMode=btn.dataset.tool;renderMesh();}));
 document.querySelector('#multiSelectToggle').addEventListener('change',e=>{multiSelectEnabled=e.target.checked&&selectionMode!=='object';renderMesh();});document.querySelector('#selectAllBtn').addEventListener('click',selectAllCurrent);document.querySelector('#deselectAllBtn').addEventListener('click',()=>{clearSelection();renderMesh();});
 function withFaceEdit(action){if(selection?.type!=='face'||!selectionCount())return;setDirectTool(null);clearLoopSlide();history.push(mesh);action();renderMesh();}
