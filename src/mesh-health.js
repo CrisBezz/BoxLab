@@ -107,22 +107,45 @@ panel.innerHTML=`
   <div id="meshHealthSummary" class="boxlab-tool-session-subtitle"></div>
   </div>
   <details id="meshHealthUVDetails">
-    <summary class="boxlab-tool-session-section">UVs</summary>
-    <div class="outliner-actions"><select id="uvRefineFacegroup" aria-label="Facegroup to re-unwrap"></select><button id="uvRefineFacegroupBtn" type="button" title="Re-unwrap this group within its current UV bounds; other groups stay fixed">Re-unwrap Facegroup</button></div><div id="meshHealthUVSummary" class="boxlab-tool-session-subtitle" aria-live="polite"></div>
-    <label class="boxlab-tool-session-subtitle">Auto atlas join angle <input id="meshHealthUVAtlasAngle" type="number" min="0" max="30" step="1" value="15" style="width:54px" aria-label="Auto atlas maximum edge angle in degrees">° · 0 = flat; higher angles may stretch</label>
-    <div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button id="meshHealthUVPlanarXY" type="button">Planar XY</button><button id="meshHealthUVPlanarXZ" type="button">Planar XZ</button><button id="meshHealthUVPlanarYZ" type="button">Planar YZ</button><button id="meshHealthUVCoplanarAtlas" type="button" title="Group connected faces within the join angle; up to 4096 faces. Clear paint first.">Auto atlas</button><button id="meshHealthUVFaceAtlas" type="button" title="One packed island per face; up to 4096 faces. Clear paint first.">Face atlas</button><button id="meshHealthUVBox" type="button">Box UVs</button><button id="meshHealthUVCylinder" type="button">Cylinder UVs (Y)</button><button id="meshHealthUVSphere" type="button" title="Round spheres with Y-axis vertex poles; replaces native UVs">Sphere UVs (Y)</button><button id="meshHealthUVTorus" type="button" title="Round upright Y-axis torus with regular quads; replaces native UVs">Torus UVs (Y)</button></div><div class="boxlab-tool-session-subtitle">Base meshes · replaces native UVs · Clear paint first. Atlases: up to 4096 faces; 20,000 corners maximum. Curved faces may stretch.</div><details id="meshHealthUVHelp"><summary class="boxlab-tool-session-section" style="min-height:36px;padding:8px 0;box-sizing:border-box;cursor:pointer">Projection help</summary><div class="boxlab-tool-session-subtitle" style="line-height:1.5"><p>Planar projects along the chosen plane. Box maps each face by its main direction. Cylinder (Y) suits upright cylinders, cones and Revolves.</p><p>Sphere (Y) needs a round sphere with Y-axis vertex poles. Torus (Y) needs a round upright Y-axis torus with regular quads.</p><p>Auto atlas groups connected faces within the join angle; sharp bends remain seams. Face atlas: one island per face, up to 4096 faces. Clear paint first. Increase the join angle carefully: curved faces may stretch.</p><p>Open UV Editor to inspect islands and seams, use reference maps, and edit the layout. Projection changes UVs; it does not move texture images.</p></div></details>
-    <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button id="meshHealthClearPaint" type="button">Clear paint</button><button id="meshHealthClearPaintUV" type="button">Clear paint + UVs</button></div>
-    <div class="boxlab-tool-session-subtitle">Restart: removes all colour layers, images, AO, roughness and metalness paint. Keep UVs, or remove them and project again. Undo restores.</div>
-    <button id="meshHealthUVOpen" type="button" disabled>Open UV Editor</button>
-    <div id="meshHealthUVStorage" hidden>
-    <canvas id="meshHealthUVPreview" width="256" height="200" role="img" aria-label="UV islands in different colours, orange seams, grey square marks UV tile zero to one" style="width:256px;max-width:100%;height:auto;margin:6px 0" hidden></canvas>
-    <div id="meshHealthUVNote" class="boxlab-tool-session-subtitle"></div>
-    <div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)">
-      <button id="meshHealthUVRotate" type="button" title="Rotate the complete imported UV layout around the tile centre; one Undo step" disabled>Rotate UVs 90°</button>
-      <button id="meshHealthUVFlipU" type="button" title="Mirror the complete UV layout horizontally around the tile centre; one Undo step" disabled>Flip U</button>
-      <button id="meshHealthUVFlipV" type="button" title="Mirror the complete UV layout vertically around the tile centre; one Undo step" disabled>Flip V</button>
-    </div>
-    </div>
+    <summary class="boxlab-tool-session-section">UV tools</summary>
+    <div id="meshHealthUVSummary" class="boxlab-tool-session-subtitle" aria-live="polite"></div>
+    <section class="uv-menu-group" aria-label="Inspect and edit UVs">
+      <strong>1 · Inspect & edit</strong>
+      <button id="meshHealthUVOpen" type="button" disabled>Open UV Editor</button>
+      <div id="meshHealthUVStorage" hidden>
+        <canvas id="meshHealthUVPreview" width="256" height="200" role="img" aria-label="UV islands in different colours, orange seams, grey square marks UV tile zero to one" style="width:256px;max-width:100%;height:auto;margin:6px 0" hidden></canvas>
+        <div id="meshHealthUVNote" class="boxlab-tool-session-subtitle"></div>
+        <div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)">
+          <button id="meshHealthUVRotate" type="button" title="Rotate the complete imported UV layout around the tile centre; one Undo step" disabled>Rotate 90°</button>
+          <button id="meshHealthUVFlipU" type="button" title="Mirror the complete UV layout horizontally around the tile centre; one Undo step" disabled>Flip U</button>
+          <button id="meshHealthUVFlipV" type="button" title="Mirror the complete UV layout vertically around the tile centre; one Undo step" disabled>Flip V</button>
+        </div>
+      </div>
+    </section>
+    <section class="uv-menu-group" aria-label="Automatic UV islands">
+      <strong>2 · Make islands</strong>
+      <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
+        <button id="meshHealthUVCoplanarAtlas" type="button" title="Group connected faces within the join angle; up to 4096 faces. Clear paint first.">Auto atlas</button>
+        <button id="meshHealthUVFaceAtlas" type="button" title="One packed island per face; up to 4096 faces. Clear paint first.">Face atlas</button>
+      </div>
+      <label class="boxlab-tool-session-subtitle">Auto atlas join angle <input id="meshHealthUVAtlasAngle" type="number" min="0" max="30" step="1" value="15" style="width:54px" aria-label="Auto atlas maximum edge angle in degrees">° · 0 = flat; higher angles may stretch</label>
+      <div class="boxlab-tool-session-subtitle">Creates a new layout. Clear paint first. Up to 4096 faces and 20,000 corners maximum.</div>
+    </section>
+    <details class="uv-menu-group uv-menu-fold">
+      <summary>Project by shape or plane</summary>
+      <div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button id="meshHealthUVBox" type="button">Box UVs</button><button id="meshHealthUVCylinder" type="button">Cylinder (Y)</button><button id="meshHealthUVSphere" type="button" title="Round spheres with Y-axis vertex poles; replaces native UVs">Sphere (Y)</button><button id="meshHealthUVTorus" type="button" title="Round upright Y-axis torus with regular quads; replaces native UVs">Torus (Y)</button><button id="meshHealthUVPlanarXY" type="button">Planar XY</button><button id="meshHealthUVPlanarXZ" type="button">Planar XZ</button><button id="meshHealthUVPlanarYZ" type="button">Planar YZ</button></div>
+      <div class="boxlab-tool-session-subtitle">Replaces native UVs on Base meshes. Clear paint first.</div>
+    </details>
+    <details class="uv-menu-group uv-menu-fold">
+      <summary>Refine a Facegroup</summary>
+      <div class="outliner-actions"><select id="uvRefineFacegroup" aria-label="Facegroup to re-unwrap"></select><button id="uvRefineFacegroupBtn" type="button" title="Re-unwrap this group within its current UV bounds; other groups stay fixed">Re-unwrap Facegroup</button></div>
+    </details>
+    <details id="meshHealthUVHelp" class="uv-menu-group uv-menu-fold"><summary>Projection help</summary><div class="boxlab-tool-session-subtitle" style="line-height:1.5"><p>Auto atlas groups connected faces within the join angle. Face atlas makes one island per face, up to 4096 faces. Curved areas can stretch.</p><p>Box projects each face by its main direction. Cylinder, Sphere and Torus use a Y-axis orientation. Planar projects along its chosen plane.</p><p>UV Editor shows islands and seams and lets you edit the layout. Projection moves UV coordinates; texture images stay fixed.</p></div></details>
+    <details class="uv-menu-group uv-menu-fold">
+      <summary>Reset paint or UVs</summary>
+      <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button id="meshHealthClearPaint" type="button">Clear paint</button><button id="meshHealthClearPaintUV" type="button">Clear paint + UVs</button></div>
+      <div class="boxlab-tool-session-subtitle">Removes colour layers, images, AO, roughness and metalness paint. Undo restores.</div>
+    </details>
   </details>
   <div id="meshHealthDiagnosticsTools">
   <div class="boxlab-tool-session-section">Topology</div>
@@ -149,6 +172,9 @@ panel.innerHTML=`
   <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button id="meshHealthRefresh" type="button">Refresh</button><button id="meshHealthClose" class="boxlab-tool-session-primary" type="button">Close</button></div>
 `;
 objectTools?.appendChild(panel);
+const uvMenuStyle=document.createElement('style');
+uvMenuStyle.textContent=`#meshHealthUVDetails .uv-menu-group{display:grid;gap:7px;margin:7px 0;padding:9px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.035)}#meshHealthUVDetails .uv-menu-group>strong{font-size:12px;letter-spacing:.03em}#meshHealthUVDetails .uv-menu-fold>summary{cursor:pointer;font-size:12px;font-weight:650;min-height:28px}#meshHealthUVDetails .uv-menu-fold:not([open]){display:block}#meshHealthUVDetails .uv-menu-group .outliner-actions{margin-top:0}#meshHealthUVDetails .uv-menu-group button{margin-top:0}`;
+document.head?.append?.(uvMenuStyle);
 
 const verdict=panel.querySelector('#meshHealthVerdict');
 const summary=panel.querySelector('#meshHealthSummary');
