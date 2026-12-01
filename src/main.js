@@ -33,7 +33,7 @@ const baseHemisphere=new THREE.HemisphereLight(0xeaf2ff,0x1d2430,1.2),key=new TH
 
 let mesh=EditableMesh.cube(1),selectionMode='face',toolMode='move',selection=null,multiSelectEnabled=false;
 let subdEnabled=false,subdLevel=1,showCage=true,activeLoopSlides=[],activeLoopSlide=null,selectedEdgeCutT=.5,directTool=null,axisSnapEnabled=false,inferenceSnapEnabled=false;
-const mirrorAxes={x:false,y:false,z:false},history=new History(60),root=new THREE.Group();scene.add(root);
+const mirrorAxes={x:false,y:false,z:false},history=new History(60),root=new THREE.Group();scene.add(root);globalThis.__boxlabBridgeState.root=root;
 const baseMaterial=new THREE.MeshStandardMaterial({color:0x9daabd,roughness:.78,metalness:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 const subdMaterial=new THREE.MeshStandardMaterial({color:0xbac5d4,roughness:.72,metalness:0,side:THREE.DoubleSide});
 const selectedMaterial=new THREE.MeshBasicMaterial({color:0xff615f,transparent:true,opacity:.78,side:THREE.DoubleSide,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
@@ -467,8 +467,8 @@ function weldSelectedVertices(){if(selection?.type!=='vertex'||selectionCount()!
 function deleteSelectedEdges(){if(selection?.type!=='edge'||!selectionCount())return;setDirectTool(null);clearLoopSlide();history.push(mesh);const edges=mesh.edges(),faces=new Set();selectionIndices().forEach(i=>(edges[i]?.faces||[]).forEach(fi=>faces.add(fi)));mesh.faces=mesh.faces.filter((_,fi)=>!faces.has(fi));compactOrphanVertices();clearSelection();renderMesh();}
 function alignObjectToMirrorPlanes(){const axes=activeMirrorAxes();if(!axes.length||!mesh.vertices.length)return;setDirectTool(null);clearLoopSlide();history.push(mesh);const delta=new THREE.Vector3();axes.forEach(axis=>{const vals=mesh.vertices.map(v=>v[axis]),min=Math.min(...vals),max=Math.max(...vals),bound=Math.abs(min)<=Math.abs(max)?min:max;delta[axis]=-bound;});mesh.vertices.forEach(v=>v.add(delta));selectionMode='object';toolMode='move';selection={type:'object',index:0};renderMesh();}
 function doUndo(){const resume=globalThis.__boxlabViewportPaint?.beforeHistory?.();try{const prev=history.undo(mesh);if(!prev)return false;mesh=prev;clearSelection();clearLoopSlide();renderMesh();return true;}finally{resume?.();}}function doRedo(){const resume=globalThis.__boxlabViewportPaint?.beforeHistory?.();try{const next=history.redo(mesh);if(!next)return false;mesh=next;clearSelection();clearLoopSlide();renderMesh();return true;}finally{resume?.();}}
-const threeFingerCommands=createThreeFingerCommands({controls,paint:()=>globalThis.__boxlabViewportPaint,light:()=>globalThis.__boxlabStudioLightAngle,
- allowed:()=>!drag&&!directTool&&!globalThis.__boxlabActiveGizmoDrag&&(!globalThis.__boxlabToolSession?.isActive?.()||!!globalThis.__boxlabViewportPaint?.active)});
+const threeFingerCommands=createThreeFingerCommands({controls,paint:()=>globalThis.__boxlabVertexTweak?.active?globalThis.__boxlabVertexTweak:globalThis.__boxlabViewportPaint,light:()=>globalThis.__boxlabStudioLightAngle,
+ allowed:()=>!drag&&!directTool&&!globalThis.__boxlabActiveGizmoDrag&&(!globalThis.__boxlabToolSession?.isActive?.()||!!globalThis.__boxlabViewportPaint?.active||!!globalThis.__boxlabVertexTweak?.active)});
 function beginGesture(event){if(event.touches.length>1)backgroundSelectionTap.reset('multi-touch');if(!gesture.active){gesture.active=true;gesture.maxTouches=event.touches.length;gesture.startedAt=performance.now();gesture.starts.clear();gesture.moved=false;}gesture.maxTouches=Math.max(gesture.maxTouches,event.touches.length);for(const t of event.touches)if(!gesture.starts.has(t.identifier))gesture.starts.set(t.identifier,{x:t.clientX,y:t.clientY});threeFingerCommands.start(event.touches);}
 function trackGesture(event){if(!gesture.active)return;if(event.touches.length>1)backgroundSelectionTap.reset('multi-touch');gesture.maxTouches=Math.max(gesture.maxTouches,event.touches.length);for(const t of event.touches){const s=gesture.starts.get(t.identifier);if(s&&Math.hypot(t.clientX-s.x,t.clientY-s.y)>TAP_MAX_MOVE){gesture.moved=true;backgroundSelectionTap.reset('touch-navigation');break;}}if(threeFingerCommands.move(event.touches))gesture.moved=true;}
 function endGesture(event){if(threeFingerCommands.release(event.touches))gesture.moved=true;if(!gesture.active||event.touches.length!==0)return;const tap=!gesture.moved&&performance.now()-gesture.startedAt<=TAP_MAX_MS,fingers=gesture.maxTouches;gesture.active=false;gesture.maxTouches=0;gesture.starts.clear();gesture.moved=false;if(tap){if(fingers===2)doUndo();else if(fingers===3)doRedo();}}
@@ -481,6 +481,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelNavig
 // First component contact chooses the selection mode; later contacts remain
 // with native picking/hold/puck owners until the component selection is empty.
 function firstComponentHit(event){
+  if(globalThis.__boxlabVertexTweak?.active)return null;
   if(!selectionAppearance().hoverSelection||event.target!==canvas||!['pen','mouse'].includes(event.pointerType))return null;
   if(!['vertex','edge','face'].includes(selectionMode)||selectionIndices().length||directTool||drag)return null;
   if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabSelectionInput?.dragFaces?.())return null;
@@ -545,6 +546,7 @@ globalThis.__boxlabFirstComponentSelection={choose:chooseFirstComponentMode,prev
 
 // Existing background tap owner runs before canvas consumers, without consuming events.
 function beginBackgroundTap(event){
+  if(globalThis.__boxlabVertexTweak?.active)return;
   globalThis.__boxlabFirstComponentSelection?.choose?.(event);
   if(backgroundHold&&backgroundHold.pointerId!==event.pointerId)cancelBackgroundHold('secondary-contact');
   if(event.target!==canvas||(event.pointerType==='mouse'&&event.button!==0))return;
