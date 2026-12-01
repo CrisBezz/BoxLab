@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1267",
+      "url": "./src/release-version.js?v=0.36.18.1268",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1267",
+      "url": "./src/shell-comparison.js?v=0.36.18.1268",
       "target": "src/shell-comparison.js",
-      "sha256": "b6babfb7ec15edb3e278b95ec190c9dcf7da473b6b7e98d7ccca33179728750b"
+      "sha256": "2083bfda4b59e8d3bf701e1fe8779e23308ab016a43cf1e3763a96b2f762a94b"
     },
     {
       "owner": "src/main.js",
@@ -4028,9 +4028,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/vertex-tweak.js?v=0.36.18.1267",
+      "url": "./src/vertex-tweak.js?v=0.36.18.1268",
       "target": "src/vertex-tweak.js",
-      "sha256": "d64f972b17067166c05171d16a4c179d33b23e516ac54ef0925b98014044b41b"
+      "sha256": "c7a4f82e8b628fa3b7ada439215375eef0dcd79d92973ef8d69b39341b3983f9"
     },
     {
       "owner": "src/vertex-tweak.js",
