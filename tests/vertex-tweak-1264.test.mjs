@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {tweakWeights,applyTweak} from '../src/vertex-tweak-core.js';
+import {tweakWeights,surfaceTweakWeights,applyTweak} from '../src/vertex-tweak-core.js';
 
 test('soft tweak has a hot centre, smooth cold edge, and preserves the original surface outside radius',()=>{
  const before=[0,.25,.5,.75,1,1.5].map(x=>({x,y:0,z:0}));
@@ -21,4 +21,14 @@ test('Tweak keeps the original brush gesture and captures one complete stroke fo
  assert.match(source,/Math\.exp\(-dy\/120\)/);
  assert.match(source,/else if\(d\.changed\)globalThis\.__boxlabHistory\?\.push\(d\.before\)/);
  assert.match(source,/pointercancel/);
+});
+test('1266 brush reach follows connected edges around a thin surface, not nearby rear or disconnected vertices',()=>{
+ const vertices=[[0,0,0],[1,0,0],[0,1,0],[0,0,.01],[1,0,.01],[0,1,.01],[.1,.1,0]].map(([x,y,z])=>({x,y,z}));
+ const mesh={vertices,faces:[[0,1,2],[3,4,5],[6,6,6]]};
+ const weights=surfaceTweakWeights(mesh,vertices,{x:0,y:0,z:0},1.1,0);
+ assert.equal(weights[0],1);assert.ok(weights[1]>0);assert.equal(weights[3],0);assert.equal(weights[6],0);
+ assert.deepEqual(surfaceTweakWeights(mesh,vertices,{x:0,y:0,z:0},1.1,99),[]);
+ mesh.faces[2]=[0,3,4];
+ const connected=surfaceTweakWeights(mesh,vertices,{x:0,y:0,z:0},1.1,0);
+ assert.ok(connected[3]>0);
 });
