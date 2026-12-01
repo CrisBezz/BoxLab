@@ -424,14 +424,14 @@ root.innerHTML=`
   <button type="button" class="tg-tool-sector" style="--a:225deg" data-tool-target="#weldVertexBtn">Weld</button>
   <button type="button" class="tg-tool-sector" style="--a:270deg" data-tool-target="#createFaceFromVerticesBtn">Create Face</button>
   <button type="button" class="tg-tool-sector tg-tool-danger" style="--a:315deg" data-tool-target="#deleteVertexBtn">Delete</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:216deg;--r:230px" data-tool-target="#addVertexBtn">Add</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:247.5deg;--r:230px" data-tool-target="#vertexTweakBtn">Soft Tweak</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#addVertexBtn">Add</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:205.714deg;--r:230px" data-tool-target="#vertexTweakBtn">Soft Tweak</button>
   <div class="tg-vertex-outer-guide" aria-hidden="true"></div>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#componentCircleBtn">Circle</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:72deg;--r:230px" data-tool-target="#mergeVerticesCenterBtn">Merge Center</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:144deg;--r:230px" data-tool-target="#mergeVerticesFirstBtn">Merge First</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:292.500deg;--r:230px" data-tool-target="#mergeByDistanceBtn">Merge Dist</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:270.000deg;--r:230px" data-tool-target="#cleanVerticesBtn">Clean Vertices</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:51.429deg;--r:230px" data-tool-target="#componentCircleBtn">Circle</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:102.857deg;--r:230px" data-tool-target="#mergeVerticesCenterBtn">Merge Center</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:154.286deg;--r:230px" data-tool-target="#mergeVerticesFirstBtn">Merge First</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:308.571deg;--r:230px" data-tool-target="#mergeByDistanceBtn">Merge Dist</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:257.143deg;--r:230px" data-tool-target="#cleanVerticesBtn">Clean Vertices</button>
   <button type="button" class="tg-tool-center" aria-label="Close Vertex contextual tools" title="Close tools">×</button>
 </div>
 <div class="tg-tool-ring" data-ring-mode="object" aria-label="Object contextual tools">
