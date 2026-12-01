@@ -1,3 +1,11 @@
+## .1270 — visible Soft Tweak half-influence contour; .1269 user PASS
+
+Cris passed .1269. The Soft Tweak brush ring now includes a dashed inner contour at the distance where the currently selected Falloff drops to half influence. At default 50 it lies at half the outer radius; at 0 it moves inward, at 100 outward. It updates on hover, Falloff slider input, and the existing three-finger radius gesture. The actual connected-surface falloff, stroke deformation, heat, cancellation and history remain owned by their .1269/.1268 code; the contour is visual only and shows radial brush distance, while mesh connectivity can make actual heat stop earlier. .1265 radial visual check remains separately unconfirmed. .1270 awaits device feedback.
+
+Device check: arm Soft Tweak and hover a mouse/Pencil over the viewport. Set Falloff 0, 50, 100 and watch the dashed inner ring move inward, centre and outward while the outer radius stays fixed. Resize with three fingers, make one stroke and Undo, then Done. Reply PASS/FAIL.
+
+Next: assess brush feel and contour visibility on iPad before changing modelling behavior.
+
 ## .1269 — adjustable Soft Tweak falloff; .1268 user PASS
 
 Cris passed .1268. Soft Tweak now has a Falloff slider (0–100, default 50) beside Radius and Strength in its floating panel. The default keeps the original smooth connected-surface weights; lower values concentrate deformation toward the brush centre and higher values spread influence within the same radius. The heat overlay uses exactly the selected influence; falloff is sampled at stroke start. Disconnected surfaces and vertices at or beyond the radius remain unaffected. The native Undo/cancel and .1268 preview pacing remain. .1265 radial visual check remains separately unconfirmed. .1269 awaits device feedback.
