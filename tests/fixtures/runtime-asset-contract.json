@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1271",
+      "url": "./src/drawer-ui.js?v=0.36.18.1272",
       "target": "src/drawer-ui.js",
-      "sha256": "49acc5dec6960d6808d390f809cd325799ef3d2d465701567de8111b48576f75"
+      "sha256": "10fa52611910f57cc9a1d49993a9c191649aa4e7983240d8744a85c7b01874de"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1271",
+      "url": "./src/release-version.js?v=0.36.18.1272",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1271",
+      "url": "./face-workflow-layout.js?v=0.36.18.1272",
       "target": "src/face-workflow-layout.js",
-      "sha256": "2066a0b068798b4cc16b363e0ffe816d9490ff52d8f0ffbe20b76085fa62e219"
+      "sha256": "a54e5a287d99cfc91803f2a353775c5d1a0b6c1fa754767f07e51a698cd10966"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1271",
+      "url": "./release-version.js?v=0.36.18.1272",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1271",
+      "url": "./src/shell-comparison.js?v=0.36.18.1272",
       "target": "src/shell-comparison.js",
-      "sha256": "6fe20863e505eddac6a33de2ab6a056817d5ed9b9627b9b3758aecc0443cf752"
+      "sha256": "ac309aad717ef0df6820190ed75baf3f47b7aa29c2972beeef416dc933bedd28"
     },
     {
       "owner": "src/main.js",
@@ -4028,9 +4028,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/vertex-tweak.js?v=0.36.18.1271",
+      "url": "./src/vertex-tweak.js?v=0.36.18.1272",
       "target": "src/vertex-tweak.js",
-      "sha256": "e0b194d2a14f465c2e82e17680648f5119f61d781cc48f44da4f8e32707934f5"
+      "sha256": "d291dc457d06330bcbf0d60bddf05a1937e635f632501d4990f26b49c045e749"
     },
     {
       "owner": "src/vertex-tweak.js",
