@@ -32,3 +32,11 @@ test('1266 brush reach follows connected edges around a thin surface, not nearby
  const connected=surfaceTweakWeights(mesh,vertices,{x:0,y:0,z:0},1.1,0);
  assert.ok(connected[3]>0);
 });
+test('1267 compact Tweak controls remain in the viewport while armed; strength scales the drag and heat',()=>{
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ assert.match(source,/row\.dataset\.floating='true';document\.querySelector\('#viewportWrap'\)\?\.appendChild\(row\)/);
+ assert.match(source,/row\.removeAttribute\('data-floating'\);tools\?\.appendChild\(row\)/);
+ assert.match(source,/strength:Number\(strength\.value\)\/100/);
+ assert.match(source,/multiplyScalar\(d\.strength\);applyTweak/);
+ assert.match(source,/weights\.map\(w=>w\*stroke\.strength\)/);
+});
