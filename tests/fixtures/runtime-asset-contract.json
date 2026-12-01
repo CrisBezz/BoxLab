@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1267",
+      "url": "./src/drawer-ui.js?v=0.36.18.1268",
       "target": "src/drawer-ui.js",
-      "sha256": "231e5f436c716fb473efd4b9c986c74799d0f9d37b16bc46cbe8f8a8e783ad54"
+      "sha256": "ec215f22083a33d999de8cd590622341e19c21e70c6556bdd6f6dc45f621d34a"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1267",
+      "url": "./face-workflow-layout.js?v=0.36.18.1268",
       "target": "src/face-workflow-layout.js",
-      "sha256": "f55e75986b525a8423943157b4e59a9490078180d2d15ac3090a8d865ec12f4d"
+      "sha256": "e9d460321144b107ef6d34dc3793566fb49bbd8dbca19b3731d1f06c6c39988f"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1267",
+      "url": "./release-version.js?v=0.36.18.1268",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
