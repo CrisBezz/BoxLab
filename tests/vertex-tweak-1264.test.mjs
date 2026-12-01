@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {tweakWeights,surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius} from '../src/vertex-tweak-core.js';
 
 test('soft tweak has a hot centre, smooth cold edge, and preserves the original surface outside radius',()=>{
@@ -65,4 +66,8 @@ test('1270 brush contour marks half influence for each falloff without changing 
  for(const f of [0,25,50,75,100]){const d=at(f),t=1-d,exponent=Math.pow(2,(50-f)/25);assert(Math.abs(Math.pow(t*t*(3-2*t),exponent)-.5)<1e-6);}
  const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
  assert.match(source,/--tweak-half-radius/);assert.match(source,/tweakHalfInfluenceRadius\(stroke\?\.falloff\?\?falloff.value\)/);
+});
+
+test('1270 viewport contour module parses in the browser-compatible JavaScript grammar',()=>{
+ execFileSync(process.execPath,['--check',new URL('../src/vertex-tweak.js',import.meta.url).pathname],{stdio:'pipe'});
 });
