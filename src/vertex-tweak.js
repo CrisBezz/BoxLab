@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {tweakWeights,applyTweak} from './vertex-tweak-core.js?v=0.36.18.1264';
+import {surfaceTweakWeights,applyTweak} from './vertex-tweak-core.js?v=0.36.18.1266';
 
 const canvas=document.querySelector('#viewport'),tools=document.querySelector('[data-mode-tools="vertex"]');
 const row=document.createElement('div');row.className='vertex-tweak-controls';
@@ -39,7 +39,7 @@ canvas.addEventListener('pointerdown',e=>{
  const s=state(),m=s.mesh,original=m.clone(),centre=hit.point.clone(),body=hit.object;body.updateWorldMatrix(true,false);
  const inverse=body.matrixWorld.clone().invert();
  const r=canvas.getBoundingClientRect(),distance=s.camera.position.distanceTo(centre),span=s.camera.isPerspectiveCamera?2*distance*Math.tan(THREE.MathUtils.degToRad(s.camera.fov)/2)/r.height:(s.camera.top-s.camera.bottom)/s.camera.zoom/r.height;
- const weights=tweakWeights(m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),centre,Math.max(1e-8,span*radius()));
+ const weights=surfaceTweakWeights(m,m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),centre,Math.max(1e-8,span*radius()),hit.faceIndex);
  if(!weights.some(w=>w>0)){document.querySelector('#selectionStatus').textContent='Soft Tweak · increase radius to reach a vertex';return;}
  const normal=new THREE.Vector3();s.camera.getWorldDirection(normal);plane.setFromNormalAndCoplanarPoint(normal,centre);
  const start=onPlane(e);if(!start)return;
