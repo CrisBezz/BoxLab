@@ -7,7 +7,7 @@ export function tweakWeights(vertices,centre,radius){
 }
 // Walk connected surface edges from the triangle under the brush. This keeps
 // nearby but disconnected or opposite-side vertices out of a small stroke.
-export function surfaceTweakWeights(mesh,vertices,centre,radius,triangleIndex){
+export function surfaceTweakWeights(mesh,vertices,centre,radius,triangleIndex,falloff=50){
  if(!(radius>0)||!Number.isInteger(triangleIndex)||triangleIndex<0||vertices?.length!==mesh?.vertices?.length)return [];
  let offset=0,seed=null;
  for(const face of mesh.faces||[]){const count=Math.max(0,face.length-2);if(triangleIndex<offset+count){seed=[...face];break;}offset+=count;}
@@ -21,7 +21,7 @@ export function surfaceTweakWeights(mesh,vertices,centre,radius,triangleIndex){
  const pop=()=>{const result=queue[0],last=queue.pop();if(queue.length){let i=0;while(2*i+1<queue.length){let child=2*i+1;if(child+1<queue.length&&queue[child+1].d<queue[child].d)child++;if(queue[child].d>=last.d)break;queue[i]=queue[child];i=child;}queue[i]=last;}return result;};
  for(const id of seed){const p=vertices[id],d=Math.hypot(p.x-centre.x,p.y-centre.y,p.z-centre.z);if(d<distance[id]){distance[id]=d;push(id,d);}}
  while(queue.length){const {id,d}=pop();if(d!==distance[id]||d>=radius)continue;for(const next of neighbours[id]){const a=vertices[id],b=vertices[next],nd=d+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);if(nd<radius&&nd<distance[next]){distance[next]=nd;push(next,nd);}}}
- return distance.map(d=>{const t=Math.max(0,1-d/radius);return t*t*(3-2*t);});
+ return distance.map(d=>{const t=Math.max(0,1-d/radius),smooth=t*t*(3-2*t);return smooth>0?Math.pow(smooth,Math.pow(2,(50-falloff)/25)):0;});
 }
 export function applyTweak(vertices,before,weights,delta){
  for(let i=0;i<vertices.length;i++)if(weights[i]>0){
