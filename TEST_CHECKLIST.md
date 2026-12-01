@@ -1,3 +1,11 @@
+## .1273 — Soft Tweak updates only influenced vertices while dragging; .1272 user PASS
+
+Cris passed .1272. Each Soft Tweak stroke now records the vertex indices with positive connected-surface falloff once at contact; subsequent pointer moves iterate only those indices rather than scanning the full mesh. The fallback full-array `applyTweak` API and its original smooth falloff remain available to other callers. The same initial snapshot, position maths, surface heat, ring, drag guide, cancellation and one native Undo entry are retained. A 20,000-vertex sparse-weight regression verifies repeated absolute drags and untouched vertices. .1265 radial visual check remains separately unconfirmed. .1273 awaits device feedback.
+
+Device check: on a reasonably dense mesh use a small brush and drag quickly, then release; compare responsiveness with .1272, check the final shape, Undo/Redo once and cancel a second stroke. Resize radius with three fingers and verify the heat stays aligned. Reply PASS/FAIL.
+
+Next: assess dense-mesh brush feel on iPad before further optimisations; preserve connected-surface isolation.
+
 ## .1272 — Soft Tweak drag guide; .1271 user PASS
 
 Cris passed .1271. While the fixed-contact Soft Tweak brush is dragging, a thin cyan line now joins its anchored centre to the current pointer with a small endpoint. The guide follows raw pointer moves independently of the paced mesh preview, and clears on release, cancellation, mode/tool exit and blur. It is a visual aid: connected-surface weights, ring radius and falloff, strength, heat, geometry and one-step Undo retain their existing owners. .1265 radial visual check remains separately unconfirmed. .1272 awaits device feedback.
