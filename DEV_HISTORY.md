@@ -1,3 +1,11 @@
+## .1264 — Vertex Soft Tweak brush; .1263 user PASS
+
+Cris passed the UV shape stretch readout and requested a soft selection tweak tool. Vertex radial and the Vertex tools panel now expose Soft Tweak. When armed, contact on the active visible surface centres a radial falloff on the Base mesh; screen-parallel dragging moves nearby vertices, with the centre hot and radius edge cold. A live blue/yellow/red surface heat overlay and a viewport brush ring preview the falloff during the stroke. The existing three-finger vertical Paint gesture resizes the brush radius, with the ring visible while resizing; the panel slider also sets radius. Each completed drag creates one native Undo entry, while pointer cancellation, tool exit and blur restore the starting vertices. The tool only acts on an editable independent Base mesh without live Mirror/SubD or procedural links. Other Vertex selection and transform tools retain their owners. .1264 awaits iPad feedback.
+
+Device check: enter Vertex, open the puck radial and choose Soft Tweak. Hover Pencil/mouse and observe the radius ring. Drag on a cube/quad grid; centre vertices should move farther than edge vertices and the surface heat preview should fade outward. Three-finger vertical drag should resize the visible ring; Undo/Redo should restore the stroke. Done Tweak should return to normal Vertex selection and finger navigation. Reply PASS/FAIL.
+
+Next: device feedback on brush feel, heat visibility, Pencil contact and dense-mesh responsiveness; tune falloff and display without altering native selection.
+
 ## .1263 — UV shape stretch readout; .1262 user PASS
 
 Cris passed the UV overlap count. The UV Editor now reports the worst local UV shape stretch ratio across the complete saved mesh, the responsible face, and the selected island’s worst ratio. A 1.00× ratio preserves triangle shape, regardless of uniform island scale or rotation; larger values flag uneven U/V scaling or shear. It triangulates source polygons for this read-only measurement and reports collapsed UVs or an oversized check rather than a misleading ratio. The existing density and overlap measurements remain separate. Native UVs, Paint, export, history and geometry are untouched. .1263 awaits device feedback.
