@@ -1,3 +1,11 @@
+## .1274 — contextual UV island creation guidance; .1273 user PASS
+
+Cris passed .1273. In the existing right-side UV tools panel, Make islands now displays a brief reason whenever Auto atlas and Face atlas cannot run: no object, locked/reference/procedural mesh, imported data, missing edit history or existing paint. When paint is the blocker it explicitly says projection remains available. The notice disappears when creation is available. The existing `nativeReady` and paint gates, UV Editor, project/unwrap actions, topology, paint and history are unchanged; a small pure helper describes their state. .1265 radial visual check remains separately unconfirmed. .1274 awaits device feedback.
+
+Device check: open UV tools on an unpainted editable Base cube: Make islands has no warning. Add paint and reopen: see the clear-paint explanation; Auto atlas remains disabled, planar projection remains available. Inspect an imported or reference object and check that the menu explains why new islands are unavailable while UV Editor inspection still works where UVs exist. Reply PASS/FAIL.
+
+Next: after device feedback, consider a focused UV Editor action availability improvement; keep projection maths and paint unchanged.
+
 ## .1273 — Soft Tweak updates only influenced vertices while dragging; .1272 user PASS
 
 Cris passed .1272. Each Soft Tweak stroke now records the vertex indices with positive connected-surface falloff once at contact; subsequent pointer moves iterate only those indices rather than scanning the full mesh. The fallback full-array `applyTweak` API and its original smooth falloff remain available to other callers. The same initial snapshot, position maths, surface heat, ring, drag guide, cancellation and one native Undo entry are retained. A 20,000-vertex sparse-weight regression verifies repeated absolute drags and untouched vertices. .1265 radial visual check remains separately unconfirmed. .1273 awaits device feedback.
