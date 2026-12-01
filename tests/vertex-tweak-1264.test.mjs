@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {tweakWeights,applyTweak} from '../src/vertex-tweak-core.js';
+
+test('soft tweak has a hot centre, smooth cold edge, and preserves the original surface outside radius',()=>{
+ const before=[0,.25,.5,.75,1,1.5].map(x=>({x,y:0,z:0}));
+ const vertices=before.map(p=>({...p})),weights=tweakWeights(before,{x:0,y:0,z:0},1);
+ assert.equal(weights[0],1);assert.equal(weights[2],.5);assert.equal(weights[4],0);
+ assert.ok(weights[1]>weights[2]&&weights[2]>weights[3]);
+ applyTweak(vertices,before,weights,{x:0,y:2,z:0});
+ assert.equal(vertices[0].y,2);assert.equal(vertices[2].y,1);assert.equal(vertices[4].y,0);
+ applyTweak(vertices,before,weights,{x:0,y:4,z:0});
+ assert.equal(vertices[0].y,4);assert.equal(vertices[2].y,2);assert.equal(vertices[4].y,0);
+ assert.deepEqual(before[0],{x:0,y:0,z:0});
+});
+test('Tweak keeps the original brush gesture and captures one complete stroke for Undo',()=>{
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(main,/paint:\(\)=>globalThis\.__boxlabVertexTweak\?\.active\?globalThis\.__boxlabVertexTweak/);
+ assert.match(source,/Math\.exp\(-dy\/120\)/);
+ assert.match(source,/else if\(d\.changed\)globalThis\.__boxlabHistory\?\.push\(d\.before\)/);
+ assert.match(source,/pointercancel/);
+});
