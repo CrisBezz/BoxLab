@@ -46,7 +46,7 @@ test('1268 Tweak batches draw work per frame and flushes the final or cancelled 
  const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
  assert.match(source,/function requestPreview\(\)\{if\(previewFrame\)return;previewFrame=requestAnimationFrame/);
  assert.match(source,/function flushPreview\(\)\{if\(!previewFrame\)return;cancelAnimationFrame\(previewFrame\);previewFrame=0;render\(\)/);
- assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);requestPreview\(\)/);
+ assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);guideAt\(d\.x,d\.y,e\.clientX,e\.clientY\);requestPreview\(\)/);
  assert.match(source,/if\(cancel&&d\.changed\).*?if\(previewFrame\)flushPreview\(\);else if\(cancel\)render\(\)/);
 });
 
@@ -76,5 +76,14 @@ test('1271 Soft Tweak preview stays on its contact centre and keeps the stroke r
  const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
  assert.match(source,/falloff:selectedFalloff,radius:radius\(\),changed:false/);
  assert.match(source,/const brushRadius=stroke\?\.radius\?\?radius\(\)/);
- assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);requestPreview\(\)/);
+ assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);guideAt\(d\.x,d\.y,e\.clientX,e\.clientY\);requestPreview\(\)/);
+});
+
+test('1272 drag guide links fixed brush contact to pointer and disappears on completion',()=>{
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ assert.match(source,/function guideAt\(x0,y0,x1,y1\)/);
+ assert.match(source,/ringAt\(d\.x,d\.y\);guideAt\(d\.x,d\.y,e\.clientX,e\.clientY\);requestPreview\(\)/);
+ assert.match(source,/stroke=null;dragGuide.hidden=true;if\(cancel&&d.changed\)/);
+ assert.match(source,/armed=false;dragGuide.hidden=true/);
+ execFileSync(process.execPath,['--check',new URL('../src/vertex-tweak.js',import.meta.url).pathname],{stdio:'pipe'});
 });
