@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1265",
+      "url": "./src/drawer-ui.js?v=0.36.18.1266",
       "target": "src/drawer-ui.js",
-      "sha256": "cc6bd241c0729d8693ca8da4911168b365b866f1d6cdf62a4e2e599f16c98d69"
+      "sha256": "99edf4a7f2e3836489e10c4c7e6c66522211efdcd0c91e1a88bd9ef1c54ccb6b"
     },
     {
       "owner": "index.html",
@@ -297,14 +297,14 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/main.js?v=0.36.18.1265",
+      "url": "./src/main.js?v=0.36.18.1266",
       "target": "src/main.js",
       "sha256": "efcf963c0a704960c0092725bbfd3bf63386afbfa4f9ed3b632fa2705ac3388c",
       "sourceVersion": "0.35.1"
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1265",
+      "url": "./src/mesh-health.js?v=0.36.18.1266",
       "target": "src/mesh-health.js",
       "sha256": "299ac37d4bed43bef71e0792a2ba60bc611f01a7a303b14386bc05bc8a5e058a",
       "sourceVersion": "0.36.18.880"
@@ -348,7 +348,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/pencil-orbit-gate.js?v=0.36.18.1265",
+      "url": "./src/pencil-orbit-gate.js?v=0.36.18.1266",
       "target": "src/pencil-orbit-gate.js",
       "sha256": "59b928560e17144eb2b88ef0051225ba4b7358701a41f9186b5fb5ada6ca38ee"
     },
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1265",
+      "url": "./src/release-version.js?v=0.36.18.1266",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -539,13 +539,13 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/topbar-layout.js?v=0.36.18.1265",
+      "url": "./src/topbar-layout.js?v=0.36.18.1266",
       "target": "src/topbar-layout.js",
       "sha256": "5626837741056c119469cd835bcd0681302276ee2639d921d4875a557a4424f6"
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1265",
+      "url": "./src/total-gizmo.js?v=0.36.18.1266",
       "target": "src/total-gizmo.js",
       "sha256": "161916e796e610e656cf578a78cf74302c70441344a385c6be2187ccb81fb72d"
     },
@@ -563,7 +563,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/vertex-pick-assist.js?v=0.36.18.1265",
+      "url": "./src/vertex-pick-assist.js?v=0.36.18.1266",
       "target": "src/vertex-pick-assist.js",
       "sha256": "fec6133d393ec69b006d4ff355f1c55d16b58b415d5c920ae1ab6382c06b5f49"
     },
@@ -575,7 +575,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/view-modes.js?v=0.36.18.1265",
+      "url": "./src/view-modes.js?v=0.36.18.1266",
       "target": "src/view-modes.js",
       "sha256": "94ee6aa2b1bbb0d1d68f63f17dc1389f9b1fac91f8e1d7f85e7ae0a2200b14de"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1265",
+      "url": "./face-workflow-layout.js?v=0.36.18.1266",
       "target": "src/face-workflow-layout.js",
-      "sha256": "762eea820209829bd9ef98459372987cd8a8a978e75968ccbe7c5d787ef9782b"
+      "sha256": "bc4228af99a39392ccdd38081307f6430778dfd9910f0c802fef855e70a8c095"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1265",
+      "url": "./release-version.js?v=0.36.18.1266",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3116,7 +3116,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./vertex-radial-icons.css?v=0.36.18.1265",
+      "url": "./vertex-radial-icons.css?v=0.36.18.1266",
       "target": "vertex-radial-icons.css",
       "sha256": "061584a4999fa0defecfc62c95fa682c3eff8310fa9c8c0d00b93d8190da21e5"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1265",
+      "url": "./src/shell-comparison.js?v=0.36.18.1266",
       "target": "src/shell-comparison.js",
-      "sha256": "c1a7710a393dd965ff9082e071b1e4d339af955ca41e200a62fc0f1f1b677204"
+      "sha256": "9c0a8e6f3ca67c64b80b3db3e09c77bed6e45e8c4c392221428da06185a01a67"
     },
     {
       "owner": "src/main.js",
@@ -3380,7 +3380,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./compact-layout.css?v=0.36.18.1265",
+      "url": "./compact-layout.css?v=0.36.18.1266",
       "target": "compact-layout.css",
       "sha256": "aa8dca746ca673499f3a085b803de69e93116f6f84662dc4fd01c42f6836db18"
     },
@@ -4010,7 +4010,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/uv-mode.js?v=0.36.18.1265",
+      "url": "./src/uv-mode.js?v=0.36.18.1266",
       "target": "src/uv-mode.js",
       "sha256": "03cb1edb0d898e4954977e4f582e54a7490f2859c79c024f0850047bba032c96"
     },
@@ -4028,15 +4028,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/vertex-tweak.js?v=0.36.18.1265",
+      "url": "./src/vertex-tweak.js?v=0.36.18.1266",
       "target": "src/vertex-tweak.js",
-      "sha256": "7435bde17a7a85f3bb11132078d8f6eba9e9e29585bd81025b772404b351bdcf"
+      "sha256": "367995a38f71f05da7ecf3bb6d701dffde6b1310a962467c431c0df872cf9a02"
     },
     {
       "owner": "src/vertex-tweak.js",
-      "url": "./vertex-tweak-core.js?v=0.36.18.1264",
+      "url": "./vertex-tweak-core.js?v=0.36.18.1266",
       "target": "src/vertex-tweak-core.js",
-      "sha256": "f60e32b0d6c4c6db04b18fbbcaf77595f01e9d2aa809aba8b8ffcb1b9bce785c"
+      "sha256": "c7059bdf0a50898a6f6a103d25e7e03ee11f586f83bbb2cf27186d3411045cae"
     }
   ]
 }
