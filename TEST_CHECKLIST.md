@@ -1,3 +1,11 @@
+## .1266 — Soft Tweak follows connected surface; .1264 PASS reaffirmed
+
+Cris confirmed .1264 PASS again and asked /nextbuild. .1265 radial balancing remains awaiting its distinct visual PASS. Soft Tweak now measures falloff along connected face edges from the touched polygon, including its full quad/n-gon and rendered diagonals. A physically close but disconnected or opposite-side vertex no longer joins a small brush unless a short connected surface path reaches it. The existing screen-parallel drag, radius gesture, heat overlay, cancellation and one-step Undo remain owned by the same tool. .1266 awaits device feedback.
+
+Device check: on a thin closed mesh, Tweak a front face with a small radius and confirm nearby rear vertices stay still; increase radius to reach around the side. On a quad grid, drag near a face centre and verify all nearby corners fall off smoothly, heat follows the same influence, and Undo/Redo restores it. Check .1265's evenly spaced Vertex radial and Soft Tweak icon if not yet reviewed. Reply PASS/FAIL.
+
+Next: tune surface falloff and dense-mesh responsiveness from iPad feedback; retain the .1265 radial visual check separately.
+
 ## .1265 — balanced Vertex radial and Soft Tweak icon; .1264 user PASS
 
 Cris passed Soft Tweak and requested an icon and a balanced outer Vertex radial. The seven existing outer actions now occupy equal angular intervals around the ring; each retains its target and click owner. Soft Tweak has a radius and drag icon matching the Vertex radial style. Face, Edge and Object radial layouts and tool actions are unchanged. .1265 awaits iPad feedback.
