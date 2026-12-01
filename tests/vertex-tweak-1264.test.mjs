@@ -48,3 +48,13 @@ test('1268 Tweak batches draw work per frame and flushes the final or cancelled 
  assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(e\.clientX,e\.clientY\);requestPreview\(\)/);
  assert.match(source,/if\(cancel&&d\.changed\).*?if\(previewFrame\)flushPreview\(\);else if\(cancel\)render\(\)/);
 });
+
+test('1269 falloff narrows or broadens connected brush without changing centre, radius or default',()=>{
+ const vertices=[[0,0,0],[.25,0,0],[.5,0,0],[.75,0,0],[1,0,0],[.5,0,.01]].map(([x,y,z])=>({x,y,z}));
+ const mesh={vertices,faces:[[0,1,2,3,4],[5,5,5]]},centre={x:0,y:0,z:0};
+ const sharp=surfaceTweakWeights(mesh,vertices,centre,1,0,0),normal=surfaceTweakWeights(mesh,vertices,centre,1,0),broad=surfaceTweakWeights(mesh,vertices,centre,1,0,100);
+ assert.equal(normal[0],1);assert.equal(normal[4],0);assert.equal(sharp[2],Math.pow(normal[2],4));
+ assert(sharp[2]<normal[2]&&normal[2]<broad[2]);assert.equal(broad[5],0);
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ assert.match(source,/hit.faceIndex,Number\(falloff.value\)/);
+});
