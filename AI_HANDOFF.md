@@ -1,3 +1,11 @@
+## .1268 — Soft Tweak preview pacing; .1267 user PASS
+
+Cris passed .1267. Soft Tweak still updates vertex positions for each pointer move, but queues the costly mesh rebuild and heat update at most once per animation frame. Releasing a stroke flushes the latest position before the single native history entry; cancelling restores the original vertices and flushes any pending frame so a stale preview cannot draw afterwards. Radius, strength, connected-surface falloff, Pencil interaction and other modes retain their owners. .1265 radial visual check remains separately unconfirmed. .1268 awaits device feedback.
+
+Device check: Tweak a reasonably dense mesh using a fast Pencil drag, then release; check the surface and heat track without delayed jumps and the final position matches release. Undo/Redo once. Start a second drag then cancel or exit and confirm it restores cleanly. Reply PASS/FAIL.
+
+Next: use iPad feedback to decide whether a more local mesh preview is warranted; preserve native rendering and Undo.
+
 ## .1267 — viewport Soft Tweak controls and strength; .1266 user PASS
 
 Cris passed .1266. While Soft Tweak is armed, its existing control row moves into a compact floating viewport panel so Radius and Done remain reachable in Focus View. A Strength slider (10–100%, default 100%) scales each stroke's screen-plane displacement; the heat preview reflects the same strength. Strength is fixed at stroke start, so a completed stroke still has one native Undo entry and cancellation restores the original vertices. Disarming moves the single control row back to Vertex tools. The three-finger vertical Radius gesture and .1266 connected-surface falloff remain. .1265 radial balance has no separate PASS yet; .1267 awaits device feedback.
