@@ -46,7 +46,7 @@ test('1268 Tweak batches draw work per frame and flushes the final or cancelled 
  const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
  assert.match(source,/function requestPreview\(\)\{if\(previewFrame\)return;previewFrame=requestAnimationFrame/);
  assert.match(source,/function flushPreview\(\)\{if\(!previewFrame\)return;cancelAnimationFrame\(previewFrame\);previewFrame=0;render\(\)/);
- assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(e\.clientX,e\.clientY\);requestPreview\(\)/);
+ assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);requestPreview\(\)/);
  assert.match(source,/if\(cancel&&d\.changed\).*?if\(previewFrame\)flushPreview\(\);else if\(cancel\)render\(\)/);
 });
 
@@ -70,4 +70,11 @@ test('1270 brush contour marks half influence for each falloff without changing 
 
 test('1270 viewport contour module parses in the browser-compatible JavaScript grammar',()=>{
  execFileSync(process.execPath,['--check',new URL('../src/vertex-tweak.js',import.meta.url).pathname],{stdio:'pipe'});
+});
+
+test('1271 Soft Tweak preview stays on its contact centre and keeps the stroke radius fixed',()=>{
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ assert.match(source,/falloff:selectedFalloff,radius:radius\(\),changed:false/);
+ assert.match(source,/const brushRadius=stroke\?\.radius\?\?radius\(\)/);
+ assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);requestPreview\(\)/);
 });
