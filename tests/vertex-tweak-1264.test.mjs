@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {tweakWeights,surfaceTweakWeights,applyTweak} from '../src/vertex-tweak-core.js';
+import {tweakWeights,surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius} from '../src/vertex-tweak-core.js';
 
 test('soft tweak has a hot centre, smooth cold edge, and preserves the original surface outside radius',()=>{
  const before=[0,.25,.5,.75,1,1.5].map(x=>({x,y:0,z:0}));
@@ -56,5 +56,13 @@ test('1269 falloff narrows or broadens connected brush without changing centre, 
  assert.equal(normal[0],1);assert.equal(normal[4],0);assert.equal(sharp[2],Math.pow(normal[2],4));
  assert(sharp[2]<normal[2]&&normal[2]<broad[2]);assert.equal(broad[5],0);
  const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
- assert.match(source,/hit.faceIndex,Number\(falloff.value\)/);
+ assert.match(source,/hit.faceIndex,selectedFalloff/);
+});
+
+test('1270 brush contour marks half influence for each falloff without changing brush radius',()=>{
+ const at=f=>tweakHalfInfluenceRadius(f);
+ assert(at(0)<at(50)&&at(50)<at(100));assert(Math.abs(at(50)-.5)<1e-6);
+ for(const f of [0,25,50,75,100]){const d=at(f),t=1-d,exponent=Math.pow(2,(50-f)/25);assert(Math.abs(Math.pow(t*t*(3-2*t),exponent)-.5)<1e-6);}
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ assert.match(source,/--tweak-half-radius/);assert.match(source,/tweakHalfInfluenceRadius\(stroke\?\.falloff\?\?falloff.value\)/);
 });
