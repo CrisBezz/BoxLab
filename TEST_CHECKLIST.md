@@ -1,3 +1,11 @@
+## .1269 — adjustable Soft Tweak falloff; .1268 user PASS
+
+Cris passed .1268. Soft Tweak now has a Falloff slider (0–100, default 50) beside Radius and Strength in its floating panel. The default keeps the original smooth connected-surface weights; lower values concentrate deformation toward the brush centre and higher values spread influence within the same radius. The heat overlay uses exactly the selected influence; falloff is sampled at stroke start. Disconnected surfaces and vertices at or beyond the radius remain unaffected. The native Undo/cancel and .1268 preview pacing remain. .1265 radial visual check remains separately unconfirmed. .1269 awaits device feedback.
+
+Device check: in Vertex → Soft Tweak, compare a similar stroke at Falloff 0, 50 and 100 on a quad grid, watching the heat map and the vertices near the brush edge. Check the radius does not change, then Undo/Redo and Done. Reply PASS/FAIL.
+
+Next: refine brush response based on device feedback; keep the original falloff as default.
+
 ## .1268 — Soft Tweak preview pacing; .1267 user PASS
 
 Cris passed .1267. Soft Tweak still updates vertex positions for each pointer move, but queues the costly mesh rebuild and heat update at most once per animation frame. Releasing a stroke flushes the latest position before the single native history entry; cancelling restores the original vertices and flushes any pending frame so a stale preview cannot draw afterwards. Radius, strength, connected-surface falloff, Pencil interaction and other modes retain their owners. .1265 radial visual check remains separately unconfirmed. .1268 awaits device feedback.
