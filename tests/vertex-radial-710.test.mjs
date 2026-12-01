@@ -41,6 +41,8 @@ test('full Vertex ring covers exactly current Active Tools; Bevel shares inner 9
  const faceAngles=[...rings.face.matchAll(/tg-tool-outer" style="--a:([\d.]+)deg/g)].map(m=>Number(m[1])).sort((a,b)=>a-b);assert.equal(faceAngles.length,16);faceAngles.forEach((a,i)=>assert.equal(a,i*22.5));
  for(const mode of ['face','edge','vertex'])assert.match(rings[mode],/class="tg-tool-sector" style="--a:90deg" data-tool-target="#[^"]+">Bevel/);
  assert.match(rings.face,/--a:135deg" data-tool-target="#knifeBtn"/);assert.match(rings.face,/--a:180deg" data-tool-target="#duplicateFacesBtn"/);assert.match(rings.face,/tg-tool-outer[^\n]+#extractFacesBtn/);assert.match(rings.edge,/--a:45deg" data-tool-target="#edgeSlideBtn"/);assert.match(rings.edge,/--a:135deg" data-tool-target="#applyCreaseBtn"/);assert.doesNotMatch(rings.vertex,/select|Grow|Shrink|Align/);
+  const outerAngles=[...rings.vertex.matchAll(/tg-tool-outer\" style=\"--a:([\d.]+)deg/g)].map(m=>Number(m[1])).sort((a,b)=>a-b);assert.equal(outerAngles.length,7);outerAngles.forEach((a,i)=>assert.ok(Math.abs(a-i*360/7)<.001));
+ assert.match(fs.readFileSync(new URL('../vertex-radial-icons.css',import.meta.url),'utf8'),/data-tool-target=\"#vertexTweakBtn\"/);
  const rects=[...rings.vertex.matchAll(/class="tg-tool-sector([^\"]*)" style="--a:([\d.]+)deg(?:;--r:([\d.]+)px)?"/g)].map(m=>{const a=Number(m[2])*Math.PI/180,r=Number(m[3]||82);return{x:Math.sin(a)*r,y:-Math.cos(a)*r,w:m[1].includes('outer')?86:68,h:34,outer:m[1].includes('outer')};});
  for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(!a.outer&&!b.outer)continue;assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.y-b.y)>=(a.h+b.h)/2,`Vertex sectors ${i}/${j} overlap`);}
 });
