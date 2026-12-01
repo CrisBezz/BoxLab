@@ -15,7 +15,7 @@ const state=()=>globalThis.__boxlabBridgeState,manager=()=>globalThis.__boxlabOb
 const valid=()=>armed&&globalThis.__boxlabSelectionBridge?.mode?.()==='vertex'&&!globalThis.__boxlabViewportPaint?.active&&!globalThis.__boxlabRetopo?.active&&!globalThis.__boxlabUVWorkspace?.active;
 const editable=()=>{const o=manager()?.activeObject?.();return o&&!o.locked&&o.kind!=='reference'&&!o.sourceId&&!o.booleanRecipe&&!o.arrayRecipe&&!o.curveProfile&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean);};
 function radius(){return Number(slider.value);}
-function ringAt(x,y){lastPoint={x,y};ring.style.left=x+'px';ring.style.top=y+'px';ring.style.width=ring.style.height=radius()*2+'px';ring.style.setProperty('--tweak-half-radius',radius()*2*tweakHalfInfluenceRadius(stroke?.falloff??falloff.value)+'px');ring.hidden=false;}
+function ringAt(x,y){lastPoint={x,y};ring.style.left=x+'px';ring.style.top=y+'px';const brushRadius=stroke?.radius??radius();ring.style.width=ring.style.height=brushRadius*2+'px';ring.style.setProperty('--tweak-half-radius',brushRadius*2*tweakHalfInfluenceRadius(stroke?.falloff??falloff.value)+'px');ring.hidden=false;}
 function render(){document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));}
 function requestPreview(){if(previewFrame)return;previewFrame=requestAnimationFrame(()=>{previewFrame=0;render();if(stroke)updateHeat(stroke.m);});}
 function flushPreview(){if(!previewFrame)return;cancelAnimationFrame(previewFrame);previewFrame=0;render();if(stroke)updateHeat(stroke.m);}
@@ -48,10 +48,10 @@ canvas.addEventListener('pointerdown',e=>{
  if(!weights.some(w=>w>0)){document.querySelector('#selectionStatus').textContent='Soft Tweak · increase radius to reach a vertex';return;}
  const normal=new THREE.Vector3();s.camera.getWorldDirection(normal);plane.setFromNormalAndCoplanarPoint(normal,centre);
  const start=onPlane(e);if(!start)return;
- stroke={id:e.pointerId,m,before:original,object:manager()?.activeId,centre,start,weights,inverse,strength:Number(strength.value)/100,falloff:selectedFalloff,changed:false,controls:s.controls.enabled,x:e.clientX,y:e.clientY};ringAt(e.clientX,e.clientY);heat(m,weights.map(w=>w*stroke.strength),body);
+ stroke={id:e.pointerId,m,before:original,object:manager()?.activeId,centre,start,weights,inverse,strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius(),changed:false,controls:s.controls.enabled,x:e.clientX,y:e.clientY};ringAt(e.clientX,e.clientY);heat(m,weights.map(w=>w*stroke.strength),body);
  try{canvas.setPointerCapture(e.pointerId);}catch{}
 },true);
-canvas.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();e.stopImmediatePropagation();const d=stroke;if(state()?.mesh!==d.m||manager()?.activeId!==d.object||!valid()){stop(true);disarm();return;}if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;const point=onPlane(e);if(!point)return;if(!d.changed)state().controls.enabled=false;d.changed=true;const delta=point.sub(d.start).applyMatrix3(new THREE.Matrix3().setFromMatrix4(d.inverse)).multiplyScalar(d.strength);applyTweak(d.m.vertices,d.before.vertices,d.weights,delta);ringAt(e.clientX,e.clientY);requestPreview();},true);
+canvas.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();e.stopImmediatePropagation();const d=stroke;if(state()?.mesh!==d.m||manager()?.activeId!==d.object||!valid()){stop(true);disarm();return;}if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;const point=onPlane(e);if(!point)return;if(!d.changed)state().controls.enabled=false;d.changed=true;const delta=point.sub(d.start).applyMatrix3(new THREE.Matrix3().setFromMatrix4(d.inverse)).multiplyScalar(d.strength);applyTweak(d.m.vertices,d.before.vertices,d.weights,delta);ringAt(d.x,d.y);requestPreview();},true);
 for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,e=>{if(!stroke||stroke.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();stop(type==='pointercancel');},true);
 window.addEventListener('boxlab-bridge-state',()=>{if(armed&&(!valid()||!editable()))disarm();});
 document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(()=>{if(armed&&!valid())disarm();}));
