@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius} from './vertex-tweak-core.js?v=0.36.18.1270';
+import {surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius,activeTweakIndices} from './vertex-tweak-core.js?v=0.36.18.1273';
 
 const canvas=document.querySelector('#viewport'),tools=document.querySelector('[data-mode-tools="vertex"]');
 const row=document.createElement('div');row.className='vertex-tweak-controls';
@@ -50,10 +50,10 @@ canvas.addEventListener('pointerdown',e=>{
  if(!weights.some(w=>w>0)){document.querySelector('#selectionStatus').textContent='Soft Tweak · increase radius to reach a vertex';return;}
  const normal=new THREE.Vector3();s.camera.getWorldDirection(normal);plane.setFromNormalAndCoplanarPoint(normal,centre);
  const start=onPlane(e);if(!start)return;
- stroke={id:e.pointerId,m,before:original,object:manager()?.activeId,centre,start,weights,inverse,strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius(),changed:false,controls:s.controls.enabled,x:e.clientX,y:e.clientY};ringAt(e.clientX,e.clientY);heat(m,weights.map(w=>w*stroke.strength),body);
+ stroke={id:e.pointerId,m,before:original,indices:activeTweakIndices(weights),object:manager()?.activeId,centre,start,weights,inverse,strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius(),changed:false,controls:s.controls.enabled,x:e.clientX,y:e.clientY};ringAt(e.clientX,e.clientY);heat(m,weights.map(w=>w*stroke.strength),body);
  try{canvas.setPointerCapture(e.pointerId);}catch{}
 },true);
-canvas.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();e.stopImmediatePropagation();const d=stroke;if(state()?.mesh!==d.m||manager()?.activeId!==d.object||!valid()){stop(true);disarm();return;}if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;const point=onPlane(e);if(!point)return;if(!d.changed)state().controls.enabled=false;d.changed=true;const delta=point.sub(d.start).applyMatrix3(new THREE.Matrix3().setFromMatrix4(d.inverse)).multiplyScalar(d.strength);applyTweak(d.m.vertices,d.before.vertices,d.weights,delta);ringAt(d.x,d.y);guideAt(d.x,d.y,e.clientX,e.clientY);requestPreview();},true);
+canvas.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();e.stopImmediatePropagation();const d=stroke;if(state()?.mesh!==d.m||manager()?.activeId!==d.object||!valid()){stop(true);disarm();return;}if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;const point=onPlane(e);if(!point)return;if(!d.changed)state().controls.enabled=false;d.changed=true;const delta=point.sub(d.start).applyMatrix3(new THREE.Matrix3().setFromMatrix4(d.inverse)).multiplyScalar(d.strength);applyTweak(d.m.vertices,d.before.vertices,d.weights,delta,d.indices);ringAt(d.x,d.y);guideAt(d.x,d.y,e.clientX,e.clientY);requestPreview();},true);
 for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,e=>{if(!stroke||stroke.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();stop(type==='pointercancel');},true);
 window.addEventListener('boxlab-bridge-state',()=>{if(armed&&(!valid()||!editable()))disarm();});
 document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(()=>{if(armed&&!valid())disarm();}));
