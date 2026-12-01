@@ -11,6 +11,7 @@ import {unifyFaceWinding,flipAllFaces,triangulateMesh} from './mesh-normals-tria
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1248';
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1263';
+import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1274';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -129,7 +130,8 @@ panel.innerHTML=`
         <button id="meshHealthUVFaceAtlas" type="button" title="One packed island per face; up to 4096 faces. Clear paint first.">Face atlas</button>
       </div>
       <label class="boxlab-tool-session-subtitle">Auto atlas join angle <input id="meshHealthUVAtlasAngle" type="number" min="0" max="30" step="1" value="15" style="width:54px" aria-label="Auto atlas maximum edge angle in degrees">° · 0 = flat; higher angles may stretch</label>
-      <div class="boxlab-tool-session-subtitle">Creates a new layout. Clear paint first. Up to 4096 faces and 20,000 corners maximum.</div>
+      <div class="boxlab-tool-session-subtitle">Creates a new layout. Up to 4096 faces and 20,000 corners maximum.</div>
+      <div id="meshHealthUVAvailability" class="boxlab-tool-session-subtitle" role="status" aria-live="polite" hidden></div>
     </section>
     <details class="uv-menu-group uv-menu-fold">
       <summary>Project by shape or plane</summary>
@@ -192,6 +194,7 @@ const triangulateButton=panel.querySelector('#meshHealthTriangulate');
 const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
 const uvSummary=panel.querySelector('#meshHealthUVSummary');
+const uvAvailability=panel.querySelector('#meshHealthUVAvailability');
 const uvPreview=panel.querySelector('#meshHealthUVPreview');
 const uvNote=panel.querySelector('#meshHealthUVNote');
 const uvRotate=panel.querySelector('#meshHealthUVRotate');
@@ -239,6 +242,8 @@ function renderUVReport(object,mesh){
  clearPaint.disabled=!resetReady||!hasPaint;clearPaintUV.disabled=!resetReady||!hasPaint&&!object?.glbPassthrough;
  const nativeReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&!object.settings?.subd&&!Object.values(object.settings?.mirror||{}).some(Boolean)&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
  for(const button of uvPlanar)button.disabled=!nativeReady;uvBox.disabled=uvCylinder.disabled=uvSphere.disabled=!nativeReady;uvTorus.disabled=!nativeReady;uvFaceAtlas.disabled=!nativeReady||hasPaint;uvCoplanarAtlas.disabled=!nativeReady||hasPaint;uvAtlasAngle.disabled=!nativeReady||hasPaint;
+ const availability=uvIslandAvailability(object,!!nativeReady,hasPaint);
+ uvAvailability.hidden=!availability;uvAvailability.textContent=availability||'';
  const report=inspectImportedUV(mesh,object?.glbPassthrough,globalThis.__boxlabExportAs?.topologySignature);
  const messages={absent:'No UV channel on this mesh. Plain Base meshes can create planar UVs.',stale:'Stored UVs no longer match the current topology.',invalid:'Stored UV channel is incomplete or invalid.',unavailable:'UV inspection is not ready. Try Refresh.'};
  uvSummary.textContent=report.state==='ready'?`${report.mappedFaces} / ${report.faces} faces have UVs · ${report.islandCount} island${report.islandCount===1?'':'s'} · ${report.seamEdges} seam edge${report.seamEdges===1?'':'s'}${report.nonManifoldEdges?` · ${report.nonManifoldEdges} ambiguous edge${report.nonManifoldEdges===1?'':'s'}`:''}${report.missingFaces?` · ${report.missingFaces} missing`:''}${report.outsideCorners?` · ${report.outsideCorners} corners outside tile 0–1`:''}`:messages[report.state];
