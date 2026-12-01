@@ -23,8 +23,12 @@ export function surfaceTweakWeights(mesh,vertices,centre,radius,triangleIndex,fa
  while(queue.length){const {id,d}=pop();if(d!==distance[id]||d>=radius)continue;for(const next of neighbours[id]){const a=vertices[id],b=vertices[next],nd=d+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);if(nd<radius&&nd<distance[next]){distance[next]=nd;push(next,nd);}}}
  return distance.map(d=>{const t=Math.max(0,1-d/radius),smooth=t*t*(3-2*t);return smooth>0?Math.pow(smooth,Math.pow(2,(50-falloff)/25)):0;});
 }
-export function applyTweak(vertices,before,weights,delta){
- for(let i=0;i<vertices.length;i++)if(weights[i]>0){
+export function activeTweakIndices(weights){
+ const indices=[];for(let i=0;i<weights.length;i++)if(weights[i]>0)indices.push(i);
+ return indices;
+}
+export function applyTweak(vertices,before,weights,delta,indices=null){
+ for(const i of indices??vertices.keys())if(weights[i]>0){
   vertices[i].x=before[i].x+delta.x*weights[i];
   vertices[i].y=before[i].y+delta.y*weights[i];
   vertices[i].z=before[i].z+delta.z*weights[i];
