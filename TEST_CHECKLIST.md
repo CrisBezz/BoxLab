@@ -1,3 +1,11 @@
+## .1271 — Soft Tweak ring stays at the touched brush centre; .1270 user PASS
+
+Cris passed .1270. During a Tweak drag, the influence weights remain fixed at the initial surface contact, but the visual ring formerly followed the dragging pointer. The ring now remains on that original screen contact until the stroke ends, and its outer radius and half-influence contour use the radius and Falloff sampled at stroke start. This makes the preview agree with the vertices and heat map being moved. Free hover and the three-finger radius gesture still track normally between strokes. Mesh deformation, connected-surface reach, Strength, Undo/Redo and cancellation are unchanged. .1265 radial visual check remains separately unconfirmed. .1271 awaits device feedback.
+
+Device check: enter Vertex → Soft Tweak; touch a surface and drag the Pencil or pointer well outside the brush ring. The ring and heat should stay centred on first contact while vertices move with the drag. Release, then hover elsewhere and confirm the ring follows again. Try Undo and a three-finger radius change. Reply PASS/FAIL.
+
+Next: tune brush preview/drag guidance from iPad feedback, preserving fixed-contact influence.
+
 ## .1270 — visible Soft Tweak half-influence contour; .1269 user PASS
 
 Cris passed .1269. The Soft Tweak brush ring now includes a dashed inner contour at the distance where the currently selected Falloff drops to half influence. At default 50 it lies at half the outer radius; at 0 it moves inward, at 100 outward. It updates on hover, Falloff slider input, and the existing three-finger radius gesture. The actual connected-surface falloff, stroke deformation, heat, cancellation and history remain owned by their .1269/.1268 code; the contour is visual only and shows radial brush distance, while mesh connectivity can make actual heat stop earlier. .1265 radial visual check remains separately unconfirmed. .1270 awaits device feedback.
