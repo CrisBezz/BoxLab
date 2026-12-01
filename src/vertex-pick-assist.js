@@ -60,6 +60,7 @@ function applyPick(index){const current=selected(),has=current.includes(index),n
 // Shared with main's earlier window background classifier; one assist hit policy.
 function isPuckTarget(target){return !!target?.closest?.('#totalGizmo[data-hub-state="closed"] .tg-activator');}
 function assistedPick(event){
+  if(globalThis.__boxlabVertexTweak?.active)return null;
   const puck=isPuckTarget(event.target);
   if((event.target!==canvas&&!puck)||!event.isPrimary||mode()!=='vertex'||addVertexSessionActive()||directToolActive()||transformArmed())return null;
   if(event.pointerType==='pen'&&!(event.buttons&1)&&!(event.pressure>0))return null;
