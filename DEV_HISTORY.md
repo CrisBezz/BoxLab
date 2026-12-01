@@ -1,3 +1,11 @@
+## .1272 — Soft Tweak drag guide; .1271 user PASS
+
+Cris passed .1271. While the fixed-contact Soft Tweak brush is dragging, a thin cyan line now joins its anchored centre to the current pointer with a small endpoint. The guide follows raw pointer moves independently of the paced mesh preview, and clears on release, cancellation, mode/tool exit and blur. It is a visual aid: connected-surface weights, ring radius and falloff, strength, heat, geometry and one-step Undo retain their existing owners. .1265 radial visual check remains separately unconfirmed. .1272 awaits device feedback.
+
+Device check: Vertex → Soft Tweak, touch a surface and drag well outside the ring; verify the ring stays put while a line reaches the Pencil/pointer. Release, cancel another stroke, then Done; the line should disappear every time. Check Undo once. Reply PASS/FAIL.
+
+Next: use iPad feedback to judge whether further drag guidance is useful before expanding modelling behavior.
+
 ## .1271 — Soft Tweak ring stays at the touched brush centre; .1270 user PASS
 
 Cris passed .1270. During a Tweak drag, the influence weights remain fixed at the initial surface contact, but the visual ring formerly followed the dragging pointer. The ring now remains on that original screen contact until the stroke ends, and its outer radius and half-influence contour use the radius and Falloff sampled at stroke start. This makes the preview agree with the vertices and heat map being moved. Free hover and the three-finger radius gesture still track normally between strokes. Mesh deformation, connected-surface reach, Strength, Undo/Redo and cancellation are unchanged. .1265 radial visual check remains separately unconfirmed. .1271 awaits device feedback.
