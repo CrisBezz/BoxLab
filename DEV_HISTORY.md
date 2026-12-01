@@ -1,3 +1,11 @@
+## .1265 — balanced Vertex radial and Soft Tweak icon; .1264 user PASS
+
+Cris passed Soft Tweak and requested an icon and a balanced outer Vertex radial. The seven existing outer actions now occupy equal angular intervals around the ring; each retains its target and click owner. Soft Tweak has a radius and drag icon matching the Vertex radial style. Face, Edge and Object radial layouts and tool actions are unchanged. .1265 awaits iPad feedback.
+
+Device check: open the Vertex puck radial and inspect the full outer ring: seven evenly spaced tools with a visible Soft Tweak icon. Tap Soft Tweak, make a stroke, resize with three fingers, then Undo; confirm the previous .1264 behavior. Reply PASS/FAIL.
+
+Next: device feedback on radial legibility and Soft Tweak brush feel.
+
 ## .1264 — Vertex Soft Tweak brush; .1263 user PASS
 
 Cris passed the UV shape stretch readout and requested a soft selection tweak tool. Vertex radial and the Vertex tools panel now expose Soft Tweak. When armed, contact on the active visible surface centres a radial falloff on the Base mesh; screen-parallel dragging moves nearby vertices, with the centre hot and radius edge cold. A live blue/yellow/red surface heat overlay and a viewport brush ring preview the falloff during the stroke. The existing three-finger vertical Paint gesture resizes the brush radius, with the ring visible while resizing; the panel slider also sets radius. Each completed drag creates one native Undo entry, while pointer cancellation, tool exit and blur restore the starting vertices. The tool only acts on an editable independent Base mesh without live Mirror/SubD or procedural links. Other Vertex selection and transform tools retain their owners. .1264 awaits iPad feedback.
