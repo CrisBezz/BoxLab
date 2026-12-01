@@ -19,7 +19,7 @@ test('Tweak keeps the original brush gesture and captures one complete stroke fo
  const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
  assert.match(main,/paint:\(\)=>globalThis\.__boxlabVertexTweak\?\.active\?globalThis\.__boxlabVertexTweak/);
  assert.match(source,/Math\.exp\(-dy\/120\)/);
- assert.match(source,/else if\(d\.changed\)globalThis\.__boxlabHistory\?\.push\(d\.before\)/);
+ assert.match(source,/if\(!cancel\)globalThis\.__boxlabHistory\?\.push\(d\.before\)/);
  assert.match(source,/pointercancel/);
 });
 test('1266 brush reach follows connected edges around a thin surface, not nearby rear or disconnected vertices',()=>{
@@ -39,4 +39,12 @@ test('1267 compact Tweak controls remain in the viewport while armed; strength s
  assert.match(source,/strength:Number\(strength\.value\)\/100/);
  assert.match(source,/multiplyScalar\(d\.strength\);applyTweak/);
  assert.match(source,/weights\.map\(w=>w\*stroke\.strength\)/);
+});
+
+test('1268 Tweak batches draw work per frame and flushes the final or cancelled position',()=>{
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ assert.match(source,/function requestPreview\(\)\{if\(previewFrame\)return;previewFrame=requestAnimationFrame/);
+ assert.match(source,/function flushPreview\(\)\{if\(!previewFrame\)return;cancelAnimationFrame\(previewFrame\);previewFrame=0;render\(\)/);
+ assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(e\.clientX,e\.clientY\);requestPreview\(\)/);
+ assert.match(source,/if\(cancel&&d\.changed\).*?if\(previewFrame\)flushPreview\(\);else if\(cancel\)render\(\)/);
 });
