@@ -425,6 +425,7 @@ root.innerHTML=`
   <button type="button" class="tg-tool-sector" style="--a:270deg" data-tool-target="#createFaceFromVerticesBtn">Create Face</button>
   <button type="button" class="tg-tool-sector tg-tool-danger" style="--a:315deg" data-tool-target="#deleteVertexBtn">Delete</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:216deg;--r:230px" data-tool-target="#addVertexBtn">Add</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:247.5deg;--r:230px" data-tool-target="#vertexTweakBtn">Soft Tweak</button>
   <div class="tg-vertex-outer-guide" aria-hidden="true"></div>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#componentCircleBtn">Circle</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:72deg;--r:230px" data-tool-target="#mergeVerticesCenterBtn">Merge Center</button>
