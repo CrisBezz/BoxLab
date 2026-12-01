@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {tweakWeights,surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius} from '../src/vertex-tweak-core.js';
+import {tweakWeights,surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius,activeTweakIndices} from '../src/vertex-tweak-core.js';
 
 test('soft tweak has a hot centre, smooth cold edge, and preserves the original surface outside radius',()=>{
  const before=[0,.25,.5,.75,1,1.5].map(x=>({x,y:0,z:0}));
@@ -46,7 +46,7 @@ test('1268 Tweak batches draw work per frame and flushes the final or cancelled 
  const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
  assert.match(source,/function requestPreview\(\)\{if\(previewFrame\)return;previewFrame=requestAnimationFrame/);
  assert.match(source,/function flushPreview\(\)\{if\(!previewFrame\)return;cancelAnimationFrame\(previewFrame\);previewFrame=0;render\(\)/);
- assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);guideAt\(d\.x,d\.y,e\.clientX,e\.clientY\);requestPreview\(\)/);
+ assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta,d\.indices\);ringAt\(d\.x,d\.y\);guideAt\(d\.x,d\.y,e\.clientX,e\.clientY\);requestPreview\(\)/);
  assert.match(source,/if\(cancel&&d\.changed\).*?if\(previewFrame\)flushPreview\(\);else if\(cancel\)render\(\)/);
 });
 
@@ -76,7 +76,7 @@ test('1271 Soft Tweak preview stays on its contact centre and keeps the stroke r
  const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
  assert.match(source,/falloff:selectedFalloff,radius:radius\(\),changed:false/);
  assert.match(source,/const brushRadius=stroke\?\.radius\?\?radius\(\)/);
- assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta\);ringAt\(d\.x,d\.y\);guideAt\(d\.x,d\.y,e\.clientX,e\.clientY\);requestPreview\(\)/);
+ assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta,d\.indices\);ringAt\(d\.x,d\.y\);guideAt\(d\.x,d\.y,e\.clientX,e\.clientY\);requestPreview\(\)/);
 });
 
 test('1272 drag guide links fixed brush contact to pointer and disappears on completion',()=>{
@@ -86,4 +86,17 @@ test('1272 drag guide links fixed brush contact to pointer and disappears on com
  assert.match(source,/stroke=null;dragGuide.hidden=true;if\(cancel&&d.changed\)/);
  assert.match(source,/armed=false;dragGuide.hidden=true/);
  execFileSync(process.execPath,['--check',new URL('../src/vertex-tweak.js',import.meta.url).pathname],{stdio:'pipe'});
+});
+
+test('1273 sparse Tweak updates exactly the influenced vertices on repeated moves',()=>{
+ const count=20000,weights=Array(count).fill(0);weights[17]=1;weights[18001]=.25;
+ const indices=activeTweakIndices(weights);assert.deepEqual(indices,[17,18001]);
+ const before=Array.from({length:count},(_,i)=>({x:i,y:0,z:0}));
+ let writes=0;const vertices=before.map((p,i)=>i===17||i===18001?{x:p.x,y:p.y,z:p.z}:new Proxy({...p},{set(target,key,value){writes++;target[key]=value;return true;}}));
+ applyTweak(vertices,before,weights,{x:0,y:4,z:0},indices);
+ assert.equal(vertices[17].y,4);assert.equal(vertices[18001].y,1);assert.equal(vertices[12].y,0);assert.equal(writes,0);
+ applyTweak(vertices,before,weights,{x:0,y:8,z:0},indices);
+ assert.equal(vertices[17].y,8);assert.equal(vertices[18001].y,2);assert.equal(writes,0);
+ const source=fs.readFileSync(new URL('../src/vertex-tweak.js',import.meta.url),'utf8');
+ assert.match(source,/indices:activeTweakIndices\(weights\)/);assert.match(source,/applyTweak\(d\.m\.vertices,d\.before\.vertices,d\.weights,delta,d\.indices\)/);
 });
