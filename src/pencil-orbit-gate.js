@@ -85,7 +85,7 @@ if (canvas && !canvas.__boxlabPencilOrbitGateInstalled) {
   // deferred-orbit path can still claim a deliberate drag after its threshold.
   nativeAddEventListener('pointerdown',event=>{
     if(event.target!==canvas||event.pointerType!=='pen'||!isPenContact(event)||generalSettings().pencilSelection)return;
-    const toolOwns=!!globalThis.__boxlabRetopo?.active||!!globalThis.__boxlabFaceDirect?.active?.()||!!globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||!!globalThis.__boxlabViewportPaint?.active||!!globalThis.__boxlabLasso?.isArmed?.()||!!globalThis.__boxlabFacegroupStroke?.armed;
+    const toolOwns=!!globalThis.__boxlabRetopo?.active||!!globalThis.__boxlabFaceDirect?.active?.()||!!globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||!!globalThis.__boxlabViewportPaint?.active||!!globalThis.__boxlabVertexTweak?.active||!!globalThis.__boxlabLasso?.isArmed?.()||!!globalThis.__boxlabFacegroupStroke?.armed;
     if(toolOwns||!pencilHitsEditableMesh(event))return;
     suppressedPenSelections.add(event.pointerId);
     const settings=generalSettings();
@@ -403,7 +403,7 @@ if (canvas && !canvas.__boxlabPencilOrbitGateInstalled) {
         // UV Paint's window owner normally consumes a valid surface down first.
         // If its stricter hit test declines that down, keep the same mesh contact
         // out of deferred-orbit promotion; only empty-space Pencil drags navigate.
-        const modellingToolActive=faceToolActive||mainDirectActive||lassoActive||viewportPaintActive&&(!!meshHit||paintHit)||(selectionMode==='face'&&!!globalThis.__boxlabFacegroupStroke?.armed);
+        const modellingToolActive=faceToolActive||mainDirectActive||lassoActive||!!globalThis.__boxlabVertexTweak?.active||viewportPaintActive&&(!!meshHit||paintHit)||(selectionMode==='face'&&!!globalThis.__boxlabFacegroupStroke?.armed);
         const settings=generalSettings();
         const deferred=blocked&&!modellingToolActive&&settings.pencilOrbit;
         // Background Pencil tap candidacy is owned by window-capture tracking,
