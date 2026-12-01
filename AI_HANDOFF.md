@@ -1,3 +1,11 @@
+## .1267 — viewport Soft Tweak controls and strength; .1266 user PASS
+
+Cris passed .1266. While Soft Tweak is armed, its existing control row moves into a compact floating viewport panel so Radius and Done remain reachable in Focus View. A Strength slider (10–100%, default 100%) scales each stroke's screen-plane displacement; the heat preview reflects the same strength. Strength is fixed at stroke start, so a completed stroke still has one native Undo entry and cancellation restores the original vertices. Disarming moves the single control row back to Vertex tools. The three-finger vertical Radius gesture and .1266 connected-surface falloff remain. .1265 radial balance has no separate PASS yet; .1267 awaits device feedback.
+
+Device check: choose Soft Tweak from the Vertex radial in Focus View. Confirm the floating Radius/Strength/Done panel is reachable; at 100% make a stroke, Undo, repeat at 25% with a similar drag and compare movement and heat. Resize Radius with three fingers, then Done and confirm the panel leaves the viewport and normal selection returns. Reply PASS/FAIL.
+
+Next: review iPad brush feel and panel placement; revisit dense-mesh draw performance if measured lag is reported.
+
 ## .1266 — Soft Tweak follows connected surface; .1264 PASS reaffirmed
 
 Cris confirmed .1264 PASS again and asked /nextbuild. .1265 radial balancing remains awaiting its distinct visual PASS. Soft Tweak now measures falloff along connected face edges from the touched polygon, including its full quad/n-gon and rendered diagonals. A physically close but disconnected or opposite-side vertex no longer joins a small brush unless a short connected surface path reaches it. The existing screen-parallel drag, radius gesture, heat overlay, cancellation and one-step Undo remain owned by the same tool. .1266 awaits device feedback.
