@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import {surfaceTweakWeights,applyTweak} from './vertex-tweak-core.js?v=0.36.18.1266';
+import {surfaceTweakWeights,applyTweak} from './vertex-tweak-core.js?v=0.36.18.1269';
 
 const canvas=document.querySelector('#viewport'),tools=document.querySelector('[data-mode-tools="vertex"]');
 const row=document.createElement('div');row.className='vertex-tweak-controls';
-row.innerHTML='<button type="button" id="vertexTweakBtn" aria-pressed="false">Soft Tweak</button><label>Radius <input type="range" min="12" max="240" value="120" aria-label="Soft Tweak brush radius"><output>120 px</output></label><label>Strength <input type="range" min="10" max="100" value="100" aria-label="Soft Tweak strength"><output>100%</output></label><small>Drag surface to tweak · three-finger vertical drag resizes</small>';
+row.innerHTML='<button type="button" id="vertexTweakBtn" aria-pressed="false">Soft Tweak</button><label>Radius <input type="range" min="12" max="240" value="120" aria-label="Soft Tweak brush radius"><output>120 px</output></label><label>Strength <input type="range" min="10" max="100" value="100" aria-label="Soft Tweak strength"><output>100%</output></label><label>Falloff <input type="range" min="0" max="100" value="50" aria-label="Soft Tweak falloff"><output>50</output></label><small>Drag surface to tweak · three-finger vertical drag resizes</small>';
 tools?.appendChild(row);
-const button=row.querySelector('button'),slider=row.querySelector('input[aria-label="Soft Tweak brush radius"]'),readout=slider.nextElementSibling,strength=row.querySelector('input[aria-label="Soft Tweak strength"]'),strengthOut=strength.nextElementSibling;
+const button=row.querySelector('button'),slider=row.querySelector('input[aria-label="Soft Tweak brush radius"]'),readout=slider.nextElementSibling,strength=row.querySelector('input[aria-label="Soft Tweak strength"]'),strengthOut=strength.nextElementSibling,falloff=row.querySelector('input[aria-label="Soft Tweak falloff"]'),falloffOut=falloff.nextElementSibling;
 const style=document.createElement('style');style.textContent='.vertex-tweak-controls{display:grid;gap:6px;margin:8px 0;padding:8px;border:1px solid #637f9b66;border-radius:9px;background:#152030}.vertex-tweak-controls[data-floating=true]{position:fixed;top:calc(var(--boxlab-topbar-h,60px) + 12px);right:12px;z-index:72;width:min(260px,calc(100vw - 24px));box-sizing:border-box;box-shadow:0 8px 25px #0009;pointer-events:auto;touch-action:auto}.vertex-tweak-controls label{display:grid;grid-template-columns:52px 1fr 45px;align-items:center;gap:6px;font-size:11px}.vertex-tweak-controls small{font-size:10px;color:#a9bed0}.vertex-tweak-controls #vertexTweakBtn[aria-pressed=true]{background:#245b91;color:#fff;border-color:#83bfff}#vertexTweakRing{position:fixed;z-index:70;pointer-events:none;border:2px solid #69d9ff;border-radius:50%;box-shadow:0 0 0 1px #0b2532,0 0 12px #4fd4ff66;transform:translate(-50%,-50%);background:radial-gradient(circle,#ff63222e 0%,#ffcf0020 45%,#3989ff10 80%,transparent 100%)}#vertexTweakRing[hidden]{display:none!important}';document.head.appendChild(style);
 const ring=document.createElement('div');ring.id='vertexTweakRing';ring.hidden=true;document.body.appendChild(ring);
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane();
@@ -32,6 +32,7 @@ function disarm(){stop(true);armed=false;button.setAttribute('aria-pressed','fal
 button.addEventListener('click',()=>{if(armed){disarm();return;}if(globalThis.__boxlabSelectionBridge?.mode?.()!=='vertex'||!editable())return;document.dispatchEvent(new CustomEvent('boxlab-direct-tool-exclusive',{detail:{tool:'vertex-tweak'}}));armed=true;button.setAttribute('aria-pressed','true');button.textContent='Done Tweak';row.dataset.floating='true';document.querySelector('#viewportWrap')?.appendChild(row);});
 slider.addEventListener('input',()=>{readout.textContent=radius()+' px';if(lastPoint&&armed)ringAt(lastPoint.x,lastPoint.y);});
 strength.addEventListener('input',()=>{strengthOut.textContent=strength.value+'%';});
+falloff.addEventListener('input',()=>{falloffOut.textContent=falloff.value;});
 canvas.addEventListener('pointermove',e=>{if(!valid()||stroke||resizing)return;if(e.pointerType==='pen'||e.pointerType==='mouse')ringAt(e.clientX,e.clientY);},true);
 canvas.addEventListener('pointerleave',()=>{if(!stroke&&!resizing)ring.hidden=true;});
 canvas.addEventListener('pointerdown',e=>{
@@ -42,7 +43,7 @@ canvas.addEventListener('pointerdown',e=>{
  const s=state(),m=s.mesh,original=m.clone(),centre=hit.point.clone(),body=hit.object;body.updateWorldMatrix(true,false);
  const inverse=body.matrixWorld.clone().invert();
  const r=canvas.getBoundingClientRect(),distance=s.camera.position.distanceTo(centre),span=s.camera.isPerspectiveCamera?2*distance*Math.tan(THREE.MathUtils.degToRad(s.camera.fov)/2)/r.height:(s.camera.top-s.camera.bottom)/s.camera.zoom/r.height;
- const weights=surfaceTweakWeights(m,m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),centre,Math.max(1e-8,span*radius()),hit.faceIndex);
+ const weights=surfaceTweakWeights(m,m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),centre,Math.max(1e-8,span*radius()),hit.faceIndex,Number(falloff.value));
  if(!weights.some(w=>w>0)){document.querySelector('#selectionStatus').textContent='Soft Tweak · increase radius to reach a vertex';return;}
  const normal=new THREE.Vector3();s.camera.getWorldDirection(normal);plane.setFromNormalAndCoplanarPoint(normal,centre);
  const start=onPlane(e);if(!start)return;
