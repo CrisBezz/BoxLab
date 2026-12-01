@@ -30,3 +30,11 @@ export function applyTweak(vertices,before,weights,delta){
   vertices[i].z=before[i].z+delta.z*weights[i];
  }
 }
+
+// Fraction of the brush radius where the selected falloff reaches half influence.
+export function tweakHalfInfluenceRadius(falloff=50){
+ const exponent=Math.pow(2,(50-Math.max(0,Math.min(100,Number(falloff)||0)))/25);
+ let low=0,high=1;
+ for(let i=0;i<24;i++){const mid=(low+high)/2,t=1-mid,weight=Math.pow(t*t*(3-2*t),exponent);if(weight>0.5)low=mid;else high=mid;}
+ return (low+high)/2;
+}
