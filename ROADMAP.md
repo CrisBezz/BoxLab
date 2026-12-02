@@ -1,3 +1,11 @@
+## .1277 — Knife retains viewport ownership while armed; .1276 device status pending
+
+User reports Face → Select → Knife reactivates automatic selection and stops Knife. The armed Knife owner is separate from main's `directTool`, so the first-component hover/inference, window background tap and native canvas selection could still act on the next Pencil/mouse contact. Those three main viewport routes now yield while `__boxlabKnifeTool.armed()` is true. Knife still owns its boundary snap, drag, commit, repeat and Done/disarm behavior; ordinary component hover/selection returns after disarming. No cutting kernel or topology change. .1276 has not received a user PASS; .1265 radial visual check remains unconfirmed.
+
+Device check: Face → Select → Knife; touch near a vertex or edge and drag between two face boundaries. Confirm Knife remains active, commits the cut, and permits a second cut without reopening. Tap Done and confirm ordinary hover selection returns. Undo/Redo the cut. Reply PASS/FAIL.
+
+Next: obtain device feedback on Knife and .1276 UV hint, then resume functional UV control.
+
 ## .1255 — first component tap selects the mode; .1254 user PASS
 
 Cris passed .1254. Before the UV mode build, the user requests an additional way to enter component modes: the first contact on a corner, edge or face chooses Vertex, Edge or Face, then the selected mode stays active for subsequent selections. Native main background classification now resolves this before normal picking/hold processing: the existing Vertex assist (22 CSS pixel radius) wins, otherwise the existing visible screen-edge picker (12 CSS pixels), otherwise the active surface selects Face. It clicks the original mode button, so its highlight, cycle and tool context follow the original owners. A nonempty component selection locks the mode; clearing it allows another first contact. Object, active tools, Lasso, Paint, Retopo, UV, touch navigation and evaluated Mirror/SubD retain their existing route. Mouse/Pencil hover previews that same candidate in mint before pressing; no mode or selection changes on hover. The preview clears on navigation, selection rebuild, pointer exit and blur. No geometry/history mutation is introduced by mode inference.
