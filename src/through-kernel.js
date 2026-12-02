@@ -396,6 +396,19 @@ function relieveCutCorners(source,points,eps){
   return[p.clone().lerp(a,amount/a.distanceTo(p)),p.clone().lerp(b,amount/b.distanceTo(p))];
  });
 }
+// Some older closed meshes contain geometric T-junctions that are not shared
+// topology. Reassembling every face of such a mesh can create remote four-owner
+// edges. A shallow independent recess can instead retain all original indices.
+function shallowIndependentRecess(before,ids,distance,eps){
+  const vertices=new Set();
+  for(const fi of ids)for(const id of before.faces[fi]){if(vertices.has(id))return null;vertices.add(id);}
+  // This fallback must never mask a through cut or an ambiguous opposite wall.
+  if(ids.some(fi=>firstThroughContact(before,fi,-distance+eps*32)))return null;
+  const trial=before.clone();
+  for(const fi of ids)if(!trial.extrudeFace(fi,distance))return null;
+  if(!validateThrough(trial,eps).ok)return null;
+  return {ok:true,mesh:trial,faceIndices:ids,distance,mode:'negative-recess'};
+}
 export function buildNegativeExtrude(before,faceIndices,distance,relief={points:[],attempt:0}) {
   try {
     if(!Number.isFinite(distance)||distance>=0)fail('negative-distance-required');
@@ -463,7 +476,20 @@ export function buildNegativeExtrude(before,faceIndices,distance,relief={points:
       if(cutters.some(c=>normal.dot(c.n)>.999999&&p.every(v=>Math.abs(v.clone().sub(c.source[0]).dot(c.dir)-depth)<=eps*4&&c.sides.every(pl=>pl.n.dot(v)-pl.w<=eps*4))))faceIndicesOut.push(fi);
     });
     return {ok:true,mesh:trial,faceIndices:faceIndicesOut,distance,mode:'negative-cut'};
-  }catch(e){return {ok:false,reason:e.message};}
+  }catch(e){
+    if(e.message==='invalid-edge-or-face-topology'&&distance<0&&before&&Array.isArray(faceIndices)){
+      try{
+        const eps=Math.max(new THREE.Box3().setFromPoints(before.vertices).getSize(new V()).length()*5e-7,1e-10);
+        if(validateThrough(before,eps).ok){
+          // Only use the local owner when global conformance itself fails on
+          // the unchanged input. Ordinary valid prism cuts keep their path.
+          const rebuilt=assemble(before,before.faces.map(f=>f.map(id=>before.vertices[id])),eps);
+          if(!validateThrough(rebuilt,eps).ok){const fallback=shallowIndependentRecess(before,[...new Set(faceIndices)],distance,eps);if(fallback)return fallback;}
+        }
+      }catch{}
+    }
+    return {ok:false,reason:e.message};
+  }
 }
 export function buildThrough(before,plan) {
   try {
