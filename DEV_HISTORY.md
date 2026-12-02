@@ -1,3 +1,13 @@
+## .1279 — one pixel UV island nudges; .1278 user PASS
+
+Cris confirms .1278 Exact Rotate PASS. Protect numeric selected-island rotation, negative angles, read-only/empty selection gating and native Undo. .1276 UV hint and .1265 radial balance remain without separate device PASS.
+
+In UV Editor → Exact Move / Scale / Rotate, four U−/U+/V−/V+ buttons nudge the selected island by one map pixel per tap at the selected 1024 or 2048 Map size. Positive U moves right, positive V moves up in stored UV coordinates. Each tap calls the existing guarded Move/history owner with a fresh object/mesh/payload context; no new transform kernel, topology or image operation. Buttons are disabled without an editable selected island and unsupported map sizes refuse. Finger pan, Pencil drag, numeric Move/Scale/Rotate, packing, paint and UV image anchoring remain with existing owners.
+
+Device check: open UV Editor on an editable mapped Base mesh and select an island. Set Map 1024, expand Exact Move / Scale / Rotate, tap U+ and V+; the island should shift slightly while the map image stays fixed. Set Map 2048 and compare a smaller step; Undo/Redo. Clear selection and confirm nudge buttons disable. Reply PASS/FAIL.
+
+Next: use device feedback for further UV editing controls while protecting .1277 Knife and .1278 Exact Rotate PASSes.
+
 ## .1278 — exact UV island rotation; .1277 user PASS
 
 Cris confirms .1277 Knife fix PASS. Armed Knife retains the viewport through repeated boundary cuts; protect against automatic component inference, hover and background selection while Knife is active. .1276 UV hint and .1265 radial balance still have no distinct device PASS.
