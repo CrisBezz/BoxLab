@@ -31,6 +31,15 @@ test('background, Object mode, tools and dedicated workspaces do not switch mode
 });
 test('touch orbit and secondary contacts keep native navigation ownership',()=>{const r=runtime();r.c.edge={index:2};for(const event of [{pointerType:'touch',isPrimary:true},{pointerType:'pen',isPrimary:false},{pointerType:'mouse',isPrimary:true,button:2}])r.c.chooseFirstComponentMode({target:r.c.canvas,...event});assert.deepEqual(r.calls,[]);});
 test('hover selection switch disables preview and inferred mode',()=>{const r=runtime();r.c.edge={index:2};r.c.selectionAppearance=()=>({hoverSelection:false,hoverColor:'#aabbcc'});r.down();assert.deepEqual(r.calls,[]);});
+test('armed Knife owns contact and suppresses inferred selection, hover and native background picking',()=>{
+ const r=runtime();r.c.edge={index:2};r.c.__boxlabKnifeTool={armed:()=>true};r.down();assert.deepEqual(r.calls,[]);
+ r.c.canvas.getBoundingClientRect=()=>({left:0,top:0});r.c.firstComponentHover={innerHTML:''};
+ const start=source.indexOf('function clearFirstComponentHover('),end=source.indexOf('// Observe hover before canvas',start);
+ r.c.worldToScreen=v=>v;vm.runInContext(source.slice(start,end),r.c);
+ r.c.previewFirstComponent({target:r.c.canvas,pointerType:'pen',clientX:5,clientY:5,buttons:0,pressure:0});assert.equal(r.c.firstComponentHover.innerHTML,'');
+ assert.match(source,/function beginBackgroundTap\(event\)\{\s*if\(globalThis\.__boxlabVertexTweak\?\.active\|\|globalThis\.__boxlabKnifeTool\?\.armed\?\.\(\)\)return;/);
+ assert.match(source,/canvas\.addEventListener\('pointerdown',event=>\{if\(event\.pointerType==='mouse'&&event\.button!==0\)return;if\(globalThis\.__boxlabKnifeTool\?\.armed\?\.\(\)\)return;/);
+});
 test('hover previews the same corner/edge/face without selecting or switching, and contact clears it',()=>{
  const r=runtime(),c=r.c;c.canvas.getBoundingClientRect=()=>({left:0,top:0});c.firstComponentHover={innerHTML:''};c.worldToScreen=v=>v;c.mesh.vertices=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];c.mesh.edges=()=>[{a:0,b:1}];c.clearFirstComponentHover=()=>c.firstComponentHover.innerHTML='';
  const a=source.indexOf('function clearFirstComponentHover('),b=source.indexOf("// Observe hover before canvas",a);vm.runInContext(source.slice(a,b),c);
