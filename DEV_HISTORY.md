@@ -1,3 +1,11 @@
+## .1276 — UV Editor Pack all hint reflects its actual limit; .1275 user PASS
+
+Cris passed .1275. The no-selection hint in UV Editor now checks the existing Pack all disabled state. For layouts beyond the existing 4096-island limit it says Pack all supports up to 4096 islands rather than claiming the disabled action remains available. On supported editable layouts the original hint stays. Packing, selection, UV coordinates, history and paint remain unchanged. .1265 radial visual check remains separately unconfirmed. .1276 awaits device feedback.
+
+Device check: open UV Editor with a normal editable layout, clear selection and confirm the hint says Pack all remains available; Pack all and Undo. If you have a project with over 4096 islands, confirm the hint states the limit and Pack all is disabled. Reply PASS/FAIL.
+
+Next: review UV Editor guidance from iPad feedback; prioritize functional UV control rather than expanding status text.
+
 ## .1275 — UV Editor action guidance; .1274 user PASS
 
 Cris passed .1274. The UV Editor now displays a short hint beside selection status: when no island is selected, it names island actions and notes Pack all remains available; read-only UVs explain that an editable mesh is required; unavailable layouts say so. The existing selected-island and edit gates, UV transforms, packing, images, native history and paint are unchanged. .1265 radial visual check remains separately unconfirmed. .1275 awaits device feedback.
