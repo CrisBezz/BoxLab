@@ -481,7 +481,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelNavig
 // First component contact chooses the selection mode; later contacts remain
 // with native picking/hold/puck owners until the component selection is empty.
 function firstComponentHit(event){
-  if(globalThis.__boxlabVertexTweak?.active)return null;
+  if(globalThis.__boxlabVertexTweak?.active||globalThis.__boxlabKnifeTool?.armed?.())return null;
   if(!selectionAppearance().hoverSelection||event.target!==canvas||!['pen','mouse'].includes(event.pointerType))return null;
   if(!['vertex','edge','face'].includes(selectionMode)||selectionIndices().length||directTool||drag)return null;
   if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabSelectionInput?.dragFaces?.())return null;
@@ -546,7 +546,7 @@ globalThis.__boxlabFirstComponentSelection={choose:chooseFirstComponentMode,prev
 
 // Existing background tap owner runs before canvas consumers, without consuming events.
 function beginBackgroundTap(event){
-  if(globalThis.__boxlabVertexTweak?.active)return;
+  if(globalThis.__boxlabVertexTweak?.active||globalThis.__boxlabKnifeTool?.armed?.())return;
   globalThis.__boxlabFirstComponentSelection?.choose?.(event);
   if(backgroundHold&&backgroundHold.pointerId!==event.pointerId)cancelBackgroundHold('secondary-contact');
   if(event.target!==canvas||(event.pointerType==='mouse'&&event.button!==0))return;
@@ -566,7 +566,7 @@ function beginBackgroundTap(event){
   gestureDebug('BACKGROUND TAP DOWN',{pid:event.pointerId,pointer:event.pointerType,mode:selectionMode,lasso:!!globalThis.__boxlabLasso?.isArmed?.(),direct:directTool});
 }
 window.addEventListener('pointerdown',beginBackgroundTap,true);
-canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;if(globalThis.__boxlabViewportPaint?.active)return;if(backgroundTap&&backgroundTap.pointerId!==event.pointerId)backgroundTap.cancelled=true;if(document.querySelector('#extrudeBtn.boxlab-direct-stable,#insetBtn.boxlab-direct-stable')&&(!globalThis.__boxlabFaceValueViewportSession?.active?.()||pick(event)))return;
+canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;if(globalThis.__boxlabKnifeTool?.armed?.())return;if(globalThis.__boxlabViewportPaint?.active)return;if(backgroundTap&&backgroundTap.pointerId!==event.pointerId)backgroundTap.cancelled=true;if(document.querySelector('#extrudeBtn.boxlab-direct-stable,#insetBtn.boxlab-direct-stable')&&(!globalThis.__boxlabFaceValueViewportSession?.active?.()||pick(event)))return;
  if(globalThis.__boxlabDirectBevel?.faceActive?.())return;
  if(directTool==='addVertex'&&event.isPrimary){const center=new THREE.Vector3();mesh.vertices.forEach(v=>center.add(v));if(mesh.vertices.length)center.multiplyScalar(1/mesh.vertices.length);const point=rayPlanePoint(event,screenPlaneAt(center));if(!point)return;history.push(mesh);const vertex=mesh.addLooseVertex(point);if(vertex===null)return;selectionMode='vertex';selection=makeSelection('vertex',[vertex],vertex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();return;}
  if(directTool==='vertexBevel'&&event.isPrimary){const hit=pickKind(event,'vertex');if(!hit)return;drag={kind:'vertexBevel',pointerId:event.pointerId,vertexIndex:hit.index,startX:event.clientX,width:Number(document.querySelector('#vertexBevelWidth').value||20),startMesh:mesh.clone(),preview:false,armed:false};controls.enabled=false;canvas.setPointerCapture(event.pointerId);return;}
