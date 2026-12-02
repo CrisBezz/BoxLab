@@ -9,6 +9,6 @@ test('1275 UV Editor explains selection and read-only gates without changing act
  assert.match(source,/!canEdit\(\)\?'Read-only UVs:/);
  assert.match(source,/selectedIsland===null\?'Tap an island to use Move, Scale, Rotate, Fit to tile or Re-unwrap/);
  assert.match(source,/packAll.disabled\?'Pack all supports up to 4096 islands.'\:'Pack all remains available.'/);
- assert.match(source,/for\(const control of \[moveU,moveV,factor,moveButton,scaleButton,dragMove,dragScale,dragRotate,fitTile\]\)control.disabled=selectedIsland===null\|\|!canEdit\(\)/);
+ assert.match(source,/for\(const control of \[moveU,moveV,factor,angle,moveButton,scaleButton,exactRotate,dragMove,dragScale,dragRotate,fitTile\]\)control.disabled=selectedIsland===null\|\|!canEdit\(\)/);
  execFileSync(process.execPath,['--check',new URL('../src/uv-workspace.js',import.meta.url).pathname]);
 });

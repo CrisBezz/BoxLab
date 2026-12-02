@@ -45,7 +45,7 @@ test('871 Pencil stroke previews only, commits once through native Move/history,
  // Continue at the moved island: same scale and cursor mapping, no auto-fit jump.
  fire('pointerdown',390.4,464.8);fire('pointermove',445.6,464.8);fire('pointerup',445.6,464.8);assert.equal(calls.length,2);near(calls[1].u,.1);assert.equal(r.h.undoStack.length,base+2);
  r.manager.replaceActiveMesh(r.h.undo(r.live));assert.equal(r.manager.objects.find(o=>o.id===3).glbPassthrough,next);r.manager.replaceActiveMesh(r.h.redo(r.live));near(r.manager.objects.find(o=>o.id===3).glbPassthrough.uvCorners[0][0][0],.3);
- assert.match(root.innerHTML,/<details><summary>Exact Move \/ Scale/);
+ assert.match(root.innerHTML,/<details><summary>Exact Move \/ Scale \/ Rotate/);
 }));
 test('871 Pencil tap/jitter, cancelled/lost/stale/locked/closed strokes never commit; history/fit/resize abandon preview',()=>{
  for(const exit of ['pointercancel','lostpointercapture','refresh','locked','close','undo','fit','resize'])harness(({r,api,root,canvas,events,calls,base,refresh,fire,tap,setEditable})=>{
