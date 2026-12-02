@@ -1,15 +1,3 @@
-## .1280 — guarded shallow inward recess for older closed meshes; .1279 user PASS
-
-Cris confirms .1279 UV nudge PASS and reports recurring inward extrusion refusal on an attached BoxLab OBJ (.892 export; 88 vertices, 74 faces). The exact source mesh is now tests/fixtures/inward-recess-1280.obj. The strict prism cutter rejects shallow single faces 23/33 and their three-face set because its global seam conformance creates remote four-owner edges and local duplicate faces; unchanged source passes validateThrough. No geometry was committed on refusal. A no-cut global conformance trial itself fails on this source, identifying older geometric T-junctions despite topologically closed indices.
-
-For that diagnosed input only, if strict negative prism assembly fails invalid-edge-or-face-topology, independent selected faces with no shared source vertex and no opposite-wall contact use EditableMesh.extrudeFace on a clone. It retains original indices away from the recess, uses the native history/selection owner, and must pass validateThrough before returning. Deep Through cuts, joined selections, invalid sources and ordinary successful prism cuts continue on the strict path. No general relaxation of topology validation; output remains closed and source immutable. This is a bounded shallow-recess repair, not a claim that all intersecting geometry is solvable.
-
-New test covers attached OBJ single faces and three-face selection, closed output/volume, source immutability, real Face session Undo/Redo, and through-contact refusal. Protected .1182/.1183/.1186 suites pass. .1276 UV hint and .1265 radial visual check remain separately unconfirmed.
-
-Device: reopen the supplied model, select the previously blocked faces and drag inward a modest depth; check visible recess, repeat on a separate face, Undo/Redo. Try a deep Through cut and verify the existing strict result/refusal. Reply PASS/FAIL.
-
-Next: device feedback on source mesh; keep protected inward/Through/Knife baselines.
-
 ## .1279 — one pixel UV island nudges; .1278 user PASS
 
 Cris confirms .1278 Exact Rotate PASS. Protect numeric selected-island rotation, negative angles, read-only/empty selection gating and native Undo. .1276 UV hint and .1265 radial balance remain without separate device PASS.
