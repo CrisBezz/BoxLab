@@ -1,3 +1,11 @@
+## .1275 — UV Editor action guidance; .1274 user PASS
+
+Cris passed .1274. The UV Editor now displays a short hint beside selection status: when no island is selected, it names island actions and notes Pack all remains available; read-only UVs explain that an editable mesh is required; unavailable layouts say so. The existing selected-island and edit gates, UV transforms, packing, images, native history and paint are unchanged. .1265 radial visual check remains separately unconfirmed. .1275 awaits device feedback.
+
+Device check: open UV Editor on a mapped Base mesh; with no island selected, read the hint, then select an island and see it disappear. Clear selection, Pack all, Undo; check Move/Scale/Rotate enable only after selection. On imported read-only UVs, confirm the hint explains why edits are unavailable. Reply PASS/FAIL.
+
+Next: continue contextual UV clarity from iPad feedback, preserving existing unwrap/edit owners.
+
 ## .1274 — contextual UV island creation guidance; .1273 user PASS
 
 Cris passed .1273. In the existing right-side UV tools panel, Make islands now displays a brief reason whenever Auto atlas and Face atlas cannot run: no object, locked/reference/procedural mesh, imported data, missing edit history or existing paint. When paint is the blocker it explicitly says projection remains available. The notice disappears when creation is available. The existing `nativeReady` and paint gates, UV Editor, project/unwrap actions, topology, paint and history are unchanged; a small pure helper describes their state. .1265 radial visual check remains separately unconfirmed. .1274 awaits device feedback.
