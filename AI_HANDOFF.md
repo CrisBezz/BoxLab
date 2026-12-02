@@ -1,3 +1,11 @@
+## .1277 — Knife retains viewport ownership while armed; .1276 device status pending
+
+User reports Face → Select → Knife reactivates automatic selection and stops Knife. The armed Knife owner is separate from main's `directTool`, so the first-component hover/inference, window background tap and native canvas selection could still act on the next Pencil/mouse contact. Those three main viewport routes now yield while `__boxlabKnifeTool.armed()` is true. Knife still owns its boundary snap, drag, commit, repeat and Done/disarm behavior; ordinary component hover/selection returns after disarming. No cutting kernel or topology change. .1276 has not received a user PASS; .1265 radial visual check remains unconfirmed.
+
+Device check: Face → Select → Knife; touch near a vertex or edge and drag between two face boundaries. Confirm Knife remains active, commits the cut, and permits a second cut without reopening. Tap Done and confirm ordinary hover selection returns. Undo/Redo the cut. Reply PASS/FAIL.
+
+Next: obtain device feedback on Knife and .1276 UV hint, then resume functional UV control.
+
 ## .1276 — UV Editor Pack all hint reflects its actual limit; .1275 user PASS
 
 Cris passed .1275. The no-selection hint in UV Editor now checks the existing Pack all disabled state. For layouts beyond the existing 4096-island limit it says Pack all supports up to 4096 islands rather than claiming the disabled action remains available. On supported editable layouts the original hint stays. Packing, selection, UV coordinates, history and paint remain unchanged. .1265 radial visual check remains separately unconfirmed. .1276 awaits device feedback.
