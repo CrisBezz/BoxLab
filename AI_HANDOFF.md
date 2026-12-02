@@ -1,3 +1,13 @@
+## .1278 — exact UV island rotation; .1277 user PASS
+
+Cris confirms .1277 Knife fix PASS. Armed Knife retains the viewport through repeated boundary cuts; protect against automatic component inference, hover and background selection while Knife is active. .1276 UV hint and .1265 radial balance still have no distinct device PASS.
+
+UV Editor's existing Exact Move / Scale disclosure now includes Angle ° and Rotate. It sends a finite numeric angle to the existing selected-island rotation owner, which already supplies island pivot, topology/payload validation, native history, Undo/Redo and export/paint continuity. Default angle is 90° on editor open; negative angles rotate the opposite way. Invalid or blank values are refused without a commit; controls remain disabled without an editable selected island. Pencil rotation and finger navigation retain their original owners. No unwrap, seam, geometry or texture changes.
+
+Device check: open UV Editor on an editable mapped Base mesh, select an island, expand Exact Move / Scale / Rotate and enter 90° then Rotate. Check the selected island turns around its centre and other islands stay put; Undo/Redo. Enter -45° and check the opposite turn; clear selection and confirm numeric Rotate disables. Reply PASS/FAIL.
+
+Next: use iPad feedback to guide functional UV control. Keep Knife .1277 PASS protected.
+
 ## .1277 — Knife retains viewport ownership while armed; .1276 device status pending
 
 User reports Face → Select → Knife reactivates automatic selection and stops Knife. The armed Knife owner is separate from main's `directTool`, so the first-component hover/inference, window background tap and native canvas selection could still act on the next Pencil/mouse contact. Those three main viewport routes now yield while `__boxlabKnifeTool.armed()` is true. Knife still owns its boundary snap, drag, commit, repeat and Done/disarm behavior; ordinary component hover/selection returns after disarming. No cutting kernel or topology change. .1276 has not received a user PASS; .1265 radial visual check remains unconfirmed.
