@@ -1,3 +1,9 @@
+## .1281 — selectable UV nudge distance after .1280 rollback
+
+The .1280 inward extrusion failed on the supplied BEFORE and failed projects: local fallback produced intersecting walls despite indexed topology validation. Main was restored to the exact .1279 release tree in commit 921fc94. Do not reinstate its shallow fallback or call it fixed; inward extrusion remains open and requires a geometry-safe cutter.
+
+UV Editor now offers 1 px or 10 px nudge distance at the chosen 1024/2048 map size. Both choices call the existing selected-island Move and history owner; missing selection/read-only gating and Undo/Redo remain. UV workspace and its mesh-health loader are repinned to .1281. Device: select an island, choose 10 px, tap U+ and Undo; switch to 1 px and compare. Check no selection disables buttons. Reply PASS/FAIL. Next: device feedback; address inward extrusion with real solid geometry coverage, never the .1280 fallback.
+
 ## .1279 — one pixel UV island nudges; .1278 user PASS
 
 Cris confirms .1278 Exact Rotate PASS. Protect numeric selected-island rotation, negative angles, read-only/empty selection gating and native Undo. .1276 UV hint and .1265 radial balance remain without separate device PASS.
