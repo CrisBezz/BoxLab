@@ -310,7 +310,7 @@ export function createNativeUVCandidate(mesh,projection){
  if(!result.ok)throw new Error(result.reason);
  return candidate.glbPassthrough;
 }
-function commitNativeUV(object,mesh,topologySignature,history,uvCorners){
+function commitNativeUV(object,mesh,topologySignature,history,uvCorners,preserveImport=false){
  if(uvCorners.some(face=>face.some(p=>!p.every(Number.isFinite))))return {ok:false,reason:'UV projection exceeds the coordinate range'};
  const signature=topologySignature(mesh);if(typeof signature!=='string'||!signature)return {ok:false,reason:'Topology signature is not ready'};
  const previous=object.glbPassthrough;
@@ -319,7 +319,9 @@ function commitNativeUV(object,mesh,topologySignature,history,uvCorners){
   if(!history?.capture||!history?.checkpointSnapshot)return {ok:false,reason:'Scene history is not ready'};
   const before=history.capture();if(!before||!history.checkpointSnapshot(before,mesh))return {ok:false,reason:'Could not record UV projection'};
  }
- object.glbPassthrough={version:1,source:'boxlab',uvTopologySignature:signature,uvCorners};
+ // Auto Unwrap can replace only the UV channel of a texture-free GLB. Keep
+ // its material, colour and morph provenance, but invalidate UV-derived tangents.
+ object.glbPassthrough=preserveImport?{...previous,uvTopologySignature:signature,uvCorners,tangentCorners:null,tangentTopologySignature:null,tangentGeometrySignature:null}:{version:1,source:'boxlab',uvTopologySignature:signature,uvCorners};
  return {ok:true,changed:true};
 }
 
@@ -675,7 +677,9 @@ export function autoUnwrapTargetError(object,mesh,signature){
  // UV layout. Other projections still follow the original native-only gate.
  const error=nativeUVTargetError(imported?{...object,glbPassthrough:null}:object,mesh,signature);if(error)return error;
  if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint)return 'Auto Unwrap currently needs an unpainted Base mesh; existing paint is retained';
- if(payload&&Object.keys(payload).some(key=>!['version','source','uvTopologySignature','uvCorners'].includes(key)))return 'Auto Unwrap currently needs an untextured Base mesh; original material data is retained';
+ if(imported){
+  if(payload.textures?.length||payload.images?.length||payload.samplers?.length||payload.materials?.some(material=>JSON.stringify(material).includes('Texture'))||payload.tangentCorners?.some(Boolean))return 'Auto Unwrap currently needs an untextured Base mesh without authored tangents; original material data is retained';
+ }else if(payload&&Object.keys(payload).some(key=>!['version','source','uvTopologySignature','uvCorners'].includes(key)))return 'Auto Unwrap currently needs an untextured Base mesh; original material data is retained';
  if(imported){const report=inspectImportedUV(mesh,payload,signature);if(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length)return 'Imported UVs must completely match this editable mesh';}
  return null;
 }
@@ -683,5 +687,5 @@ export function commitAutoUnwrapUV(object,mesh,signature,history,candidate){
  const error=autoUnwrapTargetError(object,mesh,signature);if(error)return {ok:false,reason:error};
  const uv=candidate?.uvCorners;
  if(!Array.isArray(uv)||uv.length!==mesh.faces.length||uv.some((f,i)=>!Array.isArray(f)||f.length!==mesh.faces[i].length||f.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>1))))return {ok:false,reason:'Auto Unwrap returned invalid UV coverage'};
- return commitNativeUV(object,mesh,signature,history,uv);
+ return commitNativeUV(object,mesh,signature,history,uv,object.glbPassthrough?.source==='glb');
 }
