@@ -125,6 +125,7 @@ panel.innerHTML=`
     </section>
     <section class="uv-menu-group" aria-label="Automatic UV islands">
       <strong>2 · Make islands</strong>
+      <button id="meshHealthUVMakeUnique" type="button" title="Detach this linked object using Object Make Unique before unwrapping; one Undo step" hidden>Make Unique for UV</button>
       <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
         <button id="meshHealthUVCoplanarAtlas" type="button" title="Group connected faces within the join angle; up to 4096 faces. Clear paint first.">Auto atlas</button>
         <button id="meshHealthUVFaceAtlas" type="button" title="One packed island per face; up to 4096 faces. Clear paint first.">Face atlas</button>
@@ -193,6 +194,7 @@ const flipNormalsButton=panel.querySelector('#meshHealthFlipNormals');
 const triangulateButton=panel.querySelector('#meshHealthTriangulate');
 const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
+const uvMakeUnique=panel.querySelector('#meshHealthUVMakeUnique');
 const uvSummary=panel.querySelector('#meshHealthUVSummary');
 const uvAvailability=panel.querySelector('#meshHealthUVAvailability');
 const uvPreview=panel.querySelector('#meshHealthUVPreview');
@@ -237,6 +239,9 @@ refineGroupButton.addEventListener('click',async()=>{
 function renderUVReport(object,mesh){
  syncRefinementGroups(mesh);
  uvMesh=mesh;uvPayload=object?.glbPassthrough;
+ const linked=!!object?.sourceId&&(manager()?.linkedIds?.(object.id)?.length||0)>1;
+ uvMakeUnique.hidden=!uvOnly||!linked;
+ uvMakeUnique.disabled=!active||!uvOnly||!linked||!!(object?.locked||object?.kind==='reference'||autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.makeUnique;
  const resetReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
  const hasPaint=!!(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint);
  clearPaint.disabled=!resetReady||!hasPaint;clearPaintUV.disabled=!resetReady||!hasPaint&&!object?.glbPassthrough;
@@ -272,6 +277,13 @@ function openUVEditor(){
 }
 uvOpen.addEventListener('click',openUVEditor);
 uvDetails.addEventListener('toggle',()=>{if(active&&uvDetails.open)renderUVReport(activeObject(),liveMesh());});
+uvMakeUnique.addEventListener('click',()=>{
+ const object=activeObject(),m=manager();
+ if(uvMakeUnique.disabled||!active||!uvOnly||currentMode()!=='object'||object?.id!==objectId||!object.sourceId||(m?.linkedIds?.(object.id)?.length||0)<2)return;
+ autoUVFlow?.cancel();facegroupUVFlow?.cancel();
+ if(!m.makeUnique()||activeObject()?.id!==objectId||activeObject()?.sourceId){setStatus('Make Unique for UV could not prepare this linked object');return;}
+ renderReport();setStatus('Linked object made unique · preview Auto Unwrap next · Undo restores the link');
+});
 function resetPaint(clearUVs=false){
  const object=activeObject(),mesh=liveMesh();
  if(!active||currentMode()!=='object'||!object||object.id!==objectId||!mesh)return false;
