@@ -155,7 +155,7 @@ export function createUVWorkspace({canvas,note,controls,onDone,onHistory,onTrans
  for(const {button,u,v} of nudges)button.addEventListener('click',()=>{
   if(!active||button.disabled||selectedIsland===null||!canEdit())return;
   const mapSize=Number(root.querySelector('[data-uv="pack-map"]').value||1024);
-  const step=Number(root.querySelector('[data-uv="nudge-step"]').value);
+  const step=Number((root.querySelector('[data-uv="nudge-step"]')?.value||1));
   if(![1024,2048].includes(mapSize)||![1,10].includes(step))return;
   const expected=getTransformContext();cancel();inputStatus.textContent='';
   onTransform('move',u*step/mapSize,v*step/mapSize,expected);draw();
