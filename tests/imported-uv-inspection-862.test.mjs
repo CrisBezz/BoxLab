@@ -78,6 +78,21 @@ test('1000 missing-UV handoff opens the original UV session and puts its reminde
  r.context.__boxlabUVTools.close();assert.equal(r.context.__boxlabUVTools.active,false);
 });
 
+test('1287 UV Make Unique delegates to the existing object owner only for the active linked target',()=>{
+ const r=uiFixture(),object=r.object,manager=r.context.__boxlabObjectManager;
+ object.sourceId='source-1';let calls=0;
+ manager.linkedIds=id=>id===object.id?[object.id,2]:[];
+ manager.makeUnique=()=>{calls++;delete object.sourceId;return true;};
+ assert(r.context.__boxlabUVTools.open());
+ const button=r.node('meshHealthUVMakeUnique');
+ assert.equal(button.hidden,false);assert.equal(button.disabled,false);
+ button.fire('click');assert.equal(calls,1);assert.equal(object.sourceId,undefined);
+ assert.equal(button.hidden,true);
+ button.fire('click');assert.equal(calls,1);
+ r.context.__boxlabUVTools.close();
+ object.sourceId='source-1';assert.equal(button.hidden,true);
+});
+
 test('Close UV menu restores the entry look even without opening UV Editor',()=>{
  const r=uiFixture(),query=r.context.document.querySelector;
  let look='studio',done;
