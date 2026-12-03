@@ -1,3 +1,7 @@
+## .1284 — five-pixel UV island nudge; .1283 Boolean user PASS
+
+Cris confirms .1283 Object Boolean PASS; protect the late UI-ready launch and coplanar BSP Cut/Union/Intersect. User requests a direct link to every new build in the completion reply. UV Editor nudge now offers 1, 5 and 10 map pixels; the selected-island Move/history owner still receives one guarded operation per button or hardware arrow. Nudge buttons update their accessible labels with the chosen pixel distance and direction. Other UV transforms, Paint, layout and geometry remain on their existing owners. Device: select an island, choose 5 px, tap U+ and V−, Undo twice; compare 1 and 10 px and listen to the button label if using VoiceOver. Reply PASS/FAIL. The failed .1280 inward extrusion remains open.
+
 ## .1283 — restore Object Boolean launch and coplanar cube operations
 
 User reports Boolean grey in the Object radial on live .1282 while selecting overlapping cubes. The existing tool-session installer stopped retrying after 900 ms; when the Boolean panel loads later, #booleanLaunchBtn never appears and the radial availability gate disables it. The Boolean prototype now emits a UI-ready event after creating its original panel; the original tool-session installer responds and remains idempotent. No second Boolean panel or modeller was added.
