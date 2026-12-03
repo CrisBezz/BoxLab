@@ -144,7 +144,7 @@ function buildStableResult(a,b,operation){
 }
 function buildResult(a,b,operation){
   const stable=buildStableResult(a,b,operation);
-  const fallbackAllowed=stable.reason===CONVEX_ONLY||stable.reason===DEGENERATE_INPUT;
+  const fallbackAllowed=stable.reason===CONVEX_ONLY||stable.reason===DEGENERATE_INPUT||stable.reason==='Coplanar overlap is not yet supported by the Boolean prototype';
   if(stable.ok||!fallbackAllowed)return stable;
   const sequential=booleanBSP(a,b,operation);
   if(sequential.ok)return{...sequential,engine:'sequential',fallbackReason:stable.reason};
@@ -313,7 +313,7 @@ function apply(operation){
   setStatus(`${label} created • ${result.mesh.vertices.length} verts • ${result.mesh.faces.length} faces • ${engineText}${fallbackText}${sourceText}`);
 }
 
-ensureUI();
+if(ensureUI())window.dispatchEvent(new Event('boxlab-boolean-ui-ready'));
 document.addEventListener('click',event=>{const button=event.target?.closest?.('[data-boolean217]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();apply(button.dataset.boolean217);},true);
 window.addEventListener('boxlab-object-manager-ready',()=>setTimeout(sync,0));
 window.addEventListener('boxlab-bridge-state',()=>setTimeout(sync,0));
