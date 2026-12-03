@@ -1,3 +1,7 @@
+## .1282 — hardware keyboard UV island nudges; .1281 user PASS
+
+Cris confirms .1281 one/ten pixel UV nudge PASS. Protect selected-island Move/Undo, map-sized pixel steps, read-only gates and iPad buttons. With UV Editor open and an island selected, unmodified hardware-keyboard arrow keys now call the same nudge buttons: Left/Right change U and Down/Up change V at the selected 1 or 10 px step. Input/select focus, modifier shortcuts and inactive/empty selection keep their existing behavior. The existing UV workspace key owner handles this; no duplicate transform or global gesture owner. Device: select an island, choose 10 px, press Right and Up, Undo twice; choose 1 px and compare. Try arrows while a numeric field is focused. Reply PASS/FAIL. The .1280 inward extrusion remains open; never restore its overlapping fallback.
+
 ## .1281 — selectable UV nudge distance after .1280 rollback
 
 The .1280 inward extrusion failed on the supplied BEFORE and failed projects: local fallback produced intersecting walls despite indexed topology validation. Main was restored to the exact .1279 release tree in commit 921fc94. Do not reinstate its shallow fallback or call it fixed; inward extrusion remains open and requires a geometry-safe cutter.
