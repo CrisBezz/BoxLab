@@ -1,3 +1,7 @@
+## .1284 device acceptance — 3 December 2026
+
+Cris reports .1284 PASS. Protect the 1/5/10 pixel UV nudge options, selected-island Move/history, updated accessible labels and existing 1/10 px/hardware-arrow behavior. Current live build remains .1284. Next strategic roadmap work should move beyond incremental nudge controls: UV6 imported editable-mesh unwrap, UV7 safe painted-asset re-unwrap, and the unresolved inward-extrusion geometry failure. The older 17 November UV audit remains a priority guide, not evidence that every later stage is complete.
+
 ## .1284 — five-pixel UV island nudge; .1283 Boolean user PASS
 
 Cris confirms .1283 Object Boolean PASS; protect the late UI-ready launch and coplanar BSP Cut/Union/Intersect. User requests a direct link to every new build in the completion reply. UV Editor nudge now offers 1, 5 and 10 map pixels; the selected-island Move/history owner still receives one guarded operation per button or hardware arrow. Nudge buttons update their accessible labels with the chosen pixel distance and direction. Other UV transforms, Paint, layout and geometry remain on their existing owners. Device: select an island, choose 5 px, tap U+ and V−, Undo twice; compare 1 and 10 px and listen to the button label if using VoiceOver. Reply PASS/FAIL. The failed .1280 inward extrusion remains open.
