@@ -313,7 +313,8 @@ function apply(operation){
   setStatus(`${label} created • ${result.mesh.vertices.length} verts • ${result.mesh.faces.length} faces • ${engineText}${fallbackText}${sourceText}`);
 }
 
-if(ensureUI())window.dispatchEvent(new Event('boxlab-boolean-ui-ready'));
+ensureUI();
+if(document.querySelector('#booleanPrototype217'))window.dispatchEvent(new Event('boxlab-boolean-ui-ready'));
 document.addEventListener('click',event=>{const button=event.target?.closest?.('[data-boolean217]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();apply(button.dataset.boolean217);},true);
 window.addEventListener('boxlab-object-manager-ready',()=>setTimeout(sync,0));
 window.addEventListener('boxlab-bridge-state',()=>setTimeout(sync,0));
