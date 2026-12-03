@@ -22,7 +22,7 @@ test('UV6 independent untextured imported GLB previews and commits via existing 
  const history={capture:()=>{captured=structuredClone(object.glbPassthrough);return {previous:captured};},checkpointSnapshot:snapshot=>{assert.deepEqual(snapshot.previous,before);checkpoints++;return true;}};
  const result=commitAutoUnwrapUV(object,mesh,signature,history,candidate);
  assert.equal(result.ok,true);assert.equal(result.changed,true);assert.equal(checkpoints,1);
- assert.equal(object.glbPassthrough.source,'boxlab');assert.deepEqual(object.glbPassthrough.uvCorners,candidate.uvCorners);
+ assert.equal(object.glbPassthrough.source,'glb');assert.deepEqual(object.glbPassthrough.uvCorners,candidate.uvCorners);
  assert.deepEqual(captured,before);assert.equal(JSON.stringify(mesh),geometry);
  object.glbPassthrough=captured;assert.deepEqual(object.glbPassthrough,before);
  assert(autoUnwrapTargetError(object,mesh,signature)===null);
