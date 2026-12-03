@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1279",
+      "url": "./src/drawer-ui.js?v=0.36.18.1282",
       "target": "src/drawer-ui.js",
-      "sha256": "812312ed3273a95afca3a87ad5c8fa82c7da5193e645b1e9ec966444c99f5e2d"
+      "sha256": "1ef31ea303ac3cf350d5ab7131186e51f7e5f39b3fa0dc12add91f94be791620"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1279",
+      "url": "./face-workflow-layout.js?v=0.36.18.1282",
       "target": "src/face-workflow-layout.js",
-      "sha256": "9e9e84e440b61b79067e07f676c08f24482acb118e32bbfc2dc3f38fe1b0de4b"
+      "sha256": "d6c2e08db7238b321013f0786b52847afde21df68097091f946c6ec74a2a5476"
     },
     {
       "owner": "src/drawer-ui.js",
