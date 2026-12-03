@@ -444,3 +444,4 @@ function installBooleanToolSession(){
 }
 [0,50,150,400,900].forEach(delay=>setTimeout(installBooleanToolSession,delay));
 window.addEventListener('boxlab-object-manager-ready',()=>queueMicrotask(installBooleanToolSession));
+window.addEventListener('boxlab-boolean-ui-ready',()=>queueMicrotask(installBooleanToolSession));
