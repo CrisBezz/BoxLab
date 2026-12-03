@@ -669,9 +669,14 @@ export function clearNativePaint(object,mesh,history,clearUVs=false){
 
 // UV1 shares the original UV target policy and single scene checkpoint owner.
 export function autoUnwrapTargetError(object,mesh,signature){
- const error=nativeUVTargetError(object,mesh,signature);if(error)return error;
+ const payload=object?.glbPassthrough;
+ const imported=payload?.source==='glb'&&payload.version===1&&Array.isArray(payload.uvCorners)&&typeof signature==='function'&&payload.uvTopologySignature===signature(mesh);
+ // UV6: only the Auto Unwrap transaction may replace an untextured imported
+ // UV layout. Other projections still follow the original native-only gate.
+ const error=nativeUVTargetError(imported?{...object,glbPassthrough:null}:object,mesh,signature);if(error)return error;
  if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint)return 'Auto Unwrap currently needs an unpainted Base mesh; existing paint is retained';
- const payload=object.glbPassthrough;if(payload&&Object.keys(payload).some(key=>!['version','source','uvTopologySignature','uvCorners'].includes(key)))return 'Auto Unwrap currently needs an untextured Base mesh; original material data is retained';
+ if(payload&&Object.keys(payload).some(key=>!['version','source','uvTopologySignature','uvCorners'].includes(key)))return 'Auto Unwrap currently needs an untextured Base mesh; original material data is retained';
+ if(imported){const report=inspectImportedUV(mesh,payload,signature);if(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length)return 'Imported UVs must completely match this editable mesh';}
  return null;
 }
 export function commitAutoUnwrapUV(object,mesh,signature,history,candidate){
