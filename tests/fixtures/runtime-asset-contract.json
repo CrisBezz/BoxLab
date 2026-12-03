@@ -304,9 +304,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1281",
+      "url": "./src/mesh-health.js?v=0.36.18.1282",
       "target": "src/mesh-health.js",
-      "sha256": "bd3aa0c80cee66431d9c55625e0a83321820293abf6a0c326be7fd415eb504ac",
+      "sha256": "74f0f84a239e3f4da2c7ad9475bafe916ab1d0772f82b3afa90d61b6732005a8",
       "sourceVersion": "0.36.18.880"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1281",
+      "url": "./src/release-version.js?v=0.36.18.1282",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2378,9 +2378,9 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./uv-workspace.js?v=0.36.18.1281",
+      "url": "./uv-workspace.js?v=0.36.18.1282",
       "target": "src/uv-workspace.js",
-      "sha256": "d23b62030d23fb122eba16105b60ee4694dad7e8b6298302215623e18629b5c8"
+      "sha256": "0ed0291c81690503d2601f09e89348c5725b6af99684afc3b21f74721adb4566"
     },
     {
       "owner": "src/uv-workspace.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1281",
+      "url": "./src/shell-comparison.js?v=0.36.18.1282",
       "target": "src/shell-comparison.js",
-      "sha256": "e69a737a9f6b68d1190467dfb1196e564a78a72ea6d7b4bd69f816e23116b4ba"
+      "sha256": "45a4239b16bf01f83bcda70b12dad2550699401c9ae67f1ed86f2fca7fdc8d34"
     },
     {
       "owner": "src/main.js",
