@@ -239,7 +239,7 @@ refineGroupButton.addEventListener('click',async()=>{
 function renderUVReport(object,mesh){
  syncRefinementGroups(mesh);
  uvMesh=mesh;uvPayload=object?.glbPassthrough;
- const linked=!!object?.sourceId&&(manager()?.linkedIds?.(object.id)?.length||0)>1;
+ const linked=!!object?.sourceId;
  uvMakeUnique.hidden=!uvOnly||!linked;
  uvMakeUnique.disabled=!active||!uvOnly||!linked||!!(object?.locked||object?.kind==='reference'||autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.makeUnique;
  const resetReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
@@ -279,7 +279,7 @@ uvOpen.addEventListener('click',openUVEditor);
 uvDetails.addEventListener('toggle',()=>{if(active&&uvDetails.open)renderUVReport(activeObject(),liveMesh());});
 uvMakeUnique.addEventListener('click',()=>{
  const object=activeObject(),m=manager();
- if(uvMakeUnique.disabled||!active||!uvOnly||currentMode()!=='object'||object?.id!==objectId||!object.sourceId||(m?.linkedIds?.(object.id)?.length||0)<2)return;
+ if(uvMakeUnique.disabled||!active||!uvOnly||currentMode()!=='object'||object?.id!==objectId||!object.sourceId)return;
  autoUVFlow?.cancel();facegroupUVFlow?.cancel();
  if(!m.makeUnique()||activeObject()?.id!==objectId||activeObject()?.sourceId){setStatus('Make Unique for UV could not prepare this linked object');return;}
  renderReport();setStatus('Linked object made unique · preview Auto Unwrap next · Undo restores the link');
