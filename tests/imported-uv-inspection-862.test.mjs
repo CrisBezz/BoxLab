@@ -93,6 +93,17 @@ test('1287 UV Make Unique delegates to the existing object owner only for the ac
  object.sourceId='source-1';assert.equal(button.hidden,true);
 });
 
+test('1288 UV Make Unique stays available for the final linked instance',()=>{
+ const r=uiFixture(),object=r.object,manager=r.context.__boxlabObjectManager;
+ object.sourceId='source-1';let calls=0;
+ manager.linkedIds=()=>[object.id];
+ manager.makeUnique=()=>{calls++;delete object.sourceId;return true;};
+ assert(r.context.__boxlabUVTools.open());
+ const button=r.node('meshHealthUVMakeUnique');
+ assert.equal(button.hidden,false);assert.equal(button.disabled,false);
+ button.fire('click');assert.equal(calls,1);assert.equal(button.hidden,true);
+});
+
 test('Close UV menu restores the entry look even without opening UV Editor',()=>{
  const r=uiFixture(),query=r.context.document.querySelector;
  let look='studio',done;
