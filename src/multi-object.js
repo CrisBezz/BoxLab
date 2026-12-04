@@ -492,7 +492,7 @@ function renderOutliner() {
   if (renameButton) renameButton.disabled = !active;
   if (deleteButton) deleteButton.disabled = !active;
   if(linkedDuplicateButton)linkedDuplicateButton.disabled=!active||active.kind==='reference';
-  if(makeUniqueButton)makeUniqueButton.disabled=!active||linkedCount(active.sourceId)<2;
+  if(makeUniqueButton)makeUniqueButton.disabled=!active||!active.sourceId;
   updateLockUI();
 }
 
@@ -643,7 +643,8 @@ function makeObjectsUnique(ids=[],checkpoint=true) {
 }
 function makeActiveUnique() {
   const object=activeObject();
-  if(!object||linkedCount(object.sourceId)<2){
+  // The last surviving instance still needs detachment before independent UVs.
+  if(!object?.sourceId){
     if(status)status.textContent='Object is already unique';
     return false;
   }
