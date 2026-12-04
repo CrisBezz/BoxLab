@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1287",
+      "url": "./src/drawer-ui.js?v=0.36.18.1288",
       "target": "src/drawer-ui.js",
-      "sha256": "184bfacf6ea19c5158ebd94c838d930eea424e2b0dd68d2964c7015384483f39"
+      "sha256": "abfd921f0686513ad98a5cd98f2398d6d31585add5cc49b619ba5ae81a0fc270"
     },
     {
       "owner": "index.html",
@@ -304,9 +304,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1287",
+      "url": "./src/mesh-health.js?v=0.36.18.1288",
       "target": "src/mesh-health.js",
-      "sha256": "44962557ca4df8241b731148c5eb6f0f4f44ae178bcf876f3dc3f5b5ae139440",
+      "sha256": "d2f03ee70e7e04b965f8fdf5f1468d7ccbdae12199f6e256295db8c6f5cfca5b",
       "sourceVersion": "0.36.18.880"
     },
     {
@@ -323,9 +323,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-object.js?v=0.36.18.1229",
+      "url": "./src/multi-object.js?v=0.36.18.1288",
       "target": "src/multi-object.js",
-      "sha256": "51ba78666e2dacca60f934b673112fccbcbae7b6d9ecd7e02b17252bf53c81c5"
+      "sha256": "24fffa735bd5cec99ee3f4381508d0d825661b569a912f19a2c1dbdc32f0735d"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1287",
+      "url": "./src/release-version.js?v=0.36.18.1288",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1287",
+      "url": "./face-workflow-layout.js?v=0.36.18.1288",
       "target": "src/face-workflow-layout.js",
-      "sha256": "c8376b195864d46b6f1279e797dcbd4d58946a551888bf99397d4aa31505aafc"
+      "sha256": "2a76113caeb6d2a6050f0ddec55f796ba2df9efd454f0d8d240caa7533d4a454"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1287",
+      "url": "./release-version.js?v=0.36.18.1288",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1287",
+      "url": "./src/shell-comparison.js?v=0.36.18.1288",
       "target": "src/shell-comparison.js",
-      "sha256": "5dd11cf89e1a8947bf7ed52d4fe5e55a76f705d33f3ebc131f263d0f626e572e"
+      "sha256": "df22dbf937a9877005d10a1fc21c504986683c4e132bbf73809749b75183d5b3"
     },
     {
       "owner": "src/main.js",
