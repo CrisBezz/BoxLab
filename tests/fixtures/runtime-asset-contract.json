@@ -2368,7 +2368,7 @@
       "owner": "src/mesh-health.js",
       "url": "./imported-uv-edit.js?v=0.36.18.1290",
       "target": "src/imported-uv-edit.js",
-      "sha256": "f030c8b63a85b96104ab45361a84e5114c620107857a2e32dfbfd0730b88b01a"
+      "sha256": "de452aedff8972e446c2d54d3581d0f5296c1a1a2e7d3b3d1b83c04af168d925"
     },
     {
       "owner": "src/imported-uv-edit.js",
@@ -3022,13 +3022,13 @@
       "owner": "src/multi-object.js",
       "url": "./imported-uv-edit.js?v=0.36.18.1075",
       "target": "src/imported-uv-edit.js",
-      "sha256": "f030c8b63a85b96104ab45361a84e5114c620107857a2e32dfbfd0730b88b01a"
+      "sha256": "de452aedff8972e446c2d54d3581d0f5296c1a1a2e7d3b3d1b83c04af168d925"
     },
     {
       "owner": "src/primitive-ui.js",
       "url": "./imported-uv-edit.js?v=0.36.18.1075",
       "target": "src/imported-uv-edit.js",
-      "sha256": "f030c8b63a85b96104ab45361a84e5114c620107857a2e32dfbfd0730b88b01a"
+      "sha256": "de452aedff8972e446c2d54d3581d0f5296c1a1a2e7d3b3d1b83c04af168d925"
     },
     {
       "owner": "src/imported-uv-edit.js",
@@ -3088,7 +3088,7 @@
       "owner": "evaluations/uv-paint/samples.js",
       "url": "../../src/imported-uv-edit.js?v=0.36.18.957",
       "target": "src/imported-uv-edit.js",
-      "sha256": "f030c8b63a85b96104ab45361a84e5114c620107857a2e32dfbfd0730b88b01a"
+      "sha256": "de452aedff8972e446c2d54d3581d0f5296c1a1a2e7d3b3d1b83c04af168d925"
     },
     {
       "owner": "src/main.js",
@@ -3274,7 +3274,7 @@
       "owner": "src/facegroup-uv-workflow.js",
       "url": "./imported-uv-edit.js?v=0.36.18.1075",
       "target": "src/imported-uv-edit.js",
-      "sha256": "f030c8b63a85b96104ab45361a84e5114c620107857a2e32dfbfd0730b88b01a"
+      "sha256": "de452aedff8972e446c2d54d3581d0f5296c1a1a2e7d3b3d1b83c04af168d925"
     },
     {
       "owner": "src/advanced-selection.js",
