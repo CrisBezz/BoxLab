@@ -1,7 +1,8 @@
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource} from './uv-island-refine.js?v=0.36.18.1208';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1290';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1297';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1297';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1189';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -262,7 +263,7 @@ function renderUVReport(object,mesh){
  clearPaint.disabled=!resetReady||!hasPaint;clearPaintUV.disabled=!resetReady||!hasPaint&&!object?.glbPassthrough;
  const nativeReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&!object.settings?.subd&&!Object.values(object.settings?.mirror||{}).some(Boolean)&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
  for(const button of uvPlanar)button.disabled=!nativeReady;uvBox.disabled=uvCylinder.disabled=uvSphere.disabled=!nativeReady;uvTorus.disabled=!nativeReady;uvFaceAtlas.disabled=!nativeReady||hasPaint;uvCoplanarAtlas.disabled=!nativeReady||hasPaint;uvAtlasAngle.disabled=!nativeReady||hasPaint;
- const autoError=autoUnwrapTargetError(object,mesh,globalThis.__boxlabExportAs?.topologySignature);
+ const autoError=hasPaint?paintMigrationError(object,mesh,globalThis.__boxlabExportAs?.topologySignature):autoUnwrapTargetError(object,mesh,globalThis.__boxlabExportAs?.topologySignature);
  const availability=uvIslandAvailability(object,!!nativeReady,hasPaint,autoError);
  uvAvailability.hidden=!availability;uvAvailability.textContent=availability||'';
  const report=inspectImportedUV(mesh,object?.glbPassthrough,globalThis.__boxlabExportAs?.topologySignature);
@@ -666,5 +667,5 @@ const autoUVFlow=installAutoUnwrapWorkflow({document,host:uvDetails,notice:uvNot
   if(!active||!uvOnly||uvWorkspace?.active||currentMode()!=='object'||activeObject()?.id!==objectId)return null;
   let body;const scene=globalThis.__boxlabBridgeState?.scene;scene?.traverse(o=>{if(o.userData?.kind==='body')body=o;});
   return {object:activeObject(),mesh:liveMesh(),scene,body,owner:globalThis.__boxlabExportAs,history:globalThis.__boxlabObjectHistory};
- },onCommit:()=>{manager()?.saveActive?.();showUVChecker();renderReport();}
+ },onCommit:result=>{manager()?.saveActive?.();if(result?.painted)globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});else showUVChecker();renderReport();}
 });
