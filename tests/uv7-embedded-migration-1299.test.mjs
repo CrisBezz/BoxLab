@@ -43,9 +43,52 @@ for(const source of ['glb','nomad'])test(`1299 ${source} one opaque embedded col
 test('1299 rejects other maps, transforms, transparency and cancellation without history',async()=>{
  const {object,mesh,owner}=await fixture('nomad'),input=prepareAutoUnwrapMesh(mesh,owner);let count=0;const history={capture:()=>{count++;return{};},checkpointSnapshot:()=>true},prior=object.glbPassthrough;
  assert.equal((await commitEmbeddedAutoUV(object,mesh,owner,history,next,input,()=>false,{decode:decoded})).ok,false);assert.equal(count,0);assert.equal(object.glbPassthrough,prior);
- for(const textures of [{...prior.nomadMaterial.textures,roughness:{index:0}},{color:{...prior.nomadMaterial.textures.color,rotation:.2}}]){
+ for(const textures of [{...prior.nomadMaterial.textures,displacement:{index:0}},{color:{...prior.nomadMaterial.textures.color,rotation:.2}}]){
   const target={...object,glbPassthrough:{...prior,nomadMaterial:{...prior.nomadMaterial,textures}}};
   assert(embeddedMigrationError(target,mesh,owner.topologySignature));assert.equal((await commitEmbeddedAutoUV(target,mesh,owner,history,next,input,()=>true,{decode:decoded})).ok,false);
  }
  assert.equal(count,0);
+});
+
+test('1300 NOM separate colour, roughness, normal and opacity PNGs migrate atomically with alpha',async()=>{
+ const {object,mesh,owner}=await fixture('nomad'),p=object.glbPassthrough;
+ const {encodeImportedRGBAPNG}=await import('../src/nomad-scalar-png.js');
+ const transparent=rgba.slice();transparent[(8*16+8)*4+3]=94;
+ const alpha=await encodeImportedRGBAPNG(transparent,16,16,true);
+ p.images=[p.images[0],{definition:{type:'image/png',name:'rough'},data:p.images[0].data},{definition:{type:'image/png',name:'normal'},data:p.images[0].data},{definition:{type:'image/png',name:'alpha'},data:alpha}];
+ p.nomadMaterial.textures={color:{index:0,projection:'uv'},roughness:{index:1,projection:'uv'},normal:{index:2,projection:'uv'},opacity:{index:3,projection:'uv'}};
+ assert.equal(embeddedMigrationError(object,mesh,owner.topologySignature),null);
+ let checkpoints=0;const history={capture:()=>({}),checkpointSnapshot:()=>{checkpoints++;return true;}};
+ const result=await commitEmbeddedAutoUV(object,mesh,owner,history,next,prepareAutoUnwrapMesh(mesh,owner),()=>true,{decode:async bytes=>inspectPNG(bytes).rgba});
+ assert.equal(result.ok,true,result.reason);assert.equal(checkpoints,1);
+ for(let i=0;i<4;i++)assert.notDeepEqual(object.glbPassthrough.images[i].data,p.images[i].data);
+ assert.equal(inspectPNG(object.glbPassthrough.images[0].data).colorType,2);
+ assert.equal(inspectPNG(object.glbPassthrough.images[1].data).colorType,2);
+ assert.equal(inspectPNG(object.glbPassthrough.images[3].data).colorType,6);
+ assert.deepEqual(object.glbPassthrough.nomadMaterial,p.nomadMaterial);
+ const saved=decodeBoxlabScene(encodeBoxlabScene({objects:[object]}),(...args)=>new EditableMesh(...args)).objects[0];
+ assert.deepEqual(saved.glbPassthrough.images.map(i=>i.data),object.glbPassthrough.images.map(i=>i.data));
+});
+test('1300 GLB shared colour and packed PBR images retain descriptor references and alpha mode',async()=>{
+ const {object,mesh,owner}=await fixture('glb'),p=object.glbPassthrough;
+ p.materials[0].alphaMode='BLEND';p.materials[0].pbrMetallicRoughness.metallicRoughnessTexture={index:1,texCoord:0};
+ p.materials[0].normalTexture={index:2};p.textures=[{source:0},{source:1},{source:1}];
+ p.images.push({...p.images[0],data:p.images[0].data.slice(),definition:{mimeType:'image/png',name:'data'}});
+ assert.equal(embeddedMigrationError(object,mesh,owner.topologySignature),null);
+ let count=0;const result=await commitEmbeddedAutoUV(object,mesh,owner,{capture:()=>({}),checkpointSnapshot:()=>{count++;return true;}},next,prepareAutoUnwrapMesh(mesh,owner),()=>true,{decode:async bytes=>inspectPNG(bytes).rgba});
+ assert.equal(result.ok,true,result.reason);assert.equal(count,1);
+ assert.equal(object.glbPassthrough.images.length,2);assert.deepEqual(object.glbPassthrough.textures,p.textures);
+ assert.equal(object.glbPassthrough.materials[0].alphaMode,'BLEND');
+ assert.equal(object.glbPassthrough.materials[0].pbrMetallicRoughness.metallicRoughnessTexture.index,1);
+});
+test('1300 two-pixel edge padding never overwrites authored UV texels',async()=>{
+ const {migratePaintPixels}=await import('../src/uv-paint-migration.js');
+ const pixels=new Uint8Array(16*16*4).fill(255);
+ const source={width:16,height:16,pixels},triangles=[{face:0,corners:[0,1,2]},{face:0,corners:[0,2,3]}];
+ const square=[[[.25,.25],[.75,.25],[.75,.75],[.25,.75]]];
+ const plain=migratePaintPixels(source,square,square,triangles,4,0);
+ const padded=migratePaintPixels(source,square,square,triangles,4,0,{padding:2});
+ const at=(x,y)=>(y*16+x)*4;
+ assert.equal(plain[at(3,8)],0);assert.equal(padded[at(3,8)],255);
+ assert.equal(padded[at(0,8)],0);assert.equal(padded[at(8,8)],plain[at(8,8)]);
 });
