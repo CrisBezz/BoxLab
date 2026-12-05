@@ -1,3 +1,7 @@
+## .1292 — explicit native Mirror Base preparation; .1291 user PASS
+
+Record .1291 PASS. The UV panel conditionally exposes Apply Mirror for UV on one-axis plain native Base meshes. Object manager stages the existing Mirror evaluator, bounds the result, records one scene checkpoint, replaces the active editable mesh, clears the Mirror setting and refreshes the scene. Unsafe material/UV/paint/import/linked/SubD/multiple-axis cases refuse before history mutation. Auto Unwrap remains on its original owner. Focused and full regression 3,670/3,670 PASS; device Mirror/Undo confirmation pending.
+
 ## .1291 — UV6 imported unwrap guidance; .1290 user PASS
 
 Recorded .1290 PASS as protected. The Make islands notice and absent-UV summary now consult `autoUnwrapTargetError` so an eligible imported GLB/NOM points to the already enabled Auto/Guided/Seam Unwrap path. Existing atlas/projection gates, worker, commit and history unchanged. Refused mapped/partial/stale/evaluated imports retain their refusal. Focused guidance and UV6 tests plus release asset contract pass; full regression 3,668/3,668 PASS. GitHub Pages .1291 release marker, shell and seven checked runtime files byte-match the tested tree. Device: check eligible UV-less imported guidance and refusal messaging on a textured or Mirror/SubD object, preview/apply and Undo.
