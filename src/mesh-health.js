@@ -1,8 +1,9 @@
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource} from './uv-island-refine.js?v=0.36.18.1208';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1298';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1299';
 import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1298';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1299';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1189';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -263,7 +264,7 @@ function renderUVReport(object,mesh){
  clearPaint.disabled=!resetReady||!hasPaint;clearPaintUV.disabled=!resetReady||!hasPaint&&!object?.glbPassthrough;
  const nativeReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&!object.settings?.subd&&!Object.values(object.settings?.mirror||{}).some(Boolean)&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
  for(const button of uvPlanar)button.disabled=!nativeReady;uvBox.disabled=uvCylinder.disabled=uvSphere.disabled=!nativeReady;uvTorus.disabled=!nativeReady;uvFaceAtlas.disabled=!nativeReady||hasPaint;uvCoplanarAtlas.disabled=!nativeReady||hasPaint;uvAtlasAngle.disabled=!nativeReady||hasPaint;
- const autoError=hasPaint?paintMigrationError(object,mesh,globalThis.__boxlabExportAs?.topologySignature):autoUnwrapTargetError(object,mesh,globalThis.__boxlabExportAs?.topologySignature);
+ const autoError=hasPaint?paintMigrationError(object,mesh,globalThis.__boxlabExportAs?.topologySignature):['glb','nomad'].includes(object?.glbPassthrough?.source)&&object.glbPassthrough.images?.length?embeddedMigrationError(object,mesh,globalThis.__boxlabExportAs?.topologySignature):autoUnwrapTargetError(object,mesh,globalThis.__boxlabExportAs?.topologySignature);
  const availability=uvIslandAvailability(object,!!nativeReady,hasPaint,autoError);
  uvAvailability.hidden=!availability;uvAvailability.textContent=availability||'';
  const report=inspectImportedUV(mesh,object?.glbPassthrough,globalThis.__boxlabExportAs?.topologySignature);
