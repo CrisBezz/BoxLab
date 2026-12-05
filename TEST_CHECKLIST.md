@@ -1,3 +1,9 @@
+## .1299 — UV7 imported single-colour device check pending; .1298 PASS
+
+- [x] .1298 user PASS: native layered/image paint Auto Unwrap, previews and migration protected.
+- [ ] Import a GLB or NOM with one opaque PNG colour map and no extra maps. Auto Unwrap Preview/Cancel leaves original UV/image; Apply preserves surface placement and material colour; Undo restores both. Save/Open and export retain the migrated image.
+- [ ] Multi-map, transparent, transformed or painted imported objects refuse without changing maps or history. Automated GLB/NOM image orientation, material and Save/Open tests cover the bounded identity case; device acceptance pending.
+
 ## .1298 — UV7 layered/image paint device check pending; .1297 FAIL
 
 - [ ] On an existing native layered/image-painted Base object, Auto Unwrap Preview/Cancel leaves UVs, layer previews and sources unchanged; Apply keeps painted detail on the same surface, with every layer, mask and image edit control intact.
