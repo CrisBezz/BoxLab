@@ -1,6 +1,7 @@
 // Explain the existing UV creation gates without changing which actions are enabled.
-export function uvIslandAvailability(object,nativeReady,hasPaint){
+export function uvIslandAvailability(object,nativeReady,hasPaint,autoUnwrapError){
  if(nativeReady)return hasPaint?'Atlas disabled while paint exists. Clear paint first; projection remains available.':null;
+ if(object&&autoUnwrapError===null&&['glb','nomad'].includes(object.glbPassthrough?.source))return 'Imported Base mesh: use Auto Unwrap, Guided Unwrap or Seam Unwrap below to make UV islands.';
  if(!object)return 'Select an object to make UV islands.';
  if(object.locked)return 'Unlock this object to make UV islands.';
  if(object.kind==='reference')return 'Reference objects cannot create UV islands.';
