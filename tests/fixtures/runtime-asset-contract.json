@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1297",
+      "url": "./src/drawer-ui.js?v=0.36.18.1298",
       "target": "src/drawer-ui.js",
-      "sha256": "ef54cab083f867c73a99a8188b6690b414f589a453e926a96cdca536a9394f49"
+      "sha256": "f61a2eb972e10f45da2865755a95bf416fdf33736d7be7c97c3ad36ce68b6f58"
     },
     {
       "owner": "index.html",
@@ -304,9 +304,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1297",
+      "url": "./src/mesh-health.js?v=0.36.18.1298",
       "target": "src/mesh-health.js",
-      "sha256": "20c1755e8fa9d30c1f1dc8a8a6615cb71dc9783f88c37de2cf3650a5ca82cc82",
+      "sha256": "5a4d4d9a9e4acfc199bd6f9b8cbad8fe98a94242462701f1af7172298d973123",
       "sourceVersion": "0.36.18.880"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1297",
+      "url": "./src/release-version.js?v=0.36.18.1298",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1297",
+      "url": "./face-workflow-layout.js?v=0.36.18.1298",
       "target": "src/face-workflow-layout.js",
-      "sha256": "2507ce395b260f9b3d49e130fca8dde3fe684fd76b8eeeb2e1b7872e07d654dc"
+      "sha256": "8296098226c51540f1f9874e7af7fab0cbd43ef39400b8d62627fb0e6a1e75c1"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1297",
+      "url": "./release-version.js?v=0.36.18.1298",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1297",
+      "url": "./src/shell-comparison.js?v=0.36.18.1298",
       "target": "src/shell-comparison.js",
-      "sha256": "a7ee37c97ff7d916d896ab9be494fe41f96646e712b0c5cf18378e8a0c46c29f"
+      "sha256": "94074445541aa6fb0ce6f2422e72c99acca44843b43c93f08113d12b62212fba"
     },
     {
       "owner": "src/main.js",
@@ -3854,9 +3854,9 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./auto-unwrap-workflow.js?v=0.36.18.1297",
+      "url": "./auto-unwrap-workflow.js?v=0.36.18.1298",
       "target": "src/auto-unwrap-workflow.js",
-      "sha256": "8da1f1b95b99abdc3135e41065ccfc57cdc15dd915156b4df824447a7043b43c"
+      "sha256": "28ac0dbba4b2e28b01321f674dda3600aeddae24a1f2c3e57ae46fe5a1d942a6"
     },
     {
       "owner": "src/auto-unwrap-workflow.js",
@@ -4094,15 +4094,15 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./uv-paint-migration.js?v=0.36.18.1297",
+      "url": "./uv-paint-migration.js?v=0.36.18.1298",
       "target": "src/uv-paint-migration.js",
-      "sha256": "1f7e29ddd0c34515ec80efe1629fe9852a4ec42f22829ffed048470e834def8e"
+      "sha256": "b6617887e3447c3be6e657d9d36818a87422ae3dd76e264aba0993e256179925"
     },
     {
       "owner": "src/auto-unwrap-workflow.js",
-      "url": "./uv-paint-migration.js?v=0.36.18.1297",
+      "url": "./uv-paint-migration.js?v=0.36.18.1298",
       "target": "src/uv-paint-migration.js",
-      "sha256": "1f7e29ddd0c34515ec80efe1629fe9852a4ec42f22829ffed048470e834def8e"
+      "sha256": "b6617887e3447c3be6e657d9d36818a87422ae3dd76e264aba0993e256179925"
     },
     {
       "owner": "src/uv-paint-migration.js",
