@@ -1,3 +1,7 @@
+## .1298 — repair layered/image paint Auto Unwrap refusal; .1297 device FAIL
+
+User's actual .1297 layered/image paint target could not enter Auto Unwrap. Extended the same UV7 migration to version 2/3 colour stacks: Base, overlay raster pixels and masks each follow old→new triangle mapping; layer metadata and retained image source/placement are copied by existing capture owners, flattened preview recomputed under budget. Source unchanged until one scene checkpoint commits UV plus all maps. New focused test checks v2/v3, masks, source isolation, history and project Save/Open. Full suite3,683/3,683 PASS; publication evidence follows. Device acceptance pending.
+
 ## .1297 — first UV7 native painted re-unwrap; .1296 user PASS
 
 Independent native Base with complete non-overlapping UVs can migrate raster colour/roughness/metalness/opacity through existing Auto/Guided/Seam worker results. Export-owner triangles connect original and new face corners; per-channel raster output and new UV bindings stage before one checkpoint. Cancellation, changed resources, invalid binding, layered resources and unsupported imported maps refuse without source mutation. The original unpainted commit remains synchronous. Focused new raster/cancellation and existing unwrap tests passed; full suite3,682/3,682 PASS. Device acceptance pending. Next: layered/image and imported map transfer with explicit resource budgets and output/Undo coverage.
