@@ -19,7 +19,7 @@ export function paintMigrationError(object,mesh,signature){
 const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
 // Both source and destination use the UV-v0-first byte order. Triangles come
 // from the export preview owner, so concave polygons retain its triangulation.
-export function migratePaintPixels(source,oldUV,newUV,triangles,channelsCount,empty=255){
+export function migratePaintPixels(source,oldUV,newUV,triangles,channelsCount,empty=255,{padding=0}={}){
  const {width,height,pixels}=source;
  if(!(pixels instanceof Uint8Array)||pixels.length!==width*height*channelsCount||width>1024||height>1024)throw Error('Invalid paint map');
  const output=new Uint8Array(pixels.length).fill(empty),occupied=new Uint8Array(width*height);
@@ -36,6 +36,24 @@ export function migratePaintPixels(source,oldUV,newUV,triangles,channelsCount,em
    const src=(Math.min(height-1,Math.max(0,Math.floor(v*height)))*width+Math.min(width-1,Math.max(0,Math.floor(u*width))))*channelsCount,dst=(y*width+x)*channelsCount;
    if(occupied[y*width+x])continue;occupied[y*width+x]=1;
    for(let k=0;k<channelsCount;k++)output[dst+k]=pixels[src+k];
+  }
+ }
+ // Extend edge texels into the island gutter for linear/mipmap filtering.
+ // Take each ring from the preceding one so no authored interior is replaced.
+ if(padding){
+  if(!Number.isInteger(padding)||padding<0||padding>4)throw Error('Invalid UV image padding');
+  for(let ring=0;ring<padding;ring++){
+   const additions=[];
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const at=y*width+x;if(occupied[at])continue;
+    let from=-1;
+    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+     const nx=x+dx,ny=y+dy;if(nx>=0&&nx<width&&ny>=0&&ny<height&&occupied[ny*width+nx]){from=ny*width+nx;break;}
+    }
+    if(from>=0)additions.push([at,from]);
+   }
+   if(!additions.length)break;
+   for(const [at,from] of additions){output.set(output.subarray(from*channelsCount,(from+1)*channelsCount),at*channelsCount);occupied[at]=1;}
   }
  }
  return output;
