@@ -13,6 +13,7 @@ import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVE
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1284';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1291';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1292';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1293';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -128,6 +129,7 @@ panel.innerHTML=`
       <strong>2 · Make islands</strong>
       <button id="meshHealthUVMakeUnique" type="button" title="Detach this linked object using Object Make Unique before unwrapping; one Undo step" hidden>Make Unique for UV</button>
       <button id="meshHealthUVApplyMirror" type="button" title="Apply one Mirror axis to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply Mirror for UV</button>
+      <button id="meshHealthUVApplySubd" type="button" title="Apply bounded SubD to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply SubD for UV</button>
       <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
         <button id="meshHealthUVCoplanarAtlas" type="button" title="Group connected faces within the join angle; up to 4096 faces. Clear paint first.">Auto atlas</button>
         <button id="meshHealthUVFaceAtlas" type="button" title="One packed island per face; up to 4096 faces. Clear paint first.">Face atlas</button>
@@ -198,6 +200,7 @@ const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
 const uvMakeUnique=panel.querySelector('#meshHealthUVMakeUnique');
 const uvApplyMirror=panel.querySelector('#meshHealthUVApplyMirror');
+const uvApplySubd=panel.querySelector('#meshHealthUVApplySubd');
 const uvSummary=panel.querySelector('#meshHealthUVSummary');
 const uvAvailability=panel.querySelector('#meshHealthUVAvailability');
 const uvPreview=panel.querySelector('#meshHealthUVPreview');
@@ -248,6 +251,9 @@ function renderUVReport(object,mesh){
  const mirrorReady=object&&Object.values(object.settings?.mirror||{}).some(Boolean)&&!mirrorBaseUVError(object,mesh);
  uvApplyMirror.hidden=!uvOnly||!mirrorReady;
  uvApplyMirror.disabled=!active||!uvOnly||!mirrorReady||!!(autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.applyMirrorForUV;
+ const subdReady=object?.settings?.subd&&!subdBaseUVError(object,mesh);
+ uvApplySubd.hidden=!uvOnly||!subdReady;
+ uvApplySubd.disabled=!active||!uvOnly||!subdReady||!!(autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.applySubdForUV;
  const resetReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
  const hasPaint=!!(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint);
  clearPaint.disabled=!resetReady||!hasPaint;clearPaintUV.disabled=!resetReady||!hasPaint&&!object?.glbPassthrough;
@@ -297,6 +303,13 @@ uvApplyMirror.addEventListener('click',()=>{
  autoUVFlow?.cancel();facegroupUVFlow?.cancel();
  const result=m.applyMirrorForUV();renderReport();
  setStatus(result?.ok?'Mirror applied to Base mesh · preview Auto Unwrap next · Undo restores Mirror':`Apply Mirror for UV • ${result?.reason||'could not prepare mesh'}`);
+});
+uvApplySubd.addEventListener('click',()=>{
+ const object=activeObject(),m=manager();
+ if(uvApplySubd.disabled||!active||!uvOnly||currentMode()!=='object'||object?.id!==objectId)return;
+ autoUVFlow?.cancel();facegroupUVFlow?.cancel();
+ const result=m.applySubdForUV();renderReport();
+ setStatus(result?.ok?'SubD applied to Base mesh · preview Auto Unwrap next · Undo restores SubD':`Apply SubD for UV • ${result?.reason||'could not prepare mesh'}`);
 });
 function resetPaint(clearUVs=false){
  const object=activeObject(),mesh=liveMesh();
