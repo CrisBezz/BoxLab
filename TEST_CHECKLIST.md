@@ -1,3 +1,9 @@
+## .1295 — device check pending; .1294 PASS protected
+
+- [x] .1294 PASS: native SubD then one Mirror preparation, one Undo checkpoint and Auto Unwrap.
+- [ ] .1295: offset plain cube in X/Y, enable Mirror X+Y → UV → Apply Mirror for UV. Four copies remain, axes turn off; Auto Unwrap preview/apply.
+- [ ] .1295: Undo unwrap and preparation restores both axes and original Base. Optional X+Y+Z produces eight copies. Imported/painted targets remain gated.
+
 ## .1294 — device check pending; .1293 PASS protected
 
 - [x] .1293 PASS: native SubD-to-Base preparation and Undo before Auto Unwrap.
