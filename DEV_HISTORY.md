@@ -1,3 +1,7 @@
+## .1294 — combined native SubD + Mirror preparation; .1293 user PASS
+
+Record .1293 PASS. Extended the existing SubD UV preparation owner to evaluate SubD then one Mirror axis, matching viewport display order. The same object-manager history transaction disables both modifiers after applying bounded, unpainted native Base geometry. Multi-axis, imported, linked, painted, UV-owned and oversized targets still refuse; Auto Unwrap remains unchanged. Focused and full regression 3,674/3,674 PASS; device combined-modifier/Undo confirmation pending.
+
 ## .1293 — explicit native SubD Base preparation; .1292 user PASS
 
 Record .1292 PASS. The UV panel exposes Apply SubD for UV on an independent, plain native Base mesh with SubD and no Mirror, paint, UVs or imported materials. The existing Catmull–Clark evaluator stages a capped result before the object manager records one scene checkpoint, replaces the active mesh and turns off SubD. Unsafe and oversized cases refuse before history changes. Auto Unwrap retains its worker/commit owner. Focused and full regression 3,672/3,672 PASS. GitHub Pages .1293 marker, shell and six checked runtime files byte-match the tested tree; device SubD/Undo confirmation pending.
