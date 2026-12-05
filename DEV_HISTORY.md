@@ -1,3 +1,7 @@
+## .1299 — bounded imported colour PNG migration; .1298 user PASS
+
+Accepted .1298 native layered/image painted Auto Unwrap. Added a guarded GLB/NOM one-colour imported path: decode opaque PNG, flip top-first rows to UV-v0 raster, map old→new face triangles, flip back and encode; stage new embedded bytes and UVs before the existing scene checkpoint. Reuse imported UV inspection, native NOM validation, material provenance and bounded image budget. Multi-map/alpha/UV-transform/attribute cases remain refused. Focused tests cover real GLB import provenance, NOM, PNG orientation, Save/Open, cancellation and refusals; full suite3,686/3,686 PASS. Device PASS pending.
+
 ## .1298 — repair layered/image paint Auto Unwrap refusal; .1297 device FAIL
 
 User's actual .1297 layered/image paint target could not enter Auto Unwrap. Extended the same UV7 migration to version 2/3 colour stacks: Base, overlay raster pixels and masks each follow old→new triangle mapping; layer metadata and retained image source/placement are copied by existing capture owners, flattened preview recomputed under budget. Source unchanged until one scene checkpoint commits UV plus all maps. New focused test checks v2/v3, masks, source isolation, history and project Save/Open. Full suite3,683/3,683 PASS; publication evidence follows. Device acceptance pending.
