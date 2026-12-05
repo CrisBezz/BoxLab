@@ -1,3 +1,7 @@
+## .1297 — UV7 first painted migration; .1296 user PASS — 5 December 2026
+
+Auto/Guided/Seam Unwrap now admit independent native Base meshes with complete, non-overlapping UVs and version 1 raster colour/roughness/metalness/opacity paint. The existing worker provides new face-corner UVs; the UV7 migration rasterizes each source triangle into the corresponding destination triangle using export-owner triangulation, stages new immutable channel resources and UV-dependent bindings, then records one scene checkpoint and swaps all resources together. Preview/Cancel keep source bytes unchanged; cancelled or changed targets refuse before history. The unpainted synchronous commit remains unchanged. Layer stacks, image layers, imported maps, stacked UVs and unsafe provenance remain guarded. .1297 device acceptance pending. Next UV7: layered/image-source migration and imported material maps, including resource budgets, Save/Open/export and rollback. Do not call UV7 complete yet.
+
 ## .1296 — UV6 user PASS; UV7 next — 5 December 2026
 
 Cris confirms .1296 PASS. Protect eligible texture-free GLB/NOM and native modifier-to-Base preparation, combined multi-axis SubD/Mirror, material retention, Auto Unwrap preview/Apply, Undo, Save/Open/export and unsafe-target refusal. Live Pages now serves .1296. Next: UV7 safe re-unwrap for painted/mapped assets, including explicit image migration and rollback; do not discard source maps or silently reinterpret paint against new UV coordinates.
