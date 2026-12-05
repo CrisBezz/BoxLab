@@ -12,6 +12,7 @@ import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1290';
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1284';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1291';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1292';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -126,6 +127,7 @@ panel.innerHTML=`
     <section class="uv-menu-group" aria-label="Automatic UV islands">
       <strong>2 · Make islands</strong>
       <button id="meshHealthUVMakeUnique" type="button" title="Detach this linked object using Object Make Unique before unwrapping; one Undo step" hidden>Make Unique for UV</button>
+      <button id="meshHealthUVApplyMirror" type="button" title="Apply one Mirror axis to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply Mirror for UV</button>
       <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
         <button id="meshHealthUVCoplanarAtlas" type="button" title="Group connected faces within the join angle; up to 4096 faces. Clear paint first.">Auto atlas</button>
         <button id="meshHealthUVFaceAtlas" type="button" title="One packed island per face; up to 4096 faces. Clear paint first.">Face atlas</button>
@@ -195,6 +197,7 @@ const triangulateButton=panel.querySelector('#meshHealthTriangulate');
 const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
 const uvMakeUnique=panel.querySelector('#meshHealthUVMakeUnique');
+const uvApplyMirror=panel.querySelector('#meshHealthUVApplyMirror');
 const uvSummary=panel.querySelector('#meshHealthUVSummary');
 const uvAvailability=panel.querySelector('#meshHealthUVAvailability');
 const uvPreview=panel.querySelector('#meshHealthUVPreview');
@@ -242,6 +245,9 @@ function renderUVReport(object,mesh){
  const linked=!!object?.sourceId;
  uvMakeUnique.hidden=!uvOnly||!linked;
  uvMakeUnique.disabled=!active||!uvOnly||!linked||!!(object?.locked||object?.kind==='reference'||autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.makeUnique;
+ const mirrorReady=object&&Object.values(object.settings?.mirror||{}).some(Boolean)&&!mirrorBaseUVError(object,mesh);
+ uvApplyMirror.hidden=!uvOnly||!mirrorReady;
+ uvApplyMirror.disabled=!active||!uvOnly||!mirrorReady||!!(autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.applyMirrorForUV;
  const resetReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
  const hasPaint=!!(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint);
  clearPaint.disabled=!resetReady||!hasPaint;clearPaintUV.disabled=!resetReady||!hasPaint&&!object?.glbPassthrough;
@@ -284,6 +290,13 @@ uvMakeUnique.addEventListener('click',()=>{
  autoUVFlow?.cancel();facegroupUVFlow?.cancel();
  if(!m.makeUnique()||activeObject()?.id!==objectId||activeObject()?.sourceId){setStatus('Make Unique for UV could not prepare this linked object');return;}
  renderReport();setStatus('Linked object made unique · preview Auto Unwrap next · Undo restores the link');
+});
+uvApplyMirror.addEventListener('click',()=>{
+ const object=activeObject(),m=manager();
+ if(uvApplyMirror.disabled||!active||!uvOnly||currentMode()!=='object'||object?.id!==objectId)return;
+ autoUVFlow?.cancel();facegroupUVFlow?.cancel();
+ const result=m.applyMirrorForUV();renderReport();
+ setStatus(result?.ok?'Mirror applied to Base mesh · preview Auto Unwrap next · Undo restores Mirror':`Apply Mirror for UV • ${result?.reason||'could not prepare mesh'}`);
 });
 function resetPaint(clearUVs=false){
  const object=activeObject(),mesh=liveMesh();
