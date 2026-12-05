@@ -16,6 +16,6 @@ test('1274 UV creation guidance follows the existing readiness and paint gates',
  assert.match(uvIslandAvailability(base,false,false),/history/);
  const source=fs.readFileSync(new URL('../src/mesh-health.js',import.meta.url),'utf8');
  assert.match(source,/id="meshHealthUVAvailability"/);
- assert.match(source,/uvIslandAvailability\(object,!!nativeReady,hasPaint\)/);
+ assert.match(source,/uvIslandAvailability\(object,!!nativeReady,hasPaint,autoError\)/);
  assert.match(source,/uvAvailability.hidden=!availability/);
 });
