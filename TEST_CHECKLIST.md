@@ -1,3 +1,9 @@
+## .1292 — device check pending; .1291 PASS protected
+
+- [x] .1291 PASS: imported UV6 eligibility guidance and absent UV prompt.
+- [ ] .1292: offset native Base cube with only Mirror X → UV → Apply Mirror for UV. Both halves remain, Mirror turns off; Auto Unwrap preview/apply.
+- [ ] .1292: Undo unwrap, Undo preparation restores Mirror and original Base geometry. Imported, painted, linked, SubD or two-axis Mirror do not offer preparation.
+
 ## .1291 — device check pending; .1290 PASS protected
 
 - [x] .1290 PASS: UV-less texture-free GLB/NOM Auto Unwrap, preview/Apply/Undo/Save/Open/export and unsafe imported refusals.
