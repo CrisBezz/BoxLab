@@ -1,3 +1,7 @@
+## .1293 — explicit native SubD Base preparation; .1292 user PASS
+
+Record .1292 PASS. The UV panel exposes Apply SubD for UV on an independent, plain native Base mesh with SubD and no Mirror, paint, UVs or imported materials. The existing Catmull–Clark evaluator stages a capped result before the object manager records one scene checkpoint, replaces the active mesh and turns off SubD. Unsafe and oversized cases refuse before history changes. Auto Unwrap retains its worker/commit owner. Focused and full regression 3,672/3,672 PASS; device SubD/Undo confirmation pending.
+
 ## .1292 — explicit native Mirror Base preparation; .1291 user PASS
 
 Record .1291 PASS. The UV panel conditionally exposes Apply Mirror for UV on one-axis plain native Base meshes. Object manager stages the existing Mirror evaluator, bounds the result, records one scene checkpoint, replaces the active editable mesh, clears the Mirror setting and refreshes the scene. Unsafe material/UV/paint/import/linked/SubD/multiple-axis cases refuse before history mutation. Auto Unwrap remains on its original owner. Focused and full regression 3,670/3,670 PASS. GitHub Pages .1292 marker, shell and seven checked runtime files byte-match the tested tree; device Mirror/Undo confirmation pending.
