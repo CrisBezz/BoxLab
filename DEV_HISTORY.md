@@ -1,3 +1,7 @@
+## .1295 — multi-axis native Mirror preparation; .1294 user PASS
+
+Record .1294 PASS. Extended the existing native Mirror-to-Base UV action from one axis to one, two or three axes using the same `applyMirror` owner and object-manager history. The preflight multiplies source corners by 2^axes and refuses results over 20,000 corners; imported, painted, linked, UV-owned and SubD targets retain their gates. No imported material provenance is discarded. Focused and full regression 3,676/3,676 PASS; device multi-axis/Undo confirmation pending.
+
 ## .1294 — combined native SubD + Mirror preparation; .1293 user PASS
 
 Record .1293 PASS. Extended the existing SubD UV preparation owner to evaluate SubD then one Mirror axis, matching viewport display order. The same object-manager history transaction disables both modifiers after applying bounded, unpainted native Base geometry. Multi-axis, imported, linked, painted, UV-owned and oversized targets still refuse; Auto Unwrap remains unchanged. Focused and full regression 3,674/3,674 PASS. GitHub Pages .1294 marker, shell and six checked runtime files byte-match the tested tree; device combined-modifier/Undo confirmation pending.
