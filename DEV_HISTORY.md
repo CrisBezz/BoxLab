@@ -1,6 +1,10 @@
+## .1300 — UV7 guarded multi-map completion; .1299 user PASS
+
+Accepted .1299 device migration. Extended existing imported transaction to all referenced PNG UV0 image channels, preserving shared descriptors, opaque/RGBA alpha, image provenance and material factors. Bounded staging migrates each unique image via the existing face triangulation, pads two texels into the gutter, validates 24 MiB output pool and commits once; cancellation/refusal remains nonmutating. Added multi-map GLB/NOM, alpha, Save/Open and padding coverage. Unsupported transforms/JPEG/multi-material/displacement remain guarded. Full suite and live publication results recorded at release. Device acceptance pending.
+
 ## .1299 — bounded imported colour PNG migration; .1298 user PASS
 
-Accepted .1298 native layered/image painted Auto Unwrap. Added a guarded GLB/NOM one-colour imported path: decode opaque PNG, flip top-first rows to UV-v0 raster, map old→new face triangles, flip back and encode; stage new embedded bytes and UVs before the existing scene checkpoint. Reuse imported UV inspection, native NOM validation, material provenance and bounded image budget. Multi-map/alpha/UV-transform/attribute cases remain refused. Focused tests cover real GLB import provenance, NOM, PNG orientation, Save/Open, cancellation and refusals; full suite3,686/3,686 PASS. Device PASS pending.
+Accepted .1298 native layered/image painted Auto Unwrap. Added a guarded GLB/NOM one-colour imported path: decode opaque PNG, flip top-first rows to UV-v0 raster, map old→new face triangles, flip back and encode; stage new embedded bytes and UVs before the existing scene checkpoint. Reuse imported UV inspection, native NOM validation, material provenance and bounded image budget. Multi-map/alpha/UV-transform/attribute cases remain refused. Focused tests cover real GLB import provenance, NOM, PNG orientation, Save/Open, cancellation and refusals; full suite/publication follows. Device PASS pending.
 
 ## .1298 — repair layered/image paint Auto Unwrap refusal; .1297 device FAIL
 
