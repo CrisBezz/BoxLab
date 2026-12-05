@@ -4,8 +4,8 @@ import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1037';
 import { applyMirror } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1295';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1294';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1296';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1296';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1040';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.277';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
@@ -1134,10 +1134,10 @@ function initialize() {
       const object=activeObject(),live=state()?.mesh;
       if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
       saveActive();
-      const result=mirrorBaseForUV(object,live);if(!result.ok)return result;
+      const result=mirrorBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature);if(!result.ok)return result;
       const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
       if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready'};
-      replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();
+      replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();if(result.payload)object.glbPassthrough=result.payload;
       object.settings=cloneSettings({...object.settings,mirror:{x:false,y:false,z:false}});
       restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
       return {ok:true};
@@ -1146,10 +1146,10 @@ function initialize() {
       const object=activeObject(),live=state()?.mesh;
       if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
       saveActive();
-      const result=subdBaseForUV(object,live);if(!result.ok)return result;
+      const result=subdBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature);if(!result.ok)return result;
       const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
       if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready'};
-      replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();
+      replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();if(result.payload)object.glbPassthrough=result.payload;
       object.settings=cloneSettings({...object.settings,subd:false,mirror:{x:false,y:false,z:false}});
       restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
       return {ok:true};
