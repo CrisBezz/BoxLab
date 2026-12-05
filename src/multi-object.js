@@ -5,6 +5,7 @@ import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1037';
 import { applyMirror } from './mirror.js';
 import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1292';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1293';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1040';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.277';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
@@ -1138,6 +1139,18 @@ function initialize() {
       if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready'};
       replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();
       object.settings=cloneSettings({...object.settings,mirror:{x:false,y:false,z:false}});
+      restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
+      return {ok:true};
+    },
+    applySubdForUV() {
+      const object=activeObject(),live=state()?.mesh;
+      if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
+      saveActive();
+      const result=subdBaseForUV(object,live);if(!result.ok)return result;
+      const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
+      if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready'};
+      replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();
+      object.settings=cloneSettings({...object.settings,subd:false});
       restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
       return {ok:true};
     },
