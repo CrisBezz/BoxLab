@@ -1,3 +1,7 @@
+## .1296 user PASS — UV6 accepted; UV7 next — 5 December 2026
+
+Cris confirms the UV6 completion build PASS. Live Pages version .1296 verified. Protect the accepted modifier-to-Base and Auto Unwrap path, alongside the automated GLB/NOM material, history, Save/Open/export and refusal contracts. Next roadmap focus: UV7 reversible migration of painted and mapped image channels during re-unwrap. No new runtime build in this documentation update.
+
 ## .1296 — finish bounded UV6 modifier preparation; .1295 user PASS
 
 Record .1295 PASS and user request for one UV6 completion build. Extend the existing Mirror/SubD-to-Base actions to eligible independent texture-free imported GLB/NOM with plain material provenance. The original Auto Unwrap target gate validates source UV/topology and paint/map safety. A narrow payload stage validates GLB material/attribute constraints, retains plain material and import fit, invalidates old topology-bound channels, and writes an absent UV array signed for the evaluated mesh. Native NOM keeps only its allowed resource fields. The object manager applies staged mesh/payload and modifier settings under its existing one-scene-checkpoint owner. Combined SubD then Mirror supports up to three axes within the 20,000-corner cap. Actual GLB import→Mirror→Auto Unwrap→Save/Open→GLB export, NOM SubD→NOM export, combined evaluator parity and refusal tests cover the path. Focused and full regression 3,680/3,680 PASS. Device acceptance of the UV6 completion candidate pending; UV7 is next.
