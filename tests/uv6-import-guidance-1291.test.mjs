@@ -11,6 +11,6 @@ test('1291 imported Auto Unwrap guidance follows the authoritative eligibility g
  assert.match(uvIslandAvailability(imported,false,false,'Incomplete UV channel'),/needs a BoxLab Base mesh/);
  assert.match(uvIslandAvailability({...imported,settings:{mirror:{x:true}}},false,false,'UV projection requires a plain independent Base mesh'),/independent Base mesh/);
  const source=fs.readFileSync(new URL('../src/mesh-health.js',import.meta.url),'utf8');
- assert.match(source,/const autoError=autoUnwrapTargetError\(object,mesh,globalThis\.__boxlabExportAs\?\.topologySignature\)/);
+ assert.match(source,/hasPaint\?paintMigrationError\(object,mesh,globalThis\.__boxlabExportAs\?\.topologySignature\):autoUnwrapTargetError\(object,mesh,globalThis\.__boxlabExportAs\?\.topologySignature\)/);
  assert.match(source,/absent:autoError===null\?'No UV channel on this mesh\. Use Auto Unwrap/);
 });
