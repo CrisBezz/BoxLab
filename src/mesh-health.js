@@ -12,8 +12,8 @@ import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1290';
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1284';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1291';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1295';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1294';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1296';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1296';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -129,7 +129,7 @@ panel.innerHTML=`
       <strong>2 · Make islands</strong>
       <button id="meshHealthUVMakeUnique" type="button" title="Detach this linked object using Object Make Unique before unwrapping; one Undo step" hidden>Make Unique for UV</button>
       <button id="meshHealthUVApplyMirror" type="button" title="Apply active Mirror axes to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply Mirror for UV</button>
-      <button id="meshHealthUVApplySubd" type="button" title="Apply bounded SubD to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply SubD for UV</button>
+      <button id="meshHealthUVApplySubd" type="button" title="Apply bounded SubD to this Base mesh before Auto Unwrap; one Undo step" hidden>Apply SubD for UV</button>
       <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
         <button id="meshHealthUVCoplanarAtlas" type="button" title="Group connected faces within the join angle; up to 4096 faces. Clear paint first.">Auto atlas</button>
         <button id="meshHealthUVFaceAtlas" type="button" title="One packed island per face; up to 4096 faces. Clear paint first.">Face atlas</button>
@@ -248,13 +248,13 @@ function renderUVReport(object,mesh){
  const linked=!!object?.sourceId;
  uvMakeUnique.hidden=!uvOnly||!linked;
  uvMakeUnique.disabled=!active||!uvOnly||!linked||!!(object?.locked||object?.kind==='reference'||autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.makeUnique;
- const mirrorReady=object&&Object.values(object.settings?.mirror||{}).some(Boolean)&&!mirrorBaseUVError(object,mesh);
+ const mirrorReady=object&&Object.values(object.settings?.mirror||{}).some(Boolean)&&!mirrorBaseUVError(object,mesh,globalThis.__boxlabExportAs?.topologySignature);
  uvApplyMirror.hidden=!uvOnly||!mirrorReady;
  uvApplyMirror.disabled=!active||!uvOnly||!mirrorReady||!!(autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.applyMirrorForUV;
- const subdReady=object?.settings?.subd&&!subdBaseUVError(object,mesh);
+ const subdReady=object?.settings?.subd&&!subdBaseUVError(object,mesh,globalThis.__boxlabExportAs?.topologySignature);
  const combinedSubd=!!object?.settings?.subd&&Object.values(object.settings.mirror||{}).some(Boolean);
  uvApplySubd.textContent=combinedSubd?'Apply SubD + Mirror for UV':'Apply SubD for UV';
- uvApplySubd.title=combinedSubd?'Apply SubD then one Mirror axis to this plain Base mesh before Auto Unwrap; one Undo step':'Apply bounded SubD to this plain Base mesh before Auto Unwrap; one Undo step';
+ uvApplySubd.title=combinedSubd?'Apply SubD then active Mirror axes to this Base mesh before Auto Unwrap; one Undo step':'Apply bounded SubD to this Base mesh before Auto Unwrap; one Undo step';
  uvApplySubd.hidden=!uvOnly||!subdReady;
  uvApplySubd.disabled=!active||!uvOnly||!subdReady||!!(autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.applySubdForUV;
  const resetReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
