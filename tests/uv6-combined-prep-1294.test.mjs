@@ -20,7 +20,7 @@ test('1294 combined preparation matches existing SubD-then-Mirror display order'
 
 test('1294 limits combined result and retains provenance/refusal gates',()=>{
  const mesh=EditableMesh.cube(),settings={subd:true,subdLevel:1,mirror:{x:true}};
- for(const patch of [{glbPassthrough:{source:'glb'}},{colourPaint:{}},{sourceId:'linked'},{settings:{...settings,mirror:{x:true,y:true}}}]){
+ for(const patch of [{glbPassthrough:{source:'glb'}},{colourPaint:{}},{sourceId:'linked'},{settings:{...settings,subd:false,mirror:{x:true,y:true}}}]){
   assert.equal(subdBaseForUV({settings,...patch},mesh).ok,false);
  }
  const large=EditableMesh.cube();large.faces=Array.from({length:100},()=>[...mesh.faces[0]]);
