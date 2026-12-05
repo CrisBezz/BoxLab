@@ -1,6 +1,6 @@
 ## .1292 — explicit native Mirror Base preparation; .1291 user PASS
 
-Record .1291 PASS. The UV panel conditionally exposes Apply Mirror for UV on one-axis plain native Base meshes. Object manager stages the existing Mirror evaluator, bounds the result, records one scene checkpoint, replaces the active editable mesh, clears the Mirror setting and refreshes the scene. Unsafe material/UV/paint/import/linked/SubD/multiple-axis cases refuse before history mutation. Auto Unwrap remains on its original owner. Focused and full regression 3,670/3,670 PASS; device Mirror/Undo confirmation pending.
+Record .1291 PASS. The UV panel conditionally exposes Apply Mirror for UV on one-axis plain native Base meshes. Object manager stages the existing Mirror evaluator, bounds the result, records one scene checkpoint, replaces the active editable mesh, clears the Mirror setting and refreshes the scene. Unsafe material/UV/paint/import/linked/SubD/multiple-axis cases refuse before history mutation. Auto Unwrap remains on its original owner. Focused and full regression 3,670/3,670 PASS. GitHub Pages .1292 marker, shell and seven checked runtime files byte-match the tested tree; device Mirror/Undo confirmation pending.
 
 ## .1291 — UV6 imported unwrap guidance; .1290 user PASS
 
