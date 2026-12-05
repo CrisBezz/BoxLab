@@ -1,3 +1,7 @@
+## .1292 — UV6 explicit native Mirror preparation; .1291 PASS — 5 December 2026
+
+The accepted .1291 guidance remains protected. An explicit one-axis Mirror-to-Base action now uses the existing Mirror evaluator and scene history before Auto Unwrap; device PASS pending. Next: evaluate SubD geometry/UV ownership and imported material provenance before admitting those modifiers. UV7 painted re-unwrap remains a later transaction design.
+
 ## .1291 — UV6 imported unwrap guidance; .1290 PASS — 5 December 2026
 
 Protect the .1290 accepted UV-less imported unwrap. The .1291 panel guidance now reflects the existing imported Auto Unwrap eligibility for GLB/NOM, including absent UVs; atlas buttons and unsafe target gates stay unchanged. Next UV6 work: design explicit evaluated Mirror/SubD geometry preparation with UV/material provenance and one scene checkpoint before enabling it; then UV7 safe painted re-unwrap. .1291 device PASS/FAIL pending.
@@ -3586,14 +3590,8 @@ late draws. No mesh hit proxy,scene/paint-resource/history mutation. Cancel rest
 pre-drag size; ordinary release keeps size. Existing LEFT Paint settings preserved.
 
 Reviewed1010 reverse cache graph:main + new controls/helper;production Paint/raster/
-new preset/preview;shared Lab/session imports (pins only),shell/recovery/release and
-layout/drawer canonical release-loader parents. Unchanged assets retain older keys.
-Protected Multi1.0/frozenBeta2–7/geometry/UV/Fill1004/accepted icons unchanged. Runtime
-comparison1010 only code labels + migration1009;both structures/default/resolution intact.
-
-User1009 A/B/A explicitly ALL PASS now protected:5 complete A +5 complete B,0 rated
-FAIL;20 unrated excluded. Both shell/checklist1009,actual/saved1x. See
-... 67284 bytes omitted ...
+new preset/preview;shared Lab/session imports (pins only),shell/
+... 67725 bytes omitted ...
  in890. Public reference: https://nomadsculpt.com/manual/material
 (texture-panel Opacity uses colour alpha; Auto uses UV when present).
 
