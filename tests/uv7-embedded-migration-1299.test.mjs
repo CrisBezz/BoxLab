@@ -1,0 +1,51 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {EditableMesh} from '../src/mesh.js';
+import {meshTopologySignature} from '../src/mesh-topology-signature.js';
+import {glbOwnerRuntime,decodeGLB} from './helpers/glb-owner-runtime.mjs';
+import {createNativeUVCandidate} from '../src/imported-uv-edit.js';
+import {prepareAutoUnwrapMesh} from '../src/auto-unwrap-core.js';
+import {encodeNomadColourPNG} from '../src/nomad-scalar-png.js';
+import {inspectPNG} from './helpers/png-inspect.mjs';
+import {embeddedMigrationError,commitEmbeddedAutoUV} from '../src/uv-embedded-migration.js';
+import {encodeBoxlabScene,decodeBoxlabScene} from '../src/boxlab-project-codec.js';
+
+const old=[[[.1,.1],[.9,.1],[.9,.9],[.1,.9]]],next={uvCorners:[[[.9,.1],[.9,.9],[.1,.9],[.1,.1]]]};
+const rgba=new Uint8Array(16*16*4);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const i=(y*16+x)*4;rgba.set([x*12,y*12,30,255],i);}
+const decoded=async bytes=>inspectPNG(bytes).rgba;
+async function fixture(source){
+ const mesh=new EditableMesh([[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,1,2,3]]),bytes=await encodeNomadColourPNG(rgba,16,16);
+ let object;
+ if(source==='glb'){
+  const runtime=glbOwnerRuntime(),seed={id:1,name:'Textured plane',mesh,settings:{},glbPassthrough:createNativeUVCandidate(mesh,'box')};
+  await runtime.import((await runtime.build([seed])).buffer);
+  object={...runtime.added[0],id:1,kind:'editable',settings:{}};
+  const p=object.glbPassthrough;
+  object.glbPassthrough={...p,uvCorners:old,materials:[{name:'Colour',pbrMetallicRoughness:{baseColorTexture:{index:0,texCoord:0},baseColorFactor:[.8,1,1,1]}}],materialIndices:[0],textures:[{source:0}],images:[{definition:{mimeType:'image/png'},data:bytes}]};
+  return {object,mesh:object.mesh,owner:runtime.c,runtime,bytes};
+ }
+ object={id:1,name:'NOM plane',kind:'editable',settings:{},mesh,glbPassthrough:{version:1,source:'nomad',uvTopologySignature:meshTopologySignature(mesh),uvCorners:old,images:[{definition:{type:'image/png',name:'map'},data:bytes}],nomadMaterial:{material_type:'opaque',textures:{color:{index:0,projection:'uv',name:'Colour'}}}}};
+ return {object,mesh,owner:glbOwnerRuntime().c,bytes};
+}
+for(const source of ['glb','nomad'])test(`1299 ${source} one opaque embedded colour PNG follows Auto Unwrap, Undo and project Save/Open`,async()=>{
+ const {object,mesh,owner,runtime,bytes}=await fixture(source),input=prepareAutoUnwrapMesh(mesh,owner),before=object.glbPassthrough,geometry=JSON.stringify(mesh);
+ assert.equal(embeddedMigrationError(object,mesh,owner.topologySignature),null);
+ let checkpoints=0,snapshot;const history={capture:()=>{snapshot=before;return{};},checkpointSnapshot:()=>{checkpoints++;return true;}};
+ const r=await commitEmbeddedAutoUV(object,mesh,owner,history,next,input,()=>true,{decode:decoded});assert.equal(r.ok,true,r.reason);assert.equal(checkpoints,1);assert.equal(snapshot,before);assert.equal(JSON.stringify(mesh),geometry);
+ assert.equal(before.images[0].data,bytes);assert.deepEqual(before.uvCorners,old);
+ assert.deepEqual(object.glbPassthrough.uvCorners,next.uvCorners);assert.deepEqual(object.glbPassthrough.materials??object.glbPassthrough.nomadMaterial,before.materials??before.nomadMaterial);
+ const image=inspectPNG(object.glbPassthrough.images[0].data);assert.equal(image.width,16);assert.equal(image.height,16);assert.notDeepEqual(image.rgba,rgba);
+ // New UV bottom-right samples old UV bottom-left, including the image's top-first row orientation.
+ const sample=(13*16+13)*4;assert(image.rgba[sample]<45);assert(image.rgba[sample+1]>130);
+ const saved=decodeBoxlabScene(encodeBoxlabScene({objects:[object]}),(...args)=>new EditableMesh(...args)).objects[0];assert.deepEqual(saved.glbPassthrough.uvCorners,next.uvCorners);assert.deepEqual(saved.glbPassthrough.images[0].data,object.glbPassthrough.images[0].data);
+ if(runtime)assert.deepEqual(saved.glbPassthrough.materials[0].pbrMetallicRoughness.baseColorFactor,[.8,1,1,1]);
+ object.glbPassthrough=before;assert.equal(object.glbPassthrough.images[0].data,bytes);
+});
+test('1299 rejects other maps, transforms, transparency and cancellation without history',async()=>{
+ const {object,mesh,owner}=await fixture('nomad'),input=prepareAutoUnwrapMesh(mesh,owner);let count=0;const history={capture:()=>{count++;return{};},checkpointSnapshot:()=>true},prior=object.glbPassthrough;
+ assert.equal((await commitEmbeddedAutoUV(object,mesh,owner,history,next,input,()=>false,{decode:decoded})).ok,false);assert.equal(count,0);assert.equal(object.glbPassthrough,prior);
+ for(const textures of [{...prior.nomadMaterial.textures,roughness:{index:0}},{color:{...prior.nomadMaterial.textures.color,rotation:.2}}]){
+  const target={...object,glbPassthrough:{...prior,nomadMaterial:{...prior.nomadMaterial,textures}}};
+  assert(embeddedMigrationError(target,mesh,owner.topologySignature));assert.equal((await commitEmbeddedAutoUV(target,mesh,owner,history,next,input,()=>true,{decode:decoded})).ok,false);
+ }
+ assert.equal(count,0);
+});
