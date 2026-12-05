@@ -1,3 +1,9 @@
+## .1293 — device check pending; .1292 PASS protected
+
+- [x] .1292 PASS: one-axis native Mirror preparation, resulting Base geometry and Undo before Auto Unwrap.
+- [ ] .1293: native cube with SubD 1 or 2 → UV → Apply SubD for UV. Smooth geometry remains with SubD off; Auto Unwrap preview/apply.
+- [ ] .1293: Undo unwrap, Undo preparation restores original Base and SubD; imported, painted, linked and Mirror+SubD targets do not offer preparation.
+
 ## .1292 — device check pending; .1291 PASS protected
 
 - [x] .1291 PASS: imported UV6 eligibility guidance and absent UV prompt.
