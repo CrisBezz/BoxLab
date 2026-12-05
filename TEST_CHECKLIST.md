@@ -1,3 +1,9 @@
+## .1291 — device check pending; .1290 PASS protected
+
+- [x] .1290 PASS: UV-less texture-free GLB/NOM Auto Unwrap, preview/Apply/Undo/Save/Open/export and unsafe imported refusals.
+- [ ] .1291: import plain UV-less GLB/NOM; UV → Make islands says Auto Unwrap is available and absent UV summary points to Auto Unwrap. Preview/Apply, Undo/Redo.
+- [ ] .1291: mapped or Mirror/SubD imported object keeps refusal guidance, with no false eligible message.
+
 ## .1290 — UV6 imported meshes without UVs; .1289 PASS — 5 December 2026
 
 Cris confirms .1289 PASS; protect native texture-free NOM material Auto Unwrap, source provenance, Undo/Save/Open/NOM export, and mapped-NOM refusal. Audit found texture-free GLB/NOM imports with an entirely absent face-corner UV channel still refused at the imported-target inspection gate. The existing Auto Unwrap worker and scene commit now accept that absent state only when source topology matches, the object is independent Base, and the existing GLB/NOM material and paint safety gates pass. The original absent channel remains unchanged through preview/Cancel; Apply creates complete UVs in one scene checkpoint while preserving texture-free material provenance. Partially mapped, invalid, stale, textured, painted, linked and evaluated objects remain refused. Real UV-less GLB export/import→WASM→Save/Open→GLB export and NOM resource/partial refusal are covered. Mirror/SubD evaluated-geometry preparation remains future UV6 work requiring explicit geometry/UV ownership. Device: import an untextured GLB or NOM with no UVs, open UV → Auto Unwrap, Preview/Cancel and Preview/Apply, then Undo/Redo, Save/Open and export. Check a textured asset still refuses without map changes. Reply PASS/FAIL.
