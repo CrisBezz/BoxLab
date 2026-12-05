@@ -1,3 +1,7 @@
+## .1295 — UV6 multi-axis native Mirror; .1294 PASS — 5 December 2026
+
+Protect accepted .1294 combined SubD + one-axis Mirror preparation. Mirror-only native Base preparation now accepts two or three axes within a 20,000-corner budget; device PASS pending. Imported GLB/NOM modifier preparation remains gated until geometry and material/UV provenance transfer is designed. UV7 painted re-unwrap requires a separate image migration transaction.
+
 ## .1294 — UV6 combined native modifiers; .1293 PASS — 5 December 2026
 
 Protect accepted .1293 SubD-to-Base and .1292 Mirror-to-Base paths. The same bounded SubD preparation now handles exactly one Mirror axis in the viewport evaluation order; device PASS pending. Next evaluate imported material provenance before any modifier bake of GLB/NOM. UV7 painted re-unwrap requires image migration design.
@@ -3580,14 +3584,8 @@ dominant direction. Horizontal rotates original Studio angle (.5degrees/CSSpx,wr
 see lighting. Vertical IN Paint sets same radius control exponentially:UP larger/DOWN
 smaller. Fill,image placement,AO,stroke/drag/busy sessions refuse size changes. Controls
 restore only after ALL contacts lift; cancel/blur/pagehide/hidden restore safely.
-Two-finger tap Undo and three-finger tap Redo retain original history owners; moved
-or4-finger gestures never become Redo. Finger1 orbit/finger2 pan+pinch retained.
-
-Paint original raster/settings radius1–256texels (old48); maximum diameter512texels.
-Only NEW >48 ordinary/Blur strokes gain8million raster-pixel work window,renewed
-per input with SAME snapshot/coverage/history; existing Smudge budget retained.
-No silent resize,new texture schema or history entry for changin
-... 68579 bytes omitted ...
+Two-finger tap Undo and three
+... 69028 bytes omitted ...
  in890. Public reference: https://nomadsculpt.com/manual/material
 (texture-panel Opacity uses colour alpha; Auto uses UV when present).
 
