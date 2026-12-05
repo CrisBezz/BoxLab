@@ -1,3 +1,7 @@
+## .1297 — UV7 native raster paint migration; .1296 UV6 user PASS — 5 December 2026
+
+First stage: native independent Base with complete non-overlapping UVs and single raster colour plus scalar maps; Auto/Guided/Seam migration stages pixels and new bindings before one scene checkpoint. Device PASS pending. Next: migrate layered colour (including masks and image recipes), then imported GLB/NOM image maps and their provenance; verify pool budgets, cancellation, Save/Open/export, visual seam quality and exact Undo/Redo. Do not broaden eligibility by dropping existing resources.
+
 ## UV7 — painted/mapped re-unwrap; .1296 UV6 user PASS — 5 December 2026
 
 Next progression: audit existing UV, paint-layer, map and export owners; design a reversible migration of image pixels from old UVs to new UVs with preview/Cancel and preserved source resources. Implement bounded painted/mapped re-unwrap in stages, verify colour/roughness/metalness/opacity and seams, one history checkpoint, Save/Open and GLB/NOM export. Keep invalid/stale/multi-material imports guarded until provenance and transfer are demonstrably safe. UV6 remains protected after .1296 device PASS.
