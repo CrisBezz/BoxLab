@@ -1,3 +1,7 @@
+## .1296 — UV6 completion candidate; .1295 PASS — 5 December 2026
+
+Cris requests completion of UV6 in one release and one device PASS/FAIL. UV6 now covers independent unpainted Base meshes, eligible texture-free imported GLB/NOM Auto Unwrap (with or without initial UVs), explicit linked detachment, and bounded Mirror/SubD preparation including combined multi-axis modifiers. Imported modifier preparation preserves plain material factors while replacing geometry-bound UV correspondence with an absent channel for the existing Auto Unwrap transaction. Image maps, paint, multi-material GLB, morphs, vertex colours and stale/partial provenance remain guarded; they need their own transfer transaction and are not silently discarded. On .1296 device PASS, mark UV6 protected and move to UV7 painted/mapped re-unwrap with image migration and rollback.
+
 ## .1295 — UV6 multi-axis native Mirror; .1294 PASS — 5 December 2026
 
 Protect accepted .1294 combined SubD + one-axis Mirror preparation. Mirror-only native Base preparation now accepts two or three axes within a 20,000-corner budget; device PASS pending. Imported GLB/NOM modifier preparation remains gated until geometry and material/UV provenance transfer is designed. UV7 painted re-unwrap requires a separate image migration transaction.
@@ -3573,19 +3577,8 @@ FreeOrbitControls subclasses SAME Three controller; only rotation math becomes
 camera-relative quaternion tumble across both poles, including inverted views.
 Native pointer registration/Pencil gate/pan/pinch/wheel/target/change events retained.
 Original damping.08 provides inertia; next contact,disabled tool or external camera
-view change stops spin. No second pointer owner,model rotation/kernel or ground move.
-Never clear native pan/dolly on ordinary idle rotation updates: this was caught and
-corrected during1010 validation, now explicitly tested including upside-down pan.
-
-Main's existing touchstart/move/end/tap owner delegates3-finger commands to a pure
-state helper (NO listeners). Third finger pauses navigation;12px threshold locks first
-dominant direction. Horizontal rotates original Studio angle (.5degrees/CSSpx,wrap
-±180) via existing setter/UI/persistence; unlit looks need Studio/material preview to
-see lighting. Vertical IN Paint sets same radius control exponentially:UP larger/DOWN
-smaller. Fill,image placement,AO,stroke/drag/busy sessions refuse size changes. Controls
-restore only after ALL contacts lift; cancel/blur/pagehide/hidden restore safely.
-Two-finger tap Undo and three
-... 69028 bytes omitted ...
+view change stops spin.
+... 69884 bytes omitted ...
  in890. Public reference: https://nomadsculpt.com/manual/material
 (texture-panel Opacity uses colour alpha; Auto uses UV when present).
 
