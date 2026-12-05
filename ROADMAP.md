@@ -1,3 +1,7 @@
+## .1298 — UV7 layered/image paint; .1297 device FAIL — 5 December 2026
+
+The native Auto/Guided/Seam migration now retains editable Base/overlay/mask layers and image source recipes while moving all UV raster bytes, with existing resource budgets and one history checkpoint. Device acceptance is pending on Cris's layered model. Next: audit actual imported GLB/NOM image descriptors and guarded texture transfer, then improve raster filtering/seam padding where device feedback identifies visible defects. Preserve UV6 acceptance and .1297 ordinary raster coverage.
+
 ## .1297 — UV7 native raster paint migration; .1296 UV6 user PASS — 5 December 2026
 
 First stage: native independent Base with complete non-overlapping UVs and single raster colour plus scalar maps; Auto/Guided/Seam migration stages pixels and new bindings before one scene checkpoint. Device PASS pending. Next: migrate layered colour (including masks and image recipes), then imported GLB/NOM image maps and their provenance; verify pool budgets, cancellation, Save/Open/export, visual seam quality and exact Undo/Redo. Do not broaden eligibility by dropping existing resources.
