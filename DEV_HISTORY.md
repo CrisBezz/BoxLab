@@ -1,3 +1,7 @@
+## .1297 — first UV7 native painted re-unwrap; .1296 user PASS
+
+Independent native Base with complete non-overlapping UVs can migrate raster colour/roughness/metalness/opacity through existing Auto/Guided/Seam worker results. Export-owner triangles connect original and new face corners; per-channel raster output and new UV bindings stage before one checkpoint. Cancellation, changed resources, invalid binding, layered resources and unsupported imported maps refuse without source mutation. The original unpainted commit remains synchronous. Focused new raster/cancellation and existing unwrap tests passed; full suite3,682/3,682 PASS. Device acceptance pending. Next: layered/image and imported map transfer with explicit resource budgets and output/Undo coverage.
+
 ## .1296 user PASS — UV6 accepted; UV7 next — 5 December 2026
 
 Cris confirms the UV6 completion build PASS. Live Pages version .1296 verified. Protect the accepted modifier-to-Base and Auto Unwrap path, alongside the automated GLB/NOM material, history, Save/Open/export and refusal contracts. Next roadmap focus: UV7 reversible migration of painted and mapped image channels during re-unwrap. No new runtime build in this documentation update.
