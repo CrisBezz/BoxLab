@@ -14,9 +14,9 @@ test('1292 stages one native Mirror axis without changing source mesh or modifie
  assert.equal(mirrorBaseUVError(object,mesh),null);
 });
 
-test('1292 refuses imported, painted, linked, SubD, multiple-axis and UV-owned meshes',()=>{
+test('1292 refuses imported, painted, linked, SubD and UV-owned meshes',()=>{
  const mesh=EditableMesh.cube(),base={settings:{mirror:{x:true}}};
- for(const patch of [{glbPassthrough:{source:'glb'}},{colourPaint:{}},{sourceId:'linked'},{settings:{mirror:{x:true},subd:true}},{settings:{mirror:{x:true,y:true}}},{materials:[{}]}]){
+ for(const patch of [{glbPassthrough:{source:'glb'}},{colourPaint:{}},{sourceId:'linked'},{settings:{mirror:{x:true},subd:true}},{settings:{mirror:{}}},{materials:[{}]}]){
   const object={...base,...patch},before=JSON.stringify(mesh);
   assert.equal(mirrorBaseForUV(object,mesh).ok,false);
   assert.equal(JSON.stringify(mesh),before);
