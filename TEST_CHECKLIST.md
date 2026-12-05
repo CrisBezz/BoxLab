@@ -1,3 +1,9 @@
+## .1297 — UV7 native raster paint device check pending
+
+- [ ] Paint distinct colours on an unlayered native UV mesh, optionally paint roughness/metalness/opacity, then Object → UV → Auto Unwrap: Preview/Cancel retains maps; Preview/Apply retains colours at their original surface locations. Undo returns original UVs and paint exactly.
+- [ ] Save/Open and GLB export retain migrated raster channels. Layered/image paint or imported textured maps refuse without mutation. Source overlapping or incomplete UVs refuse before history.
+- [x] .1296 UV6 user PASS protected.
+
 ## .1296 — UV6 user PASS protected; UV7 next
 
 - [x] .1295 PASS: native two/three-axis Mirror preparation, Auto Unwrap and Undo.
