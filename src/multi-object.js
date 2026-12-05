@@ -4,7 +4,7 @@ import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1037';
 import { applyMirror } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1292';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1295';
 import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1294';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1040';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.277';
