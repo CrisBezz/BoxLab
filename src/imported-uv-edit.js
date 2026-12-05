@@ -682,7 +682,7 @@ export function autoUnwrapTargetError(object,mesh,signature){
   if(payload.source==='nomad'){try{validateNomadResource(payload);}catch{return 'Native NOM material data is invalid; original resources are retained';}}
   if(payload.images?.length||payload.source==='nomad'&&Object.keys(payload.nomadMaterial?.textures||{}).length||payload.textures?.length||payload.samplers?.length||payload.materials?.some(material=>String(JSON.stringify(material)).includes('Texture'))||payload.tangentCorners?.some(Boolean))return 'Auto Unwrap currently needs an untextured Base mesh without authored tangents; original material data is retained';
  }else if(payload&&Object.keys(payload).some(key=>!['version','source','uvTopologySignature','uvCorners'].includes(key)))return 'Auto Unwrap currently needs an untextured Base mesh; original material data is retained';
- if(imported){const report=inspectImportedUV(mesh,payload,signature);if(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length)return 'Imported UVs must completely match this editable mesh';}
+ if(imported){const report=inspectImportedUV(mesh,payload,signature);if(report.state!=='absent'&&(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length))return 'Imported UVs must be absent or completely match this editable mesh';}
  return null;
 }
 export function commitAutoUnwrapUV(object,mesh,signature,history,candidate){
