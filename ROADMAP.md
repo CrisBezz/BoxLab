@@ -1,3 +1,7 @@
+## .1299 — UV7 single embedded colour map; .1298 user PASS — 5 December 2026
+
+The next guarded import stage migrates one opaque PNG colour map on an independent GLB or NOM mesh, retaining material factors, project provenance and Undo. Device acceptance pending. Next: support multiple PBR image channels with identity UV mapping and bounded decoding, then nonidentity transforms, alpha handling and visible seam filtering. Do not discard mapped resources to satisfy a new unwrap; keep unsupported layouts read-only until their transfer is proved. .1298 layered native paint is protected by user PASS.
+
 ## .1298 — UV7 layered/image paint; .1297 device FAIL — 5 December 2026
 
 The native Auto/Guided/Seam migration now retains editable Base/overlay/mask layers and image source recipes while moving all UV raster bytes, with existing resource budgets and one history checkpoint. Device acceptance is pending on Cris's layered model. Next: audit actual imported GLB/NOM image descriptors and guarded texture transfer, then improve raster filtering/seam padding where device feedback identifies visible defects. Preserve UV6 acceptance and .1297 ordinary raster coverage.
