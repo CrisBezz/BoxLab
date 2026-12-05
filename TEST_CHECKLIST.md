@@ -1,3 +1,10 @@
+## .1300 — UV7 bounded completion device check pending; .1299 PASS
+
+- [x] .1299 user PASS: one opaque imported colour map migration and rollback protected.
+- [x] Automated: GLB shared packed PBR/normal references, NOM separate normal/roughness/opacity, alpha PNG, material factors, source immutability, one checkpoint, project Save/Open and two-pixel gutter; native layered/image/scalar paint regressions remain protected.
+- [ ] Device: one imported PNG mapped GLB/NOM with multiple maps: Preview/Cancel unchanged; Apply keeps colour and PBR alignment, Undo/Redo, Save/Open/export. Check a layered BoxLab paint model again.
+- [ ] Device: JPEG, nonidentity transform or multi-material import refuses without changing UVs/maps. Report PASS/FAIL for .1300.
+
 ## .1299 — UV7 imported single-colour device check pending; .1298 PASS
 
 - [x] .1298 user PASS: native layered/image paint Auto Unwrap, previews and migration protected.
