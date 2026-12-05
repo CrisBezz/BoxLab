@@ -3,13 +3,17 @@ import {prepareAutoUnwrapMesh,autoUVFingerprint,autoUnwrapSeams,guidedUnwrapSeam
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
 import {autoUnwrapTargetError,commitAutoUnwrapUV} from './imported-uv-edit.js?v=0.36.18.1290';
 import {createFacegroupBoundaryPreview} from './facegroup-boundary-preview.js?v=0.36.18.1191';
+import {paintMigrationError,commitPaintedAutoUV} from './uv-paint-migration.js?v=0.36.18.1297';
 export function installAutoUnwrapWorkflow({document,host,notice,getContext,onCommit,say,getMarkedEdges=()=>[],startJob=startAutoUnwrapJob,beforeStart=()=>{},requestFrame=requestAnimationFrame,cancelFrame=cancelAnimationFrame}){
- const row=document.createElement('div');row.className='outliner-actions';row.innerHTML='<button type="button" data-autouv="preview" title="Unwrap unpainted Base geometry automatically; no Facegroups required">Auto Unwrap</button><button type="button" data-autouv="guided" title="Keep Facegroups separate and let the solver add cuts within them">Guided Unwrap</button><button type="button" data-autouv="seams" title="Unwrap using the marked Edge-mode seams">Seam Unwrap</button><button type="button" data-autouv="apply" hidden>Apply UVs</button><button type="button" data-autouv="cancel" hidden>Cancel</button><label title="Texture resolution used for gutter and density calculations">Map size <select data-autouv="map-size"><option value="1024">1024</option><option value="2048">2048</option></select></label><label title="Reserved pixels around each UV island">Gutter <select data-autouv="gutter"><option value="2">2 px</option><option value="4" selected>4 px</option><option value="8">8 px</option><option value="16">16 px</option></select></label><label title="Allow chart rotation during packing"><input data-autouv="rotate" type="checkbox" checked> Rotate charts</label><label title="Area-averaged texels per model unit. Leave blank for automatic density">Texels/unit <input data-autouv="density" type="number" min="0" step="any" inputmode="decimal" placeholder="Auto" style="width:6em"></label><output data-autouv="status" role="status" aria-live="polite"></output>';host.prepend(row);
+ const row=document.createElement('div');row.className='outliner-actions';row.innerHTML='<button type="button" data-autouv="preview" title="Unwrap Base geometry automatically; eligible native raster paint follows the new UVs">Auto Unwrap</button><button type="button" data-autouv="guided" title="Keep Facegroups separate and let the solver add cuts within them">Guided Unwrap</button><button type="button" data-autouv="seams" title="Unwrap using the marked Edge-mode seams">Seam Unwrap</button><button type="button" data-autouv="apply" hidden>Apply UVs</button><button type="button" data-autouv="cancel" hidden>Cancel</button><label title="Texture resolution used for gutter and density calculations">Map size <select data-autouv="map-size"><option value="1024">1024</option><option value="2048">2048</option></select></label><label title="Reserved pixels around each UV island">Gutter <select data-autouv="gutter"><option value="2">2 px</option><option value="4" selected>4 px</option><option value="8">8 px</option><option value="16">16 px</option></select></label><label title="Allow chart rotation during packing"><input data-autouv="rotate" type="checkbox" checked> Rotate charts</label><label title="Area-averaged texels per model unit. Leave blank for automatic density">Texels/unit <input data-autouv="density" type="number" min="0" step="any" inputmode="decimal" placeholder="Auto" style="width:6em"></label><output data-autouv="status" role="status" aria-live="polite"></output>';host.prepend(row);
  const button=n=>row.querySelector(`[data-autouv="${n}"]`),preview=button('preview'),guided=button('guided'),seam=button('seams'),apply=button('apply'),cancel=button('cancel'),status=button('status'),mapSize=button('map-size'),gutter=button('gutter'),rotate=button('rotate'),density=button('density');let job=null,staged=null,overlay=null,raf=null,generation=0,lastCheck=0;
  const message=text=>{notice.hidden=false;notice.textContent=text;say(text);status.textContent=text;};
  function removeOverlay(){overlay?.dispose();overlay=null;}
  function reset(){generation++;job?.cancel();job=null;staged=null;removeOverlay();if(raf!==null)cancelFrame(raf);raf=null;preview.disabled=guided.disabled=seam.disabled=false;apply.hidden=cancel.hidden=true;status.textContent='';}
- function current(s,geometry=true){const c=getContext();return !!c&&c.object===s.object&&c.mesh===s.mesh&&c.object.glbPassthrough===s.payload&&!autoUnwrapTargetError(c.object,c.mesh,c.owner?.topologySignature)&&JSON.stringify(c.object.settings||{})===s.settings&&(!geometry||autoUVFingerprint(c.mesh)===s.key&&JSON.stringify(c.object.glbPassthrough??null)===s.payloadKey);}
+ const hasPaint=o=>!!(o?.colourPaint||o?.roughnessPaint||o?.metalnessPaint||o?.opacityPaint);
+ const targetError=c=>hasPaint(c.object)?paintMigrationError(c.object,c.mesh,c.owner?.topologySignature):autoUnwrapTargetError(c.object,c.mesh,c.owner?.topologySignature);
+ function current(s,geometry=true){const c=getContext();return !!c&&c.object===s.object&&c.mesh===s.mesh&&c.object.glbPassthrough===s.payload&&!targetError(c)&&channelsSame(c.object,s.paint)&&JSON.stringify(c.object.settings||{})===s.settings&&(!geometry||autoUVFingerprint(c.mesh)===s.key&&JSON.stringify(c.object.glbPassthrough??null)===s.payloadKey);}
+ function channelsSame(o,paint){return ['colourPaint','roughnessPaint','metalnessPaint','opacityPaint'].every((field,i)=>o[field]===paint[i]);}
  function tick(){raf=null;if(!staged)return;const check=Date.now()-lastCheck>=200;if(!current(staged,check)){reset();message('Auto Unwrap target changed; preview again');return;}if(check)lastCheck=Date.now();overlay?.update();raf=requestFrame(tick);}
  function makeOverlay(s,result){
   const {borders}=s.input;
@@ -31,14 +35,14 @@ export function installAutoUnwrapWorkflow({document,host,notice,getContext,onCom
  async function begin(useGroups=false,useMarked=false){
   const name=useGroups?"Guided Unwrap":useMarked?"Seam Unwrap":"Auto Unwrap";
   reset();beforeStart();lastCheck=0;const c=getContext();if(!c){message('Choose one Base object in UV tools');return false;}
-  const error=autoUnwrapTargetError(c.object,c.mesh,c.owner?.topologySignature);if(error){message(error);return false;}
+  const error=targetError(c);if(error){message(error);return false;}
   const markedEdges=useGroups||useMarked?getMarkedEdges(c.object,c.mesh):[];
   if(useMarked&&!markedEdges.length){message('Select shared edges in Edge mode and choose Mark UV Seams first');return false;}
   const token=generation;let input;
   try{input=prepareAutoUnwrapMesh(c.mesh,c.owner,{guided:useGroups,markedEdges});}catch(error){message(error.message);return false;}
   input.packing={mapSize:Number(mapSize.value||1024),gutter:Number(gutter.value||4),rotate:rotate.checked!==false,density:density.value===""&&!density.validity?.badInput?null:Number(density.value)};
   if(!c.scene||!c.body){message('UV viewport is not ready');return false;}
-  staged={...c,name,markedEdges,key:input.key,payload:c.object.glbPassthrough,payloadKey:JSON.stringify(c.object.glbPassthrough??null),settings:JSON.stringify(c.object.settings||{}),input};preview.disabled=guided.disabled=seam.disabled=true;apply.hidden=true;cancel.hidden=false;message(name+' running · source UVs unchanged');tick();
+  staged={...c,name,markedEdges,key:input.key,payload:c.object.glbPassthrough,paint:['colourPaint','roughnessPaint','metalnessPaint','opacityPaint'].map(field=>c.object[field]),payloadKey:JSON.stringify(c.object.glbPassthrough??null),settings:JSON.stringify(c.object.settings||{}),input};preview.disabled=guided.disabled=seam.disabled=true;apply.hidden=true;cancel.hidden=false;message(name+' running · source UVs unchanged');tick();
   try{
    job=startJob(input,{onStage:text=>{if(token===generation)status.textContent=text;}});
    const result=await job.promise;if(token!==generation)return false;job=null;
@@ -56,8 +60,17 @@ export function installAutoUnwrapWorkflow({document,host,notice,getContext,onCom
  }
  function commit(){
   const s=staged;if(!s?.result||!current(s)){reset();message('Auto Unwrap target changed; preview again');return false;}
+  if(hasPaint(s.object))return commitPainted();
   const result=commitAutoUnwrapUV(s.object,s.mesh,s.owner.topologySignature,s.history,s.result);if(!result.ok){message(result.reason);return false;}
   const count=s.result.chartCount,name=s.name;reset();onCommit(result);message(`${name} applied · ${count} ${count===1?"patch":"patches"} · Undo restores previous UVs`);return true;
+ }
+ async function commitPainted(){
+  const s=staged;if(apply.disabled||!s?.result||!current(s))return false;
+  apply.disabled=true;
+  const result=await commitPaintedAutoUV(s.object,s.mesh,s.owner,s.history,s.result,s.input,()=>staged===s&&current(s));
+  apply.disabled=false;
+  if(!result.ok){if(staged===s)message(result.reason);return false;}
+  reset();onCommit(result);message('Painted UVs applied · Undo restores previous maps');return true;
  }
  for(const setting of [mapSize,gutter,rotate,density])setting.addEventListener('change',()=>{
   if(staged){reset();message('Packing settings changed · preview again');}
