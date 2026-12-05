@@ -1,3 +1,9 @@
+## .1294 — device check pending; .1293 PASS protected
+
+- [x] .1293 PASS: native SubD-to-Base preparation and Undo before Auto Unwrap.
+- [ ] .1294: offset plain cube with SubD 1 and Mirror X → UV → Apply SubD + Mirror for UV. Evaluated form remains; both modifiers turn off; Auto Unwrap preview/apply.
+- [ ] .1294: Undo unwrap and preparation restores the source Base and both modifiers. Imported/painted or two-axis Mirror remains gated.
+
 ## .1293 — device check pending; .1292 PASS protected
 
 - [x] .1292 PASS: one-axis native Mirror preparation, resulting Base geometry and Undo before Auto Unwrap.
