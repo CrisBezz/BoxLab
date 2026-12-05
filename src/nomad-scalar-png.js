@@ -30,6 +30,14 @@ export async function encodeNomadScalarPNG(rgba,width,height,channel){
 }
 // Opaque sRGB colour transport; UV-v0-first rows stay in their original order.
 export async function encodeNomadColourPNG(rgba,width,height){return encodeRGBPNG(rgba,width,height,true);}
+// Preserve imported straight alpha and data-channel bytes through UV migration.
+// Colour metadata is only appropriate for colour images, never normal/PBR maps.
+export async function encodeImportedRGBAPNG(rgba,width,height,colour=false){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<16||height<16||width>1024||height>1024||!(rgba instanceof Uint8Array)||rgba.length!==width*height*4)throw Error('Imported PNG input is invalid');
+ const rows=new Uint8Array((width*4+1)*height);
+ for(let y=0;y<height;y++)rows.set(rgba.subarray(y*width*4,(y+1)*width*4),y*(width*4+1)+1);
+ return packagePNG(rows,width,height,6,colour);
+}
 // Packed scalar RGB uses the same PNG owner without colour metadata or conversion.
 export async function encodeNomadDataPNG(rgba,width,height){return encodeRGBPNG(rgba,width,height,false);}
 // glTF has no separate opacity texture slot. Preserve authored colour and alpha
