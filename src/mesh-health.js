@@ -12,7 +12,7 @@ import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1290';
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1284';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1291';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1292';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1295';
 import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1294';
 
 // One-shot Edge action uses the original selected edge indices and native history.
@@ -128,7 +128,7 @@ panel.innerHTML=`
     <section class="uv-menu-group" aria-label="Automatic UV islands">
       <strong>2 · Make islands</strong>
       <button id="meshHealthUVMakeUnique" type="button" title="Detach this linked object using Object Make Unique before unwrapping; one Undo step" hidden>Make Unique for UV</button>
-      <button id="meshHealthUVApplyMirror" type="button" title="Apply one Mirror axis to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply Mirror for UV</button>
+      <button id="meshHealthUVApplyMirror" type="button" title="Apply active Mirror axes to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply Mirror for UV</button>
       <button id="meshHealthUVApplySubd" type="button" title="Apply bounded SubD to this plain Base mesh before Auto Unwrap; one Undo step" hidden>Apply SubD for UV</button>
       <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
         <button id="meshHealthUVCoplanarAtlas" type="button" title="Group connected faces within the join angle; up to 4096 faces. Clear paint first.">Auto atlas</button>
