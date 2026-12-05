@@ -1,5 +1,6 @@
 import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1297';
 import {captureColourResource} from './paint-resource.js?v=898';
+import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1033';
 import {captureRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {captureMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
 import {captureOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
@@ -11,7 +12,7 @@ export function paintMigrationError(object,mesh,signature){
  if(!p||p.source!=='boxlab'||p.version!==1||p.uvTopologySignature!==signature?.(mesh)||!Array.isArray(p.uvCorners)||p.uvCorners.length!==mesh?.faces?.length)return 'Paint migration needs complete native Base UVs';
  if(object.locked||object.sourceId||object.kind==='reference'||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean))return 'Paint migration needs an independent unevaluated Base mesh';
  if(!channels.some(([field])=>object[field]))return 'There is no stored paint to migrate';
- if(object.colourPaint?.version!==undefined&&object.colourPaint.version!==1)return 'Layered and image paint need a separate migration';
+ if(object.colourPaint&&!([1,2,3].includes(object.colourPaint.version)))return 'Unsupported colour paint needs a separate migration';
  if(!mesh.faces.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)return 'Paint migration supports at most 20,000 corners';
  return null;
 }
@@ -39,6 +40,18 @@ export function migratePaintPixels(source,oldUV,newUV,triangles,channelsCount,em
  }
  return output;
 }
+function migrateColour(resource,oldUV,newUV,triangles,binding){
+ if(resource.version===1)return captureColourResource({width:resource.width,height:resource.height,binding,pixels:migratePaintPixels(resource,oldUV,newUV,triangles,4,255)});
+ const stack=capturePaintResource(resource).layers;
+ const base=captureColourResource({...stack.base,binding,pixels:migratePaintPixels(stack.base,oldUV,newUV,triangles,4,255)});
+ const layers=stack.layers.map(layer=>({...layer,
+  pixels:migratePaintPixels({width:base.width,height:base.height,pixels:layer.pixels},oldUV,newUV,triangles,4,0),
+  mask:layer.mask?{...layer.mask,pixels:migratePaintPixels({width:base.width,height:base.height,pixels:layer.mask.pixels},oldUV,newUV,triangles,1,0)}:null
+ }));
+ // Image placement is defined in object/world space. The original encoded
+ // source remains editable; only its retained UV raster preview is migrated.
+ return captureLayeredColourResource({version:stack.version,base,layers});
+}
 export async function commitPaintedAutoUV(object,mesh,owner,history,candidate,input,isCurrent=()=>true){
  const error=paintMigrationError(object,mesh,owner?.topologySignature);if(error)return {ok:false,reason:error};
  if(!history?.capture||!history?.checkpointSnapshot)return {ok:false,reason:'Scene history is not ready'};
@@ -52,6 +65,7 @@ export async function commitPaintedAutoUV(object,mesh,owner,history,candidate,in
   const replacements=channels.map(([field,count,capture,empty],i)=>{
    const resource=resources[i];if(!resource)return null;
    if(resource.binding!==oldBinding)throw Error('Stored paint binding does not match current UVs');
+   if(field==='colourPaint')return migrateColour(resource,previous.uvCorners,candidate.uvCorners,input.triangles,newBinding);
    const pixels=migratePaintPixels(resource,previous.uvCorners,candidate.uvCorners,input.triangles,count,empty);
    return capture({width:resource.width,height:resource.height,binding:newBinding,pixels});
   });
