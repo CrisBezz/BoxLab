@@ -1,3 +1,7 @@
+## .1300 — UV7 bounded mapped migration completion; .1299 PASS — 5 December 2026
+
+Protect accepted .1299 single-colour imported migration. UV7 now stages multi-channel GLB/NOM PNG UV0 images and native layered/scalar paint under one reversible history checkpoint, preserving factors, alpha, shared map references and project/export provenance. Imported images receive two pixels of edge padding. Complete means the guarded 0–1, single-material, independent Base path; transformed or alternate UV sets, JPEG, displacement, arbitrary import attributes and multi-material resources remain outside eligibility until a separate explicit transfer is designed. Device test multi-map imported and layered native targets, Preview/Cancel, Apply, Undo/Redo, Save/Open and export. Next priority: user feedback on migration quality, then the Nendo/Silo roadmap packages as audited separately.
+
 ## .1299 — UV7 single embedded colour map; .1298 user PASS — 5 December 2026
 
 The next guarded import stage migrates one opaque PNG colour map on an independent GLB or NOM mesh, retaining material factors, project provenance and Undo. Device acceptance pending. Next: support multiple PBR image channels with identity UV mapping and bounded decoding, then nonidentity transforms, alpha handling and visible seam filtering. Do not discard mapped resources to satisfy a new unwrap; keep unsupported layouts read-only until their transfer is proved. .1298 layered native paint is protected by user PASS.
