@@ -13,7 +13,7 @@ import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVE
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1284';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1291';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1292';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1293';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1294';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -252,6 +252,9 @@ function renderUVReport(object,mesh){
  uvApplyMirror.hidden=!uvOnly||!mirrorReady;
  uvApplyMirror.disabled=!active||!uvOnly||!mirrorReady||!!(autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.applyMirrorForUV;
  const subdReady=object?.settings?.subd&&!subdBaseUVError(object,mesh);
+ const combinedSubd=!!object?.settings?.subd&&Object.values(object.settings.mirror||{}).some(Boolean);
+ uvApplySubd.textContent=combinedSubd?'Apply SubD + Mirror for UV':'Apply SubD for UV';
+ uvApplySubd.title=combinedSubd?'Apply SubD then one Mirror axis to this plain Base mesh before Auto Unwrap; one Undo step':'Apply bounded SubD to this plain Base mesh before Auto Unwrap; one Undo step';
  uvApplySubd.hidden=!uvOnly||!subdReady;
  uvApplySubd.disabled=!active||!uvOnly||!subdReady||!!(autoUVFlow?.busy||facegroupUVFlow?.busy)||!manager()?.applySubdForUV;
  const resetReady=object&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&!object.materials&&!object.textures&&(!object.glbPassthrough||object.glbPassthrough.source==='boxlab')&&!!globalThis.__boxlabObjectHistory?.capture&&!!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
@@ -307,9 +310,10 @@ uvApplyMirror.addEventListener('click',()=>{
 uvApplySubd.addEventListener('click',()=>{
  const object=activeObject(),m=manager();
  if(uvApplySubd.disabled||!active||!uvOnly||currentMode()!=='object'||object?.id!==objectId)return;
+ const combined=Object.values(object.settings?.mirror||{}).some(Boolean);
  autoUVFlow?.cancel();facegroupUVFlow?.cancel();
  const result=m.applySubdForUV();renderReport();
- setStatus(result?.ok?'SubD applied to Base mesh · preview Auto Unwrap next · Undo restores SubD':`Apply SubD for UV • ${result?.reason||'could not prepare mesh'}`);
+ setStatus(result?.ok?`${combined?'SubD + Mirror':'SubD'} applied to Base mesh · preview Auto Unwrap next · Undo restores ${combined?'both modifiers':'SubD'}`:`Apply SubD for UV • ${result?.reason||'could not prepare mesh'}`);
 });
 function resetPaint(clearUVs=false){
  const object=activeObject(),mesh=liveMesh();
