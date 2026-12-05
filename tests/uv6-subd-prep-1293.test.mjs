@@ -13,9 +13,9 @@ test('1293 stages the existing Catmull–Clark result for an unpainted native Su
  assert.equal(subdBaseUVError(object,mesh),null);
 });
 
-test('1293 refuses import provenance, paint, Mirror, linked objects, UV ownership and excess output',()=>{
+test('1293 refuses import provenance, paint, multiple Mirror axes, linked objects, UV ownership and excess output',()=>{
  const mesh=EditableMesh.cube(),base={settings:{subd:true,subdLevel:1,mirror:{}}};
- for(const patch of [{glbPassthrough:{source:'nomad'}},{colourPaint:{}},{sourceId:'linked'},{settings:{subd:true,subdLevel:1,mirror:{x:true}}},{materials:[{}]}]){
+ for(const patch of [{glbPassthrough:{source:'nomad'}},{colourPaint:{}},{sourceId:'linked'},{settings:{subd:true,subdLevel:1,mirror:{x:true,y:true}}},{materials:[{}]}]){
   const object={...base,...patch},before=JSON.stringify(mesh);
   assert.equal(subdBaseForUV(object,mesh).ok,false);
   assert.equal(JSON.stringify(mesh),before);
@@ -27,5 +27,5 @@ test('1293 refuses import provenance, paint, Mirror, linked objects, UV ownershi
  assert.match(panel,/id="meshHealthUVApplySubd"/);
  assert.match(panel,/m\.applySubdForUV\(\)/);
  assert.match(manager,/const result=subdBaseForUV\(object,live\)/);
- assert.match(manager,/object\.settings=cloneSettings\(\{\.\.\.object\.settings,subd:false\}\)/);
+ assert.match(manager,/object\.settings=cloneSettings\(\{\.\.\.object\.settings,subd:false,mirror:\{x:false,y:false,z:false\}\}\)/);
 });
