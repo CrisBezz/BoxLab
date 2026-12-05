@@ -1,3 +1,9 @@
+## .1298 — UV7 layered/image paint device check pending; .1297 FAIL
+
+- [ ] On an existing native layered/image-painted Base object, Auto Unwrap Preview/Cancel leaves UVs, layer previews and sources unchanged; Apply keeps painted detail on the same surface, with every layer, mask and image edit control intact.
+- [ ] Undo restores original UVs and paint; Save/Open and export retain the migrated maps. Unsupported imported texture or invalid source UV refuses without mutation.
+- [x] Automated layered colour/image source/mask preservation and one checkpoint/Save/Open coverage; physical iPad acceptance pending. .1297 was blocked by the layered gate.
+
 ## .1297 — UV7 native raster paint device check pending
 
 - [ ] Paint distinct colours on an unlayered native UV mesh, optionally paint roughness/metalness/opacity, then Object → UV → Auto Unwrap: Preview/Cancel retains maps; Preview/Apply retains colours at their original surface locations. Undo returns original UVs and paint exactly.
