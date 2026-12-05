@@ -1,3 +1,7 @@
+## .1293 — UV6 explicit native SubD preparation; .1292 PASS — 5 December 2026
+
+The accepted .1292 Mirror-to-Base path is protected. A bounded explicit SubD-to-Base action now reuses the existing Catmull–Clark evaluator and scene history before Auto Unwrap; device PASS pending. Next: evaluate imported material provenance and combined modifiers before expanding preparation. UV7 painted re-unwrap requires a separate paint/image transaction.
+
 ## .1292 — UV6 explicit native Mirror preparation; .1291 PASS — 5 December 2026
 
 The accepted .1291 guidance remains protected. An explicit one-axis Mirror-to-Base action now uses the existing Mirror evaluator and scene history before Auto Unwrap; device PASS pending. Next: evaluate SubD geometry/UV ownership and imported material provenance before admitting those modifiers. UV7 painted re-unwrap remains a later transaction design.
@@ -3584,14 +3588,8 @@ imported PNG tips/rotation retained. No airbrush/time-accumulation promise.
 
 Vertical size drag shows a top-centre noninteractive preview card with actual original
 raster stroke,selected colour/opacity/hardness/tip and radius readout. Preview represents
-a1024texel chart at quarter scale,NOT guaranteed world/screen surface footprint across
-UV densities. One queued frame uses latest size; lift/cancel/Done hides and suppresses
-late draws. No mesh hit proxy,scene/paint-resource/history mutation. Cancel restores
-pre-drag size; ordinary release keeps size. Existing LEFT Paint settings preserved.
-
-Reviewed1010 reverse cache graph:main + new controls/helper;production Paint/raster/
-new preset/preview;shared Lab/session imports (pins only),shell/
-... 67725 bytes omitted ...
+a1024texel chart at quarter scale,NOT guaran
+... 68174 bytes omitted ...
  in890. Public reference: https://nomadsculpt.com/manual/material
 (texture-panel Opacity uses colour alpha; Auto uses UV when present).
 
