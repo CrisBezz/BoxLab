@@ -1,3 +1,9 @@
+## .1296 — one UV6 completion device check pending; .1295 PASS protected
+
+- [x] .1295 PASS: native two/three-axis Mirror preparation, Auto Unwrap and Undo.
+- [ ] .1296: import a plain texture-free GLB or NOM with material colour, enable Mirror and/or SubD, open UV and Apply modifier for UV. Geometry and plain material remain; modifier turns off. Preview/Cancel, preview/Apply Auto Unwrap, Undo twice, Save/Open and GLB/NOM export.
+- [ ] .1296: mapped, painted, stale, linked, multi-material, vertex-coloured or morphed imported meshes refuse without losing resources. Combined SubD + two/three Mirror axes retains the evaluated form within the result cap.
+
 ## .1295 — device check pending; .1294 PASS protected
 
 - [x] .1294 PASS: native SubD then one Mirror preparation, one Undo checkpoint and Auto Unwrap.
