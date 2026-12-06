@@ -1,0 +1,11 @@
+# Historical documentation archive
+
+Archived at accepted BoxLab v0.36.18.1300 / UV7 PASS on 6 December 2026.
+
+| File | Scope | Original Git blob |
+| --- | --- | --- |
+| [ROADMAP_through_1300_2026-12-06.md](ROADMAP_through_1300_2026-12-06.md) | Complete prior ROADMAP.md, unchanged; 10,915 lines, 1,052,141 bytes. | `4115a5bd41e5a81e9c29c85fbdc0bf07eb0d2c45` |
+
+Original source commit: [8cd1a10ceeab31dfe9b04152ca0426a6d017d62e](https://github.com/CrisBezz/BoxLab/commit/8cd1a10ceeab31dfe9b04152ca0426a6d017d62e).
+
+The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search this historical snapshot for a specific build, tool, failed approach, protection or superseded plan rather than reading it routinely. Historical entries are not current priorities. All old content is preserved in its original order and byte representation. Future milestone archives should be indexed here; no release logs belong in the active roadmap.
