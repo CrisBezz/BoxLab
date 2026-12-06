@@ -9,3 +9,7 @@ Archived at accepted BoxLab v0.36.18.1300 / UV7 PASS on 6 December 2026.
 Original source commit: [8cd1a10ceeab31dfe9b04152ca0426a6d017d62e](https://github.com/CrisBezz/BoxLab/commit/8cd1a10ceeab31dfe9b04152ca0426a6d017d62e).
 
 The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search this historical snapshot for a specific build, tool, failed approach, protection or superseded plan rather than reading it routinely. Historical entries are not current priorities. All old content is preserved in its original order and byte representation. Future milestone archives should be indexed here; no release logs belong in the active roadmap.
+
+## Complete core-document reset
+
+- [All five original core documents at .1300](2026-12-06-build-1300/README.md), exact Git blobs. Existing standalone roadmap archive above is retained for compatibility. The [intermediate active roadmap](https://github.com/CrisBezz/BoxLab/blob/fce124c7a0bd120aa8c0dec2ef7d7647f827dd61/ROADMAP.md) remains pinned; its candidate scope is consolidated into the current queue.
