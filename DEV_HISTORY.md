@@ -1,3 +1,7 @@
+## .1300 user PASS — UV7 accepted — 6 December 2026
+
+Cris confirms .1300 PASS. Protect bounded painted/mapped migration and its guarded refusals. Pages version .1300 observed live. No runtime changes in this record.
+
 ## .1300 — UV7 guarded multi-map completion; .1299 user PASS
 
 Accepted .1299 device migration. Extended existing imported transaction to all referenced PNG UV0 image channels, preserving shared descriptors, opaque/RGBA alpha, image provenance and material factors. Bounded staging migrates each unique image via the existing face triangulation, pads two texels into the gutter, validates 24 MiB output pool and commits once; cancellation/refusal remains nonmutating. Added multi-map GLB/NOM, alpha, Save/Open and padding coverage. Unsupported transforms/JPEG/multi-material/displacement remain guarded. Full suite and live publication results recorded at release. Device acceptance pending.
