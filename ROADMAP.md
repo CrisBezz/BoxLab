@@ -1,5 +1,5 @@
 # BoxLab active roadmap
-Baseline .1300 user PASS, 2026-12-06. Forward work only; old release reports archived.
+Baseline .1300 user PASS, 2026-12-06; .1301 awaits device feedback. Forward work only; old release reports archived.
 
 ## Product direction
 iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV → Paint → Export. Maintain direct touch/Pencil interaction, shallow UI, quad-friendly editable topology, Helios as complementary renderer. No Blender-scale feature accumulation, broad sculpting or voxel remesh by default.
