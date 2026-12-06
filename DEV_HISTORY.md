@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-06 — .1303 three-face inward shoulder; .1302 user PASS
+User accepted Same Facegroup .1302 and supplied a .boxlab model showing straight shoulder seams after inward extrusion. Reproduced the exact 26-vertex/18-face mesh from a three-face raised cube corner followed by opposite three-face negative cut. In the existing through-kernel, conservatively join each cut-face patch to its adjacent wall and split on the diagonal; preserve groups, creases, original mesh, face count, closed topology and exact solid volume. Unsupported shapes keep the established cut. Focused corner/Knife/Through gates 61/61 PASS; full npm test 3696/3696 PASS after correcting the release-owner loader pin. Hosted result pending. Device .1303 pending; next: test three visible diagonals, all-angle overlap, Undo/Redo and Save/Open, then resume M1 audit.
+
 ## 2026-12-06 — .1302 Same Facegroup; .1301 user PASS
 User confirms .1301 Vertex Path PASS. M1 audit found Facegroup authoring and group-name validation in the original owner but no Select Same Facegroup action; added a read-only group query and contextual selection-panel button, with mixed/ungrouped refusal. Existing bridge changes only selected face indices. Focused owner/UI/release 16/16 PASS, protected topology 23/23 PASS, full npm test 3693/3693 PASS. Hosted Topology regression run 2429 SUCCESS, with browser UV/modelling/Retopo/component checks passing; live Pages shell and changed script .1302 verified. Cloud browser lacks WebGL, so no manual viewport PASS inferred. Device .1302 feedback pending; next audit material similarity, saved sets and seam selection.
 
