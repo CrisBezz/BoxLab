@@ -1,3 +1,7 @@
+## .1300 user PASS — protected UV7 migration
+
+- [x] Cris confirms .1300 PASS. Preserve native layered/image/scalar and eligible imported multi-map PNG migration, alpha, image provenance, gutter, Preview/Cancel, one checkpoint, Undo/Redo, Save/Open/export and refusal without mutation.
+
 ## .1300 — UV7 bounded completion device check pending; .1299 PASS
 
 - [x] .1299 user PASS: one opaque imported colour map migration and rollback protected.
