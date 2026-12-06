@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-06 — .1301 Vertex Path; device PASS pending
+M1 owner audit found Grow/Shrink/Connected/Invert/Convert and Loop/Ring/Boundary loaded; shortest path absent. Extended existing advanced-selection action with Vertex Path, using a read-only length-weighted edge route and selection bridge. Two selected endpoints required; disconnected path leaves selection intact. Protected topology gates and final full npm test 3691/3691 PASS; release loader graph and reviewed asset hashes updated. Device PASS pending. Next: device feedback, then audit remaining M1 scopes.
+
 ## 2026-12-06 — documentation reset (no runtime release)
 User requested all development documents and workflows be made efficient. Archived exact Git blobs of the five original core documents at the accepted .1300 baseline 8cd1a10ceeab31dfe9b04152ca0426a6d017d62e; replaced active files with concise forward roadmap, current handoff, workflow, regression index and rolling history. Added targeted reference index and preliminary source-based Nendo/Silo duplicate register. No geometry, UI, tests, cache markers or frozen beta changes. Next: complete candidate source/UI/test audit and implement one confirmed gap. No device test required.
 

@@ -25,6 +25,7 @@ Baseline .1300 PASS, 2026-12-06. This index does not waive earlier contracts. Se
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1301 Vertex Path: two selected vertices produce shortest geometric edge route; disconnected endpoints preserve selection; mode switches and Undo of geometry remain intact. Await user PASS/FAIL.
 - [x] .1300 user PASS (bounded UV7); .1296 UV6 PASS. Historical pending entries do not override these scoped acceptances.
 - [ ] No new device test for documentation reset. Any next runtime build supplies its own 3–6 checks. Historical unconfirmed behavior remains unconfirmed; consult archive for exact scope if touched.
 

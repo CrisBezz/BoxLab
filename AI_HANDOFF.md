@@ -1,5 +1,5 @@
 # BoxLab current handoff
-Updated 2026-12-06 | Documentation reset at accepted build .1300.
+Updated 2026-12-06 | Runtime .1301 pending device feedback; .1300 accepted.
 
 ## Current state
 - main runtime 0.36.18.1300; user PASS on 6 December 2026. Previous acceptance record: 8cd1a10ceeab31dfe9b04152ca0426a6d017d62e. Live Pages .1300 was recorded by that handoff; this documentation-only reset does not deploy new runtime bytes.
@@ -12,7 +12,8 @@ Updated 2026-12-06 | Documentation reset at accepted build .1300.
 - Intermittent right-side visibility previously reported, not conclusively diagnosed; preserve existing diagnostic/stability path. Reopen only on fresh evidence.
 
 ## Next work
-User requested consolidated Nendo/Silo source audit, then efficient documentation. Documentation is now separated; no runtime changes. Next /nextbuild: finish source/UI/test audit of proposed gaps in ROADMAP, then implement only confirmed missing/high-value functionality. Circle, Vertex Slide, triangle-pair cleanup, selection Grow/Shrink/Connected/Invert/Convert, Loop/Ring/Boundary, Mesh Health and UV Stitch/equal density are not new tools. See docs/DEVELOPMENT_REFERENCE.md and docs/NENDO_SILO_AUDIT.md. Candidate gaps are not yet certified absent.
+Build .1301 adds Vertex Path in the existing selection context: select exactly two vertices to select the shortest geometric route along mesh edges. Disconnected endpoints leave selection unchanged. Automated gates are recorded in DEV_HISTORY; device PASS is pending.
+Documentation is now separated. Next /nextbuild: continue source/UI/test audit of proposed gaps in ROADMAP, then implement only confirmed missing/high-value functionality. Circle, Vertex Slide, triangle-pair cleanup, selection Grow/Shrink/Connected/Invert/Convert, Loop/Ring/Boundary, Mesh Health and UV Stitch/equal density are not new tools. See docs/DEVELOPMENT_REFERENCE.md and docs/NENDO_SILO_AUDIT.md. Remaining candidate gaps are not certified absent.
 
 ## Reading
 Read AI_WORKFLOW, ROADMAP and TEST_CHECKLIST; recent DEV_HISTORY only. For exact older contracts or build evidence use docs/DEVELOPMENT_REFERENCE.md and the immutable archive index. Do not read million-character archives at startup. Current user device checks: none for documentation-only work. Verify actual main/live before next release.

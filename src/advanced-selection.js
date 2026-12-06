@@ -1,4 +1,5 @@
 import {selectionGraph,stepRegion} from './face-selection-regions.js?v=0.36.18.1004';
+import {shortestVertexPath} from './selection-shortest-path.js?v=0.36.18.1301';
 const bridge=()=>globalThis.__boxlabSelectionBridge,state=()=>globalThis.__boxlabBridgeState;
 const ids=()=>bridge()?.indices?.()||[],mode=()=>bridge()?.mode?.(),set=x=>bridge()?.set?.(mode(),x);
 function graph(){return selectionGraph(state()?.mesh,mode());}
@@ -6,3 +7,22 @@ function grow(){set(stepRegion(state()?.mesh,mode(),ids(),'grow'))}function shri
 function angle(){if(mode()!=='face')return;const mesh=state()?.mesh,g=graph(),limit=Number(document.querySelector('#angleSelectThreshold').value),out=new Set(ids()),q=[...out];while(q.length){const i=q.pop(),n=mesh.faceNormal(i);g[i]?.forEach(j=>{if(!out.has(j)&&n.angleTo(mesh.faceNormal(j))*180/Math.PI<=limit){out.add(j);q.push(j)}})}set([...out])}
 function normal(){if(mode()!=='face'||!ids().length)return;const mesh=state()?.mesh,limit=Number(document.querySelector('#angleSelectThreshold').value),seeds=ids().map(i=>mesh.faceNormal(i));set(mesh.faces.flatMap((_,i)=>seeds.some(n=>n.angleTo(mesh.faceNormal(i))*180/Math.PI<=limit)?[i]:[]))}
 document.querySelector('#growSelectionBtn')?.addEventListener('click',grow);document.querySelector('#shrinkSelectionBtn')?.addEventListener('click',shrink);document.querySelector('#connectedSelectionBtn')?.addEventListener('click',connected);document.querySelector('#angleSelectionBtn')?.addEventListener('click',angle);document.querySelector('#normalSelectionBtn')?.addEventListener('click',normal);document.querySelector('#angleSelectThreshold')?.addEventListener('input',e=>document.querySelector('#angleSelectThresholdOut').textContent=`${e.target.value}°`);
+const pathButton=document.createElement?.('button');
+if(pathButton){
+pathButton.id='shortestVertexPathBtn';pathButton.type='button';pathButton.textContent='Path';
+pathButton.title='Select the shortest edge route between exactly two selected vertices';
+document.querySelector('.selection-grow-actions')?.appendChild(pathButton);
+function syncPath(){pathButton.hidden=mode()!=='vertex';pathButton.disabled=mode()!=='vertex'||ids().length!==2;}
+pathButton.addEventListener('click',()=>{
+ if(mode()!=='vertex')return;
+ const endpoints=ids();if(endpoints.length!==2)return;
+ const result=shortestVertexPath(state()?.mesh,endpoints[0],endpoints[1]);
+ if(!result){const status=document.querySelector('#selectionStatus');if(status)status.textContent='Path · selected vertices are disconnected';return;}
+ set(result);const status=document.querySelector('#selectionStatus');if(status)status.textContent=`Vertex Path • ${result.length} selected`;
+ syncPath();
+});
+document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(syncPath));
+window.addEventListener('boxlab-bridge-state',syncPath);
+document.addEventListener('pointerup',()=>queueMicrotask(syncPath),true);
+syncPath();
+}
