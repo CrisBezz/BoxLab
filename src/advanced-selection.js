@@ -1,5 +1,6 @@
 import {selectionGraph,stepRegion} from './face-selection-regions.js?v=0.36.18.1004';
 import {shortestVertexPath} from './selection-shortest-path.js?v=0.36.18.1301';
+import {matchingSelectedFacegroup} from './selection-facegroup.js?v=0.36.18.1302';
 const bridge=()=>globalThis.__boxlabSelectionBridge,state=()=>globalThis.__boxlabBridgeState;
 const ids=()=>bridge()?.indices?.()||[],mode=()=>bridge()?.mode?.(),set=x=>bridge()?.set?.(mode(),x);
 function graph(){return selectionGraph(state()?.mesh,mode());}
@@ -25,4 +26,24 @@ document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMic
 window.addEventListener('boxlab-bridge-state',syncPath);
 document.addEventListener('pointerup',()=>queueMicrotask(syncPath),true);
 syncPath();
+}
+const groupButton=document.createElement?.('button');
+if(groupButton){
+ groupButton.id='selectMatchingFacegroupBtn';groupButton.type='button';groupButton.textContent='Same Facegroup';
+ groupButton.title='Select all faces with the same named Facegroup as the selected faces';
+ const row=document.createElement('div');row.className='selection-grow-actions';row.appendChild(groupButton);
+ document.querySelector('.selection-context')?.appendChild(row);
+ function match(){return typeof matchingSelectedFacegroup==='function'?matchingSelectedFacegroup(state()?.mesh,{mode,indices:ids}):{ok:false};}
+ function syncGroup(){row.hidden=mode()!=='face';row.style.display=row.hidden?'none':'';groupButton.disabled=mode()!=='face'||!match().ok;}
+ groupButton.addEventListener('click',()=>{
+  if(mode()!=='face')return;
+  const result=match();if(!result.ok)return;
+  set(result.indices);
+  const status=document.querySelector('#selectionStatus');if(status)status.textContent=`Facegroup ${result.name} • ${result.indices.length} faces selected`;
+  syncGroup();
+ });
+ document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(syncGroup));
+ window.addEventListener('boxlab-bridge-state',syncGroup);
+ document.addEventListener('pointerup',()=>queueMicrotask(syncGroup),true);
+ syncGroup();
 }

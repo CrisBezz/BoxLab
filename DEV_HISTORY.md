@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-06 — .1302 Same Facegroup; .1301 user PASS
+User confirms .1301 Vertex Path PASS. M1 audit found Facegroup authoring and group-name validation in the original owner but no Select Same Facegroup action; added a read-only group query and contextual selection-panel button, with mixed/ungrouped refusal. Existing bridge changes only selected face indices. Focused owner/UI/release 16/16 PASS, protected topology 23/23 PASS, full npm test 3693/3693 PASS. Device .1302 feedback pending; next audit material similarity, saved sets and seam selection.
+
 ## 2026-12-06 — .1301 Vertex Path; device PASS pending
 M1 owner audit found Grow/Shrink/Connected/Invert/Convert and Loop/Ring/Boundary loaded; shortest path absent. Extended existing advanced-selection action with Vertex Path, using a read-only length-weighted edge route and selection bridge. Two selected endpoints required; disconnected path leaves selection intact. Protected topology gates and final full npm test 3691/3691 PASS; release loader graph and reviewed asset hashes updated. Device PASS pending. Next: device feedback, then audit remaining M1 scopes.
 
