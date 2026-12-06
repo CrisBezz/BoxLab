@@ -324,10 +324,10 @@ function rebuildInwardBandFrames(before,trial,ids,eps){
   }
   return rebuilt;
 }
-// A three-face corner cut against an already extruded cage can leave the old
-// cage-to-cap edge running straight across each shoulder. Join the cut-face
-// patch to its neighbouring wall, then split on the opposite diagonal. The
-// surface and volume stay fixed; only the actual mesh edge changes.
+// A three-face corner cut against an already extruded cage can leave a straight
+// seam across each shoulder. The desired outer-to-cap corner edges already
+// exist. Join the two surface patches across each unwanted seam, anchoring the
+// displayed fan at the old corner so its triangles retain the exact surface.
 function rebuildThreeFaceShoulders(before,trial,ids,eps){
   if(ids.length!==3||ids.some(i=>before.faces[i].length!==4))return trial;
   const normals=ids.map(i=>areaVector(before.faces[i].map(v=>before.vertices[v])).normalize());
@@ -353,13 +353,14 @@ function rebuildThreeFaceShoulders(before,trial,ids,eps){
       });
     });
     if(candidates.length!==1)continue;
-    const {index,adjacent,a,b,c}=candidates[0],f=mesh.faces[index],g=mesh.faces[adjacent];
+    const {index,adjacent,a,b}=candidates[0],f=mesh.faces[index],g=mesh.faces[adjacent];
     const path=(face,start,end)=>{const out=[start];for(let k=(face.indexOf(start)+1)%face.length;k!==face.indexOf(end);k=(k+1)%face.length){if(out.length>face.length)return null;out.push(face[k]);}out.push(end);return out;};
     const merged=path(f,b,a).concat(path(g,a,b).slice(1,-1));
-    const first=path(merged,a,c),second=path(merged,c,a);
-    if(first.length<3||second.length<3||new Set(merged).size!==merged.length)continue;
+    if(merged.length<3||new Set(merged).size!==merged.length)continue;
+    const rotated=merged.slice(merged.indexOf(a)).concat(merged.slice(0,merged.indexOf(a)));
     const candidate=Object.assign(Object.create(Object.getPrototypeOf(mesh)),mesh,{faces:mesh.faces.map(face=>[...face])});
-    candidate.faces[index]=first;candidate.faces[adjacent]=second;
+    candidate.faces[index]=rotated;candidate.faces.splice(adjacent,1);
+    candidate.faceGroups=mesh.faceGroups.filter((_,j)=>j!==adjacent);
     const oldVolume=mesh.faces.reduce((sum,face)=>{for(let k=1;k<face.length-1;k++)sum+=mesh.vertices[face[0]].dot(mesh.vertices[face[k]].clone().cross(mesh.vertices[face[k+1]]))/6;return sum;},0);
     const newVolume=candidate.faces.reduce((sum,face)=>{for(let k=1;k<face.length-1;k++)sum+=candidate.vertices[face[0]].dot(candidate.vertices[face[k]].clone().cross(candidate.vertices[face[k+1]]))/6;return sum;},0);
     if(Math.abs(newVolume-oldVolume)>Math.max(eps**3*64,Math.abs(oldVolume)*1e-8)||!validateThrough(candidate,eps).ok)continue;
