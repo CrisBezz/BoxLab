@@ -1,3 +1,7 @@
+## .1300 UV7 user PASS — 6 December 2026
+
+UV7 bounded painted and mapped Auto Unwrap is accepted. Preserve its migration, history, alpha and guard contracts. Move to the audited Nendo/Silo packages or an explicit user priority; transformed/JPEG/displacement imports remain a separate future scope.
+
 ## .1300 — UV7 bounded mapped migration completion; .1299 PASS — 5 December 2026
 
 Protect accepted .1299 single-colour imported migration. UV7 now stages multi-channel GLB/NOM PNG UV0 images and native layered/scalar paint under one reversible history checkpoint, preserving factors, alpha, shared map references and project/export provenance. Imported images receive two pixels of edge padding. Complete means the guarded 0–1, single-material, independent Base path; transformed or alternate UV sets, JPEG, displacement, arbitrary import attributes and multi-material resources remain outside eligibility until a separate explicit transfer is designed. Device test multi-map imported and layered native targets, Preview/Cancel, Apply, Undo/Redo, Save/Open and export. Next priority: user feedback on migration quality, then the Nendo/Silo roadmap packages as audited separately.
