@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1304",
+      "url": "./src/drawer-ui.js?v=0.36.18.1305",
       "target": "src/drawer-ui.js",
-      "sha256": "a317dcab8303cdb5e681c3fa9cff6f367e3c6642692a9341d7c97ca68c350455"
+      "sha256": "34ba03cdc02fea411e33f7bf00c15276d835193ac2014a7c5ced358d88419123"
     },
     {
       "owner": "index.html",
@@ -311,9 +311,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-face-direct.js?v=0.36.18.1304",
+      "url": "./src/multi-face-direct.js?v=0.36.18.1305",
       "target": "src/multi-face-direct.js",
-      "sha256": "93ea6ece453b58fd61f152c940c1e63b2a9fb23555dee5dce1886cdb6035f55e"
+      "sha256": "61f113bce06e7fdcfdfc9f78a742cc7591798164ce91a966d9aea05c08c94daa"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1304",
+      "url": "./src/release-version.js?v=0.36.18.1305",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1303",
+      "url": "./face-workflow-layout.js?v=0.36.18.1305",
       "target": "src/face-workflow-layout.js",
-      "sha256": "ddff9462e137c35248338bf867b86b9e08f5966c2668f94b1a552ef01fb5955a"
+      "sha256": "75c2c971380e0b901bc1e1c43a744c240a791b1ed15310519beac4a37867787a"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1135,9 +1135,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./sequential-through-fallback.js?v=0.36.18.1304",
+      "url": "./sequential-through-fallback.js?v=0.36.18.1305",
       "target": "src/sequential-through-fallback.js",
-      "sha256": "849016523f2ce5f138518d72513087c71e7a3bd850f6fa56ea006982c8925d63"
+      "sha256": "6dceceb4efb92f453209e97f9ab66de6d2fbc16d41f4977a5bee921dad2aa282"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1304",
+      "url": "./release-version.js?v=0.36.18.1305",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -1791,9 +1791,9 @@
     },
     {
       "owner": "src/multi-face-direct.js",
-      "url": "./through-kernel.js?v=0.36.18.1304",
+      "url": "./through-kernel.js?v=0.36.18.1305",
       "target": "src/through-kernel.js",
-      "sha256": "c92d30fb388c4762b30973b70b58a364392d8c9baf9c75a167887f62acbeeff3"
+      "sha256": "2d2e2a61915b2a0475bbc528739754b5aaaf0301dd26507a9d6c5d350123d2d1"
     },
     {
       "owner": "src/multi-face-direct.js",
@@ -1957,9 +1957,9 @@
     },
     {
       "owner": "src/sequential-through-fallback.js",
-      "url": "./through-kernel.js?v=0.36.18.1304",
+      "url": "./through-kernel.js?v=0.36.18.1305",
       "target": "src/through-kernel.js",
-      "sha256": "c92d30fb388c4762b30973b70b58a364392d8c9baf9c75a167887f62acbeeff3"
+      "sha256": "2d2e2a61915b2a0475bbc528739754b5aaaf0301dd26507a9d6c5d350123d2d1"
     },
     {
       "owner": "src/sequential-through-fallback.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1304",
+      "url": "./src/shell-comparison.js?v=0.36.18.1305",
       "target": "src/shell-comparison.js",
-      "sha256": "ad4b2dd8f584f4de8690341bb9c7ab3b5d52f410f5a927fcc3e3a6d3fbd65a94"
+      "sha256": "20e2d6415fe8724eba6d95feaf22e1d98105b02208181adf88777c7682a5846a"
     },
     {
       "owner": "src/main.js",
@@ -4205,6 +4205,18 @@
       "url": "./facegroup-authoring.js?v=0.36.18.995",
       "target": "src/facegroup-authoring.js",
       "sha256": "943d540360e3df3ab2646cb1c5ddc2d5967517a88375bf9934571b345cf0c917"
+    },
+    {
+      "owner": "src/connected-inward-parity.js",
+      "url": "./through-kernel.js?v=0.36.18.1305",
+      "target": "src/through-kernel.js",
+      "sha256": "2d2e2a61915b2a0475bbc528739754b5aaaf0301dd26507a9d6c5d350123d2d1"
+    },
+    {
+      "owner": "src/multi-face-direct.js",
+      "url": "./connected-inward-parity.js?v=0.36.18.1305",
+      "target": "src/connected-inward-parity.js",
+      "sha256": "1bc2136838c69c3bf4c8871acc2a52dd65c9d120b5256d1269c2e0c3ca5d8949"
     }
   ]
 }

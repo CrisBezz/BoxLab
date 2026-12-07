@@ -1,11 +1,11 @@
 # BoxLab active roadmap
-Baseline .1302 user PASS, 2026-12-06; .1303 corner fix FAIL; .1304 correction awaits device feedback. Forward work only; old release reports archived.
+Baseline .1302 user PASS, 2026-12-06; .1303/.1304 corner fixes FAIL; .1305 correction awaits device feedback. Forward work only; old release reports archived.
 
 ## Product direction
 iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV → Paint → Export. Maintain direct touch/Pencil interaction, shallow UI, quad-friendly editable topology, Helios as complementary renderer. No Blender-scale feature accumulation, broad sculpting or voxel remesh by default.
 
 ## Current milestone
-UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279); user-requested three-face corner repair .1303 failed placement, .1304 correction awaits testing. Then complete Nendo/Silo gap audit against real UI/action/test owners and choose one confirmed gap per build.
+UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279); user-requested three-face corner repairs .1303/.1304 failed, .1305 directional correction awaits testing. Then complete Nendo/Silo gap audit against real UI/action/test owners and choose one confirmed gap per build.
 
 ## Consolidated modelling queue (candidate scope, not a claim of absence)
 | ID | Package | Remaining scope / dependency |

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {EditableMesh} from '../../src/mesh.js';
 import {History} from '../../src/history.js';
 import {planThrough,buildThrough,firstThroughContact,buildNegativeExtrude} from '../../src/through-kernel.js';
+import {connectedInwardIfEquivalent} from '../../src/connected-inward-parity.js';
 import {gateClosedEdit,topologySummary} from '../../src/topology-seam-conformance.js';
 
 export const bands=[3,5,8,10];
@@ -35,7 +36,7 @@ export function faceRuntime(m,ids,{fallback=false,sourceTransform=source=>source
   const document={querySelector:get,querySelectorAll:()=>[],addEventListener:(t,f)=>add(documentHandlers,t,f),dispatchEvent:e=>{events.push(e);for(const fn of documentHandlers.get(e.type)||[])fn(e);}};
   const window={addEventListener:(t,f)=>add(windowHandlers,t,f)};
   const bridge={mode:()=> 'face',indices:()=>selected,pick:()=>({index:selected[0]}),set:(mode,next)=>{selected=[...next];}};
-  const context={planConcaveBandWalls,THREE,document,window,planThrough,buildThrough,firstThroughContact,buildNegativeExtrude,gateClosedEdit,topologySummary,queueMicrotask,Event,
+  const context={planConcaveBandWalls,THREE,document,window,planThrough,buildThrough,firstThroughContact,buildNegativeExtrude,connectedInwardIfEquivalent,gateClosedEdit,topologySummary,queueMicrotask,Event,
     CustomEvent:class{constructor(type,{detail}={}){this.type=type;this.detail=detail;}},
     __boxlabBridgeState:state,__boxlabSelectionBridge:bridge,__boxlabHistory:history};
   vm.createContext(context);

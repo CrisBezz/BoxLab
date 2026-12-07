@@ -324,50 +324,6 @@ function rebuildInwardBandFrames(before,trial,ids,eps){
   }
   return rebuilt;
 }
-// A three-face corner cut against an already extruded cage can leave a straight
-// seam across each shoulder. The desired outer-to-cap corner edges already
-// exist. Join the two surface patches across each unwanted seam, anchoring the
-// displayed fan at the old corner so its triangles retain the exact surface.
-function rebuildThreeFaceShoulders(before,trial,ids,eps){
-  if(ids.length!==3||ids.some(i=>before.faces[i].length!==4))return trial;
-  const normals=ids.map(i=>areaVector(before.faces[i].map(v=>before.vertices[v])).normalize());
-  if(normals.some((n,i)=>normals.some((m,j)=>i<j&&Math.abs(n.dot(m))>1e-5)))return trial;
-  const sourceVertices=new Set(ids.flatMap(i=>before.faces[i]));
-  const caps=before.faces.filter((face,i)=>!ids.includes(i)&&face.every(v=>!sourceVertices.has(v)));
-  let mesh=trial;
-  for(const fi of ids){
-    const source=before.faces[fi].map(v=>before.vertices[v]),origin=source[0],normal=normals[ids.indexOf(fi)];
-    const onSource=v=>source.some(p=>p.distanceTo(mesh.vertices[v])<=eps*4);
-    const candidates=[];
-    mesh.faces.forEach((f,index)=>{
-      if(areaVector(f.map(v=>mesh.vertices[v])).normalize().dot(normal)<.999999||
-         f.some(v=>Math.abs(mesh.vertices[v].clone().sub(origin).dot(normal))>eps*4))return;
-      f.forEach((a,k)=>{
-        const b=f[(k+1)%f.length],c=f[(k+2)%f.length];
-        if(!onSource(a)||onSource(b)||onSource(c))return;
-        const capOwners=caps.reduce((count,face)=>count+(face.some(v=>before.vertices[v].distanceTo(mesh.vertices[c])<=eps*4)?1:0),0);
-        if(capOwners<2)return;
-        const adjacent=mesh.faces.findIndex((g,j)=>j!==index&&g.some((v,t)=>v===b&&g[(t+1)%g.length]===a));
-        if(adjacent<0||mesh.faceGroups?.[index]!==mesh.faceGroups?.[adjacent]||(mesh.creases.get(topology().edgeKey(a,b))||0)>0)return;
-        candidates.push({index,adjacent,a,b,c});
-      });
-    });
-    if(candidates.length!==1)continue;
-    const {index,adjacent,a,b}=candidates[0],f=mesh.faces[index],g=mesh.faces[adjacent];
-    const path=(face,start,end)=>{const out=[start];for(let k=(face.indexOf(start)+1)%face.length;k!==face.indexOf(end);k=(k+1)%face.length){if(out.length>face.length)return null;out.push(face[k]);}out.push(end);return out;};
-    const merged=path(f,b,a).concat(path(g,a,b).slice(1,-1));
-    if(merged.length<3||new Set(merged).size!==merged.length)continue;
-    const rotated=merged.slice(merged.indexOf(a)).concat(merged.slice(0,merged.indexOf(a)));
-    const candidate=Object.assign(Object.create(Object.getPrototypeOf(mesh)),mesh,{faces:mesh.faces.map(face=>[...face])});
-    candidate.faces[index]=rotated;candidate.faces.splice(adjacent,1);
-    candidate.faceGroups=mesh.faceGroups.filter((_,j)=>j!==adjacent);
-    const oldVolume=mesh.faces.reduce((sum,face)=>{for(let k=1;k<face.length-1;k++)sum+=mesh.vertices[face[0]].dot(mesh.vertices[face[k]].clone().cross(mesh.vertices[face[k+1]]))/6;return sum;},0);
-    const newVolume=candidate.faces.reduce((sum,face)=>{for(let k=1;k<face.length-1;k++)sum+=candidate.vertices[face[0]].dot(candidate.vertices[face[k]].clone().cross(candidate.vertices[face[k+1]]))/6;return sum;},0);
-    if(Math.abs(newVolume-oldVolume)>Math.max(eps**3*64,Math.abs(oldVolume)*1e-8)||!validateThrough(candidate,eps).ok)continue;
-    mesh=candidate;
-  }
-  return mesh;
-}
 // Retopologize one connected convex four-corner annulus around a one-row band.
 // The clipping/classification and solid volume never change.
 function rebuildSingleInwardBandFrame(before,trial,ids,eps){
@@ -498,7 +454,7 @@ export function buildNegativeExtrude(before,faceIndices,distance,relief={points:
       if(!trial.faces.length)fail('entire-solid-removal');
       delete trial.edges;
     }
-    if(!relief.points.length){trial=rebuildInwardBandFrames(before,trial,ids,eps);trial=rebuildThreeFaceShoulders(before,trial,ids,eps);}
+    if(!relief.points.length)trial=rebuildInwardBandFrames(before,trial,ids,eps);
     trial.compactUnusedVertices?.({preserveLoose:true});
     // Identify surviving recessed caps geometrically, after every cutter has run.
     const faceIndicesOut=[];
