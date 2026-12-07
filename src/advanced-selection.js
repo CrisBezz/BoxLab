@@ -47,3 +47,31 @@ if(groupButton){
  document.addEventListener('pointerup',()=>queueMicrotask(syncGroup),true);
  syncGroup();
 }
+// Reuse the UV owner's session-local seam marks; Selection only reads them.
+const seamButton=document.createElement?.('button');
+if(seamButton){
+ seamButton.id='selectMarkedUVSeamsBtn';seamButton.type='button';seamButton.textContent='Marked Seams';
+ seamButton.title='Select edges marked as guides for Seam Unwrap';
+ const row=document.createElement('div');row.className='selection-grow-actions';row.appendChild(seamButton);
+ document.querySelector('.selection-context')?.appendChild(row);
+ function marked(){
+  const mesh=state()?.mesh,manager=globalThis.__boxlabObjectManager,object=manager?.objects?.find(o=>o.id===manager.activeId);
+  if(!mesh||!object)return [];
+  const marks=globalThis.__boxlabUVTools?.getMarkedEdges?.(object,mesh);
+  if(!Array.isArray(marks)||!marks.length)return [];
+  const keys=new Set(marks.filter(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isInteger)).map(([a,b])=>a<b?`${a}:${b}`:`${b}:${a}`));
+  return mesh.edges().flatMap((e,i)=>keys.has(e.a<e.b?`${e.a}:${e.b}`:`${e.b}:${e.a}`)?[i]:[]);
+ }
+ function syncSeams(){row.hidden=mode()!=='edge';row.style.display=row.hidden?'none':'';seamButton.disabled=row.hidden||!marked().length;}
+ seamButton.addEventListener('click',()=>{
+  if(mode()!=='edge')return;
+  const result=marked();if(!result.length)return;
+  set(result);
+  const status=document.querySelector('#selectionStatus');if(status)status.textContent=`Marked UV seams • ${result.length} edges selected`;
+  syncSeams();
+ });
+ document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(syncSeams));
+ window.addEventListener('boxlab-bridge-state',syncSeams);
+ document.addEventListener('pointerup',()=>queueMicrotask(syncSeams),true);
+ syncSeams();
+}

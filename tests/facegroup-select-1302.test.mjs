@@ -13,7 +13,7 @@ test('loaded selection owner selects the matching Facegroup through the original
  const doc={createElement:node,querySelector:key=>nodes.get(key)||null,addEventListener(){}};
  const mesh={faces:[[0,1,2],[2,3,4],[4,5,6],[6,7,8]],faceGroups:['Roof','Wall','Roof',null]};
  let mode='face',selected=[0];
- const context={document:doc,window:{addEventListener:(type,fn)=>listeners.set(type,fn)},queueMicrotask:fn=>fn(),matchingSelectedFacegroup,
+ const context={document:doc,window:{addEventListener:(type,fn)=>{const prior=listeners.get(type);listeners.set(type,prior?()=>{prior();fn()}:fn)}},queueMicrotask:fn=>fn(),matchingSelectedFacegroup,
   __boxlabBridgeState:{mesh},__boxlabSelectionBridge:{mode:()=>mode,indices:()=>selected,set:(_mode,ids)=>{selected=ids}}};
  vm.createContext(context);vm.runInContext(source,context);
  const button=nodes.get('.selection-context').children[0].children[0];
