@@ -1,5 +1,5 @@
 # BoxLab active regression checklist
-Baseline .1300 PASS, 2026-12-06. This index does not waive earlier contracts. Search matching archive sections and actual tests before touching a subsystem.
+Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This index does not waive earlier contracts. Search matching archive sections and actual tests before touching a subsystem.
 
 ## Every runtime build
 - [ ] Actual requested tool owner, valid preview/apply/cancel, invalid/refusal unchanged; one Undo step, exact Undo/Redo; selection/state survives as appropriate.
@@ -13,7 +13,7 @@ Baseline .1300 PASS, 2026-12-06. This index does not waive earlier contracts. Se
 |---|---|
 | Navigation/input | One-finger orbit, two-finger pan/pinch/twist, two/three-finger Undo/Redo, stable pivot, selection retained, Pencil vs finger ownership, background exit/orbit, gizmo release/recovery. |
 | Selection | Modeless first pick and explicit mode lock; hover preview only; Front/Through distinction; concave visible hits; Lasso/DRAG/hold candidates; selection persistence and conversion; no selection stealing active Knife/tool. |
-| Topology | For Knife/Loop/extrusion/clipping/assembly/seam/weld/selection-owner changes run tests/corner-recess-1183.test.mjs, tests/knife-multiface-1182.test.mjs, tests/many-region-through-1186.test.mjs, tests/face-extrude-launch-1187.test.mjs and full npm test. Preserve exact .1183/.1185 success and genuine invalid Through refusal; no stale selection restoration, no commit on launch. .1279 inward behavior accepted; .1280 overlap fallback withdrawn. .1303/.1304 shoulder retopology device FAIL. .1305 connected corner may replace finite result only with exact two-way oriented displayed-surface coverage, area/volume and manifold parity; restored .1279 kernel remains fallback. |
+| Topology | For Knife/Loop/extrusion/clipping/assembly/seam/weld/selection-owner changes run tests/corner-recess-1183.test.mjs, tests/knife-multiface-1182.test.mjs, tests/many-region-through-1186.test.mjs, tests/face-extrude-launch-1187.test.mjs and full npm test. Preserve exact .1183/.1185 success and genuine invalid Through refusal; no stale selection restoration, no commit on launch. .1279 inward behavior accepted; .1280 overlap fallback withdrawn. .1303/.1304 shoulder retopology device FAIL. .1305 Group1 inward corner user PASS (protected "holy grail"): six longitudinal quad walls, no transverse shoulder edges. Keep tests/fixtures/inward-group1-1305.boxlab and tests/connected-inward-1305.test.mjs as mandatory actual-owner regressions. Connected corner may replace finite result only with exact two-way oriented displayed-surface coverage, area/volume and manifold parity; restored .1279 kernel remains fallback. |
 | Boolean | .1283 PASS: late UI-ready launch, Cut/Union/Intersect on coplanar cubes, original operands on failure; manifold checks, history. |
 | Modelling | Vertex/Edge/Face Extrude and Bevel, exact and Repeat, Slide, Bridge, Shell/Sweep, Circle, cleanup, alignment, crease/UV/group metadata; no unrelated topology changes; validated transactional commits. |
 | Objects | Original Multi pin; linked shared source, independent placement, Make Unique including final instance, Reference read-only, live Array/Boolean and Mirror/SubD evaluation, Group and empty scene Undo. |
@@ -25,7 +25,7 @@ Baseline .1300 PASS, 2026-12-06. This index does not waive earlier contracts. Se
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
-- [ ] .1305 inward corner: select the three red faces in the 15-vertex/12-face pre-cut stage and extrude inward; check new blue sidewall edges run with the inward movement and the green-crossed transverse cuts are absent. Orbit all corners, then Undo/Redo and Save/Open. Check .1279 ordinary inward cuts. Await user PASS/FAIL.
+- [x] .1305 Group1 three-face inward corner user PASS: longitudinal sidewall edges, no unwanted transverse shoulder cuts. Automated exact fixture checks geometry, manifold, parity and Undo/Redo. Save/Open and unrelated shapes remain individually gated when touched.
 - [x] .1301 Vertex Path user PASS (scope as tested by user); protected.
 - [x] .1300 user PASS (bounded UV7); .1296 UV6 PASS. Historical pending entries do not override these scoped acceptances.
 - [ ] No new device test for documentation reset. Any next runtime build supplies its own 3–6 checks. Historical unconfirmed behavior remains unconfirmed; consult archive for exact scope if touched.
