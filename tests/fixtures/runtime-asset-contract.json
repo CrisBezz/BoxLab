@@ -34,9 +34,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/advanced-selection.js?v=0.36.18.1306",
+      "url": "./src/advanced-selection.js?v=0.36.18.1307",
       "target": "src/advanced-selection.js",
-      "sha256": "25ce05bdbe82b3a5d181a42ca29ae7e10909a77ab10cf8c1c8f92b5767542dc4"
+      "sha256": "d82679ae15653559a301a8c867a041e0ddc8c789de1d82a504d7fd9f2da56562"
     },
     {
       "owner": "index.html",
@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1306",
+      "url": "./src/drawer-ui.js?v=0.36.18.1307",
       "target": "src/drawer-ui.js",
-      "sha256": "3cf5abe2321fd21db26c672a57f35848395c76fcc28951febda62ca0ab2dc95c"
+      "sha256": "f43e61710b0d00c0084ecd0f1c4c10aaefa86ef8428340cf516da781700bda91"
     },
     {
       "owner": "index.html",
@@ -304,9 +304,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1300",
+      "url": "./src/mesh-health.js?v=0.36.18.1307",
       "target": "src/mesh-health.js",
-      "sha256": "5757dfe332a073877534fe5d91df9e188883d7188e851965c04f16434efa7d0c",
+      "sha256": "7d8c6ba3ab804bb540020b79388317942ec2622bcba465bd2647a792990055e3",
       "sourceVersion": "0.36.18.880"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1306",
+      "url": "./src/release-version.js?v=0.36.18.1307",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1306",
+      "url": "./face-workflow-layout.js?v=0.36.18.1307",
       "target": "src/face-workflow-layout.js",
-      "sha256": "6be25a4076680d2c6af108874b898536f5ed3164483360139b97926d7fd1111a"
+      "sha256": "2a69c46bfc23500ff9579f9ed97e6ba55f61a9edbeb739159196bdd9b80dc85a"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1306",
+      "url": "./release-version.js?v=0.36.18.1307",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1306",
+      "url": "./src/shell-comparison.js?v=0.36.18.1307",
       "target": "src/shell-comparison.js",
-      "sha256": "a009537678c100dfb6cb82623a93c577d6aeda65cfc20308fe7a68279a4b978e"
+      "sha256": "3a5ed1cc3b8406531f93dbe92f99b4838ca5966e733b4c1c6d0fb177f388b0c6"
     },
     {
       "owner": "src/main.js",

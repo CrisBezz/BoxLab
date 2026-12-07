@@ -25,7 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
-- [ ] .1306 Edge Selection → Marked Seams: mark two shared edges in UV tools, select another edge, use Selection → Marked Seams; verify only the marked edges become selected. Clear one mark and repeat; confirm ordinary Edge and Facegroup selection, Undo/Redo and .1305 inward extrusion remain sound. Await user PASS/FAIL.
+- [ ] .1307 repair after .1306 FAIL (button stayed disabled): Edge Selection → Marked Seams: mark two shared edges in UV tools, select another edge, use Selection → Marked Seams; verify only the marked edges become selected. Clear one mark and repeat; confirm ordinary Edge and Facegroup selection, Undo/Redo and .1305 inward extrusion remain sound. Await user PASS/FAIL.
 - [x] .1305 Group1 three-face inward corner user PASS: longitudinal sidewall edges, no unwanted transverse shoulder cuts. Automated exact fixture checks geometry, manifold, parity and Undo/Redo. Save/Open and unrelated shapes remain individually gated when touched.
 - [x] .1301 Vertex Path user PASS (scope as tested by user); protected.
 - [x] .1300 user PASS (bounded UV7); .1296 UV6 PASS. Historical pending entries do not override these scoped acceptances.

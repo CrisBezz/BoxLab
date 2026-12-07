@@ -55,9 +55,9 @@ if(seamButton){
  const row=document.createElement('div');row.className='selection-grow-actions';row.appendChild(seamButton);
  document.querySelector('.selection-context')?.appendChild(row);
  function marked(){
-  const mesh=state()?.mesh,manager=globalThis.__boxlabObjectManager,object=manager?.objects?.find(o=>o.id===manager.activeId);
-  if(!mesh||!object)return [];
-  const marks=globalThis.__boxlabUVTools?.getMarkedEdges?.(object,mesh);
+  const mesh=state()?.mesh;
+  if(!mesh)return [];
+  const marks=globalThis.__boxlabUVTools?.getMarkedEdges?.();
   if(!Array.isArray(marks)||!marks.length)return [];
   const keys=new Set(marks.filter(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isInteger)).map(([a,b])=>a<b?`${a}:${b}`:`${b}:${a}`));
   return mesh.edges().flatMap((e,i)=>keys.has(e.a<e.b?`${e.a}:${e.b}`:`${e.b}:${e.a}`)?[i]:[]);

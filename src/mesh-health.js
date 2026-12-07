@@ -644,6 +644,7 @@ globalThis.__boxlabMeshHealth={version:VERSION,analyze:analyzeMeshHealth,repair,
 
 const uvNotice=panel.querySelector('#uvToolsNotice');
 globalThis.__boxlabUVTools={
+ getMarkedEdges:(object=activeObject(),mesh=liveMesh())=>object&&mesh?[...seamMarks(object,mesh).values()]:[],
  open({notice=''}={}){
   launch({uvOnly:true});if(!active||!uvOnly)return false;
   const count=seamMarks(activeObject(),liveMesh()).size;
