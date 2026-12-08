@@ -1,16 +1,16 @@
 # BoxLab active roadmap
-Baseline .1308 UV transition + Quick Sets user PASS; .1309 asymmetric inward correction FAIL; .1310 clean shoulder topology pending device, 2026-12-08; .1305 inward corner PASS. Forward work only; old release reports archived.
+Baseline .1310 clean inward shoulder user PASS; .1309 FAIL; .1308 Quick Sets user PASS. .1311 Quick Set project persistence pending device, 2026-12-08. Forward work only; old release reports archived.
 
 ## Product direction
 iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV → Paint → Export. Maintain direct touch/Pencil interaction, shallow UI, quad-friendly editable topology, Helios as complementary renderer. No Blender-scale feature accumulation, broad sculpting or voxel remesh by default.
 
 ## Current milestone
-UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279) and .1305 Group1 directional corner correction, confirmed PASS and named a long-needed "holy grail" fix by the user. .1309 added diagonals but left redundant horizontal partitions/vertices, user FAIL. .1310 dissolves same-plane transverse seams and prunes straight non-authored points; test the A/B corner on device before broader claims. Then examine remaining nonplanar/imported cases with concrete evidence and resume Nendo/Silo audit.
+UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279), .1305 Group1 directional corner and .1310 clean A/B inward shoulder, all user PASS. Examine remaining nonplanar/imported cases with concrete evidence before claiming universal coverage. Continue audited Nendo/Silo packages.
 
 ## Consolidated modelling queue (candidate scope, not a claim of absence)
 | ID | Package | Remaining scope / dependency |
 |---|---|---|
-| M1 | Selection refinement | Vertex shortest path .1301 PASS; Same Facegroup .1302 PASS. Marked Seams .1306 FAIL, .1307 PASS; .1308 UV entry from selected edges and session Quick Sets PASS; audit persistent named sets and face-material capability before material similarity; reuse existing Grow/Shrink/Connected/Invert/Convert, loop/ring/boundary and crease/geometry filters. |
+| M1 | Selection refinement | Vertex shortest path .1301 PASS; Same Facegroup .1302 PASS. Marked Seams .1307 PASS; .1308 UV entry and session Quick Sets PASS; .1311 A/B/C project persistence pending device. Audit arbitrary named sets separately and face-material capability before material similarity; reuse existing Grow/Shrink/Connected/Invert/Convert, loop/ring/boundary and crease/geometry filters. |
 | M2 | Mesh Health and topology refinement | Existing diagnostics, Safe Repair, normal correction, triangulation, boundary selection, triangle cleanup, Circle, Vertex Slide and Flip Edge are already present. Only verified missing filters, repair access or generalized quad edge spin; no second inspector. |
 | M3 | General Relax and proportional transforms | Extend Quad Clean/Retopo Relax and Soft Tweak to ordinary selected geometry and persistent Move/Rotate/Scale falloff if missing. Preserve existing brush/slide/Circle. |
 | M4 | Surface-constrained modelling | Audit GeoSnap and Retopo projection; extend original owners for persistent constraint, not another retopo engine. |

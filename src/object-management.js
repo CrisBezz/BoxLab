@@ -1,5 +1,5 @@
 import {gizmoIcons} from './gizmo-corner-controls.js?v=0.36.18.1023';
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1229';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1311';
 import {EditableMesh} from './mesh.js';
 const list=document.querySelector('#outlinerList');
 const drawer=document.querySelector('#objectsDrawer .drawer-content');
@@ -257,6 +257,7 @@ function exportBasicProject(button,output){
   }
   if(scene.objects.some(o=>o.sourceId)&&!manager()?.validateBasicProjectLinks?.(scene.objects))
    throw Error('Linked instance data failed validation');
+  scene.quickSelections=globalThis.__boxlabSelectionSetPolish?.exportQuick?.()||[];
   const data=encodeBoxlabScene(scene);
   const text=JSON.stringify(data);
   const restored=decodeBoxlabScene(JSON.parse(text),(v,f,c,g)=>new EditableMesh(v,f,c,g));
@@ -301,6 +302,7 @@ async function openBasicProject(file,output){
   const managerApi=manager();
   if(!managerApi?.replaceBasicProjectScene?.(incoming.objects,incoming.activeId))
    throw Error('Scene replacement was refused; current scene unchanged');
+  globalThis.__boxlabSelectionSetPolish?.importQuick?.(incoming.quickSelections||[]);
   restoreGroupMetadata(incoming,incoming.objects);
   multiEnabled=!!incoming.multi;
   selectedIds=new Set(incoming.selected.filter(id=>ids.has(id)));

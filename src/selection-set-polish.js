@@ -85,6 +85,25 @@ function clearQuick(){
  if(status)status.textContent=`Quick ${quickSlot.value} • ${cleared?'cleared':'empty'}`;
  return cleared;
 }
+function exportQuick(){
+ const objects=globalThis.__boxlabObjectManager?.objects||[],out=[];
+ for(const [key,saved] of quickSets){
+  const object=objects.find(o=>o===saved.object),mesh=object?.mesh;
+  if(!object||!mesh||saved.topology!==topology(mesh)||!saved.ids.every(i=>i>=0&&i<totalFor(saved.mode,mesh)))continue;
+  out.push({objectId:object.id,slot:key.slice(key.lastIndexOf(':')+1),mode:saved.mode,indices:[...saved.ids],topology:saved.topology});
+ }
+ return out;
+}
+function importQuick(entries=[]){
+ const objects=globalThis.__boxlabObjectManager?.objects||[],next=new Map();
+ for(const item of entries){
+  const object=objects.find(o=>o.id===item.objectId),mesh=object?.mesh;
+  if(!object||!mesh||item.topology!==topology(mesh))return false;
+  next.set(quickKey(object,item.slot),{object,mode:item.mode,ids:[...item.indices],topology:item.topology});
+ }
+ quickSets.clear();for(const [key,value] of next)quickSets.set(key,value);
+ sync();return true;
+}
 quickSave.addEventListener('click',saveQuick);
 quickRecall.addEventListener('click',recallQuick);
 quickClear.addEventListener('click',clearQuick);
@@ -109,4 +128,4 @@ window.addEventListener('boxlab-bridge-state',sync);
 document.addEventListener('pointerup',()=>queueMicrotask(sync),true);
 sync();
 
-globalThis.__boxlabSelectionSetPolish={version:'0.36.18.21',selectAll,deselectAll,invert};
+globalThis.__boxlabSelectionSetPolish={version:'0.36.18.21',selectAll,deselectAll,invert,exportQuick,importQuick};

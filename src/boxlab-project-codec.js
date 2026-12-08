@@ -7,6 +7,22 @@ import {encodeProjectGLB,decodeProjectGLB,createProjectGLBImagePool,decodeProjec
 import {evaluateArray} from './live-array-core.js?v=0.36.18.861';
 import {createProjectPaintPool,decodeProjectPaintPool,paintOwner} from './project-paint-resources.js?v=0.36.18.1095';
 const plain=value=>value==null?null:JSON.parse(JSON.stringify(value));
+function checkedQuickSelections(entries,objects){
+ if(entries==null)return undefined;
+ if(!Array.isArray(entries)||entries.length>objects.length*3)throw Error('Invalid quick selections');
+ const byId=new Map(objects.map(o=>[o.id,o])),seen=new Set();
+ return entries.map(entry=>{
+  const object=byId.get(entry?.objectId),mesh=object?.mesh,slot=entry?.slot,mode=entry?.mode,indices=entry?.indices;
+  if(!object||!['A','B','C'].includes(slot)||!['vertex','edge','face'].includes(mode)||!Array.isArray(indices)||!indices.length)throw Error('Invalid quick selection');
+  const key=`${object.id}:${slot}`;if(seen.has(key))throw Error('Duplicate quick selection');seen.add(key);
+  const topology=`${mesh.vertices.length}:${JSON.stringify(mesh.faces)}`;
+  if(entry.topology!==topology)throw Error('Quick selection topology changed');
+  const edges=mode==='edge'?new Set(mesh.faces.flatMap(f=>f.map((a,i)=>{const b=f[(i+1)%f.length];return a<b?`${a}:${b}`:`${b}:${a}`}))).size:0;
+  const count=mode==='vertex'?mesh.vertices.length:mode==='face'?mesh.faces.length:edges;
+  if(new Set(indices).size!==indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=count))throw Error('Invalid quick selection indices');
+  return{objectId:object.id,slot,mode,indices:[...indices],topology};
+ });
+}
 export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
  if(!snapshot||!Array.isArray(snapshot.objects))throw Error('Scene has no objects');
  if(!snapshot.objects.length&&(snapshot.activeId!=null||snapshot.selected?.length))throw Error('Empty scene cannot have an active object or selection');
@@ -29,7 +45,8 @@ export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
   return {...(o.opacityPaint?{opacityPaintResource:opacity.add(o.opacityPaint)}:{}),...(o.metalnessPaint?{metalnessPaintResource:metalness.add(o.metalnessPaint)}:{}),...(o.roughnessPaint?{roughnessPaintResource:roughness.add(o.roughnessPaint)}:{}),...(o.colourPaint?{colourPaintResource:paint.add(o.colourPaint)}:{}),...(o.glbPassthrough?{glbResource:encodeProjectGLB(o.glbPassthrough,pool)}:{}),id:o.id,name:o.name,...(o.kind!=='reference'&&Number.isSafeInteger(o.retopoReferenceId)&&o.retopoReferenceId!==o.id&&objectById.get(o.retopoReferenceId)?.mesh?.faces?.length?{retopoReferenceId:o.retopoReferenceId}:{}),visible:o.visible!==false,locked:!!o.locked,kind:o.kind||'editable',settings:plain(o.settings),origin:plain(o.origin),groupId:o.groupId??null,sourceId:o.sourceId??null,instanceMatrix:plain(o.instanceMatrix),booleanRecipe:plain(o.booleanRecipe),curveProfile:plain(o.curveProfile),...(o.arrayRecipe?{arrayRecipe:plain(o.arrayRecipe)}:{}),mesh:{vertices,faces,creases,faceGroups:[...(m.faceGroups||[])],looseEdges:[...(m.looseEdges||[])],looseVertices:[...(m.looseVertices||[])]}};
  });
  const colourVersion=paint.pooled?5:paint.images?4:paint.layered?3:paint.resources.length?2:1;
- const scene={...(roughness.resources.length?{roughnessPaintPool:roughness.resources,colourPaintVersion:colourVersion}:{}),...(paint.pooled?{colourPaintBytePool:paint.bytePool}:{}),...(pool?.images.length?{glbImagePool:pool.images}:{}),...(paint.resources.length?{colourPaintPool:paint.resources}:{}),format:'boxlab',version:roughness.resources.length?6:colourVersion,activeId:snapshot.activeId,selected:[...(snapshot.selected||[])],multi:!!snapshot.multi,groups:plain(snapshot.groups),objects};
+ const quickSelections=checkedQuickSelections(snapshot.quickSelections,snapshot.objects);
+ const scene={...(roughness.resources.length?{roughnessPaintPool:roughness.resources,colourPaintVersion:colourVersion}:{}),...(paint.pooled?{colourPaintBytePool:paint.bytePool}:{}),...(pool?.images.length?{glbImagePool:pool.images}:{}),...(paint.resources.length?{colourPaintPool:paint.resources}:{}),format:'boxlab',version:roughness.resources.length?6:colourVersion,activeId:snapshot.activeId,selected:[...(snapshot.selected||[])],multi:!!snapshot.multi,groups:plain(snapshot.groups),...(quickSelections?.length?{quickSelections}:{}),objects};
  const base=metalness.resources.length?{...scene,version:7,paintProjectVersion:scene.version,metalnessPaintPool:metalness.resources}:scene;
  return opacity.resources.length?{...base,version:8,opacityBaseVersion:base.version,opacityPaintPool:opacity.resources}:base;
 }
@@ -61,7 +78,8 @@ export function decodeBoxlabScene(data,makeMesh){
   const {glbResource,colourPaintResource,roughnessPaintResource,metalnessPaintResource,opacityPaintResource,...rest}=o;const object={...rest,...(opacityPaint?{opacityPaint}:{}),...(metalnessPaint?{metalnessPaint}:{}),...(roughnessPaint?{roughnessPaint}:{}),...(colourPaint?{colourPaint}:{}),...(glb?{glbPassthrough:glb}:{}),mesh,history:{undo:[],redo:[]}};if(colourPaint||roughnessPaint||metalnessPaint||opacityPaint)paintOwner(object);return object;
  });
  paint.finish();roughness.finish();metalness.finish();opacity.finish();
- const result={activeId:data.activeId,selected:[...(data.selected||[])],multi:!!data.multi,groups:plain(data.groups),objects};
+ const quickSelections=checkedQuickSelections(data.quickSelections,objects);
+ const result={activeId:data.activeId,selected:[...(data.selected||[])],multi:!!data.multi,groups:plain(data.groups),...(quickSelections?.length?{quickSelections}:{}),objects};
  // Open's exact roundtrip validation must retain legacy inline resource encoding.
  Object.defineProperty(result,'__boxlabInlineGLB',{value:pool===null});return result;
 }

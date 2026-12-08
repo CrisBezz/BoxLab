@@ -25,7 +25,8 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
-- [ ] .1310: Open supplied Inward A, select Group 1 and drag inward about 0.170. Check both diagonals AND absence of the two horizontal partitions and four red-marked extra vertices (.1309 FAIL screenshot); expect 19 vertices/16 faces for this source/depth. Check Undo/Redo, Save/Open, and .1305 Group1's six longitudinal walls. Await user PASS/FAIL.
+- [ ] .1311: Save Quick A and B on an object, Save .boxlab, reopen it, then Recall each in the corresponding component mode. Check Clear and an old project without slots; after editing topology, stale saved indices must refuse. Confirm .1310 inward shoulder remains clean. Await user PASS/FAIL.
+- [x] .1310 user PASS for clean inward shoulder topology after .1309 FAIL; protect two diagonals, absence of horizontal partitions and four extra points on supplied A fixture. Do not infer unrelated imported cases.
 - [x] .1309 user FAIL: 23-vertex/18-face result retained horizontal coplanar edges and extra vertices despite correct diagonal direction. Do not mark its device behavior accepted.
 - [x] .1308 user PASS for UV entry with selected seam edges and session Quick Sets A/B/C. Preserve this scope.
 - [x] .1307 user PASS for marked seam edge selection; UV mode entry while edges selected was FAIL and is addressed in .1308.

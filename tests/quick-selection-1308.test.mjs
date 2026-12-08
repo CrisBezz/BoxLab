@@ -12,12 +12,19 @@ function fixture(){
   __boxlabObjectManager:manager,__boxlabBridgeState:{mesh},__boxlabSelectionBridge:{mode:()=>mode,indices:()=>ids,set:(_,next)=>{ids=[...next]}}};
  vm.createContext(context);vm.runInContext(source,context);
  const [slot,save,recall,clear]=nodes.get('.selection-context').children[0].children;
- return {mesh,manager,nodes,slot,save,recall,clear,ids:()=>ids,setIds:x=>ids=x,setMode:x=>mode=x};
+ return {mesh,manager,nodes,slot,save,recall,clear,api:context.__boxlabSelectionSetPolish,ids:()=>ids,setIds:x=>ids=x,setMode:x=>mode=x};
 }
 test('1308 Quick Sets remember and recall a component selection on the active object',()=>{
  const f=fixture();f.save.click();f.setIds([4]);f.recall.click();assert.deepEqual(f.ids(),[0,2]);
  f.slot.value='B';f.setIds([4]);f.save.click();f.setIds([]);f.recall.click();assert.deepEqual(f.ids(),[4]);
  f.clear.click();f.setIds([3]);f.recall.click();assert.deepEqual(f.ids(),[3]);
+});
+test('1311 Quick Sets export only valid object selections and rebind after project Open',()=>{
+ const f=fixture();f.save.click();const saved=f.api.exportQuick();assert.equal(saved.length,1);
+ assert.equal(saved[0].objectId,7);assert.equal(saved[0].slot,'A');assert.deepEqual([...saved[0].indices],[0,2]);
+ f.manager.objects[0]={id:7,mesh:f.mesh};f.setIds([4]);assert.equal(f.api.exportQuick().length,0);
+ assert.equal(f.api.importQuick(saved),true);f.recall.click();assert.deepEqual(f.ids(),[0,2]);
+ assert.equal(f.api.importQuick([]),true);f.setIds([4]);f.recall.click();assert.deepEqual(f.ids(),[4]);
 });
 test('1308 Quick Sets refuse another object, mode, reopened ID, or changed topology',()=>{
  const f=fixture();f.save.click();f.setIds([5]);assert.deepEqual(f.ids(),[5]);

@@ -53,6 +53,15 @@ test('829 actual Open Cancel leaves replacement and selection owners untouched; 
  const cancelled=openFixture(false),out={};await cancelled.c.openBasicProject(file(data),out);assert.deepEqual(cancelled.calls,['confirm']);assert.match(out.textContent,/cancelled/);
  const accepted=openFixture();await accepted.c.openBasicProject(file(data),out);assert.deepEqual(accepted.calls,['confirm','replace','groups','ui']);assert.match(out.textContent,/Opened \.boxlab/);
 });
+test('1311 actual Open imports Quick Sets only after scene replacement, and Cancel leaves them intact',async()=>{
+ const m=EditableMesh.cube(2),topology=`${m.vertices.length}:${JSON.stringify(m.faces)}`;
+ const selections=[{objectId:40,slot:'A',mode:'face',indices:[0,2],topology}];
+ const data=encodeBoxlabScene({...decodeBoxlabScene(project(),(...args)=>new EditableMesh(...args)),quickSelections:selections});
+ const accepted=openFixture(),out={};accepted.c.__boxlabSelectionSetPolish={importQuick:sets=>{accepted.calls.push('quick');assert.deepEqual(JSON.parse(JSON.stringify(sets)),selections);return true;}};
+ await accepted.c.openBasicProject(file(data),out);assert.deepEqual(accepted.calls,['confirm','replace','quick','groups','ui']);
+ const cancelled=openFixture(false);cancelled.c.__boxlabSelectionSetPolish={importQuick:()=>cancelled.calls.push('quick')};
+ await cancelled.c.openBasicProject(file(data),out);assert.deepEqual(cancelled.calls,['confirm']);
+});
 test('829 actual Open rejects malformed JSON, IDs, extensions and size before confirmation',async()=>{
  const bad=project();bad.objects[0].id=Number.MAX_SAFE_INTEGER;
  for(const input of [file(bad),{...file(project()),name:'Scene.obj'},{...file(project()),size:33*1024*1024},{...file(project()),text:async()=>'{'}]){
