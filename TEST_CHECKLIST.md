@@ -25,7 +25,8 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
-- [ ] .1308: with marked edges selected, tap UV mode; verify UV opens, Back returns to Edge with those edges selected. In Selection, save Quick A, change selection, Recall A; try B and Clear. After changing topology or opening another object, stale Quick Sets refuse. Confirm .1305 inward extrusion. Await user PASS/FAIL.
+- [ ] .1309: Open supplied Inward A, select Group 1 and drag inward about 0.170. The upper left and right shoulder diagonals should run from original corners toward displaced cap corners as green arrows indicate; no unintended slide cut. Verify .1305 Group1 still has its six longitudinal quad walls; Undo/Redo and Save/Open of the new result. Await user PASS/FAIL.
+- [x] .1308 user PASS for UV entry with selected seam edges and session Quick Sets A/B/C. Preserve this scope.
 - [x] .1307 user PASS for marked seam edge selection; UV mode entry while edges selected was FAIL and is addressed in .1308.
 - [x] .1305 Group1 three-face inward corner user PASS: longitudinal sidewall edges, no unwanted transverse shoulder cuts. Automated exact fixture checks geometry, manifold, parity and Undo/Redo. Save/Open and unrelated shapes remain individually gated when touched.
 - [x] .1301 Vertex Path user PASS (scope as tested by user); protected.

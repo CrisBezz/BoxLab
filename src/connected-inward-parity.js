@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {validateThrough} from './through-kernel.js?v=0.36.18.1305';
+import {inspectFaceSplit,splitFace} from './topology-kernel.js?v=0.36.18.208';
 
 // Use the established connected-extrusion owner for an inward corner only when
 // its *displayed triangles* are the same oriented surface as the finite cut.
@@ -33,17 +34,37 @@ function sameSurface(a,b,eps){
  return contains(A,B)&&contains(B,A);
 }
 export function connectedInwardIfEquivalent(before,ids,distance,cut,extrudeConnected){
- if(!cut?.ok||ids.length!==3||!ids.every(i=>before.faces[i]?.length===4))return null;
+ if(!cut?.ok||ids.length<2||!ids.every(i=>before.faces[i]?.length>=3))return null;
  if(before.looseEdges?.size||before.looseVertices?.size)return null;
  const groups=new Set(ids.map(i=>before.faceGroups?.[i]??null));
- if(groups.size!==1)return null;
- const normals=ids.map(i=>before.faceNormal(i));
- if(normals.some((n,i)=>normals.some((m,j)=>i<j&&Math.abs(n.dot(m))>1e-5)))return null;
  const candidate=before.clone(),result=extrudeConnected(candidate,ids,distance);
  if(!result||result.ok===false||result.regionCount!==1)return null;
- const sideGroup=groups.values().next().value;
+ const sideGroup=groups.size===1?groups.values().next().value:null;
  candidate.faceGroups=candidate.faces.map((_,i)=>i<before.faces.length?(before.faceGroups?.[i]??null):sideGroup);
  const scale=new THREE.Box3().setFromPoints(before.vertices).getSize(new THREE.Vector3()).length(),eps=Math.max(scale*5e-7,1e-10);
- if(!validateThrough(candidate,eps).ok||!sameSurface(candidate,cut.mesh,eps))return null;
- return {mesh:candidate,faceIndices:[...ids]};
+ if(!validateThrough(candidate,eps).ok)return null;
+ if(groups.size===1&&sameSurface(candidate,cut.mesh,eps))return {mesh:candidate,faceIndices:[...ids]};
+ // Where the displaced region touches an existing shell, the connected strip
+ // overlaps that shell. Keep the finite solid and transfer only the diagonal
+ // direction edges that lie on its actual planar surface. This works for any
+ // eligible corner, without guessing a screen-space 45-degree cut.
+ const retiled=cut.mesh.clone(),capIndices=[...cut.faceIndices],pairs=new Map();
+ for(const fi of ids)before.faces[fi].forEach((source,i)=>{
+  const target=candidate.faces[fi]?.[i];if(Number.isInteger(target)&&target!==source)pairs.set(source,target);
+ });
+ const find=p=>retiled.vertices.findIndex(q=>q.distanceTo(p)<=eps*4);
+ let added=0;
+ for(const [source,target] of pairs){
+  const a=find(before.vertices[source]),b=find(candidate.vertices[target]);if(a<0||b<0||a===b)continue;
+  const check=inspectFaceSplit(retiled,a,b);if(!check.ok)continue;
+  const point=retiled.vertices,face=retiled.faces[check.faceIndex],normal=new THREE.Triangle(point[face[0]],point[face[1]],point[face[2]]).getNormal(new THREE.Vector3());
+  if(!normal.lengthSq()||face.some(v=>Math.abs(point[v].clone().sub(point[face[0]]).dot(normal))>eps*4))continue;
+  const group=retiled.faceGroups?.[check.faceIndex]??null;
+  const split=splitFace(retiled,a,b,{faceIndex:check.faceIndex});if(!split.ok)continue;
+  retiled.faceGroups.splice(check.faceIndex,1,group,group);
+  for(let i=0;i<capIndices.length;i++)if(capIndices[i]>check.faceIndex)capIndices[i]++;
+  added++;
+ }
+ if(!added||!validateThrough(retiled,eps).ok||!sameSurface(retiled,cut.mesh,eps))return null;
+ return {mesh:retiled,faceIndices:capIndices};
 }
