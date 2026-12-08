@@ -1,11 +1,11 @@
 # BoxLab active roadmap
-Baseline .1308 UV transition + Quick Sets user PASS; .1309 asymmetric inward direction pending device, 2026-12-08; .1305 inward corner PASS; .1303/.1304 corner fixes FAIL. Forward work only; old release reports archived.
+Baseline .1308 UV transition + Quick Sets user PASS; .1309 asymmetric inward correction FAIL; .1310 clean shoulder topology pending device, 2026-12-08; .1305 inward corner PASS. Forward work only; old release reports archived.
 
 ## Product direction
 iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV → Paint → Export. Maintain direct touch/Pencil interaction, shallow UI, quad-friendly editable topology, Helios as complementary renderer. No Blender-scale feature accumulation, broad sculpting or voxel remesh by default.
 
 ## Current milestone
-UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279) and .1305 Group1 directional corner correction, confirmed PASS and named a long-needed "holy grail" fix by the user. .1309 extends the direction rule to planar shell-contact corners using the exact finite solid and validated surface retopology; test asymmetric A/B on device, then examine remaining nonplanar/imported cases with concrete evidence before claiming universal coverage. Then resume the Nendo/Silo gap audit against real owners.
+UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279) and .1305 Group1 directional corner correction, confirmed PASS and named a long-needed "holy grail" fix by the user. .1309 added diagonals but left redundant horizontal partitions/vertices, user FAIL. .1310 dissolves same-plane transverse seams and prunes straight non-authored points; test the A/B corner on device before broader claims. Then examine remaining nonplanar/imported cases with concrete evidence and resume Nendo/Silo audit.
 
 ## Consolidated modelling queue (candidate scope, not a claim of absence)
 | ID | Package | Remaining scope / dependency |

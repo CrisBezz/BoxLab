@@ -1,6 +1,6 @@
 import {planConcaveBandWalls} from './connected-extrude-corners.js?v=0.36.18.1118';
 import {planThrough,buildThrough,firstThroughContact,buildNegativeExtrude} from './through-kernel.js?v=0.36.18.1305';
-import {connectedInwardIfEquivalent} from './connected-inward-parity.js?v=0.36.18.1309';
+import {connectedInwardIfEquivalent} from './connected-inward-parity.js?v=0.36.18.1310';
 import {gateClosedEdit,topologySummary} from './topology-seam-conformance.js?v=0.36.18.242';
 import './uniform-inset.js?v=0.36.18.1127';
 import * as THREE from 'three';
