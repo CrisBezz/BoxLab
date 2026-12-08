@@ -1,5 +1,5 @@
 # BoxLab active roadmap
-Baseline .1305 user PASS; .1306 Marked Seams user FAIL; .1307 repaired owner connection pending device, 2026-12-07; .1303/.1304 corner fixes FAIL. Forward work only; old release reports archived.
+Baseline .1307 marked seam selection user PASS; .1308 UV transition + Quick Sets pending device, 2026-12-08; .1303/.1304 corner fixes FAIL. Forward work only; old release reports archived.
 
 ## Product direction
 iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV → Paint → Export. Maintain direct touch/Pencil interaction, shallow UI, quad-friendly editable topology, Helios as complementary renderer. No Blender-scale feature accumulation, broad sculpting or voxel remesh by default.
@@ -10,7 +10,7 @@ UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/pain
 ## Consolidated modelling queue (candidate scope, not a claim of absence)
 | ID | Package | Remaining scope / dependency |
 |---|---|---|
-| M1 | Selection refinement | Vertex shortest path .1301 PASS; Same Facegroup .1302 PASS. Marked Seams .1306 FAIL; .1307 repair pending; audit material similarity and saved sets; reuse existing Grow/Shrink/Connected/Invert/Convert, loop/ring/boundary and crease/geometry filters. |
+| M1 | Selection refinement | Vertex shortest path .1301 PASS; Same Facegroup .1302 PASS. Marked Seams .1306 FAIL, .1307 PASS; .1308 UV entry from selected edges and session Quick Sets pending device; audit persistent named sets and face-material capability before material similarity; reuse existing Grow/Shrink/Connected/Invert/Convert, loop/ring/boundary and crease/geometry filters. |
 | M2 | Mesh Health and topology refinement | Existing diagnostics, Safe Repair, normal correction, triangulation, boundary selection, triangle cleanup, Circle, Vertex Slide and Flip Edge are already present. Only verified missing filters, repair access or generalized quad edge spin; no second inspector. |
 | M3 | General Relax and proportional transforms | Extend Quad Clean/Retopo Relax and Soft Tweak to ordinary selected geometry and persistent Move/Rotate/Scale falloff if missing. Preserve existing brush/slide/Circle. |
 | M4 | Surface-constrained modelling | Audit GeoSnap and Retopo projection; extend original owners for persistent constraint, not another retopo engine. |

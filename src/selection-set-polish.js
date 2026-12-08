@@ -45,6 +45,50 @@ function invert(seed=selected()){
   setSelection(result,`${label(m)} Invert • ${before.length} → ${result.length} selected`);
 }
 
+// Three session-local selection memories on the authoritative active object.
+// A changed face layout or reopened object invalidates saved component indices.
+const quickSets=new Map();
+const quickRow=document.createElement('div');quickRow.className='selection-grow-actions';
+const quickSlot=document.createElement('select');quickSlot.setAttribute('aria-label','Quick selection slot');
+for(const name of ['A','B','C']){const option=document.createElement('option');option.value=name;option.textContent=name;quickSlot.appendChild(option);}
+quickSlot.value='A';
+const quickSave=document.createElement('button'),quickRecall=document.createElement('button'),quickClear=document.createElement('button');
+quickSave.type=quickRecall.type=quickClear.type='button';
+quickSave.textContent='Save Set';quickRecall.textContent='Recall Set';quickClear.textContent='Clear Set';
+quickSave.title='Remember this component selection for this session';
+quickRecall.title='Restore the remembered selection on the same object and topology';
+quickClear.title='Forget this quick selection slot';
+quickRow.append(quickSlot,quickSave,quickRecall,quickClear);
+document.querySelector('.selection-context')?.appendChild(quickRow);
+function activeObject(){const manager=globalThis.__boxlabObjectManager;return manager?.objects?.find(o=>o.id===manager.activeId)||null;}
+function topology(mesh){return mesh?`${mesh.vertices.length}:${JSON.stringify(mesh.faces)}`:null;}
+function quickKey(object,slot){return `${object.id}:${slot}`;}
+function saveQuick(){
+ const mesh=state()?.mesh,m=mode(),ids=selected(),object=componentMode()&&ids.length?activeObject():null;
+ if(!object||!mesh||!ids.every(i=>i>=0&&i<totalFor(m,mesh)))return false;
+ quickSets.set(quickKey(object,quickSlot.value),{object,mode:m,ids,topology:topology(mesh)});
+ if(status)status.textContent=`Quick ${quickSlot.value} • ${ids.length} ${m} selected saved for this session`;
+ return true;
+}
+function recallQuick(){
+ const object=componentMode()?activeObject():null,mesh=state()?.mesh,slot=quickSlot.value;
+ const saved=object&&quickSets.get(quickKey(object,slot));
+ if(!saved||saved.object!==object||saved.mode!==mode()||saved.topology!==topology(mesh)){
+  if(status)status.textContent=`Quick ${slot} • unavailable for this object, mode or topology`;
+  return false;
+ }
+ return setSelection(saved.ids,`Quick ${slot} • ${saved.ids.length} ${saved.mode} selected`);
+}
+function clearQuick(){
+ const object=activeObject();if(!object)return false;
+ const cleared=quickSets.delete(quickKey(object,quickSlot.value));
+ if(status)status.textContent=`Quick ${quickSlot.value} • ${cleared?'cleared':'empty'}`;
+ return cleared;
+}
+quickSave.addEventListener('click',saveQuick);
+quickRecall.addEventListener('click',recallQuick);
+quickClear.addEventListener('click',clearQuick);
+
 // Capture component-mode All/Deselect so the result is deterministic and the
 // legacy Object-mode behaviour remains completely untouched.
 allBtn?.addEventListener('click',event=>{if(!componentMode())return;event.preventDefault();event.stopImmediatePropagation();selectAll();},true);
@@ -53,6 +97,8 @@ invertBtn?.addEventListener('click',event=>{if(!componentMode())return;event.pre
 
 function sync(){
   const active=componentMode(),total=totalFor(mode(),state()?.mesh),count=selected().length;
+  quickRow.hidden=!active;quickSave.disabled=!active||!count;
+  quickRecall.disabled=!active;quickClear.disabled=!active;
   if(invertBtn)invertBtn.disabled=!active||total===0;
   if(allBtn&&active)allBtn.disabled=total===0||count===total;
   if(deselectBtn&&active)deselectBtn.disabled=count===0;
