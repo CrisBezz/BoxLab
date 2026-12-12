@@ -225,6 +225,7 @@ function install(){
       s.ghost=createFaceBevelPreview(globalThis.__boxlabBridgeState?.scene,candidate,s.before);
       if(s.ghost){
         s.ghost.name='BoxLab Vertex Relax Preview';
+        s.ghost.visible=s.previewVisible!==false;
         const guides=[],dots=[];
         for(const [i,p] of s.plan.positions){guides.push(...s.before.vertices[i].toArray(),...p.toArray());dots.push(...p.toArray());}
         const geometry=data=>new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(data,3));
@@ -235,6 +236,10 @@ function install(){
       }
     }
     return s.plan;
+  }
+  function setPreviewVisible(s,visible){
+    if(s)s.previewVisible=visible;
+    if(s?.ghost)s.ghost.visible=visible;
   }
   function apply(s,percent,scope='selected',followSurface=false,includeTriangles=false){
     if(!valid(s,true))return {ok:false,reason:'Selection or mesh changed'};
@@ -247,7 +252,7 @@ function install(){
     if(status)status.textContent=`Relax • ${percent}% • ${plan.positions.length} vertices`;
     return {ok:true};
   }
-  globalThis.__boxlabVertexRelax={available:()=>!!input(),begin,valid,discard,preview,apply};
+  globalThis.__boxlabVertexRelax={available:()=>!!input(),begin,valid,discard,preview,apply,setPreviewVisible};
   button.addEventListener('click',()=>globalThis.__boxlabVertexViewportSession?.openFromHub?.({tool:'Relax'}));
   window.addEventListener('boxlab-core-mesh-published',sync);
   window.addEventListener('boxlab-bridge-state',sync);

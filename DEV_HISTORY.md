@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-12 — .1322 Relax before/after comparison
+Show Original toggles only the Relax overlay so users can compare before and after without losing the settings or rebuilding the plan. Apply still commits the preview in one Undo step. Local evidence: full local suite 3727/3727 PASS (Node test concurrency 6); downloaded-project touch-browser workflow PASS. Hosted and device checks pending.
+
 ## 2026-12-12 — .1321 curved triangle Relax
 Include Triangles now works with Follow Surface on gentle triangle/quad fans. The preview projects new positions onto the original local triangles, and the same boundary and fold limits remain. Local evidence: full local suite 3727/3727 PASS (Node test concurrency 6); downloaded-project touch-browser workflow PASS. Hosted and device checks pending.
 
