@@ -1,4 +1,5 @@
 // Selection-scoped entry point for the same tangent Relax used by Quad Clean.
+import * as THREE from 'three';
 import {quadRelaxFlow} from './quad-clean-core.js?v=0.36.18.1226';
 import {createFaceBevelPreview,disposeFaceBevelPreview} from './bevel-face-preview.js?v=0.36.18.716';
 
@@ -28,6 +29,7 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50){
   const selected=new Set(selection.filter(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertices.length));
   if(!selected.size)return noChange('Select interior vertices on a flat quad patch');
   for(const [a,b] of markedEdges){selected.delete(a);selected.delete(b);}
+  if(!selected.size)return noChange('Marked UV seam vertices stay fixed');
   const incident=new Map([...selected].map(i=>[i,[]]));
   const normals=new Map();
   mesh.faces.forEach((f,fi)=>{
@@ -48,10 +50,16 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50){
       return Math.abs(delta.dot(n))>delta.length()*1e-7;
     })))selected.delete(i);
   }
-  if(!selected.size)return noChange('No eligible flat quad interior');
+  if(!selected.size)return noChange('Select inside a flat quad patch • folds, triangles and Facegroup borders stay fixed');
+  const fixed=new Set();
+  for(const e of mesh.edges()){
+    if(e.faces.length!==2||(mesh.creases.get(mesh.edgeKey(e.a,e.b))||0)>0){fixed.add(e.a);fixed.add(e.b);}
+  }
+  for(const i of fixed)selected.delete(i);
+  if(!selected.size)return noChange('Rim and creased vertices stay fixed • select an interior vertex');
   const candidate=mesh.clone();
   const result=quadRelaxFlow(candidate,{strength,maxFraction:.36*strength,weight:i=>selected.has(i)?1:0});
-  if(!result.changed)return noChange('No safe spacing improvement');
+  if(!result.changed)return noChange(result.candidates?'No safe improvement at this strength • try a lower value':'No movement • spacing is already even or this vertex is not in a full quad fan');
   const moved=[...selected].filter(i=>!mesh.vertices[i].equals(candidate.vertices[i]));
   const affected=new Set(moved.flatMap(i=>incident.get(i)));
   for(const fi of affected){
@@ -118,7 +126,16 @@ function install(){
       const candidate=s.before.clone();
       for(const [i,p] of s.plan.positions)candidate.vertices[i].copy(p);
       s.ghost=createFaceBevelPreview(globalThis.__boxlabBridgeState?.scene,candidate,s.before);
-      if(s.ghost)s.ghost.name='BoxLab Vertex Relax Preview';
+      if(s.ghost){
+        s.ghost.name='BoxLab Vertex Relax Preview';
+        const guides=[],dots=[];
+        for(const [i,p] of s.plan.positions){guides.push(...s.before.vertices[i].toArray(),...p.toArray());dots.push(...p.toArray());}
+        const geometry=data=>new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(data,3));
+        const lines=new THREE.LineSegments(geometry(guides),new THREE.LineBasicMaterial({color:0xffdd84,depthTest:false,depthWrite:false}));
+        const points=new THREE.Points(geometry(dots),new THREE.PointsMaterial({color:0x69ffd5,size:9,sizeAttenuation:false,depthTest:false,depthWrite:false}));
+        lines.renderOrder=15;points.renderOrder=16;points.name='BoxLab Relax destination points';
+        s.ghost.add(lines,points);
+      }
     }
     return s.plan;
   }

@@ -20,8 +20,9 @@ export function mountGizmoCornerControls(root,{openTools,currentMode,isBusy=()=>
  for(const [corner,items] of clusters){
   const group=doc.createElement('div');group.className='tg-corner tg-corner-'+corner;group.dataset.corner=corner;
   for(const [action,label] of items){const b=doc.createElement('button');b.type='button';b.className='tg-shortcut';b.dataset.gizmoAction=action;b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+gizmoIcons[action==='align'?'alignVertex':action]+'</svg>';group.appendChild(b);controls.set(action,b);
-   b.addEventListener('pointerdown',e=>{e.stopPropagation();if(action==='tools'){e.preventDefault();if(!b.disabled&&!isBusy())openTools?.();}});
-   if(action==='tools')b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.detail===0&&!b.disabled&&!isBusy())openTools?.();});
+   b.addEventListener('pointerdown',e=>e.stopPropagation());
+   // Keep the opener under the finger until click, otherwise touch synthesis can hit the newly revealed sector.
+   if(action==='tools')b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!b.disabled&&!isBusy())openTools?.();});
    if(action!=='tools')b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(b.disabled||isBusy())return;if(action==='pivot'){globalThis.__boxlabLocalPivot?.toggleEdit?.();sync();return;}if(action==='space'){globalThis.__boxlabLocalPivot?.toggleSpace?.();sync();return;}if(action==='align'){globalThis.__boxlabComponentAlignViewportSession?.openFromHub?.();sync();return;}if(action==='objects'){globalThis.__boxlabObjectListViewport?.toggle?.();sync();return;}const target=resolve(action);if(target&&!target.disabled)target.click();sync();});
   }
   root.appendChild(group);groups.push(group);

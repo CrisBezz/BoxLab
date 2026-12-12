@@ -2,7 +2,7 @@ import {bindRadialMove} from './radial-move.js?v=0.36.18.1134';
 import {bindDragSelectionPuck} from './drag-selection-puck.js?v=0.36.18.1130';
 import {compactRadialLabels} from './radial-compact-labels.js?v=0.36.18.1135';
 import { installLocalPivot } from './gizmo-local-pivot.js?v=0.36.18.1023';
-import { mountGizmoCornerControls } from './gizmo-corner-controls.js?v=0.36.18.1023';
+import { mountGizmoCornerControls } from './gizmo-corner-controls.js?v=0.36.18.1317';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';
 import * as THREE from 'three';
 

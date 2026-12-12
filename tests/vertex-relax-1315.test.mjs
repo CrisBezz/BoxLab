@@ -46,3 +46,14 @@ test('Relax strength is measured from the same original, with original positions
  assert(distances[0]>0&&distances[0]<distances[1]&&distances[1]<distances[2]);
  assert.deepEqual(m.vertices,before.vertices);
 });
+
+test('the distributed Relax project is in the exact native Open format',async()=>{
+ const fs=await import('node:fs');
+ const {decodeBoxlabScene,encodeBoxlabScene}=await import('../src/boxlab-project-codec.js');
+ const file=new URL('./fixtures/vertex-relax-1315.boxlab',import.meta.url);
+ const raw=JSON.parse(fs.readFileSync(file,'utf8'));
+ const scene=decodeBoxlabScene(raw,(...args)=>new EditableMesh(...args));
+ assert.equal(JSON.stringify(encodeBoxlabScene(scene)),JSON.stringify(raw),'same exact check as File → Open');
+ assert.match(planVertexRelax(scene.objects[0].mesh,[0]).reason,/Rim and creased vertices stay fixed/);
+ assert.deepEqual(planVertexRelax(scene.objects[0].mesh,[4]).positions.map(([i])=>i),[4]);
+});

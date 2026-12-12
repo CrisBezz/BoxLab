@@ -55,7 +55,7 @@ function refreshReady(){
     const plan=relaxOwner()?.preview(session.relax,Number(strength.value));
     ready=!!plan?.changed;
     panel.querySelector('.vts-strength-out').textContent=strength.value+'%';
-    message=ready?'Blue preview • Apply commits once.':plan?.reason||'No safe spacing improvement';
+    message=ready?`${plan.positions.length} ${plan.positions.length===1?'vertex':'vertices'} will move to the green preview ${plan.positions.length===1?'point':'points'}. Apply to commit.`:plan?.reason||'No safe spacing improvement';
   }else if(tool==='Merge Dist'){
     const plan=globalThis.__boxlabMergeByDistance?.plan?.(mesh(),ids(),raw);ready=!!plan?.ok;
     message=plan?.ok?`Selected vertices only • ${plan.clusters.length} eligible cluster(s).`:plan?.reason||'Select regular mesh vertices within the chosen distance.';
