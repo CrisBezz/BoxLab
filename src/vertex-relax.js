@@ -68,6 +68,14 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50){
   return {changed:true,positions:moved.map(i=>[i,candidate.vertices[i]])};
 }
 
+// Whole Model is a scope for the same safe solver; it never changes the selection.
+export function planWholeModelRelax(mesh,markedEdges=[],percent=50){
+  if(!mesh?.clone)return noChange('No editable mesh');
+  if(mesh.faces.length>20000||mesh.vertices.length>24000)
+    return noChange('Whole Model is limited to 20,000 faces and 24,000 vertices • use Selected for a smaller region');
+  return planVertexRelax(mesh,mesh.vertices.map((_,i)=>i),markedEdges,percent);
+}
+
 function install(){
   const host=document.querySelector('[data-mode-tools="vertex"]');
   if(!host)return;
@@ -80,24 +88,24 @@ function install(){
     const object=manager?.activeObject?.(),mesh=globalThis.__boxlabBridgeState?.mesh,history=globalThis.__boxlabHistory;
     const inVertex=bridge?.mode?.()==='vertex';
     const busy=globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexTweak?.active||globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active;
-    if(!mesh||!history||!object||object.kind==='reference'||object.locked||object.sourceId||
+    if(!inVertex||!mesh||!history||!object||object.kind==='reference'||object.locked||object.sourceId||
       object.arrayRecipe||object.booleanRecipe||object.curveProfile||object.retopoReferenceId||
       object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||
       (object.glbPassthrough&&(object.glbPassthrough.source!=='boxlab'||object.glbPassthrough.version!==1))||
       object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||
       object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||busy)return null;
-    return {mesh,object,history,ids:inVertex?[...new Set(bridge.indices?.()||[])].sort((a,b)=>a-b):[]};
+    return {mesh,object,history,ids:[...new Set(bridge.indices?.()||[])].sort((a,b)=>a-b)};
   }
   function sync(){
     const current=input();
-    button.disabled=!current?.ids.length;
-    button.title=current?'Even out selected flat interior quad vertices; rims and creases stay fixed':'Relax needs an independent unpainted Base mesh';
+    button.disabled=!current;
+    button.title=current?'Relax selected vertices or the whole active model; rims and creases stay fixed':'Relax needs an independent unpainted Base mesh';
   }
   const marks=()=>globalThis.__boxlabUVTools?.getMarkedEdges?.()||[];
   function begin(){
     const current=input();
-    if(!current?.ids.length)return null;
-    return {...current,before:current.mesh.clone(),marked:marks().map(pair=>[...pair]),ghost:null,plan:null,percent:null};
+    if(!current)return null;
+    return {...current,before:current.mesh.clone(),marked:marks().map(pair=>[...pair]),ghost:null,plan:null,percent:null,scope:null};
   }
   const sameSet=(a,b)=>(a?.size||0)===(b?.size||0)&&(!a||[...a].every(key=>b?.has(key)));
   function valid(s,deep=false){
@@ -117,11 +125,11 @@ function install(){
     disposeFaceBevelPreview(s?.ghost);
     if(s)s.ghost=null;
   }
-  function preview(s,percent){
+  function preview(s,percent,scope='selected'){
     if(!valid(s,true)){discard(s);return noChange('Selection or mesh changed');}
-    if(s.percent===percent&&s.plan)return s.plan;
-    discard(s);s.percent=percent;
-    s.plan=planVertexRelax(s.before,s.ids,s.marked,percent);
+    if(s.percent===percent&&s.scope===scope&&s.plan)return s.plan;
+    discard(s);s.percent=percent;s.scope=scope;
+    s.plan=scope==='whole'?planWholeModelRelax(s.before,s.marked,percent):planVertexRelax(s.before,s.ids,s.marked,percent);
     if(s.plan.changed){
       const candidate=s.before.clone();
       for(const [i,p] of s.plan.positions)candidate.vertices[i].copy(p);
@@ -139,9 +147,9 @@ function install(){
     }
     return s.plan;
   }
-  function apply(s,percent){
+  function apply(s,percent,scope='selected'){
     if(!valid(s,true))return {ok:false,reason:'Selection or mesh changed'};
-    const plan=preview(s,percent);
+    const plan=preview(s,percent,scope);
     if(!plan.changed)return {ok:false,reason:plan.reason};
     discard(s);
     s.history.push(s.mesh);
@@ -150,7 +158,7 @@ function install(){
     if(status)status.textContent=`Relax • ${percent}% • ${plan.positions.length} vertices`;
     return {ok:true};
   }
-  globalThis.__boxlabVertexRelax={available:()=>!!input()?.ids.length,begin,valid,discard,preview,apply};
+  globalThis.__boxlabVertexRelax={available:()=>!!input(),begin,valid,discard,preview,apply};
   button.addEventListener('click',()=>globalThis.__boxlabVertexViewportSession?.openFromHub?.({tool:'Relax'}));
   window.addEventListener('boxlab-core-mesh-published',sync);
   window.addEventListener('boxlab-bridge-state',sync);

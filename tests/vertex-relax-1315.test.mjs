@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EditableMesh} from '../src/mesh.js';
-import {planVertexRelax} from '../src/vertex-relax.js';
+import {planVertexRelax,planWholeModelRelax} from '../src/vertex-relax.js';
 import {quadMeshFlowScore} from '../src/quad-clean-core.js';
 
 function grid(){
@@ -56,4 +56,26 @@ test('the distributed Relax project is in the exact native Open format',async()=
  assert.equal(JSON.stringify(encodeBoxlabScene(scene)),JSON.stringify(raw),'same exact check as File → Open');
  assert.match(planVertexRelax(scene.objects[0].mesh,[0]).reason,/Rim and creased vertices stay fixed/);
  assert.deepEqual(planVertexRelax(scene.objects[0].mesh,[4]).positions.map(([i])=>i),[4]);
+});
+
+test('Batch previews move only the chosen interior vertices; Whole Model reaches more without moving the rim',()=>{
+ const m=grid(),before=m.clone();
+ const chosen=planVertexRelax(m,[0,5,10],[],50);
+ assert.deepEqual(chosen.positions.map(([i])=>i),[5,10]);
+ const whole=planWholeModelRelax(m,[],50);
+ assert(whole.positions.length>chosen.positions.length);
+ assert(whole.positions.every(([i])=>[5,6,9,10].includes(i)));
+ assert.deepEqual(m.vertices,before.vertices);
+ const marked=planWholeModelRelax(m,[[5,6]],50);
+ assert(!marked.positions?.some(([i])=>[5,6].includes(i)));
+});
+test('Whole Model includes disconnected eligible quad patches, refuses the preview budget and does not mutate',()=>{
+ const a=grid(),n=a.vertices.length;
+ const vertices=[...a.vertices,...a.vertices.map(v=>v.clone().setX(v.x+7))];
+ const m=new EditableMesh(vertices,[...a.faces,...a.faces.map(f=>f.map(i=>i+n))]);
+ const plan=planWholeModelRelax(m,[],50);
+ assert([5,10,5+n,10+n].every(i=>plan.positions.some(([j])=>i===j)));
+ assert.deepEqual(m.vertices,vertices);
+ const tooLarge={...m,clone(){throw Error('Must refuse before cloning');},faces:{length:20001}};
+ assert.match(planWholeModelRelax(tooLarge).reason,/limited to 20,000 faces/);
 });

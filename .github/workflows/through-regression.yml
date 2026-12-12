@@ -49,8 +49,8 @@ jobs:
         run: node scripts/retopo-headless-1209.mjs
       - name: Test first component mode and hover in the real browser
         run: node scripts/first-component-mode-headless-1255.mjs
-      - name: Test downloaded Relax project through Open and the touch radial
-        run: node scripts/vertex-relax-headless-1317.mjs
+      - name: Test downloaded Relax projects through Open with single, batch and whole scopes
+        run: node scripts/vertex-relax-headless-1318.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"
