@@ -1,6 +1,6 @@
 // Selection-scoped entry point for the same tangent Relax used by Quad Clean.
 import * as THREE from 'three';
-import {quadRelaxFlow,polygonRelaxFlow} from './quad-clean-core.js?v=0.36.18.1226';
+import {quadRelaxFlow,polygonRelaxFlow} from './quad-clean-core.js?v=0.36.18.1321';
 import {createFaceBevelPreview,disposeFaceBevelPreview} from './bevel-face-preview.js?v=0.36.18.716';
 
 const noChange=(reason)=>({changed:false,reason});
@@ -31,7 +31,7 @@ function quadShapeNormal(mesh,face,expected=null,curved=false){
   return normal;
 }
 
-function triangleNormal(mesh,face,expected=null){
+function triangleNormal(mesh,face,expected=null,curved=false){
   if(face.length!==3||new Set(face).size!==3)return null;
   const p=face.map(i=>mesh.vertices[i]);
   if(p.some(v=>!v||![v.x,v.y,v.z].every(Number.isFinite)))return null;
@@ -40,7 +40,7 @@ function triangleNormal(mesh,face,expected=null){
   const n=a.cross(b);
   if(!(n.length()>scale*1e-8))return null;
   n.normalize();
-  return !expected||n.dot(expected)>=1-1e-10?n:null;
+  return !expected||n.dot(expected)>=(curved?SMOOTH_FAN_DOT:1-1e-10)?n:null;
 }
 
 // Each interior fan must be a single loop of neighbours (not two shells
@@ -59,18 +59,18 @@ function closedFan(mesh,centre,indices){
   return count===indices.length&&n===start&&count>=3;
 }
 
-// Local projection to the same original quad fan triangles used for the viewport.
+// Local projection to the same original triangle/quad splits used for the viewport.
 // No global nearest search: another shell must never attract these vertices.
 function surfaceProjection(mesh,candidate,incident,curvedFans,limit){
   const byPoint=new Map([...curvedFans].map(i=>[candidate.vertices[i],incident.get(i)]));
   const triangle=new THREE.Triangle(),hit=new THREE.Vector3();
-  return (target,current,average)=>{
-    const faces=byPoint.get(current);
+  return (target,current,average,index)=>{
+    const faces=index===undefined?byPoint.get(current):curvedFans.has(index)?incident.get(index):null;
     if(!faces)return target;
     let closest=null,sq=Infinity;
     for(const fi of faces){
       const [a,b,c,d]=mesh.faces[fi].map(i=>mesh.vertices[i]);
-      for(const [p,q,r] of [[a,b,c],[a,c,d]]){
+      for(const [p,q,r] of (d?[[a,b,c],[a,c,d]]:[[a,b,c]])){
         triangle.set(p,q,r).closestPointToPoint(target,hit);
         const distance=hit.distanceToSquared(target);
         if(distance<sq){sq=distance;(closest??=new THREE.Vector3()).copy(hit);}
@@ -112,12 +112,12 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{follow
     }));
     if(mixed&&!closedFan(mesh,i,faces)){selected.delete(i);continue;}
     if(flat){if(mixed)mixedFans.add(i);continue;}
-    if(mixed||!followSurface||faces.some((fi,k)=>faces.slice(k+1).some(fj=>normals.get(fi).dot(normals.get(fj))<SMOOTH_FAN_DOT))){
+    if(!followSurface||faces.some((fi,k)=>faces.slice(k+1).some(fj=>normals.get(fi).dot(normals.get(fj))<SMOOTH_FAN_DOT))){
       selected.delete(i);continue;
     }
-    curvedFans.add(i);
+    curvedFans.add(i);if(mixed)mixedFans.add(i);
   }
-  if(!selected.size&&includeTriangles)return noChange('No supported interior • triangles need a flat patch; N-gons, folds and Facegroup borders stay fixed');
+  if(!selected.size&&includeTriangles)return noChange(followSurface?'No supported interior • N-gons, folds and Facegroup borders stay fixed':'No supported flat interior • turn on Follow Surface for a gentle curve');
   if(!selected.size)return noChange(followSurface?'Select inside a smooth quad patch • sharp folds, triangles and Facegroup borders stay fixed':'Select inside a flat quad patch, or turn on Follow Surface for gently curved quads');
   if(mixedFans.size&&(mesh.faces.length>20000||mesh.vertices.length>24000))
     return noChange('Include Triangles is limited to 20,000 faces and 24,000 vertices');
@@ -133,7 +133,9 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{follow
   const quad=quadRelaxFlow(candidate,{strength,maxFraction,project,weight:i=>selected.has(i)&&!mixedFans.has(i)?1:0});
   // Retopo already owns mixed-polygon quality. Give it only the eligible
   // interior triangle fans; the existing quad solver remains authoritative.
-  const mixed=mixedFans.size?polygonRelaxFlow(candidate,{strength,maxFraction:.2*strength,weight:i=>mixedFans.has(i)?1:0}):null;
+  const mixedLimit=.2*strength;
+  const mixedProject=curvedFans.size?surfaceProjection(mesh,candidate,incident,curvedFans,mixedLimit):null;
+  const mixed=mixedFans.size?polygonRelaxFlow(candidate,{strength,maxFraction:mixedLimit,project:mixedProject,weight:i=>mixedFans.has(i)?1:0}):null;
   const result={changed:quad.changed||mixed?.changed,candidates:quad.candidates};
   if(!result.changed)return noChange(result.candidates?'No safe improvement at this strength • try a lower value':includeTriangles?'No safe spacing improvement in this selection':'No movement • spacing is already even or this vertex is not in a full quad fan');
   const moved=[...selected].filter(i=>!mesh.vertices[i].equals(candidate.vertices[i]));
@@ -142,7 +144,7 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{follow
   for(const fi of affected){
     const curved=mesh.faces[fi].some(i=>curvedFans.has(i));
     const face=mesh.faces[fi];
-    const normal=face.length===3?triangleNormal(candidate,face,flatNormals.get(fi)):quadShapeNormal(candidate,face,curved?normals.get(fi):flatNormals.get(fi),curved);
+    const normal=face.length===3?triangleNormal(candidate,face,normals.get(fi),curved):quadShapeNormal(candidate,face,curved?normals.get(fi):flatNormals.get(fi),curved);
     if(!normal)return noChange('Relax would distort a face • try a lower strength');
     afterNormals.set(fi,normal);
   }

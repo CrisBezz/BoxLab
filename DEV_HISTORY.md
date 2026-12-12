@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-12 — .1321 curved triangle Relax
+Include Triangles now works with Follow Surface on gentle triangle/quad fans. The preview projects new positions onto the original local triangles, and the same boundary and fold limits remain. Local evidence: full local suite 3727/3727 PASS (Node test concurrency 6); downloaded-project touch-browser workflow PASS. Hosted and device checks pending.
+
 ## 2026-12-12 — .1320 Include Triangles
 Optional planar triangle and triangle/quad interior Relax through the existing Retopo polygon-flow solver. The default quad path is unchanged; rims, crease/Facegroup/UV borders, invalid fans and N-gons stay fixed. Local evidence: full local suite 3726/3726 PASS (Node test concurrency 6); downloaded-project touch-browser workflow PASS. Hosted and device checks pending.
 

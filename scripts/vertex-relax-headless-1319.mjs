@@ -171,6 +171,23 @@ try{
  assert.equal(mixedAfter.undo,mixedBefore.undo+1);
  await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,mixedBefore.xyz);
  await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,mixedAfter.xyz);
+ await openSample('vertex-relax-1321-curved-mixed',25);await pick(17);
+ const curvedMixBefore=await snap();
+ await open();await relax.tap();await strength.waitFor();
+ assert(!(await include.isChecked()));assert(!(await followSurface.isChecked()));
+ assert(await apply.isDisabled());
+ await include.tap();assert(await apply.isDisabled());
+ await followSurface.tap();assert.equal((await destination()).length,3);
+ await include.tap();assert(await apply.isDisabled());
+ await include.tap();assert.deepEqual(await snap(),curvedMixBefore);
+ await apply.tap();await panel.waitFor({state:'hidden'});
+ const curvedMixAfter=await snap();
+ assert.deepEqual(moved(curvedMixBefore,curvedMixAfter),[17]);
+ assert.notEqual(curvedMixAfter.xyz[17][2],curvedMixBefore.xyz[17][2]);
+ assert.deepEqual(curvedMixAfter.faces,curvedMixBefore.faces);
+ assert.equal(curvedMixAfter.undo,curvedMixBefore.undo+1);
+ await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,curvedMixBefore.xyz);
+ await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,curvedMixAfter.xyz);
  assert.deepEqual(errors,[]);
  console.log('Downloaded project and touch-radial Relax: flat, curved, mixed, Cancel, Undo/Redo, and fixed rim PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

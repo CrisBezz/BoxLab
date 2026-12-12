@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1320",
+      "url": "./src/drawer-ui.js?v=0.36.18.1321",
       "target": "src/drawer-ui.js",
-      "sha256": "d916be687d389309acabcc168237879fa9e1ce6bb221c7c7cc39dac2f4d128ba"
+      "sha256": "f91172416e6c0e397822d8bd722f3beb353e74fc6ee927c3f90d6b6b794d2145"
     },
     {
       "owner": "index.html",
@@ -366,9 +366,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/quad-clean.js?v=0.36.18.1226",
+      "url": "./src/quad-clean.js?v=0.36.18.1321",
       "target": "src/quad-clean.js",
-      "sha256": "72ef40e88ddf18b15cc0ef6d1be6cc60bcb69449551cf53d9e2f24078c9c76c0"
+      "sha256": "4ac8ca74ce2e8aa263dc70c670e3d7ab7cc80d67e81a0a91ef8621ef204ba2d5"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1320",
+      "url": "./src/release-version.js?v=0.36.18.1321",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1320",
+      "url": "./face-workflow-layout.js?v=0.36.18.1321",
       "target": "src/face-workflow-layout.js",
-      "sha256": "561c002445842447593c01e9b82e5b750f5f37725283c11c73b263356d74d6ff"
+      "sha256": "f40d2de83a294275e50e4a65dfaf198d975f33fdeb35293becef84d84f109ece"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1320",
+      "url": "./release-version.js?v=0.36.18.1321",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -1488,7 +1488,7 @@
       "owner": "src/import-mesh.js",
       "url": "./quad-clean-core.js?v=0.36.18.323",
       "target": "src/quad-clean-core.js",
-      "sha256": "7f5b89574bfded72d0cbcad051332b2d9e294763c5fa7ddb853b581daa40c4c1"
+      "sha256": "6617b318314f2834c124408b920fff97b756241a0bd78f4621412a1860b4f377"
     },
     {
       "owner": "src/insert-tool.js",
@@ -1840,9 +1840,9 @@
     },
     {
       "owner": "src/quad-clean.js",
-      "url": "./quad-clean-core.js?v=0.36.18.1226",
+      "url": "./quad-clean-core.js?v=0.36.18.1321",
       "target": "src/quad-clean-core.js",
-      "sha256": "7f5b89574bfded72d0cbcad051332b2d9e294763c5fa7ddb853b581daa40c4c1"
+      "sha256": "6617b318314f2834c124408b920fff97b756241a0bd78f4621412a1860b4f377"
     },
     {
       "owner": "src/render-modes.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1320",
+      "url": "./src/shell-comparison.js?v=0.36.18.1321",
       "target": "src/shell-comparison.js",
-      "sha256": "9864487ca62af0ee3529becda7672388d77b8cfcac5eb1793288804ca18ea755"
+      "sha256": "a8d9f7d691319706545eca59d44683d0f79c0a3d6cf61a8923181041a325b8e0"
     },
     {
       "owner": "src/main.js",
@@ -3944,9 +3944,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/retopo-workspace.js?v=0.36.18.1246",
+      "url": "./src/retopo-workspace.js?v=0.36.18.1321",
       "target": "src/retopo-workspace.js",
-      "sha256": "3fb6e61c68f8939e6098fdce116050ec9aebd71078229e1df95cc134d02a95b9"
+      "sha256": "5274217fa60a72e79bd1fb841dd4ef97ed92cb5369edbe8f7f9b08139a16b583"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -3976,7 +3976,7 @@
       "owner": "src/retopo-quad.js",
       "url": "./quad-clean-core.js?v=0.36.18.1226",
       "target": "src/quad-clean-core.js",
-      "sha256": "7f5b89574bfded72d0cbcad051332b2d9e294763c5fa7ddb853b581daa40c4c1"
+      "sha256": "6617b318314f2834c124408b920fff97b756241a0bd78f4621412a1860b4f377"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -3992,9 +3992,9 @@
     },
     {
       "owner": "src/retopo-workspace.js",
-      "url": "./quad-clean-core.js?v=0.36.18.1241",
+      "url": "./quad-clean-core.js?v=0.36.18.1321",
       "target": "src/quad-clean-core.js",
-      "sha256": "7f5b89574bfded72d0cbcad051332b2d9e294763c5fa7ddb853b581daa40c4c1"
+      "sha256": "6617b318314f2834c124408b920fff97b756241a0bd78f4621412a1860b4f377"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4006,7 +4006,7 @@
       "owner": "src/retopo-cut.js",
       "url": "./quad-clean-core.js?v=0.36.18.1226",
       "target": "src/quad-clean-core.js",
-      "sha256": "7f5b89574bfded72d0cbcad051332b2d9e294763c5fa7ddb853b581daa40c4c1"
+      "sha256": "6617b318314f2834c124408b920fff97b756241a0bd78f4621412a1860b4f377"
     },
     {
       "owner": "index.html",
@@ -4232,15 +4232,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/vertex-relax.js?v=0.36.18.1320",
+      "url": "./src/vertex-relax.js?v=0.36.18.1321",
       "target": "src/vertex-relax.js",
-      "sha256": "0242fccf9649f9f42e9665ba07b9ca6caf08bffe5e75a81447eb48c2538cefb6"
+      "sha256": "79d55dca275b15c0745b1fd9c4ff44ff0293ce3932005b76e2098665f437a517"
     },
     {
       "owner": "src/vertex-relax.js",
-      "url": "./quad-clean-core.js?v=0.36.18.1226",
+      "url": "./quad-clean-core.js?v=0.36.18.1321",
       "target": "src/quad-clean-core.js",
-      "sha256": "7f5b89574bfded72d0cbcad051332b2d9e294763c5fa7ddb853b581daa40c4c1"
+      "sha256": "6617b318314f2834c124408b920fff97b756241a0bd78f4621412a1860b4f377"
     },
     {
       "owner": "src/vertex-relax.js",

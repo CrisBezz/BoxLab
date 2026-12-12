@@ -828,7 +828,7 @@ export function polygonRelaxFlow(mesh,{strength=.6,maxFraction=.2,weight=null,pr
     const move=target.sub(original).multiplyScalar(Math.max(0,Math.min(1,strength*influence)));
     if(move.length()>average*maxFraction)move.setLength(average*maxFraction);
     if(move.length()<=average*1e-6)continue;
-    const candidate=project?project(original.clone().add(move),original,average):original.clone().add(move);
+    const candidate=project?project(original.clone().add(move),original,average,vi):original.clone().add(move);
     if(!candidate||candidate.distanceTo(original)<=average*1e-6)continue;
     const previous=faces.map(fi=>normal(mesh.faces[fi]));
     const before=faces.filter(fi=>mesh.faces[fi].length!==4).reduce((sum,fi)=>sum+quality(mesh.faces[fi]),0);

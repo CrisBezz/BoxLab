@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1321: Open the [curved mixed patch](tests/fixtures/vertex-relax-1321-curved-mixed.boxlab). Select the skewed centre, then enable both Include Triangles and Follow Surface; neither switch by itself moves that point. Apply and Undo; the rim stays fixed.
 - [ ] .1320: Open the [mixed patch](tests/fixtures/vertex-relax-1320-mixed.boxlab). Select the skewed centre and toggle Include Triangles; the point moves only when on. Try Selected and Whole Model; Apply and Undo.
 - [x] .1319 user PASS; individual subchecks not separately reported. Original check: open the [curved test panel](tests/fixtures/vertex-relax-1319-curved.boxlab). Select the skewed centre vertex and open Relax. With Follow Surface off, the curved fan stays fixed; turn it on and scrub Strength. The green point follows the local bend, while the rim stays fixed. Apply and Undo once; try Whole Model with Follow Surface on.
 - [x] .1318 user PASS; individual subchecks not separately reported. Check: open the [batch test grid](tests/fixtures/vertex-relax-1318.boxlab). In Vertex Multi, select two skewed interior vertices and use Relax → Selected. Compare with Whole Model without leaving the preview; additional eligible interior vertices should move and the rim should not. Apply once and check Undo/Redo.
