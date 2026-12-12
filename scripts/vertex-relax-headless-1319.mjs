@@ -149,6 +149,28 @@ try{
  assert.deepEqual(curveAfter.faces,curveBefore.faces);assert.equal(curveAfter.undo,curveBefore.undo+1);
  await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,curveBefore.xyz);
  await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,curveAfter.xyz);
+ async function openSample(name,faceCount){
+  const response=await page.request.get(origin+'/tests/fixtures/'+name+'.boxlab');assert(response.ok());
+  page.once('dialog',d=>d.accept());
+  await picker.setInputFiles({name:name+'.boxlab',mimeType:'application/octet-stream',buffer:await response.body()});
+  await page.waitForFunction(n=>globalThis.__boxlabBridgeState.mesh.faces.length===n,faceCount);
+  assert.match(await status.textContent(),/^Opened .boxlab/);
+  await page.evaluate(()=>document.querySelector('#selectionModes button[data-mode="vertex"]').click());
+ }
+ await openSample('vertex-relax-1320-mixed',5);await pick(4);
+ const mixedBefore=await snap();
+ await open();await relax.tap();await strength.waitFor();
+ const include=panel.getByRole('checkbox',{name:'Include Triangles'});
+ assert(!(await include.isChecked()));assert(await apply.isDisabled());
+ await include.tap();assert(await include.isChecked());assert.equal((await destination()).length,3);
+ await wholeButton.tap();assert.equal((await destination()).length,3);
+ assert.deepEqual(await snap(),mixedBefore);
+ await apply.tap();await panel.waitFor({state:'hidden'});
+ const mixedAfter=await snap();
+ assert.deepEqual(moved(mixedBefore,mixedAfter),[4]);assert.deepEqual(mixedAfter.faces,mixedBefore.faces);
+ assert.equal(mixedAfter.undo,mixedBefore.undo+1);
+ await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,mixedBefore.xyz);
+ await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,mixedAfter.xyz);
  assert.deepEqual(errors,[]);
- console.log('Downloaded project and touch-radial Relax: single, batch, whole, Follow Surface, Cancel, Undo/Redo, and fixed rim PASS');
+ console.log('Downloaded project and touch-radial Relax: flat, curved, mixed, Cancel, Undo/Redo, and fixed rim PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

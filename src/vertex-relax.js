@@ -1,6 +1,6 @@
 // Selection-scoped entry point for the same tangent Relax used by Quad Clean.
 import * as THREE from 'three';
-import {quadRelaxFlow} from './quad-clean-core.js?v=0.36.18.1226';
+import {quadRelaxFlow,polygonRelaxFlow} from './quad-clean-core.js?v=0.36.18.1226';
 import {createFaceBevelPreview,disposeFaceBevelPreview} from './bevel-face-preview.js?v=0.36.18.716';
 
 const noChange=(reason)=>({changed:false,reason});
@@ -31,6 +31,34 @@ function quadShapeNormal(mesh,face,expected=null,curved=false){
   return normal;
 }
 
+function triangleNormal(mesh,face,expected=null){
+  if(face.length!==3||new Set(face).size!==3)return null;
+  const p=face.map(i=>mesh.vertices[i]);
+  if(p.some(v=>!v||![v.x,v.y,v.z].every(Number.isFinite)))return null;
+  const a=p[1].clone().sub(p[0]),b=p[2].clone().sub(p[0]);
+  const scale=Math.max(a.lengthSq(),b.lengthSq(),p[2].distanceToSquared(p[1]));
+  const n=a.cross(b);
+  if(!(n.length()>scale*1e-8))return null;
+  n.normalize();
+  return !expected||n.dot(expected)>=1-1e-10?n:null;
+}
+
+// Each interior fan must be a single loop of neighbours (not two shells
+// that share only this vertex, and not a duplicate/oppositely wound face).
+function closedFan(mesh,centre,indices){
+  const next=new Map(),incoming=new Set();
+  for(const fi of indices){
+    const face=mesh.faces[fi],slot=face.indexOf(centre);
+    const a=face[(slot+face.length-1)%face.length],b=face[(slot+1)%face.length];
+    if(next.has(a)||incoming.has(b))return false;
+    next.set(a,b);incoming.add(b);
+  }
+  const start=next.keys().next().value;
+  let n=start,count=0;
+  do{n=next.get(n);count++;}while(n!==undefined&&n!==start&&count<=indices.length);
+  return count===indices.length&&n===start&&count>=3;
+}
+
 // Local projection to the same original quad fan triangles used for the viewport.
 // No global nearest search: another shell must never attract these vertices.
 function surfaceProjection(mesh,candidate,incident,curvedFans,limit){
@@ -52,7 +80,7 @@ function surfaceProjection(mesh,candidate,incident,curvedFans,limit){
   };
 }
 
-export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{followSurface=false}={}){
+export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{followSurface=false,includeTriangles=false}={}){
   if(!Number.isFinite(percent)||percent<0||percent>100)return noChange('Strength must be between 0 and 100%');
   if(percent===0)return noChange('0% • original spacing');
   const strength=percent/100;
@@ -62,12 +90,13 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{follow
   for(const [a,b] of markedEdges){selected.delete(a);selected.delete(b);}
   if(!selected.size)return noChange('Marked UV seam vertices stay fixed');
   const incident=new Map([...selected].map(i=>[i,[]]));
-  const normals=new Map(),flatNormals=new Map(),curvedFans=new Set();
+  const normals=new Map(),flatNormals=new Map(),curvedFans=new Set(),mixedFans=new Set();
   mesh.faces.forEach((f,fi)=>{
     const picked=f.filter(i=>incident.has(i));
     if(!picked.length)return;
-    const flat=quadShapeNormal(mesh,f);flatNormals.set(fi,flat);
-    normals.set(fi,followSurface?quadShapeNormal(mesh,f,null,true):flat);
+    const triangle=includeTriangles&&f.length===3;
+    const flat=triangle?triangleNormal(mesh,f):quadShapeNormal(mesh,f);flatNormals.set(fi,flat);
+    normals.set(fi,followSurface&&!triangle?quadShapeNormal(mesh,f,null,true):flat);
     for(const i of picked)incident.get(i).push(fi);
   });
   for(const [i,faces] of incident){
@@ -75,36 +104,46 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{follow
     if(!n||faces.some(fi=>!normals.get(fi)||mesh.faceGroups?.[fi]!==group)){
       selected.delete(i);continue;
     }
+    const mixed=faces.some(fi=>mesh.faces[fi].length===3);
     const planar=flatNormals.get(first),centre=mesh.vertices[i];
     const flat=planar&&faces.every(fi=>flatNormals.get(fi)?.dot(planar)>=1-1e-10&&mesh.faces[fi].every(j=>{
       const delta=mesh.vertices[j].clone().sub(centre);
       return Math.abs(delta.dot(planar))<=delta.length()*1e-7;
     }));
-    if(flat)continue;
-    if(!followSurface||faces.some((fi,k)=>faces.slice(k+1).some(fj=>normals.get(fi).dot(normals.get(fj))<SMOOTH_FAN_DOT))){
+    if(mixed&&!closedFan(mesh,i,faces)){selected.delete(i);continue;}
+    if(flat){if(mixed)mixedFans.add(i);continue;}
+    if(mixed||!followSurface||faces.some((fi,k)=>faces.slice(k+1).some(fj=>normals.get(fi).dot(normals.get(fj))<SMOOTH_FAN_DOT))){
       selected.delete(i);continue;
     }
     curvedFans.add(i);
   }
+  if(!selected.size&&includeTriangles)return noChange('No supported interior • triangles need a flat patch; N-gons, folds and Facegroup borders stay fixed');
   if(!selected.size)return noChange(followSurface?'Select inside a smooth quad patch • sharp folds, triangles and Facegroup borders stay fixed':'Select inside a flat quad patch, or turn on Follow Surface for gently curved quads');
+  if(mixedFans.size&&(mesh.faces.length>20000||mesh.vertices.length>24000))
+    return noChange('Include Triangles is limited to 20,000 faces and 24,000 vertices');
   const fixed=new Set();
   for(const e of mesh.edges()){
     if(e.faces.length!==2||(mesh.creases.get(mesh.edgeKey(e.a,e.b))||0)>0){fixed.add(e.a);fixed.add(e.b);}
   }
-  for(const i of fixed){selected.delete(i);curvedFans.delete(i);}
+  for(const i of fixed){selected.delete(i);curvedFans.delete(i);mixedFans.delete(i);}
   if(!selected.size)return noChange('Rim and creased vertices stay fixed • select an interior vertex');
   const candidate=mesh.clone();
   const maxFraction=.36*strength;
   const project=curvedFans.size?surfaceProjection(mesh,candidate,incident,curvedFans,maxFraction):null;
-  const result=quadRelaxFlow(candidate,{strength,maxFraction,project,weight:i=>selected.has(i)?1:0});
-  if(!result.changed)return noChange(result.candidates?'No safe improvement at this strength • try a lower value':'No movement • spacing is already even or this vertex is not in a full quad fan');
+  const quad=quadRelaxFlow(candidate,{strength,maxFraction,project,weight:i=>selected.has(i)&&!mixedFans.has(i)?1:0});
+  // Retopo already owns mixed-polygon quality. Give it only the eligible
+  // interior triangle fans; the existing quad solver remains authoritative.
+  const mixed=mixedFans.size?polygonRelaxFlow(candidate,{strength,maxFraction:.2*strength,weight:i=>mixedFans.has(i)?1:0}):null;
+  const result={changed:quad.changed||mixed?.changed,candidates:quad.candidates};
+  if(!result.changed)return noChange(result.candidates?'No safe improvement at this strength • try a lower value':includeTriangles?'No safe spacing improvement in this selection':'No movement • spacing is already even or this vertex is not in a full quad fan');
   const moved=[...selected].filter(i=>!mesh.vertices[i].equals(candidate.vertices[i]));
   const affected=new Set(moved.flatMap(i=>incident.get(i)));
   const afterNormals=new Map();
   for(const fi of affected){
     const curved=mesh.faces[fi].some(i=>curvedFans.has(i));
-    const normal=quadShapeNormal(candidate,mesh.faces[fi],curved?normals.get(fi):flatNormals.get(fi),curved);
-    if(!normal)return noChange('Relax would distort a quad • try a lower strength');
+    const face=mesh.faces[fi];
+    const normal=face.length===3?triangleNormal(candidate,face,flatNormals.get(fi)):quadShapeNormal(candidate,face,curved?normals.get(fi):flatNormals.get(fi),curved);
+    if(!normal)return noChange('Relax would distort a face • try a lower strength');
     afterNormals.set(fi,normal);
   }
   for(const i of moved){
@@ -173,11 +212,11 @@ function install(){
     disposeFaceBevelPreview(s?.ghost);
     if(s)s.ghost=null;
   }
-  function preview(s,percent,scope='selected',followSurface=false){
+  function preview(s,percent,scope='selected',followSurface=false,includeTriangles=false){
     if(!valid(s,true)){discard(s);return noChange('Selection or mesh changed');}
-    if(s.percent===percent&&s.scope===scope&&s.followSurface===followSurface&&s.plan)return s.plan;
-    discard(s);s.percent=percent;s.scope=scope;s.followSurface=followSurface;
-    s.plan=scope==='whole'?planWholeModelRelax(s.before,s.marked,percent,{followSurface}):planVertexRelax(s.before,s.ids,s.marked,percent,{followSurface});
+    if(s.percent===percent&&s.scope===scope&&s.followSurface===followSurface&&s.includeTriangles===includeTriangles&&s.plan)return s.plan;
+    discard(s);s.percent=percent;s.scope=scope;s.followSurface=followSurface;s.includeTriangles=includeTriangles;
+    s.plan=scope==='whole'?planWholeModelRelax(s.before,s.marked,percent,{followSurface,includeTriangles}):planVertexRelax(s.before,s.ids,s.marked,percent,{followSurface,includeTriangles});
     if(s.plan.changed){
       const candidate=s.before.clone();
       for(const [i,p] of s.plan.positions)candidate.vertices[i].copy(p);
@@ -195,9 +234,9 @@ function install(){
     }
     return s.plan;
   }
-  function apply(s,percent,scope='selected',followSurface=false){
+  function apply(s,percent,scope='selected',followSurface=false,includeTriangles=false){
     if(!valid(s,true))return {ok:false,reason:'Selection or mesh changed'};
-    const plan=preview(s,percent,scope,followSurface);
+    const plan=preview(s,percent,scope,followSurface,includeTriangles);
     if(!plan.changed)return {ok:false,reason:plan.reason};
     discard(s);
     s.history.push(s.mesh);
