@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1315: open the [skewed quad patch](tests/fixtures/vertex-relax-1315.boxlab) (or move the middle vertex sideways on an unpainted flat 2×2 quad patch). Select the middle vertex and choose Relax from the Vertex radial; it should move toward even spacing while the rim and unselected vertices stay fixed. Undo/Redo should restore each position exactly. Select a rim/corner alone and verify no change. Imported, painted, linked or live-evaluated objects are outside this build.
 - [x] .1314 user PASS for the build. Protected contract: flat two-quad shared Edge spins to a diagonal with new Edge selected and Undo/Redo; creased, bent, different Facegroup, imported/painted, and existing opposite Edge refuse; triangle Flip Edge remains. Individual device subchecks were not separately reported.
 - [x] .1313 user PASS: In Edge mode, select two edges and type Roof Rim beside Quick A/B/C. Save Named, change the selection, choose Roof Rim and Recall. Save .boxlab, reopen, and Recall again; Clear it. Switch objects and confirm the name is scoped to its owner. Confirm A/B/C and .1310 inward shoulder still work. Accepted.
 - [x] .1312 user FAIL: Save Named did not make the saved name selectable in the browser; native select value was assigned before the option existed. .1313 tests the real option ordering.

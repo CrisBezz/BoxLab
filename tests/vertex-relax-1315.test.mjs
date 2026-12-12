@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EditableMesh} from '../src/mesh.js';
+import {planVertexRelax} from '../src/vertex-relax.js';
+import {quadMeshFlowScore} from '../src/quad-clean-core.js';
+
+function grid(){
+ const vertices=Array.from({length:16},(_,i)=>[i%4,Math.floor(i/4),0]);
+ vertices[5]=[1.32,.82,0];vertices[10]=[1.8,2.16,0];
+ const faces=Array.from({length:9},(_,i)=>{const a=(i%3)+4*Math.floor(i/3);return [a,a+1,a+5,a+4];});
+ return new EditableMesh(vertices,faces);
+}
+test('selection Relax improves quad flow while keeping the rim, other vertices and topology intact',()=>{
+ const m=grid(),before=m.clone(),plan=planVertexRelax(m,[0,5,10,100,5]);
+ assert.deepEqual(m.vertices,before.vertices,'planning never changes source');
+ assert.deepEqual(plan.positions?.map(([i])=>i),[5,10]);
+ for(const [i,p] of plan.positions)m.vertices[i].copy(p);
+ assert(quadMeshFlowScore(m)<quadMeshFlowScore(before));
+ assert.deepEqual(m.faces,before.faces);assert.deepEqual(m.faceGroups,before.faceGroups);
+ assert(m.vertices.every((p,i)=>p.z===0&&([5,10].includes(i)||p.equals(before.vertices[i]))));
+});
+test('Relax leaves creases, Facegroup borders, marked seams, folds and mixed face fans unchanged',()=>{
+ const cases=[
+  [m=>m.creases.set(m.edgeKey(5,6),1),[]],
+  [m=>m.faceGroups[0]='Different',[]],
+  [()=>{},[[5,6]]],
+  [m=>{m.vertices[0].z=.15;},[]],
+  [m=>{m.faces[0]=[0,1,5];},[]],
+  [()=>{},[]]
+ ];
+ for(const [i,[edit,marks]] of cases.entries()){
+  const m=grid();edit(m);const before=m.clone();
+  const result=planVertexRelax(m,i===5?[0,3]:[5],marks);
+  assert.equal(result.changed,false,`guard ${i}`);
+  assert.deepEqual(m.vertices,before.vertices);assert.deepEqual(m.faces,before.faces);
+ }
+});

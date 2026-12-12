@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1314",
+      "url": "./src/drawer-ui.js?v=0.36.18.1315",
       "target": "src/drawer-ui.js",
-      "sha256": "f7ae366fad040f108be3d5d5c39e362c3aa55f498cc6115e6e743a087558eb3e"
+      "sha256": "9c0ed4d9363fc05893e374e992a7151753bf94d721fcc82a2d3d9e24c416f512"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1314",
+      "url": "./src/release-version.js?v=0.36.18.1315",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -545,9 +545,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1267",
+      "url": "./src/total-gizmo.js?v=0.36.18.1315",
       "target": "src/total-gizmo.js",
-      "sha256": "161916e796e610e656cf578a78cf74302c70441344a385c6be2187ccb81fb72d"
+      "sha256": "717cdb56b4fe7e4cc087bed72408e4ff9415cf446d948325afa3c9849f826676"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1314",
+      "url": "./face-workflow-layout.js?v=0.36.18.1315",
       "target": "src/face-workflow-layout.js",
-      "sha256": "f856d0af09b9ad5f4be8f730068a644d3c2561ec2f4201d7cd2b9302ad673a1b"
+      "sha256": "2b3a4af2204011284bca7fae2cecb25cd4c8de035cd8328d6940a2451e2be750"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1314",
+      "url": "./release-version.js?v=0.36.18.1315",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3116,9 +3116,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./vertex-radial-icons.css?v=0.36.18.1267",
+      "url": "./vertex-radial-icons.css?v=0.36.18.1315",
       "target": "vertex-radial-icons.css",
-      "sha256": "061584a4999fa0defecfc62c95fa682c3eff8310fa9c8c0d00b93d8190da21e5"
+      "sha256": "d50a4acbec948cd11343dadf0d9c354aaa4f899c47da5fff064da2242b43b4ef"
     },
     {
       "owner": "index.html",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1314",
+      "url": "./src/shell-comparison.js?v=0.36.18.1315",
       "target": "src/shell-comparison.js",
-      "sha256": "cec81b5e41e46276edb2224aa9a586dcba088149c1b24dfaa09decef65446aa8"
+      "sha256": "eae06ff7ed25a30bc7bec460b4a6a65ca50d53628911f0be0af0704996261f26"
     },
     {
       "owner": "src/main.js",
@@ -4229,6 +4229,18 @@
       "url": "./dissolve-topology.js?v=0.32.4",
       "target": "src/dissolve-topology.js",
       "sha256": "499ec032baa028ec48eac9c004f80a3d80d508566d56b0fbb6199d95e648a404"
+    },
+    {
+      "owner": "index.html",
+      "url": "./src/vertex-relax.js?v=0.36.18.1315",
+      "target": "src/vertex-relax.js",
+      "sha256": "39c43cb0902429b72cac0edabdb553b43edb7d6658299ebe8de0ef4ee52880b5"
+    },
+    {
+      "owner": "src/vertex-relax.js",
+      "url": "./quad-clean-core.js?v=0.36.18.1226",
+      "target": "src/quad-clean-core.js",
+      "sha256": "7f5b89574bfded72d0cbcad051332b2d9e294763c5fa7ddb853b581daa40c4c1"
     }
   ]
 }

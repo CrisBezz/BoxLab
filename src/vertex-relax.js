@@ -1,0 +1,105 @@
+// Selection-scoped entry point for the same tangent Relax used by Quad Clean.
+import {quadRelaxFlow} from './quad-clean-core.js?v=0.36.18.1226';
+
+const noChange=(reason)=>({changed:false,reason});
+
+function flatConvexNormal(mesh,face,expected=null){
+  if(face.length!==4||new Set(face).size!==4)return null;
+  const p=face.map(i=>mesh.vertices[i]);
+  if(p.some(v=>!v||![v.x,v.y,v.z].every(Number.isFinite)))return null;
+  const edge=p.map((v,i)=>p[(i+1)%4].clone().sub(v));
+  const size=Math.max(...edge.map(e=>e.length()));
+  if(!(size>0))return null;
+  const margin=size*size*1e-8;
+  const turns=edge.map((e,i)=>e.clone().cross(edge[(i+1)%4]));
+  if(turns[0].length()<=margin)return null;
+  const normal=expected||turns[0].clone().normalize();
+  if(turns.some(t=>t.dot(normal)<=margin))return null;
+  if(p.some(v=>Math.abs(v.clone().sub(p[0]).dot(normal))>size*1e-7))return null;
+  return normal;
+}
+
+export function planVertexRelax(mesh,selection,markedEdges=[]){
+  if(!mesh?.clone)return noChange('No editable mesh');
+  const selected=new Set(selection.filter(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertices.length));
+  if(!selected.size)return noChange('Select interior vertices on a flat quad patch');
+  for(const [a,b] of markedEdges){selected.delete(a);selected.delete(b);}
+  const incident=new Map([...selected].map(i=>[i,[]]));
+  const normals=new Map();
+  mesh.faces.forEach((f,fi)=>{
+    const picked=f.filter(i=>incident.has(i));
+    if(!picked.length)return;
+    normals.set(fi,flatConvexNormal(mesh,f));
+    for(const i of picked)incident.get(i).push(fi);
+  });
+  for(const [i,faces] of incident){
+    const first=faces[0],n=normals.get(first),group=mesh.faceGroups?.[first];
+    if(!n||faces.some(fi=>!normals.get(fi)||n.dot(normals.get(fi))<1-1e-10||mesh.faceGroups?.[fi]!==group)){
+      selected.delete(i);continue;
+    }
+    // A common normal alone is not enough for nearly planar fans: require a common plane.
+    const centre=mesh.vertices[i];
+    if(faces.some(fi=>mesh.faces[fi].some(j=>{
+      const delta=mesh.vertices[j].clone().sub(centre);
+      return Math.abs(delta.dot(n))>delta.length()*1e-7;
+    })))selected.delete(i);
+  }
+  if(!selected.size)return noChange('No eligible flat quad interior');
+  const candidate=mesh.clone();
+  const result=quadRelaxFlow(candidate,{strength:.5,maxFraction:.18,weight:i=>selected.has(i)?1:0});
+  if(!result.changed)return noChange('No safe spacing improvement');
+  const moved=[...selected].filter(i=>!mesh.vertices[i].equals(candidate.vertices[i]));
+  const affected=new Set(moved.flatMap(i=>incident.get(i)));
+  for(const fi of affected){
+    if(!flatConvexNormal(candidate,mesh.faces[fi],normals.get(fi)))return noChange('Relax would distort a quad');
+  }
+  return {changed:true,positions:moved.map(i=>[i,candidate.vertices[i]])};
+}
+
+function install(){
+  const host=document.querySelector('[data-mode-tools="vertex"]');
+  if(!host)return;
+  const row=document.createElement('div');row.className='outliner-actions';
+  const button=document.createElement('button');button.type='button';button.id='vertexRelaxBtn';button.textContent='Relax';
+  row.appendChild(button);host.appendChild(row);
+  const status=document.querySelector('#selectionStatus');
+  function input(){
+    const bridge=globalThis.__boxlabSelectionBridge,manager=globalThis.__boxlabObjectManager;
+    const object=manager?.activeObject?.(),mesh=globalThis.__boxlabBridgeState?.mesh,history=globalThis.__boxlabHistory;
+    const inVertex=bridge?.mode?.()==='vertex';
+    const busy=globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexTweak?.active||globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active;
+    if(!mesh||!history||!object||object.kind==='reference'||object.locked||object.sourceId||
+      object.arrayRecipe||object.booleanRecipe||object.curveProfile||object.retopoReferenceId||
+      object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||
+      (object.glbPassthrough&&(object.glbPassthrough.source!=='boxlab'||object.glbPassthrough.version!==1))||
+      object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||
+      object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||busy)return null;
+    return {mesh,history,ids:inVertex?(bridge.indices?.()||[]):[]};
+  }
+  function sync(){
+    const current=input();
+    button.disabled=!current?.ids.length;
+    button.title=current?'Even out selected flat interior quad vertices; rims and creases stay fixed':'Relax needs an independent unpainted Base mesh';
+  }
+  button.addEventListener('click',()=>{
+    const current=input();
+    if(!current?.ids.length)return;
+    const {mesh,history,ids}=current;
+    const plan=planVertexRelax(mesh,ids,globalThis.__boxlabUVTools?.getMarkedEdges?.()||[]);
+    if(plan.changed){
+      history.push(mesh);
+      for(const [i,p] of plan.positions)mesh.vertices[i].copy(p);
+      document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(status)status.textContent=plan.changed?`Relax • ${plan.positions.length} vertices • Undo restores spacing`:`Relax • ${plan.reason}`;
+    sync();
+  });
+  window.addEventListener('boxlab-core-mesh-published',sync);
+  window.addEventListener('boxlab-bridge-state',sync);
+  window.addEventListener('boxlab-object-manager-ready',sync);
+  document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(sync));
+  document.addEventListener('pointerup',()=>queueMicrotask(sync),true);
+  sync();
+}
+
+if(typeof document!=='undefined')install();
