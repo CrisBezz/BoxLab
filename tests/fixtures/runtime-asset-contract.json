@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1313",
+      "url": "./src/drawer-ui.js?v=0.36.18.1314",
       "target": "src/drawer-ui.js",
-      "sha256": "6aef7c21a99abedbf39b4961272b635e1f14d2a74c2bcc4eb116af98ca88b5a2"
+      "sha256": "f7ae366fad040f108be3d5d5c39e362c3aa55f498cc6115e6e743a087558eb3e"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1313",
+      "url": "./src/release-version.js?v=0.36.18.1314",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1313",
+      "url": "./face-workflow-layout.js?v=0.36.18.1314",
       "target": "src/face-workflow-layout.js",
-      "sha256": "cdbe89922afa6971a2571ec1587b26a3059970cd8022ff4246c576bcb5d8553b"
+      "sha256": "f856d0af09b9ad5f4be8f730068a644d3c2561ec2f4201d7cd2b9302ad673a1b"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -919,7 +919,7 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./object-management.js?v=0.36.18.1313",
+      "url": "./object-management.js?v=0.36.18.1314",
       "target": "src/object-management.js",
       "sha256": "33ac3cbebb25f731e5b8066b4854c4a1ff62779c4550809fd052cd591bf1ece0"
     },
@@ -1123,7 +1123,7 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./selection-set-polish.js?v=0.36.18.1313",
+      "url": "./selection-set-polish.js?v=0.36.18.1314",
       "target": "src/selection-set-polish.js",
       "sha256": "d4c4afff70671d16b19432209724a1f82131d683191e9a7b91ed7d5c27303791"
     },
@@ -1361,15 +1361,15 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1313",
+      "url": "./release-version.js?v=0.36.18.1314",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./rotate-edge.js?v=0.36.18.337",
+      "url": "./rotate-edge.js?v=0.36.18.1314",
       "target": "src/rotate-edge.js",
-      "sha256": "4a059b5c8596317c5573ca2b1bc5d57bdfd73ecc5128266e8ea74a123bd18381"
+      "sha256": "6fb54a48d67ee02b8f8e28300bb2766f20a5675b630aceb7ed8b9ba671bbc3ed"
     },
     {
       "owner": "src/face-workflow-layout.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1313",
+      "url": "./src/shell-comparison.js?v=0.36.18.1314",
       "target": "src/shell-comparison.js",
-      "sha256": "afdb20dbe634ec8304ecad3c361224a06a1ed5e5eec075f1280a23ba394181bf"
+      "sha256": "cec81b5e41e46276edb2224aa9a586dcba088149c1b24dfaa09decef65446aa8"
     },
     {
       "owner": "src/main.js",

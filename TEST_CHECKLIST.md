@@ -25,7 +25,8 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
-- [ ] .1313: In Edge mode, select two edges and type Roof Rim beside Quick A/B/C. Save Named, change the selection, choose Roof Rim and Recall. Save .boxlab, reopen, and Recall again; Clear it. Switch objects and confirm the name is scoped to its owner. Confirm A/B/C and .1310 inward shoulder still work. Await PASS/FAIL.
+- [ ] .1314: On a flat two-quad strip, select the shared edge and tap Edge → Flip Edge (or its radial). Expect two quads with a diagonal shared edge selected; Undo/Redo should restore each state. A creased edge, bent pair, different Facegroups or imported/painted mesh should refuse. Confirm ordinary triangle Flip Edge still works. Await PASS/FAIL.
+- [x] .1313 user PASS: In Edge mode, select two edges and type Roof Rim beside Quick A/B/C. Save Named, change the selection, choose Roof Rim and Recall. Save .boxlab, reopen, and Recall again; Clear it. Switch objects and confirm the name is scoped to its owner. Confirm A/B/C and .1310 inward shoulder still work. Accepted.
 - [x] .1312 user FAIL: Save Named did not make the saved name selectable in the browser; native select value was assigned before the option existed. .1313 tests the real option ordering.
 - [x] .1311 user PASS: Save Quick A and B on an object, Save .boxlab, reopen it, then Recall each in the corresponding component mode. Check Clear and an old project without slots; after editing topology, stale saved indices must refuse. Confirm .1310 inward shoulder remains clean. Accepted.
 - [x] .1310 user PASS for clean inward shoulder topology after .1309 FAIL; protect two diagonals, absence of horizontal partitions and four extra points on supplied A fixture. Do not infer unrelated imported cases.
