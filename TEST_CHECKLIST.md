@@ -25,7 +25,8 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
-- [ ] .1311: Save Quick A and B on an object, Save .boxlab, reopen it, then Recall each in the corresponding component mode. Check Clear and an old project without slots; after editing topology, stale saved indices must refuse. Confirm .1310 inward shoulder remains clean. Await user PASS/FAIL.
+- [ ] .1312: In Edge mode, select two edges and type Roof Rim beside Quick A/B/C. Save Named, change the selection, choose Roof Rim and Recall. Save .boxlab, reopen, and Recall again; Clear it. Switch objects and confirm the name is scoped to its owner. Confirm A/B/C and .1310 inward shoulder still work. Await PASS/FAIL.
+- [x] .1311 user PASS: Save Quick A and B on an object, Save .boxlab, reopen it, then Recall each in the corresponding component mode. Check Clear and an old project without slots; after editing topology, stale saved indices must refuse. Confirm .1310 inward shoulder remains clean. Accepted.
 - [x] .1310 user PASS for clean inward shoulder topology after .1309 FAIL; protect two diagonals, absence of horizontal partitions and four extra points on supplied A fixture. Do not infer unrelated imported cases.
 - [x] .1309 user FAIL: 23-vertex/18-face result retained horizontal coplanar edges and extra vertices despite correct diagonal direction. Do not mark its device behavior accepted.
 - [x] .1308 user PASS for UV entry with selected seam edges and session Quick Sets A/B/C. Preserve this scope.

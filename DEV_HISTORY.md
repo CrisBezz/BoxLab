@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-12 — .1312 named selection sets; .1311 user PASS
+User confirms .1311 project-persistent Quick Sets PASS. M1 audit found only fixed A/B/C slots in the existing selection owner; extended it with a name field and bounded 12-per-object list, keeping the same selection bridge, object identity/topology guards and optional `.boxlab` quickSelections field. A/B/C remain available. Named slots validate on Save/Open and invalid names or excessive entries refuse. Focused/protected/project/release 54/54 PASS; full npm test 3713/3713 PASS. Hosted pending; .1312 device feedback pending.
+
 ## 2026-12-08 — .1311 project-persistent Quick Sets; .1310 user PASS
 User confirms .1310 clean inward extrusion PASS; preserve the 19-vertex/16-face A corner and .1305 fixture. M1 audit: A/B/C Quick Sets already work through the original selection bridge but remain session-only; no project codec field exists. Extended selection-set-polish export/import, scoped to stable object identity and exact topology. The existing object-management Save/Open path now supplies the optional slots to boxlab-project-codec, which validates object ID, slot, mode, unique in-range indices and topology before accepting. Old projects remain unchanged; reopening rebinds selections to new objects and clears absent slots. No mesh or history schema changes. Focused project/selection/release/protected topology 51/51 PASS, actual Open/Cancel path 18/18 PASS and full npm test 3711/3711 PASS; hosted pending; .1311 device feedback pending.
 

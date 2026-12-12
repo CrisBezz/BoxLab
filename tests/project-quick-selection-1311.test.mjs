@@ -30,3 +30,15 @@ test('1311 stale, duplicate, out-of-range and mismatched-object sets refuse with
  assert.throws(()=>decodeBoxlabScene(duplicate,make),/Duplicate quick selection/);
  assert.equal(JSON.stringify(base),original);
 });
+test('1312 named sets roundtrip and reject invalid names or excessive entries',()=>{
+ const source=scene(),topology=source.quickSelections[0].topology;
+ source.quickSelections.push({objectId:1,slot:'Roof Rim',mode:'edge',indices:[2,5],topology});
+ const encoded=encodeBoxlabScene(source);assert.deepEqual(decodeBoxlabScene(encoded,make).quickSelections,source.quickSelections);
+ for(const slot of ['','A/B',' bad','abcdefghijklmnopqrstuvwxy12345678']){
+  const invalid=structuredClone(encoded);invalid.quickSelections[2].slot=slot;
+  assert.throws(()=>decodeBoxlabScene(invalid,make),/quick selection/i);
+ }
+ const tooMany=structuredClone(encoded);
+ for(let i=0;i<10;i++)tooMany.quickSelections.push({objectId:1,slot:`Named ${i}`,mode:'vertex',indices:[0],topology});
+ assert.throws(()=>decodeBoxlabScene(tooMany,make),/quick selections/i);
+});

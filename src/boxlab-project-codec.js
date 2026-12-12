@@ -9,11 +9,11 @@ import {createProjectPaintPool,decodeProjectPaintPool,paintOwner} from './projec
 const plain=value=>value==null?null:JSON.parse(JSON.stringify(value));
 function checkedQuickSelections(entries,objects){
  if(entries==null)return undefined;
- if(!Array.isArray(entries)||entries.length>objects.length*3)throw Error('Invalid quick selections');
+ if(!Array.isArray(entries)||entries.length>objects.length*12)throw Error('Invalid quick selections');
  const byId=new Map(objects.map(o=>[o.id,o])),seen=new Set();
  return entries.map(entry=>{
   const object=byId.get(entry?.objectId),mesh=object?.mesh,slot=entry?.slot,mode=entry?.mode,indices=entry?.indices;
-  if(!object||!['A','B','C'].includes(slot)||!['vertex','edge','face'].includes(mode)||!Array.isArray(indices)||!indices.length)throw Error('Invalid quick selection');
+  if(!object||!(typeof slot==='string'&&(/^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/.test(slot)))||!['vertex','edge','face'].includes(mode)||!Array.isArray(indices)||!indices.length)throw Error('Invalid quick selection');
   const key=`${object.id}:${slot}`;if(seen.has(key))throw Error('Duplicate quick selection');seen.add(key);
   const topology=`${mesh.vertices.length}:${JSON.stringify(mesh.faces)}`;
   if(entry.topology!==topology)throw Error('Quick selection topology changed');
