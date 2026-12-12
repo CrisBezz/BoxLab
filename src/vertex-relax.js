@@ -5,7 +5,9 @@ import {createFaceBevelPreview,disposeFaceBevelPreview} from './bevel-face-previ
 
 const noChange=(reason)=>({changed:false,reason});
 
-function flatConvexNormal(mesh,face,expected=null){
+const SMOOTH_FAN_DOT=Math.cos(25*Math.PI/180), MILD_QUAD_DOT=Math.cos(15*Math.PI/180);
+
+function quadShapeNormal(mesh,face,expected=null,curved=false){
   if(face.length!==4||new Set(face).size!==4)return null;
   const p=face.map(i=>mesh.vertices[i]);
   if(p.some(v=>!v||![v.x,v.y,v.z].every(Number.isFinite)))return null;
@@ -15,13 +17,42 @@ function flatConvexNormal(mesh,face,expected=null){
   const margin=size*size*1e-8;
   const turns=edge.map((e,i)=>e.clone().cross(edge[(i+1)%4]));
   if(turns[0].length()<=margin)return null;
-  const normal=expected||turns[0].clone().normalize();
-  if(turns.some(t=>t.dot(normal)<=margin))return null;
-  if(p.some(v=>Math.abs(v.clone().sub(p[0]).dot(normal))>size*1e-7))return null;
+  if(!curved){
+    const normal=expected||turns[0].clone().normalize();
+    if(turns.some(t=>t.dot(normal)<=margin))return null;
+    if(p.some(v=>Math.abs(v.clone().sub(p[0]).dot(normal))>size*1e-7))return null;
+    return normal;
+  }
+  const diagonal=p[2].clone().sub(p[0]);
+  const a=edge[0].clone().cross(diagonal),b=diagonal.cross(p[3].clone().sub(p[0]));
+  if(a.length()<=margin||b.length()<=margin||a.clone().normalize().dot(b.clone().normalize())<MILD_QUAD_DOT)return null;
+  const normal=a.add(b).normalize();
+  if((expected&&normal.dot(expected)<SMOOTH_FAN_DOT)||turns.some(t=>t.dot(normal)<=margin))return null;
   return normal;
 }
 
-export function planVertexRelax(mesh,selection,markedEdges=[],percent=50){
+// Local projection to the same original quad fan triangles used for the viewport.
+// No global nearest search: another shell must never attract these vertices.
+function surfaceProjection(mesh,candidate,incident,curvedFans,limit){
+  const byPoint=new Map([...curvedFans].map(i=>[candidate.vertices[i],incident.get(i)]));
+  const triangle=new THREE.Triangle(),hit=new THREE.Vector3();
+  return (target,current,average)=>{
+    const faces=byPoint.get(current);
+    if(!faces)return target;
+    let closest=null,sq=Infinity;
+    for(const fi of faces){
+      const [a,b,c,d]=mesh.faces[fi].map(i=>mesh.vertices[i]);
+      for(const [p,q,r] of [[a,b,c],[a,c,d]]){
+        triangle.set(p,q,r).closestPointToPoint(target,hit);
+        const distance=hit.distanceToSquared(target);
+        if(distance<sq){sq=distance;(closest??=new THREE.Vector3()).copy(hit);}
+      }
+    }
+    return closest&&closest.distanceTo(current)<=average*(limit+1e-7)?closest:null;
+  };
+}
+
+export function planVertexRelax(mesh,selection,markedEdges=[],percent=50,{followSurface=false}={}){
   if(!Number.isFinite(percent)||percent<0||percent>100)return noChange('Strength must be between 0 and 100%');
   if(percent===0)return noChange('0% • original spacing');
   const strength=percent/100;
@@ -31,49 +62,66 @@ export function planVertexRelax(mesh,selection,markedEdges=[],percent=50){
   for(const [a,b] of markedEdges){selected.delete(a);selected.delete(b);}
   if(!selected.size)return noChange('Marked UV seam vertices stay fixed');
   const incident=new Map([...selected].map(i=>[i,[]]));
-  const normals=new Map();
+  const normals=new Map(),flatNormals=new Map(),curvedFans=new Set();
   mesh.faces.forEach((f,fi)=>{
     const picked=f.filter(i=>incident.has(i));
     if(!picked.length)return;
-    normals.set(fi,flatConvexNormal(mesh,f));
+    const flat=quadShapeNormal(mesh,f);flatNormals.set(fi,flat);
+    normals.set(fi,followSurface?quadShapeNormal(mesh,f,null,true):flat);
     for(const i of picked)incident.get(i).push(fi);
   });
   for(const [i,faces] of incident){
     const first=faces[0],n=normals.get(first),group=mesh.faceGroups?.[first];
-    if(!n||faces.some(fi=>!normals.get(fi)||n.dot(normals.get(fi))<1-1e-10||mesh.faceGroups?.[fi]!==group)){
+    if(!n||faces.some(fi=>!normals.get(fi)||mesh.faceGroups?.[fi]!==group)){
       selected.delete(i);continue;
     }
-    // A common normal alone is not enough for nearly planar fans: require a common plane.
-    const centre=mesh.vertices[i];
-    if(faces.some(fi=>mesh.faces[fi].some(j=>{
+    const planar=flatNormals.get(first),centre=mesh.vertices[i];
+    const flat=planar&&faces.every(fi=>flatNormals.get(fi)?.dot(planar)>=1-1e-10&&mesh.faces[fi].every(j=>{
       const delta=mesh.vertices[j].clone().sub(centre);
-      return Math.abs(delta.dot(n))>delta.length()*1e-7;
-    })))selected.delete(i);
+      return Math.abs(delta.dot(planar))<=delta.length()*1e-7;
+    }));
+    if(flat)continue;
+    if(!followSurface||faces.some((fi,k)=>faces.slice(k+1).some(fj=>normals.get(fi).dot(normals.get(fj))<SMOOTH_FAN_DOT))){
+      selected.delete(i);continue;
+    }
+    curvedFans.add(i);
   }
-  if(!selected.size)return noChange('Select inside a flat quad patch • folds, triangles and Facegroup borders stay fixed');
+  if(!selected.size)return noChange(followSurface?'Select inside a smooth quad patch • sharp folds, triangles and Facegroup borders stay fixed':'Select inside a flat quad patch, or turn on Follow Surface for gently curved quads');
   const fixed=new Set();
   for(const e of mesh.edges()){
     if(e.faces.length!==2||(mesh.creases.get(mesh.edgeKey(e.a,e.b))||0)>0){fixed.add(e.a);fixed.add(e.b);}
   }
-  for(const i of fixed)selected.delete(i);
+  for(const i of fixed){selected.delete(i);curvedFans.delete(i);}
   if(!selected.size)return noChange('Rim and creased vertices stay fixed • select an interior vertex');
   const candidate=mesh.clone();
-  const result=quadRelaxFlow(candidate,{strength,maxFraction:.36*strength,weight:i=>selected.has(i)?1:0});
+  const maxFraction=.36*strength;
+  const project=curvedFans.size?surfaceProjection(mesh,candidate,incident,curvedFans,maxFraction):null;
+  const result=quadRelaxFlow(candidate,{strength,maxFraction,project,weight:i=>selected.has(i)?1:0});
   if(!result.changed)return noChange(result.candidates?'No safe improvement at this strength • try a lower value':'No movement • spacing is already even or this vertex is not in a full quad fan');
   const moved=[...selected].filter(i=>!mesh.vertices[i].equals(candidate.vertices[i]));
   const affected=new Set(moved.flatMap(i=>incident.get(i)));
+  const afterNormals=new Map();
   for(const fi of affected){
-    if(!flatConvexNormal(candidate,mesh.faces[fi],normals.get(fi)))return noChange('Relax would distort a quad');
+    const curved=mesh.faces[fi].some(i=>curvedFans.has(i));
+    const normal=quadShapeNormal(candidate,mesh.faces[fi],curved?normals.get(fi):flatNormals.get(fi),curved);
+    if(!normal)return noChange('Relax would distort a quad • try a lower strength');
+    afterNormals.set(fi,normal);
+  }
+  for(const i of moved){
+    if(!curvedFans.has(i))continue;
+    const fan=incident.get(i).map(fi=>afterNormals.get(fi));
+    if(fan.some((n,k)=>fan.slice(k+1).some(other=>n.dot(other)<SMOOTH_FAN_DOT)))
+      return noChange('Relax would introduce a fold • try a lower strength');
   }
   return {changed:true,positions:moved.map(i=>[i,candidate.vertices[i]])};
 }
 
 // Whole Model is a scope for the same safe solver; it never changes the selection.
-export function planWholeModelRelax(mesh,markedEdges=[],percent=50){
+export function planWholeModelRelax(mesh,markedEdges=[],percent=50,options){
   if(!mesh?.clone)return noChange('No editable mesh');
   if(mesh.faces.length>20000||mesh.vertices.length>24000)
     return noChange('Whole Model is limited to 20,000 faces and 24,000 vertices • use Selected for a smaller region');
-  return planVertexRelax(mesh,mesh.vertices.map((_,i)=>i),markedEdges,percent);
+  return planVertexRelax(mesh,mesh.vertices.map((_,i)=>i),markedEdges,percent,options);
 }
 
 function install(){
@@ -125,11 +173,11 @@ function install(){
     disposeFaceBevelPreview(s?.ghost);
     if(s)s.ghost=null;
   }
-  function preview(s,percent,scope='selected'){
+  function preview(s,percent,scope='selected',followSurface=false){
     if(!valid(s,true)){discard(s);return noChange('Selection or mesh changed');}
-    if(s.percent===percent&&s.scope===scope&&s.plan)return s.plan;
-    discard(s);s.percent=percent;s.scope=scope;
-    s.plan=scope==='whole'?planWholeModelRelax(s.before,s.marked,percent):planVertexRelax(s.before,s.ids,s.marked,percent);
+    if(s.percent===percent&&s.scope===scope&&s.followSurface===followSurface&&s.plan)return s.plan;
+    discard(s);s.percent=percent;s.scope=scope;s.followSurface=followSurface;
+    s.plan=scope==='whole'?planWholeModelRelax(s.before,s.marked,percent,{followSurface}):planVertexRelax(s.before,s.ids,s.marked,percent,{followSurface});
     if(s.plan.changed){
       const candidate=s.before.clone();
       for(const [i,p] of s.plan.positions)candidate.vertices[i].copy(p);
@@ -147,9 +195,9 @@ function install(){
     }
     return s.plan;
   }
-  function apply(s,percent,scope='selected'){
+  function apply(s,percent,scope='selected',followSurface=false){
     if(!valid(s,true))return {ok:false,reason:'Selection or mesh changed'};
-    const plan=preview(s,percent,scope);
+    const plan=preview(s,percent,scope,followSurface);
     if(!plan.changed)return {ok:false,reason:plan.reason};
     discard(s);
     s.history.push(s.mesh);

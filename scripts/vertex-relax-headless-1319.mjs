@@ -128,6 +128,27 @@ try{
  assert.equal(wholeAfter.undo,wholeBefore.undo+1);
  await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,wholeBefore.xyz);
  await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,wholeAfter.xyz);
+ const curvedFile=await page.request.get(origin+'/tests/fixtures/vertex-relax-1319-curved.boxlab');assert(curvedFile.ok());
+ const curvedBytes=await curvedFile.body();
+ page.once('dialog',d=>d.accept());
+ await picker.setInputFiles({name:'vertex-relax-1319-curved.boxlab',mimeType:'application/octet-stream',buffer:curvedBytes});
+ await page.waitForFunction(()=>globalThis.__boxlabBridgeState.mesh.vertices.length===35);
+ assert.match(await status.textContent(),/^Opened .boxlab/);
+ await page.evaluate(()=>document.querySelector('#selectionModes button[data-mode="vertex"]').click());
+ await pick(17);
+ const curveBefore=await snap();assert.deepEqual(curveBefore.ids,[17]);
+ await open();await relax.tap();await strength.waitFor();
+ const followSurface=panel.getByRole('checkbox',{name:'Follow Surface'});
+ assert(!(await followSurface.isChecked()));assert(await apply.isDisabled());
+ await followSurface.tap();assert(await followSurface.isChecked());
+ assert.equal((await destination()).length,3);
+ assert.deepEqual(await snap(),curveBefore);
+ await apply.tap();await panel.waitFor({state:'hidden'});
+ const curveAfter=await snap();assert.deepEqual(moved(curveBefore,curveAfter),[17]);
+ assert.notEqual(curveAfter.xyz[17][2],curveBefore.xyz[17][2],'moves along the bend in depth too');
+ assert.deepEqual(curveAfter.faces,curveBefore.faces);assert.equal(curveAfter.undo,curveBefore.undo+1);
+ await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,curveBefore.xyz);
+ await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,curveAfter.xyz);
  assert.deepEqual(errors,[]);
- console.log('Downloaded project and touch-radial Relax: single, batch, whole, Cancel, Undo/Redo, and fixed rim PASS');
+ console.log('Downloaded project and touch-radial Relax: single, batch, whole, Follow Surface, Cancel, Undo/Redo, and fixed rim PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

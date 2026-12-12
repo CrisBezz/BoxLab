@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {Triangle,Vector3} from 'three';
+import fs from 'node:fs';
+import {decodeBoxlabScene,encodeBoxlabScene} from '../src/boxlab-project-codec.js';
 import {EditableMesh} from '../src/mesh.js';
 import {planVertexRelax,planWholeModelRelax} from '../src/vertex-relax.js';
 import {quadMeshFlowScore} from '../src/quad-clean-core.js';
@@ -48,8 +51,6 @@ test('Relax strength is measured from the same original, with original positions
 });
 
 test('the distributed Relax project is in the exact native Open format',async()=>{
- const fs=await import('node:fs');
- const {decodeBoxlabScene,encodeBoxlabScene}=await import('../src/boxlab-project-codec.js');
  const file=new URL('./fixtures/vertex-relax-1315.boxlab',import.meta.url);
  const raw=JSON.parse(fs.readFileSync(file,'utf8'));
  const scene=decodeBoxlabScene(raw,(...args)=>new EditableMesh(...args));
@@ -78,4 +79,38 @@ test('Whole Model includes disconnected eligible quad patches, refuses the previ
  assert.deepEqual(m.vertices,vertices);
  const tooLarge={...m,clone(){throw Error('Must refuse before cloning');},faces:{length:20001}};
  assert.match(planWholeModelRelax(tooLarge).reason,/limited to 20,000 faces/);
+});
+
+function curvedFixture(){
+ const raw=JSON.parse(fs.readFileSync(new URL('./fixtures/vertex-relax-1319-curved.boxlab',import.meta.url),'utf8'));
+ const scene=decodeBoxlabScene(raw,(...args)=>new EditableMesh(...args));
+ assert.equal(JSON.stringify(encodeBoxlabScene(scene)),JSON.stringify(raw));
+ return scene.objects[0].mesh;
+}
+const follow={followSurface:true};
+test('Follow Surface re-spaces gentle quads on original local triangles and keeps flat mode unchanged',()=>{
+ const m=curvedFixture(),before=m.clone();
+ assert.equal(planVertexRelax(m,[17]).changed,false);
+ assert.equal(planVertexRelax(m,[17],[],0,follow).changed,false);
+ const selected=planVertexRelax(m,[17],[],50,follow);
+ assert.deepEqual(selected.positions?.map(([i])=>i),[17]);
+ const whole=planWholeModelRelax(m,[],50,follow);
+ assert(whole.changed&&whole.positions.length>1);
+ const hit=new Vector3();
+ for(const [i,p] of whole.positions){
+  const incident=m.faces.filter(f=>f.includes(i));
+  const triangles=incident.flatMap(f=>[[f[0],f[1],f[2]],[f[0],f[2],f[3]]]).map(f=>new Triangle(...f.map(j=>m.vertices[j])));
+  assert(triangles.some(t=>t.closestPointToPoint(p,hit).distanceToSquared(p)<1e-20));
+  assert(i%7>0&&i%7<6&&i>=7&&i<28,'outer boundary remains fixed');
+ }
+ assert.deepEqual(m.vertices,before.vertices);
+ const flat=grid();assert.deepEqual(planVertexRelax(flat,[5],[],50,follow),planVertexRelax(flat,[5]));
+});
+test('Follow Surface leaves sharp folds, marked seams, creases and mixed fans fixed',()=>{
+ assert.equal(planWholeModelRelax(EditableMesh.cube(),[],50,follow).changed,false);
+ const mesh=curvedFixture();const plan=planVertexRelax(mesh,[17],[[16,17]],50,follow);
+ assert.equal(plan.changed,false);
+ mesh.creases.set(mesh.edgeKey(17,18),1);assert.equal(planVertexRelax(mesh,[17],[],50,follow).changed,false);
+ const mixed=curvedFixture();const face=mixed.faces.find(f=>f.includes(17));face.splice(face.findIndex(i=>i!==17),1);
+ assert.equal(planVertexRelax(mixed,[17],[],50,follow).changed,false);
 });
