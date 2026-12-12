@@ -76,11 +76,11 @@ function syncNames(){
  for(const name of names){const option=document.createElement('option');option.value=name;option.textContent=name;quickSlot.appendChild(option);namedOptions.push(option);}
  shownOwner=object;shownNames=signature;quickSlot.value=builtin.has(previous)||names.includes(previous)?previous:'A';
 }
-function saveQuick(){
+function saveQuick(slot=quickSlot.value){
  const mesh=state()?.mesh,m=mode(),ids=selected(),object=componentMode()&&ids.length?activeObject():null;
  if(!object||!mesh||!ids.every(i=>i>=0&&i<totalFor(m,mesh)))return false;
- quickSets.set(quickKey(object,quickSlot.value),{object,mode:m,ids,topology:topology(mesh)});
- if(status)status.textContent=`Set ${quickSlot.value} • ${ids.length} ${m} selected saved`;
+ quickSets.set(quickKey(object,slot),{object,mode:m,ids,topology:topology(mesh)});
+ if(status)status.textContent=`Set ${slot} • ${ids.length} ${m} selected saved`;
  return true;
 }
 function recallQuick(){
@@ -104,9 +104,8 @@ function saveNamed(){
  if(!validName(name)||builtin.has(name)||!object){if(status)status.textContent='Name must be 1–32 letters, numbers, spaces, _ or -';return false;}
  const existing=[...quickSets.values()].filter(s=>s.object===object).length;
  if(!quickSets.has(quickKey(object,name))&&existing>=12){if(status)status.textContent='Maximum 12 sets per object';return false;}
- const prior=quickSlot.value;quickSlot.value=name;
- if(!saveQuick()){quickSlot.value=prior;return false;}
- namedInput.value='';syncNames();return true;
+ if(!saveQuick(name))return false;
+ namedInput.value='';syncNames();quickSlot.value=name;return true;
 }
 function exportQuick(){
  const objects=globalThis.__boxlabObjectManager?.objects||[],out=[];
@@ -127,7 +126,7 @@ function importQuick(entries=[]){
  quickSets.clear();for(const [key,value] of next)quickSets.set(key,value);
  shownOwner=null;sync();return true;
 }
-quickSave.addEventListener('click',saveQuick);
+quickSave.addEventListener('click',()=>saveQuick());
 quickRecall.addEventListener('click',recallQuick);
 quickClear.addEventListener('click',clearQuick);
 namedSave.addEventListener('click',saveNamed);
