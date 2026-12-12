@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-12 — economical development cadence (documentation only)
+User asked to reduce repeated commands and token/compute use after .1314. AI_WORKFLOW now defaults to bounded related bundles, focused checks during implementation, one final local full suite and one hosted release gate, with sparse hosted/Pages status checks. Protected tests, source audit, device PASS/FAIL and publication evidence remain required. No runtime files or version changed; no device test needed.
+
 ## 2026-12-12 — .1314 planar Quad Spin; .1313 user PASS
 User confirms .1313 saved-name picker PASS. M2 audit found the original Flip Edge owner supports triangle pairs only. Extended that owner to spin a shared edge between two planar, convex, consistently wound quads with matching Facegroups, six distinct boundary vertices, preserved area, and no existing opposite edge. It refuses crease, nonplanar/concave patches and imported/painted owners before history. Existing triangle path, one-step Undo/Redo, edge selection and render remain. Focused/protected/release 43/43 PASS; full npm test 3716/3716 PASS. Hosted Topology run 2441 SUCCESS, including browser workflows and full suite; live Pages .1314 and cache-busted Flip Edge owner verified. Device .1314 pending.
 

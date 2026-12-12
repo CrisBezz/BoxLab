@@ -1,12 +1,19 @@
 # BoxLab development workflow
-Updated 2026-12-06 | Start here. Repository main is authoritative.
+Updated 2026-12-12 | Start here. Repository main is authoritative.
 
 ## Session startup (read in this order)
 1. Read this file and [AI_HANDOFF.md](AI_HANDOFF.md) in full. Inspect main HEAD, version.json, HTML release markers and actual loader/import-map pins; reconcile conflicting chat memory.
 2. Read [ROADMAP.md](ROADMAP.md) for the next requested package and [TEST_CHECKLIST.md](TEST_CHECKLIST.md) for common and relevant subsystem gates. Read only recent relevant entries in [DEV_HISTORY.md](DEV_HISTORY.md).
 3. Use [DEVELOPMENT_REFERENCE.md](docs/DEVELOPMENT_REFERENCE.md) to locate source owners, detailed historic contracts and audits for the subsystem being changed. Search the archive by tool, build or keyword; read the matching sections with context, not the whole archive. Historical protections remain in force unless explicitly superseded; the concise files are not a waiver.
 4. Before implementation, inspect real UI actions, load order, authoritative kernels, tests and close equivalents. Existing/hidden/disconnected tools must be reused or repaired, never duplicated. Verify pending status from code and acceptance evidence, not a menu label or old proposal.
-5. Explicit user priority overrides queue order. /nextbuild means choose the next narrow, valuable, validated stage from main, implement, test, update documents, commit directly to main and publish. Do not ask again for routine push/publication approval.
+5. Explicit user priority overrides queue order. /nextbuild means choose the next valuable, validated stage from main, implement, test, update documents, commit directly to main and publish. Prefer one bounded bundle of related audited changes when their interactions can be verified together; keep an isolated fix narrow. Do not ask again for routine push/publication approval.
+
+## Economical build cadence
+- Audit and group a few related changes under one numbered release and one device PASS/FAIL request when practical. Keep each change independently reviewable, and do not bundle unrelated or risky topology owners merely to reduce release count.
+- Run focused actual-owner and protected tests during implementation. Run the full local npm suite once after the bundle is stable, immediately before publication; rerun only if a subsequent code edit can affect that result. Preserve the full-suite and protected gates below.
+- Publish the completed release once. Let the hosted workflow provide its independent browser/full-suite gate; avoid manual repeats of tests it already covers unless diagnosing a failure. Record local and hosted outcomes separately.
+- Check the hosted run and Pages at meaningful milestones, not in a rapid polling loop. One later check after the expected run duration is usually enough; if it is still running, state that accurately and follow up when there is a result. Keep tool output and progress updates concise.
+- Documentation-only follow-up may record final hosted evidence without a runtime version bump or another local test run. Do not create extra runtime builds or publish cycles for status wording alone.
 
 ## Engineering
 - iPad/Pencil first; direct, shallow UI; preserve one-finger orbit, two-finger pan/pinch/twist, two-finger tap Undo, three-finger tap Redo, stable pivot, persistent selection, Studio, Multi, snapping and unrelated tools.
