@@ -35,3 +35,14 @@ test('Relax leaves creases, Facegroup borders, marked seams, folds and mixed fac
   assert.deepEqual(m.vertices,before.vertices);assert.deepEqual(m.faces,before.faces);
  }
 });
+
+test('Relax strength is measured from the same original, with original positions at 0% and the previous result at 50%',()=>{
+ const m=grid(),before=m.clone();
+ const low=planVertexRelax(m,[5],[],25),middle=planVertexRelax(m,[5],[],50),high=planVertexRelax(m,[5],[],100);
+ assert.equal(planVertexRelax(m,[5],[],0).changed,false);
+ assert.equal(planVertexRelax(m,[5],[],101).changed,false);
+ assert.deepEqual(middle,planVertexRelax(m,[5]));
+ const distances=[low,middle,high].map(plan=>plan.positions[0][1].distanceTo(m.vertices[5]));
+ assert(distances[0]>0&&distances[0]<distances[1]&&distances[1]<distances[2]);
+ assert.deepEqual(m.vertices,before.vertices);
+});

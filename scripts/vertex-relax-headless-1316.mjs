@@ -21,17 +21,49 @@ try{
  const before=await snap();assert.deepEqual(before.ids,selected);
  const relax=page.locator('#totalGizmo [data-tool-target="#vertexRelaxBtn"]');
  const open=()=>page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));globalThis.__boxlabTotalGizmo.setHubState('tools');});
- await open();
- await relax.tap();
- const after=await snap();
+ const panel=page.locator('#vertexToolViewportSession[data-tool="Relax"]');
+ const strength=panel.getByRole('slider',{name:'Relax Strength'});
+ const apply=panel.getByRole('button',{name:'Apply Relax'});
+ const ghost=()=>page.evaluate(()=>{
+  const group=globalThis.__boxlabBridgeState.scene.getObjectByName('BoxLab Vertex Relax Preview');
+  if(!group)return null;
+  return Array.from(group.children[0].geometry.getAttribute('position').array);
+ });
+ async function setStrength(n){
+  await strength.fill(String(n));
+  await panel.locator('.vts-strength-out').getByText(n+'%',{exact:true}).waitFor();
+ }
+ await open();await relax.tap();await strength.waitFor();
+ assert.equal(await strength.inputValue(),'50');
+ const half=await ghost();assert(half?.length,'default strength shows blue geometry');
+ assert.deepEqual(await snap(),before,'starting preview cannot mutate source');
+ const rangeBox=await strength.boundingBox();
+ await strength.tap({position:{x:rangeBox.width*.78,y:rangeBox.height/2}});
+ const touched=Number(await strength.inputValue());assert(touched>50,'touch sets a higher slider value');
+ await panel.locator('.vts-strength-out').getByText(touched+'%',{exact:true}).waitFor();
+ assert.notDeepEqual(await ghost(),half);assert.deepEqual(await snap(),before);
+ await setStrength(100);const full=await ghost();assert(full?.length);assert.notDeepEqual(full,half);
+ await setStrength(0);assert.equal(await ghost(),null);assert(await apply.isDisabled());
+ await setStrength(50);assert.deepEqual(await ghost(),half,'scrubbing returns to the exact preview');
+ await panel.getByRole('button',{name:'Cancel'}).tap();await panel.waitFor({state:'hidden'});
+ assert.equal(await ghost(),null);assert.deepEqual(await snap(),before);
+ await open();await relax.tap();await apply.tap();await panel.waitFor({state:'hidden'});
+ const after=await snap();assert.equal(await ghost(),null);
  assert.notDeepEqual(after.xyz,before.xyz);assert.deepEqual(after.faces,before.faces);
  assert.deepEqual(after.ids,selected);assert.equal(after.undo,before.undo+1);
  assert.deepEqual(after.xyz.flatMap((p,i)=>p.some((x,k)=>x!==before.xyz[i][k])?[i]:[]),[5,10]);
+ for(const i of [5,10])assert(half.some((_,k)=>k%3===0&&after.xyz[i].every((v,j)=>Math.abs(v-half[k+j])<1e-6)),'preview and committed vertices agree');
  await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,before.xyz);
  await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,after.xyz);
- await page.evaluate(()=>{globalThis.__boxlabSelectionBridge.set('vertex',[0]);document.querySelector('#cageToggle').dispatchEvent(new Event('change',{bubbles:true}));});
- await open();
- const rim=await snap();await relax.tap();assert.deepEqual(await snap(),rim,'protected rim produces no change and no Undo');
+ await page.evaluate(()=>globalThis.__boxlabSelectionBridge.set('vertex',[0]));
+ await open();await relax.tap();await strength.waitFor();const rim=await snap();
+ assert(await apply.isDisabled());assert.equal(await ghost(),null);assert.deepEqual(await snap(),rim);
+ await panel.getByRole('button',{name:'Cancel'}).tap();
+ await page.evaluate(()=>globalThis.__boxlabSelectionBridge.set('vertex',[5]));
+ await open();await relax.tap();await strength.waitFor();
+ await page.evaluate(()=>globalThis.__boxlabSelectionBridge.set('vertex',[10]));
+ await panel.waitFor({state:'hidden'});assert.equal(await ghost(),null);
+ assert.deepEqual((await snap()).xyz,after.xyz);
  assert.deepEqual(errors,[]);
- console.log('Vertex Relax radial touch, mesh, selection, Undo/Redo and rim guard: PASS');
+ console.log('Vertex Relax strength, non-destructive preview, 0%, Cancel, Apply/Undo/Redo and stale selection: PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

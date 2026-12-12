@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, from .1300. Older entries: [immutable archive](docs/archive/2026-12-06-build-1300/README.md).
 
+## 2026-12-12 — .1316 Vertex Relax Strength; .1315 user PASS
+The shared Vertex panel now presents a 0–100% Strength slider, separate blue mesh preview and Apply/Cancel. Every position is planned from the same baseline; 0% is original and 50% reproduces .1315. Apply commits one checkpoint; Cancel, selection/mesh changes, or invalid candidates leave the source unchanged. Existing quad-flow kernel, flat-patch/guard scope, icon and radial slots are retained. Focused checks 56/56 PASS, actual Chromium touch-preview and transaction checks PASS, full npm test 3719/3719 PASS. Hosted regression and Pages pending; iPad check pending.
+
 ## 2026-12-12 — .1315 selected Vertex Relax; user PASS
 M3 audit found tangent Relax inside Quad Clean and Retopo, not as an ordinary modelling action. The Vertex radial and drawer now reuse Quad Clean's kernel for selected flat interior quad vertices on independent, unpainted Base meshes. Private candidates must improve spacing without inverting faces; rims, creases, Facegroup borders, marked seams, unselected vertices and topology remain fixed. One native history step per edit, none on refusal. The original Retopo and Soft Tweak owners are unchanged. Focused/protected checks and the real browser touch, rim, selection and Undo/Redo checks passed. Final full npm test 3718/3718 PASS; original release diagnostics and compact-radial assertions retained. Hosted Topology run 2442 SUCCESS; cache-busted Pages shell, Relax owner and sample verified. User device PASS for .1315; individual subchecks not separately reported. Cris requested a way to vary the amount of Relax. Next refinement: use the existing tool-session pattern for a Strength preview from the original positions, then commit once on Apply and restore exactly on Cancel. Keep the .1315 scope and guards.
 

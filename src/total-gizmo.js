@@ -536,7 +536,7 @@ function syncContextToolAvailability(){
     let unavailable=facegroup?!globalThis.__boxlabFacegroupDock?.available?.():faceBevel?!globalThis.__boxlabDirectBevel?.faceBevelInfo?.()?.ok:faceAlign?!globalThis.__boxlabFaceAlignViewportSession?.available?.():faceRepair?!globalThis.__boxlabFaceRepairViewportSession?.available?.(sector.textContent.trim()):!target||(!bridgeStart&&!!target.disabled);
     const active=!!target&&(target.classList.contains('active')||target.getAttribute('aria-pressed')==='true');
     const vertexReadOnly=sector.closest('.tg-tool-ring')?.dataset.ringMode==='vertex'&&!!document.querySelector('#app')?.classList?.contains('boxlab-active-locked');
-    const vertexSession=sector.closest('.tg-tool-ring')?.dataset.ringMode==='vertex'&&['Extrude','Add','Build Edge','Bevel','Slide','Merge Dist','Clean Vertices'].includes(sector.textContent?.trim());
+    const vertexSession=sector.closest('.tg-tool-ring')?.dataset.ringMode==='vertex'&&['Extrude','Add','Build Edge','Bevel','Slide','Merge Dist','Clean Vertices','Relax'].includes(sector.textContent?.trim());
     if(vertexSession)unavailable=!globalThis.__boxlabVertexViewportSession?.available?.(sector.textContent.trim());
     unavailable=unavailable||vertexReadOnly;
     if(sector.closest('.tg-tool-ring')?.dataset.ringMode==='object')unavailable=!globalThis.__boxlabObjectRadialSession?.available?.(sector.textContent.trim());
@@ -588,7 +588,7 @@ toolSectors.forEach(button=>{
     const pendingLabel=button.textContent?.trim()||'Tool';
     const guidedBridge=mode==='edge'&&pendingLabel==='Bridge'&&!!globalThis.__boxlabBridgeViewportSession?.canStart?.([...new Set(globalThis.__boxlabSelectionBridge?.indices?.()||[])]);
     const contextualMerge=mode==='face'&&pendingLabel==='Merge Dist'&&globalThis.__boxlabFaceRepairViewportSession?.available?.(pendingLabel);
-    const contextualVertex=mode==='vertex'&&['Extrude','Add','Build Edge','Bevel','Slide','Merge Dist','Clean Vertices'].includes(pendingLabel)&&globalThis.__boxlabVertexViewportSession?.available?.(pendingLabel);
+    const contextualVertex=mode==='vertex'&&['Extrude','Add','Build Edge','Bevel','Slide','Merge Dist','Clean Vertices','Relax'].includes(pendingLabel)&&globalThis.__boxlabVertexViewportSession?.available?.(pendingLabel);
     if(!target||(!guidedBridge&&!contextualMerge&&!contextualVertex&&target.disabled)){
       if(status)status.textContent=pendingLabel+' unavailable for current selection';
       return;
@@ -639,7 +639,7 @@ toolSectors.forEach(button=>{
       }
       if(radialOffset)launchAccepted=!!globalThis.__boxlabOffsetViewportSession?.openFromHub?.({ids:launchIds});
       if(radialSlide)launchAccepted=!!globalThis.__boxlabSlideViewportSession?.openFromHub?.({ids:launchIds});
-      if((mode==='vertex'&&['Join','Weld','Create Face','Delete','Circle','Relax','Merge Center','Merge First'].includes(toolLabel))||(mode==='edge'&&['Cut UVs','Dissolve','Delete','Uncrease','Fill Face','Grid Fill','Dissolve Loop','Join Coplanar','Flip Edge','Collapse','Circle','Stitch UVs','Mark Seams','Clear Seams'].includes(toolLabel))||(mode==='face'&&(toolLabel==='Delete'||toolLabel==='Join Coplanar'||toolLabel==='Circle'||toolLabel==='Poke'||toolLabel==='Make Planar'||toolLabel==='Triangulate'||toolLabel==='Flip Faces'||toolLabel==='Orient Faces'||toolLabel==='Orient Outward'))){
+      if((mode==='vertex'&&['Join','Weld','Create Face','Delete','Circle','Merge Center','Merge First'].includes(toolLabel))||(mode==='edge'&&['Cut UVs','Dissolve','Delete','Uncrease','Fill Face','Grid Fill','Dissolve Loop','Join Coplanar','Flip Edge','Collapse','Circle','Stitch UVs','Mark Seams','Clear Seams'].includes(toolLabel))||(mode==='face'&&(toolLabel==='Delete'||toolLabel==='Join Coplanar'||toolLabel==='Circle'||toolLabel==='Poke'||toolLabel==='Make Planar'||toolLabel==='Triangulate'||toolLabel==='Flip Faces'||toolLabel==='Orient Faces'||toolLabel==='Orient Outward'))){
         queueMicrotask(()=>{
           hubSuppressedKey='';
           const mesh=state()?.mesh,current=currentMode();
