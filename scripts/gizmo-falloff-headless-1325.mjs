@@ -27,14 +27,27 @@ try{
  const enable=panel.getByRole('checkbox',{name:'Use Falloff'});
  assert(!(await enable.isChecked()));
  await enable.tap();
- const radius=panel.getByRole('spinbutton',{name:'Radius'});
- await radius.fill('1.45');await radius.press('Tab');
- assert.match(await panel.locator('.gf-count').textContent(),/[1-4] neighbouring/);
- assert(await page.evaluate(()=>!!globalThis.__boxlabBridgeState.scene.getObjectByName('BoxLab Gizmo Falloff Preview')));
- assert.deepEqual(await snap(),before);
- await panel.getByRole('button',{name:'Done'}).tap();await panel.waitFor({state:'hidden'});
- assert.equal(await page.evaluate(()=>!!globalThis.__boxlabBridgeState.scene.getObjectByName('BoxLab Gizmo Falloff Preview')),false);
+ const reach=panel.getByRole('slider',{name:'Falloff reach'});
+ assert.equal(await panel.getByRole('spinbutton').count(),0,'slider only; no numeric field');
+ await reach.fill('0');
+ await page.waitForFunction(()=>document.querySelector('.gf-count').textContent==='No neighbours in range');
+ const size=()=>page.evaluate(()=>globalThis.__boxlabBridgeState.scene.getObjectByName('BoxLab Gizmo Falloff Preview')?.geometry.getAttribute('position').count);
+ assert.equal(await size(),1);
  const cdp=await page.context().newCDPSession(page);
+ const box=await reach.boundingBox(),y=box.y+box.height/2;
+ const stroke=(type,fraction)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:fraction===undefined?[]:[{x:box.x+box.width*fraction,y}]});
+ await stroke('touchStart',.045);
+ await stroke('touchMove',.6);
+ await stroke('touchMove',.87);
+ await page.waitForFunction(()=>globalThis.__boxlabBridgeState.scene.getObjectByName('BoxLab Gizmo Falloff Preview')?.geometry.getAttribute('position').count>1);
+ assert(Number(await reach.inputValue())>75,'touch drag widens the range while still pressed');
+ assert.deepEqual(await snap(),before,'live slider never edits geometry or history');
+ await stroke('touchEnd');
+ await reach.fill('75');
+ await page.waitForFunction(()=>/neighbouring/.test(document.querySelector('.gf-count').textContent));
+ assert((await size())>1);
+ await panel.getByRole('button',{name:'Done'}).tap();await panel.waitFor({state:'hidden'});
+ assert.equal(await size(),undefined,'Done clears preview but keeps falloff');
  const drag=async(handle,dx,dy,end='touchEnd')=>{
   await showHub();
   const p=await hub.locator('.tg-handle'+handle).evaluate(el=>{
@@ -74,5 +87,5 @@ try{
  await drag('.tg-center',35,-13);
  assert.deepEqual((await snap()).xyz.flatMap((_,i,a)=>diff({xyz:a},before,i)>1e-8?[i]:[]),[4]);
  assert.deepEqual(errors,[]);
- console.log('Downloaded project and touch Gizmo Falloff: preview, Move, dragged and exact Scale/Rotate, cancel, history, and opt-out PASS');
+ console.log('Downloaded project and touch Gizmo Falloff: live touch reach slider, Move, dragged and exact Scale/Rotate, cancel, history, and opt-out PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
