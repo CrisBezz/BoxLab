@@ -1,13 +1,15 @@
-import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1075';
+import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1339';
+import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1339';
+import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import * as THREE from 'three';
 import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.803';
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1338';
 import { applyMirror } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1296';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1338';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1339';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1339';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1338';
-import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1338';
+import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1339';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -109,22 +111,29 @@ function replaceMeshInPlace(target, source) {
 
 function captureSettings() {
   const mirror = { x:false, y:false, z:false };
+  const meshRelax=Number(document.querySelector('#wholeMeshRelax')?.value)||0,
+    meshSmooth=Number(document.querySelector('#wholeMeshSmooth')?.value)||0;
   document.querySelectorAll('[data-mirror-axis]').forEach(input => { mirror[input.dataset.mirrorAxis] = !!input.checked; });
   return {
     mirror,
     subd: !!document.querySelector('#subdToggle')?.checked,
     subdLevel: Number(document.querySelector('#subdLevel')?.value || 1),
     ...(document.querySelector('#subdFlatToggle')?.checked?{subdFlat:true}:{}),
+    ...(meshRelax>0?{meshRelax}:{}),...(meshSmooth>0?{meshSmooth}:{}),
     cage: !!document.querySelector('#cageToggle')?.checked
   };
 }
 
 function cloneSettings(settings = captureSettings()) {
-  return { mirror:{ ...settings.mirror }, subd:!!settings.subd, subdLevel:Number(settings.subdLevel || 1), ...(settings.subdFlat?{subdFlat:true}:{}), cage:settings.cage !== false };
+  return { mirror:{ ...settings.mirror }, subd:!!settings.subd, subdLevel:Number(settings.subdLevel || 1), ...(settings.subdFlat?{subdFlat:true}:{}), ...(settings.meshRelax>0?{meshRelax:settings.meshRelax}:{}),...(settings.meshSmooth>0?{meshSmooth:settings.meshSmooth}:{}), cage:settings.cage !== false };
 }
 
 function restoreSettings(settings) {
   if (!settings) return;
+  for(const [id,key] of [['wholeMeshRelax','meshRelax'],['wholeMeshSmooth','meshSmooth']]){
+    const input=document.getElementById?.(id);
+    if(input)input.value=String(refinementSettings(settings)[key]||0);
+  }
   document.querySelectorAll('[data-mirror-axis]').forEach(input => {
     const next = !!settings.mirror?.[input.dataset.mirrorAxis];
     if (input.checked === next) return;
@@ -307,7 +316,7 @@ function shouldShow(object) {
   return !!object?.visible && !!(!soloId || soloId === object.id || edit&&[edit.aId,edit.bId].includes(object.id));
 }
 
-const inactiveSubdCaches=new WeakMap();
+const inactiveSubdCaches=new WeakMap(),inactiveRefinementCaches=new WeakMap();
 const inactiveSubdUVPreviews=new WeakMap();
 function isStaticReference(object){
   return object.kind==='reference'&&!object.sourceId&&!object.settings?.subd&&
@@ -323,6 +332,11 @@ function displayMeshFor(object) {
       object.mesh=evaluated;
       display=evaluated;
     }
+  }
+  if(object.settings?.meshRelax||object.settings?.meshSmooth){
+    let evaluate=inactiveRefinementCaches.get(object);
+    if(!evaluate){evaluate=createRefinementCache();inactiveRefinementCaches.set(object,evaluate);}
+    display=evaluate(display,object);
   }
   if(object.settings?.subd&&!object.sourceId){
     let cache=inactiveSubdCaches.get(object);
@@ -936,6 +950,8 @@ function rebuildInactiveLayer(body){
       inactive.renderOrder=-1;
       inactiveBodies.push(inactive);
       layer.add(inactive);
+      if(object.settings?.meshRelax||object.settings?.meshSmooth)inactive.userData.boxlabRefinedDisplay=display;
+      if(object.settings?.subd&&object.settings.subdFlat)addKeepShapeEdges(inactive,display);
       globalThis.__boxlabRenderModes?.apply?.(inactive);
     }catch(error){
       globalThis.__boxlabGestureDebug?.log?.('LINKED RENDER ERROR',{id:object.id,message:error?.message||String(error)});
@@ -1133,6 +1149,19 @@ function initialize() {
     linkedDuplicateObject(id, options={}) { return linkedDuplicateObject(objects.find(item=>item.id===id),options); },
     nextDuplicateName(name) { return nextDuplicateName(name); },
     makeUnique() { return makeActiveUnique(); },
+    bakeMeshRefinement() {
+      const object=activeObject(),live=state()?.mesh,settings=captureSettings();
+      const blocked=meshRefinementBlock(object,live);
+      if(blocked)return {ok:false,reason:blocked};
+      const next=refineMeshForModifiers(live,object,settings);
+      if(next===live)return {ok:false,reason:'No movable vertices at these settings.'};
+      const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
+      if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready.'};
+      replaceMeshInPlace(live,next);object.mesh=next.clone();
+      object.settings=cloneSettings({...settings,meshRelax:0,meshSmooth:0});
+      restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
+      return {ok:true};
+    },
     applyMirrorForUV() {
       const object=activeObject(),live=state()?.mesh;
       if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};

@@ -4,7 +4,7 @@ import {createProjectRoughnessPool,decodeProjectRoughnessPool} from './project-r
 // Versioned, non-destructive BoxLab scene codec foundation.
 // Explicitly refuse resources not yet representable, rather than losing them.
 import {encodeProjectGLB,decodeProjectGLB,createProjectGLBImagePool,decodeProjectGLBImagePool} from './project-glb-resources.js?v=0.36.18.1033';
-import {evaluateArray} from './live-array-core.js?v=0.36.18.1338';
+import {evaluateArray} from './live-array-core.js?v=0.36.18.1339';
 import {createProjectPaintPool,decodeProjectPaintPool,paintOwner} from './project-paint-resources.js?v=0.36.18.1095';
 const plain=value=>value==null?null:JSON.parse(JSON.stringify(value));
 function checkedQuickSelections(entries,objects){

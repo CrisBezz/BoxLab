@@ -17,7 +17,7 @@ function cloneHistoryState(value){
     redo:(value?.redo||[]).map(mesh=>mesh?.clone?mesh.clone():mesh)
   };
 }
-function cloneSettings(settings={}){return{mirror:{...(settings.mirror||{})},subd:!!settings.subd,subdLevel:Number(settings.subdLevel||1),...(settings.subdFlat?{subdFlat:true}:{}),cage:settings.cage!==false};}
+function cloneSettings(settings={}){return{mirror:{...(settings.mirror||{})},subd:!!settings.subd,subdLevel:Number(settings.subdLevel||1),...(settings.subdFlat?{subdFlat:true}:{}),...(settings.meshRelax>0?{meshRelax:settings.meshRelax}:{}),...(settings.meshSmooth>0?{meshSmooth:settings.meshSmooth}:{}),cage:settings.cage!==false};}
 function cloneScene(snapshot){
   if(!snapshot)return null;
   return {

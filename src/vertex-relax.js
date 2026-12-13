@@ -179,7 +179,7 @@ function install(){
     const busy=globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexTweak?.active||globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active;
     if(!inVertex||!mesh||!history||!object||object.kind==='reference'||object.locked||object.sourceId||
       object.arrayRecipe||object.booleanRecipe||object.curveProfile||object.retopoReferenceId||
-      object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||
+      (object.settings?.meshRelax>0||object.settings?.meshSmooth>0)||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||
       (object.glbPassthrough&&(object.glbPassthrough.source!=='boxlab'||object.glbPassthrough.version!==1))||
       object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||
       object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||busy)return null;

@@ -4,7 +4,7 @@ import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.995';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
-import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1338';
+import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1339';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1099';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
@@ -94,6 +94,7 @@ function evaluatedFacegroupMesh(mesh,settings={}){
 }
 function sourceMeshForBody(body){
   const m=manager();
+  if(body?.userData?.boxlabRefinedDisplay)return body.userData.boxlabRefinedDisplay;
   if(body?.userData?.kind==='body'){
     const source=bridge()?.mesh||null;
     const perf=globalThis.__boxlabPerformance,lookupStart=perf?.start();let active;

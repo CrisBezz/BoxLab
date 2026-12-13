@@ -1,0 +1,32 @@
+import fs from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EditableMesh } from '../src/mesh.js';
+import { refineMeshForModifiers,refinementSettings,createRefinementCache,meshRefinementBlock } from '../src/whole-mesh-refine.js';
+import { resolveExportMesh } from '../src/scene-obj-export-core.js';
+import { subdivide } from '../src/subdivision.js';
+import {applyMirror} from '../src/mirror.js';
+const fixture=JSON.parse(fs.readFileSync(new URL('./fixtures/whole-mesh-refine-1339.boxlab',import.meta.url)));
+const m=()=>{const {vertices,faces,faceGroups}=fixture.objects[0].mesh;return new EditableMesh(vertices,faces,new Map(),faceGroups);};
+const positions=mesh=>mesh.vertices.map(v=>v.toArray());
+test('whole-model modifiers process beyond a brush dab; independent, deterministic and noncumulative',()=>{
+ const mesh=m(),base=positions(mesh),object={mesh,kind:'editable'},evaluate=createRefinementCache();
+ const a=evaluate(mesh,object,{meshRelax:80}),sm=evaluate(mesh,object,{meshSmooth:80});
+ assert(a.vertices.filter((v,i)=>!v.equals(mesh.vertices[i])).length>128);
+ assert(sm.vertices.filter((v,i)=>!v.equals(mesh.vertices[i])).length>128);
+ assert(sm.vertices[112].z<a.vertices[112].z);
+ assert.equal(evaluate(mesh,object,{}),mesh);
+ assert.deepEqual(positions(evaluate(mesh,object,{meshRelax:80})),positions(a));
+ assert.deepEqual(positions(mesh),base);assert.deepEqual(a.faces,mesh.faces);
+ for(let i=0;i<225;i++)if(i<15||i>=210||i%15===0||i%15===14)assert.deepEqual(a.vertices[i],mesh.vertices[i]);
+});
+test('refinement exports before SubD and Mirror, retains creases; unsupported resources are untouched',()=>{
+ const mesh=m(),settings={meshRelax:65,meshSmooth:50,subd:true,subdFlat:true,subdLevel:1,mirror:{x:true}};
+ mesh.creases.set(mesh.edgeKey(111,112),1);
+ const o={mesh,settings,kind:'editable'},refined=refineMeshForModifiers(mesh,o);
+ assert.deepEqual(refined.vertices[112],mesh.vertices[112]);assert.deepEqual(refined.creases,mesh.creases);
+ assert.deepEqual(positions(resolveExportMesh(o,true)),positions(applyMirror(subdivide(refined,1,true),settings.mirror)));
+ assert.match(meshRefinementBlock({...o,colourPaint:{}},mesh),/unpainted/);
+ assert.equal(refineMeshForModifiers(mesh,{...o,glbPassthrough:{}}),mesh);
+ assert.deepEqual(refinementSettings({meshRelax:-1,meshSmooth:101.4}),{meshSmooth:100});
+});

@@ -1,6 +1,7 @@
-import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1290';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1296';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1338';
+import {hasMeshRefinement,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1339';
+import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1339';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1339';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1339';
 
 const drawer=document.querySelector('#modifiersDrawer');
 const status=document.querySelector('#selectionStatus');
@@ -21,6 +22,7 @@ function readTarget(){
   else if(globalThis.__boxlabViewportPaint?.active)reason='Tap Done in Paint before baking.';
   else if(busy())reason='Finish the current tool before baking.';
   else if(!['object','face','edge','vertex'].includes(editMode)||(editMode!=='object'&&!bridge()?.set))reason='Finish the current workspace before baking.';
+  else if(hasMeshRefinement(refineValues()))reason='Bake or zero Relax / Smooth first.';
   else if(!object||!mesh||object.locked||object.kind==='reference')reason='Select an unlocked editable object.';
   else if(globalThis.__boxlabObjectSelection?.ids?.size>1)reason='Select just one object to bake.';
   else if(object.sourceId)reason='Make this linked object unique before baking.';
@@ -62,6 +64,10 @@ function humanReason(error){
   return error;
 }
 
+function refineValues(){
+ return {meshRelax:Number(document.querySelector('#wholeMeshRelax')?.value)||0,
+   meshSmooth:Number(document.querySelector('#wholeMeshSmooth')?.value)||0};
+}
 function install(){
   const content=drawer?.querySelector('.drawer-content');
   if(!content||drawer.querySelector('#bakeModifiersBtn'))return;
@@ -70,10 +76,45 @@ function install(){
   block.style.cssText='display:grid;gap:5px;margin-top:12px;';
   block.innerHTML='<button type="button" id="bakeModifiersBtn" aria-disabled="true" style="min-height:42px;margin:0" aria-describedby="bakeModifiersHint">Bake Modifiers</button><small id="bakeModifiersHint" role="status" style="font-size:12px;line-height:1.3"></small><button type="button" id="bakeRemoveUVPaintBtn" class="danger" style="min-height:42px;margin:0" hidden>Remove UVs &amp; Paint</button>';
   content.append(block);
+  const refine=document.createElement('section');
+  refine.id='wholeMeshRefinement';
+  refine.style.cssText='display:grid;gap:5px;margin-top:12px';
+  refine.innerHTML='<div class="drawer-subtitle">Whole Mesh</div><label class="range-row"><span>Relax</span><input id="wholeMeshRelax" aria-label="Whole Mesh Relax" type="range" min="0" max="100" value="0"><output>0%</output></label><label class="range-row"><span>Smooth</span><input id="wholeMeshSmooth" aria-label="Whole Mesh Smooth" type="range" min="0" max="100" value="0"><output>0%</output></label><button type="button" id="bakeWholeMeshRefine" style="min-height:42px;margin:0">Bake Relax / Smooth</button><button type="button" id="zeroWholeMeshRefine" style="min-height:42px;margin:0" hidden>Reset Relax / Smooth</button><small id="wholeMeshRefineHint" role="status" style="font-size:12px"></small>';
+  content.append(refine);
+  const sliders=[...refine.querySelectorAll('input')],refineBake=refine.querySelector('#bakeWholeMeshRefine'),
+    refineReset=refine.querySelector('#zeroWholeMeshRefine'),refineHint=refine.querySelector('#wholeMeshRefineHint');
+  let frame=0;
+  const redraw=()=>document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
+  const refineBlock=()=>{
+    if(!['object','vertex','edge','face'].includes(mode())||busy()||globalThis.__boxlabRetopo?.active||
+      globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabVertexTweak?.active)
+      return 'Finish the current tool first.';
+    if(globalThis.__boxlabObjectSelection?.ids?.size>1)return 'Select one object first.';
+    return meshRefinementBlock(manager()?.activeObject?.(),globalThis.__boxlabBridgeState?.mesh);
+  };
+  sliders.forEach(input=>input.addEventListener('input',()=>{
+    refresh();
+    if(!frame)frame=requestAnimationFrame(()=>{frame=0;redraw();});
+  }));
+  refineReset.addEventListener('click',()=>{
+    if(!manager()?.activeObject?.())return;
+    sliders.forEach(input=>input.value='0');redraw();refresh();
+  });
+  refineBake.addEventListener('click',()=>{
+    if(refineBlock())return refresh();
+    const result=manager()?.bakeMeshRefinement?.();
+    refresh();
+    if(status)status.textContent=result?.ok?'Relax / Smooth baked · Undo restores the live preview':result?.reason||'Refinement is not ready.';
+  });
   const button=block.querySelector('#bakeModifiersBtn'),hint=block.querySelector('small'),remove=block.querySelector('#bakeRemoveUVPaintBtn');
   let queued=false;
   function refresh(){
     if(!drawer.open)return;
+    const refinementReason=refineBlock(),refining=hasMeshRefinement(refineValues());
+    for(const input of sliders){input.disabled=!!refinementReason;input.nextElementSibling.textContent=input.value+'%';}
+    refineBake.disabled=!refining||!!refinementReason;
+    refineReset.hidden=!refining;
+    refineHint.textContent=refinementReason||(refining?'Relax, then Smooth, before SubD and Mirror. Bake commits only Relax and Smooth.':'Relax evens spacing. Smooth softens the shape.');
     const target=readTarget(),{subd,mirrored,reason}=target;
     remove.hidden=!resetTarget(target);
     button.textContent=subd?(mirrored?'Bake SubD + Mirror':'Bake Subdivision'):mirrored?'Bake Mirror':'Bake Modifiers';

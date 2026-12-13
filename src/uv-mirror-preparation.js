@@ -1,9 +1,10 @@
 import {applyMirror} from './mirror.js';
-import {importedModifierUVPayload,importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1296';
+import {importedModifierUVPayload,importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1339';
 
 // Stage the existing Mirror evaluation without touching the scene or history.
 export function mirrorBaseUVError(object,mesh,signature){
  const axes=object?.settings?.mirror||{},count=['x','y','z'].filter(axis=>axes[axis]).length;
+ if((object?.settings?.meshRelax>0||object?.settings?.meshSmooth>0))return 'Bake or zero Relax / Smooth before baking Mirror or Subdivision.';
  if(!object||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.settings?.subd||count<1||count>3||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.materials||object.textures||mesh?.uvs||mesh?.faceUVs||mesh?.uvLayers)return 'Apply Mirror for UV needs active Mirror axes on an unpainted Base mesh';
  const importedError=importedModifierUVError(object,mesh,signature);if(importedError)return importedError;
  const corners=mesh?.faces?.reduce((n,face)=>n+face.length,0)||0;

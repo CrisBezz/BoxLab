@@ -1,4 +1,4 @@
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1338';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1339';
 import {captureColourResource} from './paint-resource.js?v=898';
 import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1033';
 import {captureRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
@@ -10,7 +10,7 @@ const channels=[['colourPaint',4,captureColourResource,255],['roughnessPaint',1,
 export function paintMigrationError(object,mesh,signature){
  const p=object?.glbPassthrough;
  if(!p||p.source!=='boxlab'||p.version!==1||p.uvTopologySignature!==signature?.(mesh)||!Array.isArray(p.uvCorners)||p.uvCorners.length!==mesh?.faces?.length)return 'Paint migration needs complete native Base UVs';
- if(object.locked||object.sourceId||object.kind==='reference'||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean))return 'Paint migration needs an independent unevaluated Base mesh';
+ if(object.locked||object.sourceId||object.kind==='reference'||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||(object.settings?.meshRelax>0||object.settings?.meshSmooth>0)||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean))return 'Paint migration needs an independent unevaluated Base mesh';
  if(!channels.some(([field])=>object[field]))return 'There is no stored paint to migrate';
  if(object.colourPaint&&!([1,2,3].includes(object.colourPaint.version)))return 'Unsupported colour paint needs a separate migration';
  if(!mesh.faces.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)return 'Paint migration supports at most 20,000 corners';

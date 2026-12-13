@@ -18,6 +18,36 @@ export function createRefineBrushPlan(mesh){
  return {neighbors,incident,fixed,rails};
 }
 function triangle(a,b,c){return b.clone().sub(a).cross(c.clone().sub(a));}
+function refinementDelta(mesh,plan,source,index,{kind,strength,view,weight=1}){
+  const p=source[index],adjacent=plan.neighbors[index],faces=plan.incident[index];
+  const normal=p.clone().set(0,0,0),mean=p.clone().set(0,0,0);
+  let distance=Infinity;
+  for(const j of adjacent){mean.add(source[j]);distance=Math.min(distance,p.distanceTo(source[j]));}
+  if(!(distance>1e-8))return null;
+  for(const fi of faces){
+   const [a,...rest]=mesh.faces[fi].map(i=>source[i]);for(let i=0;i+1<rest.length;i++)normal.add(triangle(a,rest[i],rest[i+1]));
+  }
+  if(normal.lengthSq()<1e-16)return null;
+  normal.normalize();
+  const eye=view?.(p);
+  if(eye&&normal.dot(eye)<=.14)return null;
+  const delta=mean.multiplyScalar(1/adjacent.length).sub(p);
+  if(kind==='relax'){
+   const rail=plan.rails[index];
+   if(rail.length){
+    if(rail.length!==2)return null;
+    const a=source[rail[0]],b=source[rail[1]];
+    const da=a.clone().sub(p),db=b.clone().sub(p);
+    // Even spacing along a straight sharp edge, not across a bend.
+    if(da.normalize().dot(db.normalize())>-.985)return null;
+    delta.copy(a).lerp(b,.5).sub(p);
+   }else delta.addScaledVector(normal,-delta.dot(normal));
+  }
+  const amount=delta.length();
+  if(amount<distance*.001)return null;
+  delta.multiplyScalar(Math.min(amount,distance*.33)*Math.min(1,strength)*weight/amount);
+ return delta;
+}
 export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=null,pins=null,roundEdges=true}={}){
  if(!plan||!['relax','smooth'].includes(kind)||!(strength>0))return false;
  const source=mesh.vertices.map(v=>v.clone()),targets=[];
@@ -29,33 +59,8 @@ export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=nul
  targets.sort((a,b)=>b.w-a.w);
  let changed=false;
  for(const {index,w} of targets.slice(0,128)){
-  const p=source[index],adjacent=plan.neighbors[index],faces=plan.incident[index];
-  const normal=p.clone().set(0,0,0),mean=p.clone().set(0,0,0);
-  let distance=Infinity;
-  for(const j of adjacent){mean.add(source[j]);distance=Math.min(distance,p.distanceTo(source[j]));}
-  if(!(distance>1e-8))continue;
-  for(const fi of faces){
-   const [a,...rest]=mesh.faces[fi].map(i=>source[i]);for(let i=0;i+1<rest.length;i++)normal.add(triangle(a,rest[i],rest[i+1]));
-  }
-  if(normal.lengthSq()<1e-16)continue;
-  normal.normalize();
-  const eye=view?.(p);
-  if(eye&&normal.dot(eye)<=.14)continue;
-  const delta=mean.multiplyScalar(1/adjacent.length).sub(p);
-  if(kind==='relax'){
-   const rail=plan.rails[index];
-   if(rail.length){
-    if(rail.length!==2)continue;
-    const a=source[rail[0]],b=source[rail[1]];
-    const da=a.clone().sub(p),db=b.clone().sub(p);
-    // Even spacing along a straight sharp edge, not across a bend.
-    if(da.normalize().dot(db.normalize())>-.985)continue;
-    delta.copy(a).lerp(b,.5).sub(p);
-   }else delta.addScaledVector(normal,-delta.dot(normal));
-  }
-  const amount=delta.length();
-  if(amount<distance*.001)continue;
-  delta.multiplyScalar(Math.min(amount,distance*.33)*Math.min(1,strength)*w/amount);
+  const faces=plan.incident[index],delta=refinementDelta(mesh,plan,source,index,{kind,strength,view,weight:w});
+  if(!delta)continue;
   const old=mesh.vertices[index].clone(),trial=old.clone().add(delta);
   const valid=faces.every(fi=>{
    const face=mesh.faces[fi],points=face.map(j=>mesh.vertices[j]);
@@ -69,4 +74,31 @@ export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=nul
   if(valid){mesh.vertices[index].copy(trial);changed=true;}
  }
  return changed;
+}
+
+// Global pass: all candidates read the same starting positions, then a
+// single triangle audit checks the combined result. No Pencil/view/dab caps.
+export function refineWholeMeshPass(mesh,kind,strength){
+ if(!(strength>0))return mesh;
+ const plan=createRefineBrushPlan(mesh);
+ if(!plan)return mesh;
+ const source=mesh.vertices;
+ const deltas=source.map((p,i)=>plan.fixed.has(i)||plan.neighbors[i].length<3||plan.incident[i].length<3
+   ?null:refinementDelta(mesh,plan,source,i,{kind,strength}));
+ if(!deltas.some(Boolean))return mesh;
+ let scale=1;
+ for(let attempt=0;attempt<6;attempt++,scale*=.5){
+  const positions=source.map((p,i)=>deltas[i]?p.clone().addScaledVector(deltas[i],scale):p);
+  const valid=mesh.faces.every(face=>{
+   if(!face.some(i=>deltas[i]))return true;
+   for(let i=1;i+1<face.length;i++){
+    const [a,b,c]=[face[0],face[i],face[i+1]],before=triangle(source[a],source[b],source[c]);
+    if(before.lengthSq()<1e-20||triangle(positions[a],positions[b],positions[c]).dot(before)<before.lengthSq()*.25)return false;
+   }
+   return true;
+  });
+  if(!valid)continue;
+  const out=mesh.clone();positions.forEach((p,i)=>out.vertices[i].copy(p));return out;
+ }
+ return mesh;
 }

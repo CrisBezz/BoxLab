@@ -1,4 +1,4 @@
-import {autoUnwrapTargetError} from './imported-uv-edit.js?v=0.36.18.1290';
+import {autoUnwrapTargetError} from './imported-uv-edit.js?v=0.36.18.1339';
 
 // The material may survive a topology-changing modifier only when none of its
 // other channels is tied to the original faces or vertices.

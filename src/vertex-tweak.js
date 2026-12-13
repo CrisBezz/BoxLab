@@ -1,4 +1,4 @@
-import {createRefineBrushPlan,applyRefineBrushDab} from './component-refine-brush-core.js?v=0.36.18.1338';
+import {createRefineBrushPlan,applyRefineBrushDab} from './component-refine-brush-core.js?v=0.36.18.1339';
 import * as THREE from 'three';
 import {surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius,activeTweakIndices} from './vertex-tweak-core.js?v=0.36.18.1273';
 
@@ -18,7 +18,7 @@ const state=()=>globalThis.__boxlabBridgeState,manager=()=>globalThis.__boxlabOb
 const mode=()=>globalThis.__boxlabSelectionBridge?.mode?.();
 const component=()=>['vertex','edge','face'].includes(mode());
 const valid=()=>armed&&mode()===brushMode&&!globalThis.__boxlabViewportPaint?.active&&!globalThis.__boxlabRetopo?.active&&!globalThis.__boxlabUVWorkspace?.active;
-const editable=()=>{const o=manager()?.activeObject?.();return o&&!o.locked&&o.kind!=='reference'&&!o.sourceId&&!o.booleanRecipe&&!o.arrayRecipe&&!o.curveProfile&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean);};
+const editable=()=>{const o=manager()?.activeObject?.();return o&&!o.locked&&o.kind!=='reference'&&!o.sourceId&&!o.booleanRecipe&&!o.arrayRecipe&&!o.curveProfile&&!(o.settings?.meshRelax>0||o.settings?.meshSmooth>0)&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean);};
 const quiet=()=>!globalThis.__boxlabViewportPaint?.active&&!globalThis.__boxlabRetopo?.active&&
  !globalThis.__boxlabUVWorkspace?.active&&!globalThis.__boxlabToolSession?.isActive?.()&&!globalThis.__boxlabMeshHealth?.active;
 const refineReady=()=>{const o=manager()?.activeObject?.(),m=state()?.mesh;return editable()&&quiet()&&!(globalThis.__boxlabObjectSelection?.ids?.size>1)&&

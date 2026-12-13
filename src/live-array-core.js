@@ -1,7 +1,7 @@
 // Persistent Array recipes reuse the existing mesh/instance/join owners.
 import * as THREE from 'three';
 import {EditableMesh} from './mesh.js';
-import {combineEditableMeshes} from './object-join-core.js?v=0.36.18.1338';
+import {combineEditableMeshes} from './object-join-core.js?v=0.36.18.1339';
 import {transformEditableMesh,deriveInstancePlacement} from './instance-core.js?v=0.36.18.343';
 const vector3=value=>Array.isArray(value)&&value.length===3&&value.every(Number.isFinite);
 export function arrayTransforms(recipe){

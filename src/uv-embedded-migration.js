@@ -3,13 +3,13 @@ import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {encodeNomadColourPNG,encodeNomadDataPNG,encodeImportedRGBAPNG} from './nomad-scalar-png.js?v=0.36.18.1300';
 import {validateAutoUnwrapResult} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1338';
+import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1339';
 
 const fail=reason=>{throw Error(reason);};
 function target(object,mesh,signature){
  const p=object?.glbPassthrough;
  if(!['glb','nomad'].includes(p?.source)||p.version!==1||typeof signature!=='function'||p.uvTopologySignature!==signature(mesh)||!Array.isArray(p.uvCorners))fail('Choose a matching imported UV mesh');
- if(object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint)fail('Imported texture migration needs an independent Base mesh without BoxLab paint or modifiers');
+ if(object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||(object.settings?.meshRelax>0||object.settings?.meshSmooth>0)||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint)fail('Imported texture migration needs an independent Base mesh without BoxLab paint or modifiers');
  const report=inspectImportedUV(mesh,p,signature);
  if(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)fail('Imported texture migration needs complete matching UVs under 20,000 corners');
  let indices=[],colourIndices=new Set();

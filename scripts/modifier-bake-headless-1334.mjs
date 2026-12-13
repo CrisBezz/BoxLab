@@ -153,9 +153,43 @@ try{
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name.startsWith('Sharp cube'));
  await showModifiers();
  const beforeCube=await snap();
+ const edgePreviews=()=>page.evaluate(()=>{
+  const entries=[];__boxlabBridgeState.scene.traverse(body=>{
+   const lines=body.children.find(o=>o.userData.kind==='boxlab-keep-shape-edges');
+   if(!lines)return;
+   const points=Array.from(lines.geometry.getAttribute('instanceStart').data.array),hits=[];
+   lines.raycast(null,hits);
+   entries.push({kind:body.userData.kind,id:body.userData.objectId,startEnd:points,
+     depthTest:lines.material.depthTest,depthWrite:lines.material.depthWrite,hits:hits.length});
+  });return entries;
+ });
  const keep=page.locator('label:has(#subdFlatToggle)');
+ assert.deepEqual(await edgePreviews(),[]);
  await subd.tap();const rounded=await snap();assert.notDeepEqual(rounded.display,beforeCube.display);
+ assert.deepEqual(await edgePreviews(),[],'rounded SubD stays unchanged');
  await keep.tap();const flat=await snap();assert.notDeepEqual(flat.display,rounded.display);
+ const [activePreview]=await edgePreviews();
+ assert.equal(activePreview.kind,'body');assert(activePreview.depthTest&&!activePreview.depthWrite);assert.equal(activePreview.hits,0);
+ const points=activePreview.startEnd;
+ assert.equal(points.length/6,48);
+ for(let i=0;i<points.length;i+=6){
+  const a=points.slice(i,i+3),b=points.slice(i+3,i+6);
+  assert.equal(a.filter((v,k)=>v!==b[k]).length,1,'no triangle fan diagonals');
+ }
+ const cage=page.locator('label:has(#cageToggle)');
+ await cage.tap();assert.deepEqual(await edgePreviews(),[activePreview],'evaluated edges are independent of Show Cage');
+ const visiblePixels=await page.evaluate(()=>{
+  const {renderer,scene,camera,root}=__boxlabBridgeState,gl=renderer.getContext();
+  const lines=root.children.find(o=>o.userData.kind==='body').children.find(o=>o.userData.kind==='boxlab-keep-shape-edges');
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  const screenshot=()=>{renderer.render(scene,camera);const pixels=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;};
+  const withLines=screenshot();lines.visible=false;
+  try{const withoutLines=screenshot();let difference=0;for(let i=0;i<withLines.length;i+=4){if(Math.abs(withLines[i]-withoutLines[i])>14)difference++;}return difference;}
+  finally{lines.visible=true;}
+ });
+ assert(visiblePixels>30,'Keep Shape lines visibly change the rendered canvas');
+ await cage.tap();
+
  const corners=new Set(beforeCube.verts.map(v=>v.join(',')));
  for(let i=0;i<flat.display.length;i+=9){
   const tri=[0,3,6].map(j=>flat.display.slice(i+j,i+j+3));
@@ -169,9 +203,19 @@ try{
  await open('Reopened-flat.boxlab',Buffer.from(JSON.stringify(scene)));await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Reopened Keep Shape cube');
  await showModifiers();assert(await page.locator('#subdFlatToggle').isChecked());assert.deepEqual((await snap()).display,flat.display);
  await bake.tap();const bakedCube=await snap();
+ assert.deepEqual(await edgePreviews(),[],'Bake drops the preview, not the editable mesh');
  assert.equal(bakedCube.faces.length,24);assert.deepEqual(bakedCube.display,flat.display);
  assert(bakedCube.verts.slice(0,8).every(v=>corners.has(v.join(','))));
  await page.locator('#undoBtn').tap();assert(await page.locator('#subdFlatToggle').isChecked());assert.deepEqual((await snap()).display,flat.display);
+ const afterUndoEdges=await edgePreviews();assert.deepEqual(afterUndoEdges,[activePreview]);
+ const other=structuredClone(scene.objects[0]);other.id=2;other.name='Other cube beside the Keep Shape preview';other.settings.subd=false;
+ other.mesh.vertices.forEach(v=>{v[0]+=2;});
+ scene.objects.push(other);scene.activeId=2;scene.selected=[2];
+ await open('Inactive-Keep-Shape.boxlab',Buffer.from(JSON.stringify(scene)));
+ await page.waitForFunction(name=>__boxlabObjectManager.activeObject()?.name===name,other.name);
+ const inactive=await edgePreviews();
+ assert.deepEqual(inactive,[{...activePreview,kind:'boxlab-inactive-body',id:1}]);
+ console.log('Keep Shape: visible evaluated quad edges without fan diagonals, Show Cage independence, inactive object, preview-only Bake and Undo PASS');
  console.log('Keep Shape: touch toggle, sharp cube, native reopen, exact Bake parity and Undo PASS');
  assert.deepEqual(errors,[]);
  console.log('Public Modifiers button: Mirror, Subdivision, combined parity in Object/Face/Edge/Vertex, stale selection clearing, one Undo/Redo, native reopen, explains refusal, confirms removal and restores UVs/paint independently of Bake PASS');

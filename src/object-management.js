@@ -1,5 +1,5 @@
 import {gizmoIcons} from './gizmo-corner-controls.js?v=0.36.18.1317';
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1338';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1339';
 import {EditableMesh} from './mesh.js';
 const list=document.querySelector('#outlinerList');
 const drawer=document.querySelector('#objectsDrawer .drawer-content');
@@ -20,7 +20,7 @@ function selectedObjects(){return objects().filter(o=>selectedIds.has(o.id));}
 function setStatus(text){if(status)status.textContent=text;}
 function forceRender(){document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));manager()?.activate?.(activeId());}
 function currentMode(){return document.querySelector('#selectionModes button.active')?.dataset?.mode||'face';}
-function cloneSettings(settings={}){return{mirror:{...(settings.mirror||{})},subd:!!settings.subd,subdLevel:Number(settings.subdLevel||1),...(settings.subdFlat?{subdFlat:true}:{}),cage:settings.cage!==false};}
+function cloneSettings(settings={}){return{mirror:{...(settings.mirror||{})},subd:!!settings.subd,subdLevel:Number(settings.subdLevel||1),...(settings.subdFlat?{subdFlat:true}:{}),...(settings.meshRelax>0?{meshRelax:settings.meshRelax}:{}),...(settings.meshSmooth>0?{meshSmooth:settings.meshSmooth}:{}),cage:settings.cage!==false};}
 function cloneBooleanRecipe(recipe){return recipe?JSON.parse(JSON.stringify(recipe)):null;}
 // Imported GLB and committed colour payloads are read-only. Share through history; future
 // resource edits must replace the payload (copy-on-write), never mutate it in place.
