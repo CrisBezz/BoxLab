@@ -7,13 +7,15 @@ iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV
 ## Current milestone
 UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279), .1305 Group1 directional corner and .1310 clean A/B inward shoulder, all user PASS. Examine remaining nonplanar/imported cases with concrete evidence before claiming universal coverage. Continue audited Nendo/Silo packages.
 
+- Retopo .1330 groups surface-aware Smooth and the rectangular U/L infill fix. Device gate: native practice project, two-cell preview and signed-off Smooth feel. Use examples from the user before expanding brush scope or automatically recognizing arbitrary hole layouts.
+
 ## Consolidated modelling queue (candidate scope, not a claim of absence)
 | ID | Package | Remaining scope / dependency |
 |---|---|---|
 | M1 | Selection refinement | Vertex shortest path .1301 PASS; Same Facegroup .1302 PASS. Marked Seams .1307 PASS; .1308 UV entry and session Quick Sets PASS; .1311 A/B/C project persistence PASS; .1312 named picker FAIL; .1313 correction PASS. Audit face-material capability before material similarity; reuse existing Grow/Shrink/Connected/Invert/Convert, loop/ring/boundary and crease/geometry filters. |
 | M2 | Mesh Health and topology refinement | Existing diagnostics, Safe Repair, normal correction, triangulation, boundary selection, triangle cleanup, Circle, Vertex Slide and Flip Edge are already present. Only verified missing filters, repair access or bounded planar same-group Quad Spin .1314 user PASS; no second inspector. |
 | M3 | General Relax and proportional transforms | .1322 cumulative Relax user PASS. .1326 touch-first Vertex Falloff user PASS; slider-only control. .1327 extends the existing model to Edge/Face Gizmo Move, pending device. Keep endpoints/corners full strength and Rotate/Scale, Extrude and Bevel hard for Edge/Face. [Silo Soft Selection precedent](https://nevercenter.com/silo3d/Tutorials/Selection_Tools/Selection_Tools.html). Protect Soft Tweak, Slide and Circle. |
-| M4 | Surface-constrained modelling | .1328 Follow Reference for centre-puck Edge/Face Move on a visible linked Base, awaiting iPad verdict. Reuses Retopo picker; GeoSnap remains discrete inference. Verify denser references and useful demand before expanding to more polygons, handles, or faster surface picking. |
+| M4 | Surface-constrained modelling | .1328 Follow Reference for centre-puck Edge/Face Move on a visible linked Base, user PASS. Reuses Retopo picker; GeoSnap remains discrete inference. Verify denser references and useful demand before expanding to more polygons, handles, or faster surface picking. |
 | M5 | Precision | Audit arithmetic/unit input, dimensions and individual local transforms; reuse Total Gizmo/type-in/pivot. |
 | M6 | UV8 refinement | UV pinning, constrained chart relaxation and live preview only if missing. Existing Stitch, Cut, selective re-unwrap, equal density, packing, numeric transforms and metrics retained. Extend stitching only beyond proven current limits. |
 | M7 | Construction extensions | Existing Face/Edge Bridge, Shell, Extrude, Sweep, Revolve and Array retained. Audit Face Lift/Hinge, additional bridge/sweep/intrude variants; prefer shared kernels. |

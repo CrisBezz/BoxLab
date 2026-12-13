@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1329",
+      "url": "./src/drawer-ui.js?v=0.36.18.1330",
       "target": "src/drawer-ui.js",
-      "sha256": "6563acc4f14fadac74c3b63bfd156f38a08ffe7cb45e4f71c8bb2e7fc3437f3e"
+      "sha256": "bd0d4e88bac42a65990b3ca734f69e1c1a02e6e858c6c26b481e7b11b1a38b7c"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1329",
+      "url": "./src/release-version.js?v=0.36.18.1330",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1329",
+      "url": "./face-workflow-layout.js?v=0.36.18.1330",
       "target": "src/face-workflow-layout.js",
-      "sha256": "03a8756f00b710dd4dfe3c27f165261cb73284cd1c4934fcf54c641f49a5d59b"
+      "sha256": "6fadb5107067776a8baca014c1e8afbefe66dba4b84b4bceac219ba7fef39ee2"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1329",
+      "url": "./release-version.js?v=0.36.18.1330",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1329",
+      "url": "./src/shell-comparison.js?v=0.36.18.1330",
       "target": "src/shell-comparison.js",
-      "sha256": "a71226ec8cee234f90c194dfb741dc8500735ec0a6f95737af6962ae6bd76a2b"
+      "sha256": "22139813bf43943f629477867858c11a69ce5fa7de710b1dd723d68485b8a38e"
     },
     {
       "owner": "src/main.js",
@@ -3944,9 +3944,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/retopo-workspace.js?v=0.36.18.1329",
+      "url": "./src/retopo-workspace.js?v=0.36.18.1330",
       "target": "src/retopo-workspace.js",
-      "sha256": "b108af45e63856d719795db81c563e5b7a8274869288df519645f3e83f445826"
+      "sha256": "5bdb035bab0b96b5bc2f99007b1a1d1344f2bc0477f05eb2afe80c274f95ac0d"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -3956,9 +3956,9 @@
     },
     {
       "owner": "src/retopo-workspace.js",
-      "url": "./retopo-surface.js?v=0.36.18.1328",
+      "url": "./retopo-surface.js?v=0.36.18.1330",
       "target": "src/retopo-surface.js",
-      "sha256": "d59b2be8ed1779a038418f1b2d9bf0abaeb4cc1dd86d890ddb9ffb5be62d88e3"
+      "sha256": "effb27fda3fe49069ce43902d86520669e03890b793c821530f66d7d1e00def6"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4262,15 +4262,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/gizmo-retopo-surface.js?v=0.36.18.1328",
+      "url": "./src/gizmo-retopo-surface.js?v=0.36.18.1330",
       "target": "src/gizmo-retopo-surface.js",
-      "sha256": "253e3fd6e1489ffbb36380c7fb5efa34da73d5738447178c706310897bd2e7b5"
+      "sha256": "949d9320928fc3a3557204d815eda4c374b52188c7b695edd1d5b9ea9b56a15f"
     },
     {
       "owner": "src/gizmo-retopo-surface.js",
-      "url": "./retopo-surface.js?v=0.36.18.1328",
+      "url": "./retopo-surface.js?v=0.36.18.1330",
       "target": "src/retopo-surface.js",
-      "sha256": "d59b2be8ed1779a038418f1b2d9bf0abaeb4cc1dd86d890ddb9ffb5be62d88e3"
+      "sha256": "effb27fda3fe49069ce43902d86520669e03890b793c821530f66d7d1e00def6"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4283,6 +4283,12 @@
       "url": "./mirror.js?v=0.12",
       "target": "src/mirror.js",
       "sha256": "cac5c561d71050d620f544d8d8626d950c0906d10087d8a3d2627bc6a351c1ff"
+    },
+    {
+      "owner": "src/retopo-workspace.js",
+      "url": "./retopo-smooth.js?v=0.36.18.1330",
+      "target": "src/retopo-smooth.js",
+      "sha256": "3123b940a09a4ce882ab801859d6958718bb2ed2f69e0c89b1dd0cfc7bc7a243"
     }
   ]
 }

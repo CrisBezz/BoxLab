@@ -57,6 +57,8 @@ jobs:
         run: node scripts/retopo-surface-move-headless-1328.mjs
       - name: Test live Retopo Mirror X through Pencil and native Open
         run: node scripts/retopo-mirror-headless-1329.mjs
+      - name: Test Retopo Smooth and rectangular patch through Pencil and native Open
+        run: node scripts/retopo-practice-headless-1330.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

@@ -10,25 +10,35 @@ export function createRetopoSurface(mesh,{trackShells=false}={}){
   const body=new THREE.Mesh(geometry,material),raycaster=new THREE.Raycaster();
   body.updateMatrixWorld(true);
   let disposed=false,shells=null;
-  if(trackShells){
+  function indexShells(){
     // Only true manifold polygon edges join reference shells. The picker uses
     // EditableMesh's existing fan order, including its render-only diagonals.
     const parent=Int32Array.from(mesh.faces,(_,i)=>i);
     const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
-    for(const edge of mesh.edges())if(edge.faces.length===2)parent[root(edge.faces[0])]=root(edge.faces[1]);
+    // Raw face edges avoid installing loose-edge caches on a read-only reference.
+    const edges=new Map();
+    mesh.faces.forEach((face,i)=>face.forEach((a,j)=>{
+      const b=face[(j+1)%face.length],key=a<b?`${a}:${b}`:`${b}:${a}`;
+      const owners=edges.get(key);
+      if(!owners)edges.set(key,[i]);
+      else if(owners.length<3&&!owners.includes(i))owners.push(i);
+    }));
+    for(const owners of edges.values())if(owners.length===2)parent[root(owners[0])]=root(owners[1]);
     shells=new Int32Array(triangles);
     let first=0;
     mesh.faces.forEach((face,i)=>{const end=first+Math.max(0,face.length-2);shells.fill(root(i),first,end);first=end;});
   }
   return {
-    hit(camera,rect,x,y){
+    triangleCount:triangles,
+    hit(camera,rect,x,y,withShell=trackShells===true){
       if(disposed||!rect.width||!rect.height||!Number.isFinite(x)||!Number.isFinite(y))return null;
       raycaster.setFromCamera(new THREE.Vector2((x-rect.left)/rect.width*2-1,-((y-rect.top)/rect.height*2-1)),camera);
       const hit=raycaster.intersectObject(body,false)[0];
       if(!hit)return null;
+      if(withShell&&!shells)indexShells();
       const normal=hit.face.normal.clone();
       if(normal.dot(raycaster.ray.direction)>0)normal.negate();
-      return {point:hit.point.clone(),normal,distance:hit.distance,...(shells?{shell:shells[hit.faceIndex]}:{})};
+      return {point:hit.point.clone(),normal,distance:hit.distance,...(withShell?{shell:shells[hit.faceIndex]}:{})};
     },
     dispose(){if(disposed)return;disposed=true;geometry.dispose();material.dispose();}
   };
