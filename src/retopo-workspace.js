@@ -1,6 +1,6 @@
 import {createRetopoSmooth,smoothRetopoDab} from './retopo-smooth.js?v=0.36.18.1330';
 import {createRetopoMirrorLine,onRetopoMirror,retopoHalfSide,retopoMirrorCompatible} from './retopo-mirror.js?v=0.36.18.1329';
-import {getRetopoQuadColor,setRetopoQuadColor} from './retopo-display.js?v=0.36.18.1331';
+import {getRetopoQuadColor,setRetopoQuadColor} from './retopo-display.js?v=0.36.18.1332';
 import {cutRetopoStroke,deleteRetopoZigzag,loopRetopoDrag} from './retopo-cut.js?v=0.36.18.1244';
 import {quadRelaxFlow,polygonRelaxFlow} from './quad-clean-core.js?v=0.36.18.1321';
 import {openQuadStrokeCorners,quadStrokeCorners,polygonStrokeCorners,straightQuadStroke,quadStrokeCrossing,quadStrokeGuide} from './retopo-stroke.js?v=0.36.18.1240';

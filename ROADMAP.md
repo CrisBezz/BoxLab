@@ -7,7 +7,7 @@ iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV
 ## Current milestone
 UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279), .1305 Group1 directional corner and .1310 clean A/B inward shoulder, all user PASS. Examine remaining nonplanar/imported cases with concrete evidence before claiming universal coverage. Continue audited Nendo/Silo packages.
 
-- Retopo .1330 groups surface-aware Smooth and the rectangular U/L infill fix. User PASS. .1331 displays the outline and sharper bends while suppressing flat internal edges; confirm the display on iPad before adding any angle control. Use examples from the user before expanding brush scope or automatically recognizing arbitrary hole layouts.
+- Retopo .1330 groups surface-aware Smooth and the rectangular U/L infill fix. User PASS. .1331 targeted the wrong mesh (FAIL); .1332 puts the outline and sharper bends on the reference only. Confirm on iPad before adding any angle control. Use examples from the user before expanding brush scope or automatically recognizing arbitrary hole layouts.
 
 ## Consolidated modelling queue (candidate scope, not a claim of absence)
 | ID | Package | Remaining scope / dependency |
