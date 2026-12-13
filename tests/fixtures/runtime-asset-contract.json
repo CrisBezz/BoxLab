@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1326",
+      "url": "./src/drawer-ui.js?v=0.36.18.1327",
       "target": "src/drawer-ui.js",
-      "sha256": "0f2e4deb68cb370f92e9a06cb6e4888c009610925846da6343c1c4dc9d6f5f88"
+      "sha256": "ea9ed9346ab0ee7c0927d2459b12cb9ab3a2fb8790f79965a56a5a57f12a48a5"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1326",
+      "url": "./src/release-version.js?v=0.36.18.1327",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -545,9 +545,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1325",
+      "url": "./src/total-gizmo.js?v=0.36.18.1327",
       "target": "src/total-gizmo.js",
-      "sha256": "ea61f72d1f9ebcc285caca4aba0a0570f4f7b901ae9d37d59e7463e763e29d53"
+      "sha256": "54ec2308be638157a5eb88e0ea2c8566a39fa357906d414701d60cc2511a9123"
     },
     {
       "owner": "index.html",
@@ -557,9 +557,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/transform-upgrade.js?v=0.36.18.1325",
+      "url": "./src/transform-upgrade.js?v=0.36.18.1327",
       "target": "src/transform-upgrade.js",
-      "sha256": "21d3022595a8663f31a0a6ceafe79efde3ed267f59f1242803c6ee7edbf493cf"
+      "sha256": "bc01402488f686511c3dfdc7a39815c8de9f8e5d3fe9d214806cb3dacd932098"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1326",
+      "url": "./face-workflow-layout.js?v=0.36.18.1327",
       "target": "src/face-workflow-layout.js",
-      "sha256": "036a7164339bb570620568c3c6fff84e79b83444d6d4a19f26d7f98f0a3b4659"
+      "sha256": "a8b67911b8af29a4e5745d8283741c6aad1f315592ddb6af1598656c6892840e"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1326",
+      "url": "./release-version.js?v=0.36.18.1327",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2056,9 +2056,9 @@
     },
     {
       "owner": "src/total-gizmo.js",
-      "url": "./gizmo-corner-controls.js?v=0.36.18.1325",
+      "url": "./gizmo-corner-controls.js?v=0.36.18.1327",
       "target": "src/gizmo-corner-controls.js",
-      "sha256": "fbc66841181748f7ed13679873ca271b1f6ce151178f6d0e83048f17e6517170"
+      "sha256": "ee83fca87666a21ce7c8e76861d784a2c980fee456be3dc6fc7e1b15f4fbd8b4"
     },
     {
       "owner": "src/total-gizmo.js",
@@ -2088,7 +2088,7 @@
       "owner": "src/viewport-toolbar-controls.js",
       "url": "./gizmo-corner-controls.js?v=0.36.18.1317",
       "target": "src/gizmo-corner-controls.js",
-      "sha256": "fbc66841181748f7ed13679873ca271b1f6ce151178f6d0e83048f17e6517170"
+      "sha256": "ee83fca87666a21ce7c8e76861d784a2c980fee456be3dc6fc7e1b15f4fbd8b4"
     },
     {
       "owner": "src/bevel-topology.js",
@@ -2192,7 +2192,7 @@
       "owner": "src/object-management.js",
       "url": "./gizmo-corner-controls.js?v=0.36.18.1317",
       "target": "src/gizmo-corner-controls.js",
-      "sha256": "fbc66841181748f7ed13679873ca271b1f6ce151178f6d0e83048f17e6517170"
+      "sha256": "ee83fca87666a21ce7c8e76861d784a2c980fee456be3dc6fc7e1b15f4fbd8b4"
     },
     {
       "owner": "src/editable-boolean.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1326",
+      "url": "./src/shell-comparison.js?v=0.36.18.1327",
       "target": "src/shell-comparison.js",
-      "sha256": "10db95f0451147188711c2b9f70463bd333bb4e65d17682967c700b61ae5c797"
+      "sha256": "d80df139673708e58a2481b3cf8beaf63783741658a0063049816494eca40ba8"
     },
     {
       "owner": "src/main.js",
@@ -4250,9 +4250,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/gizmo-falloff.js?v=0.36.18.1326",
+      "url": "./src/gizmo-falloff.js?v=0.36.18.1327",
       "target": "src/gizmo-falloff.js",
-      "sha256": "5236e1f7f08d3853f7c06c9095d6e1c195349a9300ee57345dcb72a08d2bdeae"
+      "sha256": "2e69ab22209920785ee9b190c88407696c1d022b043d443dfcc4d33363ea5a0c"
     },
     {
       "owner": "src/gizmo-falloff.js",

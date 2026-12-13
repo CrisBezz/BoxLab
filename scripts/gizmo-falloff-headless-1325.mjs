@@ -86,6 +86,71 @@ try{
  await showHub();await toggle.tap();await panel.waitFor();await enable.tap();await panel.getByRole('button',{name:'Done'}).tap();
  await drag('.tg-center',35,-13);
  assert.deepEqual((await snap()).xyz.flatMap((_,i,a)=>diff({xyz:a},before,i)>1e-8?[i]:[]),[4]);
+ await undo();
+ for(const [mode,vertices] of [['edge',[1,4]],['face',[0,1,4,3]]]){
+  await page.locator('#selectionModes [data-mode="'+mode+'"]').tap();
+  const pick=await page.evaluate(({mode,vertices})=>{
+   const s=globalThis.__boxlabBridgeState,m=s.mesh,r=document.querySelector('#viewport').getBoundingClientRect();
+   const p=m.vertices[vertices[0]].clone().set(0,0,0);
+   for(const i of vertices)p.add(m.vertices[i]);
+   p.multiplyScalar(1/vertices.length).project(s.camera);
+   const id=mode==='edge'?m.edges().findIndex(e=>vertices.includes(e.a)&&vertices.includes(e.b)):0;
+   return {id,xy:[r.left+r.width*(p.x+1)/2,r.top+r.height*(1-p.y)/2]};
+  },{mode,vertices});
+  assert(pick.id>=0);
+  await page.touchscreen.tap(...pick.xy);
+  await page.waitForFunction(id=>globalThis.__boxlabSelectionBridge.indices().includes(id),pick.id);
+  const base=await snap();
+  assert.deepEqual(base.ids,[pick.id]);
+  const componentToggle=hub.getByRole('button',{name:mode==='edge'?'Edge Falloff':'Face Falloff'});
+  await showHub();await componentToggle.tap();await panel.waitFor();
+  assert(!(await enable.isChecked()),mode+' opts in independently');
+  assert(await panel.getByText('For Move only.').isVisible());
+  await enable.tap();
+  await reach.fill('0');
+  await page.waitForFunction(n=>globalThis.__boxlabBridgeState.scene.getObjectByName('BoxLab Gizmo Falloff Preview')?.geometry.getAttribute('position').count===n,vertices.length);
+  const b=await reach.boundingBox();
+  const scrub=(type,f)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:f===undefined?[]:[{x:b.x+b.width*f,y:b.y+b.height/2}]});
+  await scrub('touchStart',.045);
+  await scrub('touchMove',.80);
+  await scrub('touchMove',.87);
+  await page.waitForFunction(n=>globalThis.__boxlabBridgeState.scene.getObjectByName('BoxLab Gizmo Falloff Preview')?.geometry.getAttribute('position').count>n,vertices.length);
+  assert.deepEqual(await snap(),base,mode+' touch preview is preview only');
+  await scrub('touchEnd');
+  const expected=await page.evaluate(()=>{
+   const api=globalThis.__boxlabTransformUpgrade,bridge=globalThis.__boxlabSelectionBridge,mesh=globalThis.__boxlabBridgeState.mesh,falloff=globalThis.__boxlabGizmoFalloff;
+   const seeds=api.selectionVertices(mesh,bridge.mode(),bridge.indices());
+   return [...falloff.weights(mesh,seeds,'move')];
+  });
+  assert.equal(await size(),expected.length);
+  await panel.getByRole('button',{name:'Done'}).tap();
+  await drag('.tg-center',35,-13,'touchCancel');
+  assert.deepEqual(await snap(),base);
+  await drag('.tg-center',35,-13);
+  const moved=await snap(),distance=diff(moved,base,vertices[0]);
+  assert(distance>0);
+  for(const [i,w] of expected)assert(Math.abs(diff(moved,base,i)-distance*w)<1e-8,mode+' drag follows the preview weights');
+  const neighbours=moved.xyz.map((_,i)=>i).filter(i=>!vertices.includes(i));
+  assert(neighbours.some(i=>diff(moved,base,i)>1e-8));
+  assert(neighbours.every(i=>diff(moved,base,i)<distance));
+  assert(vertices.every(i=>Math.abs(diff(moved,base,i)-distance)<1e-8));
+  assert.deepEqual(moved.faces,base.faces);assert.deepEqual(moved.ids,base.ids);
+  assert.equal(moved.undo,base.undo+1);
+  await page.locator('#undoBtn').tap();assert.deepEqual((await snap()).xyz,base.xyz);
+  await page.locator('#redoBtn').tap();assert.deepEqual((await snap()).xyz,moved.xyz);
+  await page.locator('#undoBtn').tap();
+  assert(await page.evaluate(()=>globalThis.__boxlabTransformUpgrade.applyExact('move','z',.4)));
+  const exact=await snap();
+  for(const [i,w] of expected)assert(Math.abs(exact.xyz[i][2]-base.xyz[i][2]-.4*w)<1e-8);
+  await page.locator('#undoBtn').tap();
+  for(const tool of ['scale','rotate']){
+   assert(await page.evaluate(tool=>globalThis.__boxlabTransformUpgrade.applyExact(tool,'x',tool==='rotate'?40:1.3),tool));
+   const hard=await snap();
+   assert(vertices.some(i=>diff(hard,base,i)>1e-8));
+   assert(neighbours.every(i=>diff(hard,base,i)===0),mode+' '+tool+' leaves neighbouring vertices alone');
+   await page.locator('#undoBtn').tap();
+  }
+ }
  assert.deepEqual(errors,[]);
- console.log('Downloaded project and touch Gizmo Falloff: live touch reach slider, Move, dragged and exact Scale/Rotate, cancel, history, and opt-out PASS');
+ console.log('Downloaded project and touch Gizmo Falloff: live touch reach slider, Move, dragged and exact Scale/Rotate, cancel, history, and opt-out; Edge and Face live preview, full-strength seeds, weighted Move, hard Rotate/Scale and history PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

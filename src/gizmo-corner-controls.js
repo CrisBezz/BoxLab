@@ -17,7 +17,7 @@ export const gizmoIcons={
 };
 export function mountGizmoCornerControls(root,{openTools,currentMode,isBusy=()=>false}={}){
  const doc=root.ownerDocument||document,controls=new Map(),groups=[];
- const clusters=[['tl',[['tools','Radial tools'],...(globalThis.__boxlabGizmoFalloff?[['falloff','Vertex Falloff']]:[])]],['tr',[['focus','Focus view'],['frame','Frame all']]],['br',[['pivot','Edit local pivot'],['space','World / Local pivot']]],['bl',[['multi','Object multi-select'],['align','Align components']]]];
+ const clusters=[['tl',[['tools','Radial tools'],...(globalThis.__boxlabGizmoFalloff?[['falloff','Falloff']]:[])]],['tr',[['focus','Focus view'],['frame','Frame all']]],['br',[['pivot','Edit local pivot'],['space','World / Local pivot']]],['bl',[['multi','Object multi-select'],['align','Align components']]]];
  for(const [corner,items] of clusters){
   const group=doc.createElement('div');group.className='tg-corner tg-corner-'+corner;group.dataset.corner=corner;
   for(const [action,label] of items){const b=doc.createElement('button');b.type='button';b.className='tg-shortcut';b.dataset.gizmoAction=action;b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+gizmoIcons[action==='align'?'alignVertex':action]+'</svg>';group.appendChild(b);controls.set(action,b);
@@ -42,7 +42,11 @@ export function mountGizmoCornerControls(root,{openTools,currentMode,isBusy=()=>
    const target=action==='tools'?null:resolve(action);
    b.hidden=(pivotEditing&&!['pivot','space'].includes(action))||(['multi','objects'].includes(action)&&mode!=='object')||(action==='align'&&!['vertex','edge','face'].includes(mode))||(action==='falloff'&&!target);
    b.disabled=busy||(pivotEditing&&!['pivot','space'].includes(action))||(action!=='tools'&&(!target||target.disabled))||(['multi','objects'].includes(action)&&mode!=='object');
-   if(action==='falloff')b.setAttribute('aria-pressed',String(!!globalThis.__boxlabGizmoFalloff?.enabled?.()));
+   if(action==='falloff'){
+    const label=mode&&target?mode[0].toUpperCase()+mode.slice(1)+' Falloff':'Falloff';
+    b.title=label;b.setAttribute('aria-label',label);
+    b.setAttribute('aria-pressed',String(!!globalThis.__boxlabGizmoFalloff?.enabled?.()));
+   }
    if(action==='pivot'){b.setAttribute('aria-pressed',String(!!globalThis.__boxlabLocalPivot?.editing?.()));}
    if(action==='space'){const local=!!globalThis.__boxlabLocalPivot?.local?.();b.setAttribute('aria-pressed',String(local));b.title=local?'Local pivot / axes — switch to World':'World axes / selection centre — switch to Local';b.setAttribute('aria-label',b.title);if(b.dataset.space!==(local?'local':'world'))b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+gizmoIcons[local?'localSpace':'space']+'</svg>';b.dataset.space=local?'local':'world';}
    if(action==='multi'){b.setAttribute('aria-pressed',globalThis.__boxlabObjectSelection?.multi?'true':'false');}

@@ -303,6 +303,7 @@ function setTransformContext(toolName,constraintName='free'){
 
 globalThis.__boxlabTransformUpgrade={
   ...(globalThis.__boxlabTransformUpgrade||{}),
+  selectionVertices,
   applyExact:(toolName,constraintName,value,spec)=>applyExactTransform(toolName,constraintName,value,spec),
   setContext:(toolName,constraintName)=>setTransformContext(toolName,constraintName),
   beginGizmoGesture:(spec,event)=>beginGizmoGesture(spec,event),
