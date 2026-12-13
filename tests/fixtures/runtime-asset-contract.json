@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1334",
+      "url": "./src/drawer-ui.js?v=0.36.18.1335",
       "target": "src/drawer-ui.js",
-      "sha256": "5795dc39ecef8ed47bf07222d16d0973387601c4e8ba3b67202f213662fe6203"
+      "sha256": "75a15087801633ef0644d5960f91a58dd9c1194f20fc0bdd0e984a8f0766e6a0"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1334",
+      "url": "./src/release-version.js?v=0.36.18.1335",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1334",
+      "url": "./face-workflow-layout.js?v=0.36.18.1335",
       "target": "src/face-workflow-layout.js",
-      "sha256": "05cc0cd3729698665509ce68c748dc39b6216ba8b433b8250043e1adf7ede9e3"
+      "sha256": "1003013744e73e622144f22f7274dc1f9ca927de256c907f83005a5ff1a6655c"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1334",
+      "url": "./release-version.js?v=0.36.18.1335",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1334",
+      "url": "./src/shell-comparison.js?v=0.36.18.1335",
       "target": "src/shell-comparison.js",
-      "sha256": "db479c2fca637fc804140e8a90471d77b81fa1bfa435c9a240450bbf4e0af7f2"
+      "sha256": "113fcbb1f3f2a8910aa4038414a82b80ad305d787d83fedf7bccdf5d69b7928b"
     },
     {
       "owner": "src/main.js",
@@ -4292,9 +4292,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/modifier-bake-ui.js?v=0.36.18.1334",
+      "url": "./src/modifier-bake-ui.js?v=0.36.18.1335",
       "target": "src/modifier-bake-ui.js",
-      "sha256": "914f1ffcac1ad600e500044466cb639267bd99ab547c0a5f5a8e516b34b2330a"
+      "sha256": "1a5d7185ea055393dbef450a1ee49dcea3b499708240e4a49727addfb5d501d3"
     },
     {
       "owner": "src/modifier-bake-ui.js",

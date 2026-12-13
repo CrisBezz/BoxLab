@@ -10,7 +10,7 @@ UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/pain
 - Retopo .1330 groups surface-aware Smooth and the rectangular U/L infill fix. User PASS. .1331 targeted the wrong mesh (FAIL); .1332 reference-only outline and bends passed on iPad. .1333 extends both brushes to bowed rims on the linked reference; check the touch feel before expanding brush controls. Use examples from the user before expanding brush scope or automatically recognizing arbitrary hole layouts.
 
 ### Requested Relax / Smooth rollout
-1. Modifier Bake access (.1334): native Mirror and Subdivision from Object Browser → Modifiers. Reuse UV6 evaluator/history; no resource migration expansion. Device gate: baked geometry matches the visible preview, one Undo restores the source and switches.
+1. Modifier Bake access (.1335 correction after .1334 user FAIL): native Mirror and Subdivision from Object Browser → Modifiers. Reuse UV6 evaluator/history; no resource migration expansion. Device gate: Bake reachable in Object and component modes; preview parity and one Undo. Guarded models explain why rather than mutating data.
 2. Main-mode brushes: Relax and Smooth in Vertex, Edge and Face with one touch/Pencil brush owner, no linked reference required. Audit Soft Tweak gesture/resize/occlusion and existing native/Retopo math; protect the existing Vertex radial Strength/Whole Model session and Retopo tools. One reversible stroke, no topology changes.
 3. Whole-mesh modifiers: separate live Relax and Smooth amounts and explicit Bake. Evaluate from eligible Base, never cumulatively during a scrub. Decide ordering and persisted settings after brush ownership is stable; prove zero, cancellation, one Undo, native Save/Open and blocked unsafe targets.
 

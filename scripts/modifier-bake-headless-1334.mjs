@@ -64,8 +64,39 @@ try{
  });
  await open('Baked-as-editable.boxlab',Buffer.from(JSON.stringify(saved)));
  assert.deepEqual(await snap(),{...final,undo:0});
+ // Reproduce the reported state from a real linked project: both switches
+ // set, but one of the ordinary component modes is still active.
+ for(const mode of ['face','edge','vertex']){
+  const componentFile=JSON.parse(await sample.text());
+  const object=componentFile.objects[0];
+  object.name='Both active in '+mode;object.settings.mirror.x=true;object.settings.subd=true;
+  await open('Existing-stack-'+mode+'.boxlab',Buffer.from(JSON.stringify(componentFile)));
+  await page.waitForFunction(name=>__boxlabObjectManager.activeObject()?.name===name,object.name);
+  await page.locator('#selectionModes [data-mode="'+mode+'"]').tap();
+  await page.waitForFunction(mode=>__boxlabSelectionBridge.mode()===mode,mode);
+  await page.evaluate(mode=>__boxlabSelectionBridge.set(mode,[0]),mode);
+  assert.deepEqual(await page.evaluate(()=>__boxlabSelectionBridge.indices()),[0]);
+  // The non-Focus drawer exposes Modifiers without switching to Object.
+  if(await page.locator('#focusViewBtn').getAttribute('aria-pressed')==='true')await page.locator('#focusViewBtn').tap();
+  if(!await page.locator('#modifiersDrawer').evaluate(x=>x.open))await page.locator('#modifiersDrawer > summary').tap();
+  await bake.waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>__boxlabSelectionBridge.mode()),mode);
+  await page.waitForFunction(()=>document.querySelector('#bakeModifiersBtn').getAttribute('aria-disabled')==='false');
+  assert.equal(await bake.textContent(),'Bake SubD + Mirror');
+  const preview=await snap();assert.equal(preview.faces.length,5);
+  await bake.tap();const baked=await snap();
+  assert.equal(baked.faces.length,40);
+  assert.deepEqual(baked.display,preview.display);
+  assert.equal(baked.undo,preview.undo+1);
+  assert.equal(await page.evaluate(()=>__boxlabSelectionBridge.mode()),mode);
+  assert.deepEqual(await page.evaluate(()=>__boxlabSelectionBridge.indices()),[]);
+  await page.locator('#undoBtn').tap();
+  assert.deepEqual(await snap(),preview);
+ }
  // Reopen a marked-crease variant with Mirror active: native Mirror drops crease
  // metadata, so the shortcut must refuse instead of silently stripping it.
+ await page.locator('#selectionModes [data-mode="object"]').tap();
+ if(await page.locator('#focusViewBtn').getAttribute('aria-pressed')==='false')await page.locator('#focusViewBtn').tap();
  const protectedFile=JSON.parse(await sample.text());
  protectedFile.objects[0].name='Mirror crease refusal sample';
  protectedFile.objects[0].settings.mirror.x=true;
@@ -74,8 +105,12 @@ try{
  await open('Mirror-crease-guard.boxlab',Buffer.from(JSON.stringify(protectedFile)));
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Mirror crease refusal sample'&&__boxlabBridgeState.mesh.creases.size===1);
  await showModifiers();
- await page.waitForFunction(()=>document.querySelector('#bakeModifiersBtn').disabled);
+ await page.waitForFunction(()=>document.querySelector('#bakeModifiersBtn').getAttribute('aria-disabled')==='true');
  assert.match(await page.locator('#bakeModifiersHint').textContent(),/cannot retain marked creases/);
+ const blocked=await snap(),point=await bake.boundingBox();assert(point);
+ await page.touchscreen.tap(point.x+point.width/2,point.y+point.height/2);
+ assert.deepEqual(await snap(),blocked);
+ assert.match(await page.locator('#selectionStatus').textContent(),/cannot retain marked creases/);
  assert.deepEqual(errors,[]);
- console.log('Public Modifiers button: Mirror, Subdivision, combined display parity, one Undo/Redo, native reopen and crease refusal PASS');
+ console.log('Public Modifiers button: Mirror, Subdivision, combined parity in Object/Face/Edge/Vertex, stale selection clearing, one Undo/Redo, native reopen and explained refusal PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
