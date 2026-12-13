@@ -1,4 +1,4 @@
-import {createRetopoSmooth,smoothRetopoDab} from './retopo-smooth.js?v=0.36.18.1330';
+import {createRetopoBrushTopology,smoothRetopoDab,fairRetopoBoundary} from './retopo-smooth.js?v=0.36.18.1333';
 import {createRetopoMirrorLine,onRetopoMirror,retopoHalfSide,retopoMirrorCompatible} from './retopo-mirror.js?v=0.36.18.1329';
 import {getRetopoQuadColor,setRetopoQuadColor} from './retopo-display.js?v=0.36.18.1332';
 import {cutRetopoStroke,deleteRetopoZigzag,loopRetopoDrag} from './retopo-cut.js?v=0.36.18.1244';
@@ -131,7 +131,7 @@ function drawCorners(){
   guide.innerHTML=`<svg width="100%" height="100%" viewBox="0 0 ${r.width} ${r.height}"><polyline points="${xy.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#50efc6" stroke-width="2"/>${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#50efc6" stroke="#102921" stroke-width="2"/><text x="${p[0]+9}" y="${p[1]-8}" fill="#fff" font-size="14">${i+1}</text>`).join('')}</svg>`;
 }
 function clearCorners(){clearPatch();corners=[];cornerContext=null;panel.querySelector('#retopoFinishFace').hidden=true;guide.innerHTML='';}
-function setTool(next){cancelDrag();clearCorners();tool=next;panel.querySelector('#retopoVertex').setAttribute('aria-pressed',String(tool==='vertex'));panel.querySelector('#retopoQuad').setAttribute('aria-pressed',String(tool==='quad'));panel.querySelector('#retopoTriangle').setAttribute('aria-pressed',String(tool==='triangle'));panel.querySelector('#retopoNgon').setAttribute('aria-pressed',String(tool==='ngon'));panel.querySelector('#retopoRelax').setAttribute('aria-pressed',String(tool==='relax'));panel.querySelector('#retopoSmooth').setAttribute('aria-pressed',String(tool==='smooth'));render();message(tool==='smooth'?'Retopo · brush interior quads to square them on the reference':tool==='relax'?'Retopo · brush the quads to relax their spacing':tool==='quad'?'Retopo · draw a quad, connect corners or cut across a row':tool==='triangle'?'Retopo · draw a triangle or connect two boundary corners':tool==='ngon'?'Retopo · draw an N-gon or connect two boundary corners':'Retopo · tap surface to place · drag vertices to move');}
+function setTool(next){cancelDrag();clearCorners();tool=next;panel.querySelector('#retopoVertex').setAttribute('aria-pressed',String(tool==='vertex'));panel.querySelector('#retopoQuad').setAttribute('aria-pressed',String(tool==='quad'));panel.querySelector('#retopoTriangle').setAttribute('aria-pressed',String(tool==='triangle'));panel.querySelector('#retopoNgon').setAttribute('aria-pressed',String(tool==='ngon'));panel.querySelector('#retopoRelax').setAttribute('aria-pressed',String(tool==='relax'));panel.querySelector('#retopoSmooth').setAttribute('aria-pressed',String(tool==='smooth'));render();message(tool==='smooth'?'Retopo · brush quads or the outer edge on the reference':tool==='relax'?'Retopo · brush the quads to relax their spacing':tool==='quad'?'Retopo · draw a quad, connect corners or cut across a row':tool==='triangle'?'Retopo · draw a triangle or connect two boundary corners':tool==='ngon'?'Retopo · draw an N-gon or connect two boundary corners':'Retopo · tap surface to place · drag vertices to move');}
 function quadCorner(d){
   if(cornerContext&&(cornerContext.mesh!==state().mesh||cornerContext.id!==manager().activeId))clearCorners();
   cornerContext??={mesh:state().mesh,id:manager().activeId};
@@ -376,7 +376,7 @@ function down(e){
   const index=retopoId&&!brushTool()?nearestRetopoVertex(m,state().camera,canvas.getBoundingClientRect(),e.clientX,e.clientY,h,16,surface):null;
   drag={pointer:e.pointerId,object:manager().activeId,mesh:m,index,start:index===null?null:m.vertices[index].clone(),beforeMesh:['quad','triangle','ngon'].includes(tool)?null:m.clone(),point:h?.point,normal:h?.normal,valid:true,x:e.clientX,y:e.clientY,moved:false,before:tool==='vertex'&&!retopoId?globalThis.__boxlabObjectHistory?.capture?.():null,controls:state().controls,enabled:state().controls?.enabled};
   drag.stroke=[{x:e.clientX,y:e.clientY}];
-  if(tool==='smooth'&&retopoId)drag.smooth=createRetopoSmooth(m);
+  if(brushTool()&&retopoId)drag.brushTopology=createRetopoBrushTopology(m);
   if(brushTool())brushDab(drag,e,true);
   if(drag.controls)drag.controls.enabled=false;
   try{canvas.setPointerCapture(e.pointerId);}catch{}
@@ -920,13 +920,13 @@ function brushDab(d,e,initial=false){
   const rect=canvas.getBoundingClientRect(),camera=state().camera;
   const dx=d.brush.x-previous.x,dy=d.brush.y-previous.y;
   const length=dx*dx+dy*dy;
-  function weight(index,vertex,onBoundary){
+  function weight(index,vertex,onBoundary,checkVisible=true,reach=onBoundary?40:48){
     if(mirrorOn()&&onRetopoMirror(vertex))return 0;
-    const p=screenPoint(vertex,rect,camera),reach=onBoundary?40:48;
+    const p=screenPoint(vertex,rect,camera);
     if(Math.abs(p.z)>1)return 0;
     const t=length?Math.max(0,Math.min(1,((p.x-previous.x)*dx+(p.y-previous.y)*dy)/length)):0;
     const distance=Math.hypot(p.x-previous.x-t*dx,p.y-previous.y-t*dy);
-    return distance<reach&&(tool==='smooth'||visibleBoundaryVertex(vertex,p,rect,camera))?1-(distance/reach)**2:0;
+    return distance<reach&&(!checkVisible||visibleBoundaryVertex(vertex,p,rect,camera))?1-(distance/reach)**2:0;
   }
   function project(target,current,averageEdge){
     const p=screenPoint(target,rect,camera),hit=surface.hit(camera,rect,p.x,p.y);
@@ -934,34 +934,37 @@ function brushDab(d,e,initial=false){
     return hit&&current.distanceTo(hit.point)<=averageEdge*.48?hit.point:null;
   }
   const pressure=e.pointerType==='pen'&&Number.isFinite(e.pressure)?Math.max(0,Math.min(1,e.pressure)):.5;
+  const pick=vertex=>{
+    const p=screenPoint(vertex,rect,camera);
+    return Math.abs(p.z)<=1&&p.x>=rect.left&&p.y>=rect.top&&p.x<=rect.left+rect.width&&p.y<=rect.top+rect.height?
+      surface.hit(camera,rect,p.x,p.y,true):null;
+  };
+  const onReference={
+    weight:(index,vertex,boundary)=>weight(index,vertex,boundary,false,boundary?25:48),
+    strength:.45+.55*pressure,
+    limit:Math.max(1,Math.min(16,Math.floor(1250000/surface.triangleCount))),
+    reference:vertex=>{const h=pick(vertex);return h&&h.point.distanceTo(vertex)<=Math.max(.00001,h.distance*.00001)?h:null;},
+    project:(target,original)=>{
+      const h=pick(target);
+      return h&&(!mirrorOn()||Math.sign(h.point.x)===Math.sign(original.point.x))?h:null;
+    },
+    valid:faces=>validateSurfaceFaces(d.mesh,0,faces)
+  };
+  let changed=false;
   if(tool==='smooth'){
-    if(!d.smooth?.length)return;
-    const pick=vertex=>{
-      const p=screenPoint(vertex,rect,camera);
-      return Math.abs(p.z)<=1&&p.x>=rect.left&&p.y>=rect.top&&p.x<=rect.left+rect.width&&p.y<=rect.top+rect.height?
-        surface.hit(camera,rect,p.x,p.y,true):null;
-    };
-    const changed=smoothRetopoDab(d.mesh,d.smooth,{
-      weight, strength:.45+.55*pressure,
-      limit:Math.max(1,Math.min(16,Math.floor(1250000/surface.triangleCount))),
-      reference:vertex=>{const h=pick(vertex);return h&&h.point.distanceTo(vertex)<=Math.max(.00001,h.distance*.00001)?h:null;},
-      project:(target,original)=>{
-        const h=pick(target);
-        return h&&(!mirrorOn()||Math.sign(h.point.x)===Math.sign(original.point.x))?h:null;
-      },
-      valid:faces=>validateSurfaceFaces(d.mesh,0,faces)
-    });
-    if(changed){d.brushed=true;render();}
-    return;
+    if(d.brushTopology?.interior.length)changed=smoothRetopoDab(d.mesh,d.brushTopology.interior,onReference);
+  }else{
+    const settings={strength:.65+.8*pressure,maxFraction:.22+.22*pressure,weight,project};
+    const quad=quadRelaxFlow(d.mesh,{...settings,relaxBoundary:true,boundaryAlignment:.45});
+    const polygon=d.mesh.faces.some(face=>face.length!==4)?polygonRelaxFlow(d.mesh,settings):{changed:false};
+    changed=quad.changed||polygon.changed;
   }
-  const settings={strength:.65+.8*pressure,maxFraction:.22+.22*pressure,weight,project};
-  const quad=quadRelaxFlow(d.mesh,{...settings,relaxBoundary:true,boundaryAlignment:.45});
-  const polygon=d.mesh.faces.some(face=>face.length!==4)?polygonRelaxFlow(d.mesh,settings):{changed:false};
-  if(quad.changed||polygon.changed){d.brushed=true;render();}
+  const rim=d.brushTopology?.rim.length&&fairRetopoBoundary(d.mesh,d.brushTopology.rim,{...onReference,origin:d.beforeMesh.vertices});
+  if(changed||rim){d.brushed=true;render();}
 }
 function finishBrush(d){
   clearCorners();
-  if(!d.brushed){message(tool==='smooth'?'Retopo · Smooth needs visible interior quad junctions that can be squared':'Retopo · brush across visible face vertices or along an outer edge');return;}
+  if(!d.brushed){message(tool==='smooth'?'Retopo · brush a visible quad junction or a bend in the outer edge':'Retopo · brush across visible face vertices or along an outer edge');return;}
   globalThis.__boxlabHistory.push(d.beforeMesh);
   manager().saveActive();globalThis.__boxlabSelectionBridge?.clear?.();render();
   message(tool==='smooth'?'Retopo · quad shapes smoothed on the reference':'Retopo · quad spacing relaxed');
