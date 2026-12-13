@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. This in
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1334: Open [half-box bake practice](tests/fixtures/modifier-bake-1334.boxlab). In Object mode open Object Browser → Modifiers, turn on Mirror X, and tap Bake Mirror. Check the two sides are now editable and the switch is off. Undo once, enable Subdivision, and tap Bake SubD + Mirror. Check the shape stays the same while the preview cage becomes editable geometry. Verify Undo/Redo and Save/Open. Subdivision by itself shows Bake Subdivision.
 - [ ] .1333: Open the [bowed-rim project](tests/fixtures/retopo-rim-1333.boxlab). Brush directly over the hump on the amber patch’s top edge with Smooth. It should even out on the curved reference and mirror live while the seam stays closed. Undo once, repeat with Relax, and orbit to check the edge still sits on the surface.
 - [x] .1332 user PASS, exact subchecks not independently reported. Original check: Open the [reference edge practice scene](tests/fixtures/retopo-reference-edges-1332.boxlab). The grey mesh shows the ridge and rim without flat grid lines; the amber patch keeps its regular quad guides. Orbit and look for lines showing through the grey panel. Done should restore normal display; re-enter Retopo to see the reference lines again.
 - [x] .1331 user FAIL: selective edges were applied to the editable amber patch; requested target was the grey reference. Do not retain as baseline.

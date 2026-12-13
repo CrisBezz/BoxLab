@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, after .1327. [Exact .1300–.1327 volume](docs/archive/2026-12-13-build-1327/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
+## 2026-12-13 — .1334 Modifier Bake shortcut
+Expose the accepted UV6 Mirror and SubD-to-Base actions in Object Browser → Modifiers. One touch button names the exact evaluated stack (Mirror, Subdivision, or SubD + Mirror); same preflight, native evaluators and one scene checkpoint, with extra UI guards against loose geometry or mirrored crease loss. No new mesh evaluator. Main-mode brushes and live whole-mesh Relax/Smooth are separate requested stages. Local: focused 18/18 and full 3813/3813. Real touch Modifiers drawer verified Mirror-only, SubD-only and combined baking, exact displayed positions, one Undo/Redo, native project reopen and marked-crease refusal. Hosted and Pages evidence pending.
+
 ## 2026-12-13 — .1333 Retopo rim brushes
 Smooth and Relax now share a narrow, surface-constrained pass that reduces sideways bow along regular outer rim runs. Existing quad squaring and spacing owners remain separate. Border-only topology analysis protects sharp corners, marked creases and the Mirror X seam; same-shell reprojection and local face validation guard every candidate. Keeps the reference and patch topology unchanged and uses the existing Cancel/one-Undo stroke. Local: focused 143/143 and full 3813/3813. Native Pencil workflow proves both brushes move the bowed rim on the reference, keep the Mirror X seam and corners fixed, Cancel/Undo/Redo and reopen. Prior .1330 native workflow passed. Hosted Topology #2456 SUCCESS, including both curved-rim brushes and the welded mirror seam. Pages version, shell, brush owners and practice project byte-exact. .1333 iPad verdict not reported.
 

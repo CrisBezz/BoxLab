@@ -1,0 +1,81 @@
+import fs from 'node:fs/promises';import http from 'node:http';import path from 'node:path';import assert from 'node:assert/strict';import {chromium} from 'playwright';
+const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm'};
+const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+try{
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
+ const origin='http://127.0.0.1:'+server.address().port;
+ await page.goto(origin);await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.());
+ const sampleName='modifier-bake-1334.boxlab',sample=await page.request.get(origin+'/tests/fixtures/'+sampleName);assert(sample.ok());
+ page.on('dialog',d=>d.accept());
+ const open=async(name,buffer)=>{
+  await page.locator('#projectOpenBasicInput').setInputFiles({name,mimeType:'application/octet-stream',buffer});
+  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab'));
+ };
+ await open(sampleName,await sample.body());
+ await page.locator('#selectionModes [data-mode="object"]').tap();
+ await page.waitForFunction(()=>__boxlabSelectionBridge.mode()==='object');
+ const bake=page.locator('#bakeModifiersBtn');
+ const showModifiers=async()=>{
+  if(!await page.locator('#objectBrowserPanel').isVisible())await page.locator('#objectBrowserBtn').tap();
+  if(!await page.locator('#modifiersDrawer').evaluate(x=>x.open))await page.locator('#modifiersDrawer > summary').tap();
+  await bake.waitFor({state:'visible'});
+ };
+ await showModifiers();
+ const mirror=page.locator('label:has(input[data-mirror-axis="x"])'),subd=page.locator('label:has(#subdToggle)');
+ const snap=()=>page.evaluate(()=>{
+  const controls=globalThis.__boxlabObjectManager,s=__boxlabBridgeState,m=s.mesh;
+  const body=s.root.children.find(o=>o.userData.kind==='body');
+  return {faces:m.faces,verts:m.vertices.map(v=>v.toArray()),groups:m.faceGroups,
+   display:Array.from(body.geometry.getAttribute('position').array),
+   mirror:document.querySelector('[data-mirror-axis="x"]').checked,subd:document.querySelector('#subdToggle').checked,
+   undo:__boxlabHistory.undoStack.length,active:controls.activeId};
+ });
+ assert(await bake.isVisible());assert(await bake.isDisabled());
+ const base=await snap();assert.equal(base.faces.length,5);
+ for(const [label,mirrorOn,subdOn,expected] of [['Bake Mirror',true,false,10],['Bake Subdivision',false,true,20],['Bake SubD + Mirror',true,true,40]]){
+  if(mirrorOn)await mirror.tap();
+  if(subdOn)await subd.tap();
+  assert.equal(await bake.textContent(),label);assert.equal(await bake.isEnabled(),true);
+  const preview=await snap();assert.equal(preview.faces.length,5);assert.equal(preview.mirror,mirrorOn);assert.equal(preview.subd,subdOn);
+  assert(preview.display.length>base.display.length);
+  await bake.tap();
+  const baked=await snap();
+  assert.equal(baked.faces.length,expected);assert.equal(baked.mirror,false);assert.equal(baked.subd,false);
+  assert.equal(baked.active,base.active);assert.equal(baked.undo,preview.undo+1);
+  assert.deepEqual(baked.display,preview.display,'Bake must materialize the same evaluated preview');
+  assert(baked.groups.includes('Bake proof'));assert(await bake.isDisabled());
+  await page.locator('#undoBtn').tap();
+  assert.deepEqual(await snap(),preview,'one Undo restores the editable cage and the modifier combination');
+  await page.locator('#redoBtn').tap();
+  assert.deepEqual(await snap(),baked);
+  if(expected!==40){
+   await page.locator('#undoBtn').tap();
+   await showModifiers();
+   if(mirrorOn)await mirror.tap();
+   if(subdOn)await subd.tap();
+   assert.equal((await snap()).faces.length,5);
+  }
+ }
+ const final=await snap();
+ const saved=await page.evaluate(async()=>{
+  const {encodeBoxlabScene}=await import('./src/boxlab-project-codec.js?v=0.36.18.1229');
+  return encodeBoxlabScene(__boxlabObjectHistory.capture());
+ });
+ await open('Baked-as-editable.boxlab',Buffer.from(JSON.stringify(saved)));
+ assert.deepEqual(await snap(),{...final,undo:0});
+ // Reopen a marked-crease variant with Mirror active: native Mirror drops crease
+ // metadata, so the shortcut must refuse instead of silently stripping it.
+ const protectedFile=JSON.parse(await sample.text());
+ protectedFile.objects[0].name='Mirror crease refusal sample';
+ protectedFile.objects[0].settings.mirror.x=true;
+ const face=protectedFile.objects[0].mesh.faces[0],a=Math.min(face[0],face[1]),b=Math.max(face[0],face[1]);
+ protectedFile.objects[0].mesh.creases=[[`${a}:${b}`,1]];
+ await open('Mirror-crease-guard.boxlab',Buffer.from(JSON.stringify(protectedFile)));
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Mirror crease refusal sample'&&__boxlabBridgeState.mesh.creases.size===1);
+ await showModifiers();
+ await page.waitForFunction(()=>document.querySelector('#bakeModifiersBtn').disabled);
+ assert.match(await page.locator('#bakeModifiersHint').textContent(),/cannot retain marked creases/);
+ assert.deepEqual(errors,[]);
+ console.log('Public Modifiers button: Mirror, Subdivision, combined display parity, one Undo/Redo, native reopen and crease refusal PASS');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}
