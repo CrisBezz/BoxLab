@@ -2,7 +2,7 @@ import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.10
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
 import * as THREE from 'three';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
-import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1339';
+import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1340';
 import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
 import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {paintDigest} from './paint-resource.js?v=898';

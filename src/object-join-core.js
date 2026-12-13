@@ -12,6 +12,7 @@ export function modifierSettingsCompatible(objects=[]){
     mirror:{x:!!o?.settings?.mirror?.x,y:!!o?.settings?.mirror?.y,z:!!o?.settings?.mirror?.z},
     subd:!!o?.settings?.subd,
     subdFlat:!!o?.settings?.subd&&!!o?.settings?.subdFlat,
+    subdAxes:o?.settings?.subd&&o?.settings?.subdFlat?o.settings.subdAxes??null:null,
     subdLevel:Number(o?.settings?.subdLevel||1)
   });
   const first=sig(objects[0]);

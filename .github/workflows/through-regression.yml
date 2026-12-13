@@ -69,6 +69,8 @@ jobs:
         run: node scripts/component-brush-headless-1337.mjs
       - name: Test whole-mesh refinement, Save Open and a single Bake undo
         run: node scripts/whole-mesh-refine-headless-1339.mjs
+      - name: Test Keep Shape separate X Y Z levels, native Save Open and Bake
+        run: node scripts/directional-subd-headless-1340.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

@@ -22,7 +22,12 @@ try{
  const state=()=>page.evaluate(()=>{
   const {root,mesh}=__boxlabBridgeState,body=root.children.find(o=>o.userData.kind==='body');
   const display=Array.from(body.geometry.attributes.position.array),base=mesh.vertices.map(v=>v.toArray());
-  return {display,base,verts:body.userData.boxlabRefinedDisplay?.vertices.map(v=>v.toArray())??null,faces:mesh.faces,
+  const previewEdges=body.children.filter(o=>o.userData.kind==='boxlab-refinement-preview-edges');
+  const lines=previewEdges[0],hits=[];
+  lines?.raycast(null,hits);
+  const edges=lines?{points:Array.from(lines.geometry.getAttribute('instanceStart').data.array),depthTest:lines.material.depthTest,
+   depthWrite:lines.material.depthWrite,pickHits:hits.length,overlays:previewEdges.length}:null;
+  return {display,base,edges,verts:body.userData.boxlabRefinedDisplay?.vertices.map(v=>v.toArray())??null,faces:mesh.faces,
    u:__boxlabHistory.undoStack.length,relax:Number(document.querySelector('#wholeMeshRelax').value),smooth:Number(document.querySelector('#wholeMeshSmooth').value)};
  });
  const set=(loc,value)=>loc.evaluate((slider,value)=>{slider.value=String(value);slider.dispatchEvent(new Event('input',{bubbles:true}));},value);
@@ -32,11 +37,33 @@ try{
  const first=await state();
  assert(first.relax>40&&first.relax<95,'touch changed the slider');assert(first.verts.filter((v,i)=>v.some((x,a)=>x!==base.base[i][a])).length>128);
  assert.deepEqual(first.base,base.base);assert.equal(first.u,base.u);
+ assert.equal(base.edges,null);
+ assert(first.edges?.depthTest&&!first.edges.depthWrite);assert.equal(first.edges?.pickHits,0);
+ assert.equal(first.edges?.overlays,1);assert.equal(first.edges?.points.length,420*6);
+ const edgeKeys=(positions,indexed)=>positions.map(pair=>pair.map(i=>indexed[i].map(Math.fround).join(',')).sort().join('|'));
+ const sides=first.faces.flatMap(face=>face.map((a,i)=>[a,face[(i+1)%face.length]]));
+ const actual=new Set();for(let i=0;i<first.edges.points.length;i+=6){
+  actual.add([first.edges.points.slice(i,i+3).join(','),first.edges.points.slice(i+3,i+6).join(',')].sort().join('|'));
+ }
+ assert.deepEqual(actual,new Set(edgeKeys(sides,first.verts)),'lines use evaluated polygon edges only, never the source cage or GPU triangulation');
+ const cage=page.locator('label:has(#cageToggle)');await cage.tap();assert.deepEqual((await state()).edges,first.edges);
+ const visiblePixels=await page.evaluate(()=>{
+  const {renderer,scene,camera,root}=__boxlabBridgeState,gl=renderer.getContext();
+  const lines=root.children.find(o=>o.userData.kind==='body').children.find(o=>o.userData.kind==='boxlab-refinement-preview-edges');
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  const screenshot=()=>{renderer.render(scene,camera);const pixels=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;};
+  const withLines=screenshot();lines.visible=false;
+  try{const withoutLines=screenshot();let difference=0;for(let i=0;i<withLines.length;i+=4){if(Math.abs(withLines[i]-withoutLines[i])>14)difference++;}return difference;}
+  finally{lines.visible=true;}
+ });
+ assert(visiblePixels>30,'evaluated edges are visible on the canvas with Show Cage off');
+ await cage.tap();
  await set(relax,0);await afterFrame();assert.deepEqual(await state(),base);
  await set(relax,first.relax);await afterFrame();assert.deepEqual(await state(),first);
  await set(smooth,80);await afterFrame();
  let preview=await state();
  assert(preview.verts[112][2]<first.verts[112][2]);assert.deepEqual(preview.base,base.base);
+ assert.notDeepEqual(preview.edges.points,first.edges.points,'edges follow live Smooth');
  const save=async()=>{
   if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
@@ -53,14 +80,29 @@ try{
  // just the two whole-mesh modifiers. The separate SubD switch stays on.
  await page.locator('label:has(#subdToggle)').tap();await afterFrame();
  const withSubD=await state();assert(withSubD.display.length>preview.display.length);
+ assert(withSubD.edges?.points.length>preview.edges.points.length,'lines follow evaluated SubD with refinement active');
  await bake.tap();
  const baked=await state();assert.equal(baked.u,preview.u+1);assert.equal(baked.relax,0);assert.equal(baked.smooth,0);
  assert.deepEqual(baked.base,preview.verts);assert.deepEqual(baked.faces,base.faces);
  assert.deepEqual(baked.display,withSubD.display);assert(await page.locator('#subdToggle').isChecked());
+ assert.equal(baked.edges,null,'Bake removes only the temporary refinement lines');
  await page.locator('#undoBtn').tap();assert.deepEqual(await state(),withSubD);
  await page.locator('#redoBtn').tap();assert.deepEqual(await state(),baked);
  const after=JSON.parse(await save());assert.deepEqual(after.objects[0].mesh.vertices,baked.base);
  assert(!after.objects[0].settings.meshRelax&&!after.objects[0].settings.meshSmooth);
+ const second=structuredClone(d.objects[0]);second.id=2;second.name='Next object with a live refinement neighbour';
+ second.settings={mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true};second.mesh.vertices.forEach(v=>{v[0]+=3;});
+ d.objects.push(second);d.activeId=2;d.selected=[2];
+ await open('Inactive-Refine.boxlab',Buffer.from(JSON.stringify(d)));
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject().name==='Next object with a live refinement neighbour');
+ assert.equal((await state()).edges,null);
+ const inactive=await page.evaluate(()=>{
+  const layer=__boxlabBridgeState.scene.children.find(o=>o.userData.boxlabInactiveLayer);
+  const body=layer.children.find(o=>o.userData.objectId===1);
+  return Array.from(body.children.find(o=>o.userData.kind==='boxlab-refinement-preview-edges').geometry.getAttribute('instanceStart').data.array);
+ });
+ assert.deepEqual(inactive,preview.edges.points,'inactive modifier edges match the previously active evaluated mesh');
+ console.log('Whole Mesh edges: live touch slider, exact native polygon edges, pixels with Show Cage off, zero/Bake removal, Undo and inactive display PASS');
  assert.deepEqual(errors,[]);
  console.log('Whole Mesh Relax/Smooth: loaded 225-vertex project, touch live preview beyond 128 vertices, exact zero/restore, native Save/Open, combined SubD preview/Bake parity, one Undo/Redo PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

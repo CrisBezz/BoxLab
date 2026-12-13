@@ -11,7 +11,8 @@ const positionsByDisplay=new WeakMap();
 
 // This takes the evaluated polygon mesh, not its renderer's triangulation.
 // One instance per native edge; source-cage indices and picking stay separate.
-export function addKeepShapeEdges(body,display){
+const keepShapeKind='boxlab-keep-shape-edges',refinementKind='boxlab-refinement-preview-edges';
+export function addKeepShapeEdges(body,display,refinement=false){
   let positions=positionsByDisplay.get(display);
   if(!positions){
     const edges=display.edges().filter(edge=>edge.faces.length);
@@ -24,15 +25,15 @@ export function addKeepShapeEdges(body,display){
   }
   if(!positions.length)return;
   const lines=new LineSegments2(new LineSegmentsGeometry().setPositions(positions),material);
-  lines.name='Keep Shape subdivision edges';
-  lines.userData.kind='boxlab-keep-shape-edges';
+  lines.name=refinement?'Whole Mesh Relax / Smooth edges':'Keep Shape subdivision edges';
+  lines.userData.kind=refinement?refinementKind:keepShapeKind;
   lines.renderOrder=2;
   lines.raycast=()=>{};
   body.add(lines);
 }
 
 export function removeKeepShapeEdges(body){
-  const lines=body.children.find(child=>child.userData.kind==='boxlab-keep-shape-edges');
+  const lines=body.children?.find(child=>child.userData?.kind===keepShapeKind||child.userData?.kind===refinementKind);
   if(!lines)return;
   body.remove(lines);
   lines.geometry.dispose();

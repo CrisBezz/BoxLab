@@ -1,7 +1,7 @@
 // Lab-only batch port. Production remains src/subdivision.js; no live route or UV path.
 import {EditableMesh} from './mesh.js';
 import {Vector3} from 'three';
-import {subdivide} from './subdivision.js?v=0.36.18.1147';
+import {subdivide} from './subdivision.js?v=0.36.18.1340';
 import {latencyStats} from './performance-lab-core.js?v=0.36.18.1096';
 export const SUBDIVISION_WASM_URL=new URL('./wasm/subdivision-step.wasm?v=0.36.18.1148',import.meta.url);
 const MAX_FACES=16384,MAX_BYTES=16*1024*1024;

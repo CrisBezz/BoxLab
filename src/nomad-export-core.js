@@ -1,6 +1,6 @@
 import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1033';
 import {faceGroupPalette} from './facegroup-colours-core.js?v=0.36.18.992';
-import {preparedPaintImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1339';
+import {preparedPaintImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1340';
 import {nomadDisplacementMap} from './nomad-displacement-map.js?v=0.36.18.1032';
 import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1035';
 import {embeddedUVImage} from './uv-image-preview.js?v=0.36.18.1032';
@@ -9,7 +9,7 @@ import {embeddedUVImage} from './uv-image-preview.js?v=0.36.18.1032';
 // src/nomadBalloonExport.js + nomadBalloonExport097.js; validated donor copied intact.
 // BoxLab adapter writes editable polygon meshes, not MeshUtilz procedural Tubes.
 import * as THREE from 'three';
-import {resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1339';
+import {resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1340';
 const enc=new TextEncoder(),dec=new TextDecoder(),clone=value=>structuredClone(value);
 const DATA_FIELDS=['vertices','uvs','faces','faces_uv','faces_group','normals','colors','materials'];
 const u64=(dv,o)=>Number(dv.getBigUint64(o,true)),w64=(dv,o,n)=>dv.setBigUint64(o,BigInt(n),true);

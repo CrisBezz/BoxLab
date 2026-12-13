@@ -1,7 +1,7 @@
 import {arrayNativeUVSource,arrayNativeUVResult} from './array-native-uv.js?v=0.36.18.1075';
 import * as THREE from 'three';
-import './live-array-source-editor.js?v=0.36.18.1339';
-import {createArrayRecipe,evaluateArray,reopenArray,arrayItemMatrix} from './live-array-core.js?v=0.36.18.1339';
+import './live-array-source-editor.js?v=0.36.18.1340';
+import {createArrayRecipe,evaluateArray,reopenArray,arrayItemMatrix} from './live-array-core.js?v=0.36.18.1340';
 
 const objectTools=document.querySelector('.mode-tools[data-mode-tools="object"]');
 const status=document.querySelector('#selectionStatus');

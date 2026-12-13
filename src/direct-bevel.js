@@ -1,5 +1,5 @@
 import './auto-multi-transfer.js?v=0.28.10';
-import './ui-cleanup-0322.js?v=0.36.18.1338';
+import './ui-cleanup-0322.js?v=0.36.18.1340';
 import './bridge-ui.js?v=0.32.22';
 import './dissolve-bootstrap.js?v=0.32.4';
 import './dissolve-ui.js?v=0.32.22';

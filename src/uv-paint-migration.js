@@ -1,4 +1,4 @@
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1339';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1340';
 import {captureColourResource} from './paint-resource.js?v=898';
 import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1033';
 import {captureRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';

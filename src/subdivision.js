@@ -222,7 +222,102 @@ function catmullClarkStep(input,cornerUVs=null,profile=null,flat=false){
 
 export function catmullClark(input){return catmullClarkStep(input).mesh;}
 
-export function subdivide(mesh,levels=1,flat=false){
+// A Keep Shape variant: independent dyadic splits in the mesh's X/Y/Z
+// coordinates. Each edge owns its samples, shared by all incident quads.
+const AXES=['x','y','z'];
+const DIRECTIONAL_CORNER_CAP=20000;
+export function directionalSubdLevels(value){
+  if(!Array.isArray(value)||value.length!==3)return null;
+  return value.map(n=>typeof n==='number'&&Number.isInteger(n)?Math.max(0,Math.min(4,n)):0);
+}
+
+function directionalPlan(mesh,levels){
+  if(!mesh?.faces?.length||mesh.looseVertices?.size||mesh.looseEdges?.size)return null;
+  const faces=[];
+  let corners=0;
+  function axis(a,b){
+    const d=AXES.map(key=>Math.abs(b[key]-a[key])),length=Math.hypot(...d),i=d.indexOf(Math.max(...d));
+    return length>0&&d[i]/length>=.8?i:-1;
+  }
+  for(const face of mesh.faces){
+    if(face.length!==4||new Set(face).size!==4)return null;
+    const p=face.map(i=>mesh.vertices[i]);
+    if(p.some(v=>!v||!AXES.every(k=>Number.isFinite(v[k]))))return null;
+    const edges=p.map((v,i)=>p[(i+1)%4].clone().sub(v));
+    const a=edge=>axis(p[edge],p[(edge+1)%4]),u=a(0),v=a(1);
+    if(u<0||v<0||u===v||a(2)!==u||a(3)!==v)return null;
+    const n=edges[0].clone().cross(edges[1]);
+    if(!n.lengthSq())return null;
+    const scale=Math.max(...edges.map(e=>e.length()));
+    n.normalize();
+    if(Math.abs(n.dot(edges[2]))>scale*1e-7||edges.some((e,i)=>n.dot(e.clone().cross(edges[(i+1)%4]))<=scale*scale*1e-12))return null;
+    const rows=2**levels[v],cols=2**levels[u];
+    corners+=4*rows*cols;
+    if(corners>DIRECTIONAL_CORNER_CAP)return {corners};
+    faces.push({rows,cols});
+  }
+  return {faces,corners};
+}
+
+export function directionalSubdCheck(mesh,levels,mirrorFactor=1){
+  const requested=directionalSubdLevels(levels);
+  if(!requested)return {error:null,corners:0};
+  if(!requested.some(Boolean))return {error:null,corners:mesh?.faces?.reduce((n,f)=>n+f.length,0)||0};
+  const plan=directionalPlan(mesh,requested);
+  if(!plan)return {error:'Separate axes need planar quads with opposite edges in matching X, Y or Z directions.',corners:0};
+  return {error:plan.corners*mirrorFactor>DIRECTIONAL_CORNER_CAP?'Separate axes exceed the 20,000 face-corner limit. Lower a level.':null,corners:plan.corners};
+}
+
+function splitDirectional(mesh,levels,cornerUVs){
+  if(!levels.some(Boolean))return {mesh:mesh.clone(),cornerUVs};
+  const plan=directionalPlan(mesh,levels);
+  if(!plan?.faces)return {mesh:mesh.clone(),cornerUVs};
+  const vertices=mesh.vertices.map(v=>v.clone()),faces=[],groups=[],creases=new Map(),edges=new Map();
+  const outUV=cornerUVs?[]:null;
+  function edge(from,to,count){
+    const key=edgeKey(from,to),a=Math.min(from,to),b=Math.max(from,to);
+    if(!edges.has(key)){
+      const ids=[a];
+      for(let i=1;i<count;i++){
+        ids.push(vertices.length);
+        vertices.push(mesh.vertices[a].clone().lerp(mesh.vertices[b],i/count));
+      }
+      ids.push(b);
+      edges.set(key,ids);
+      const weight=mesh.creases.get(key)||0;
+      if(weight>0)for(let i=0;i<count;i++)creases.set(edgeKey(ids[i],ids[i+1]),weight);
+    }
+    const ids=edges.get(key);
+    return from===a?ids:[...ids].reverse();
+  }
+  mesh.faces.forEach(([a,b,c,d],fi)=>{
+    const {rows,cols}=plan.faces[fi];
+    const top=edge(a,b,cols),bottom=edge(d,c,cols),left=edge(a,d,rows),right=edge(b,c,rows);
+    const grid=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},(_,i)=>{
+      if(j===0)return top[i];
+      if(j===rows)return bottom[i];
+      if(i===0)return left[j];
+      if(i===cols)return right[j];
+      const id=vertices.length;
+      vertices.push(vertices[left[j]].clone().lerp(vertices[right[j]],i/cols));
+      return id;
+    }));
+    const uv=(i,j)=>{
+      const [a,b,c,d]=cornerUVs[fi],u=i/cols,v=j/rows;
+      return a.map((x,k)=>(x*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+c[k]*u)*v);
+    };
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      faces.push([grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]]);
+      groups.push(mesh.faceGroups?.[fi]??null);
+      if(outUV)outUV.push([uv(i,j),uv(i+1,j),uv(i+1,j+1),uv(i,j+1)]);
+    }
+  });
+  return {mesh:new EditableMesh(vertices,faces,creases,groups),cornerUVs:outUV};
+}
+
+export function subdivide(mesh,levels=1,flat=false,directional=null){
+  const axes=flat?directionalSubdLevels(directional):null;
+  if(axes)return splitDirectional(mesh,axes,null).mesh;
   let out=mesh.clone();
   for(let i=0;i<levels;i++)out=catmullClarkStep(out,null,null,flat).mesh;
   return out;
@@ -230,9 +325,11 @@ export function subdivide(mesh,levels=1,flat=false){
 
 // UVs stay per face corner so chart seams do not collapse onto shared geometry vertices.
 // This reuses the exact same Catmull–Clark steps as the modelling/display/export owners.
-export function subdivideWithCornerUVs(mesh,cornerUVs,levels=1,flat=false){
+export function subdivideWithCornerUVs(mesh,cornerUVs,levels=1,flat=false,directional=null){
   if(!Number.isInteger(levels)||levels<0||levels>4)throw new Error('Corner UV subdivision level must be an integer from 0 to 4');
   let outUVs=validateCornerUVs(mesh,cornerUVs);
+  const axes=flat?directionalSubdLevels(directional):null;
+  if(axes)return splitDirectional(mesh,axes,outUVs);
   const sourceCorners=mesh.faces.reduce((n,face)=>n+face.length,0);
   const outputFaces=levels===0?mesh.faces.length:sourceCorners*(4**(levels-1));
   const outputCorners=levels===0?sourceCorners:outputFaces*4;

@@ -1,7 +1,7 @@
 import {hasMeshRefinement,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1339';
 import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1339';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1339';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1339';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1340';
 
 const drawer=document.querySelector('#modifiersDrawer');
 const status=document.querySelector('#selectionStatus');
@@ -39,7 +39,8 @@ function readTarget(){
     !(subd?m.applySubdForUV:m.applyMirrorForUV))reason='Bake is not ready.';
   else{
     const staged={...object,settings:{...object.settings,mirror:axes,subd,
-      subdLevel:Number(document.querySelector('#subdLevel')?.value||1),subdFlat:!!document.querySelector('#subdFlatToggle')?.checked}};
+      subdLevel:Number(document.querySelector('#subdLevel')?.value||1),subdFlat:!!document.querySelector('#subdFlatToggle')?.checked,
+      subdAxes:document.querySelector('#subdSeparateAxes')?.checked?[...document.querySelectorAll('[data-subd-axis]')].map(input=>Number(input.value)):null}};
     const error=(subd?subdBaseUVError:mirrorBaseUVError)(staged,mesh,signature());
     if(error)reason=humanReason(error);
   }
@@ -161,8 +162,8 @@ function install(){
       `Nothing removed · ${result.reason}`;
   });
   drawer.addEventListener('toggle',queue);
-  document.addEventListener('change',e=>{if(e.target.closest?.('[data-mirror-axis],#subdToggle,#subdLevel,#subdFlatToggle'))queue();});
-  document.addEventListener('input',e=>{if(e.target.id==='subdLevel')queue();});
+  document.addEventListener('change',e=>{if(e.target.closest?.('[data-mirror-axis],#subdToggle,#subdLevel,#subdFlatToggle,#directionalSubd'))queue();});
+  document.addEventListener('input',e=>{if(e.target.id==='subdLevel'||e.target.matches('[data-subd-axis]'))queue();});
   document.addEventListener('click',e=>{if(e.target.closest?.('#selectionModes,#objectBrowserBtn,#undoBtn,#redoBtn'))queue();});
   const outliner=document.querySelector('#outlinerList');
   if(outliner)new MutationObserver(queue).observe(outliner,{childList:true,subtree:true});

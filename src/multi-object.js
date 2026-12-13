@@ -1,15 +1,15 @@
-import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1339';
-import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1339';
+import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement} from './whole-mesh-refine.js?v=0.36.18.1339';
+import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import * as THREE from 'three';
 import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.803';
 import { EditableMesh } from './mesh.js';
-import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1338';
+import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror } from './mirror.js';
 import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1339';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1339';
-import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1338';
-import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1339';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1340';
+import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1340';
+import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1340';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -111,6 +111,7 @@ function replaceMeshInPlace(target, source) {
 
 function captureSettings() {
   const mirror = { x:false, y:false, z:false };
+  const subdAxes=document.querySelector('#subdSeparateAxes')?.checked?[...document.querySelectorAll('[data-subd-axis]')].map(input=>Number(input.value)):null;
   const meshRelax=Number(document.querySelector('#wholeMeshRelax')?.value)||0,
     meshSmooth=Number(document.querySelector('#wholeMeshSmooth')?.value)||0;
   document.querySelectorAll('[data-mirror-axis]').forEach(input => { mirror[input.dataset.mirrorAxis] = !!input.checked; });
@@ -118,14 +119,14 @@ function captureSettings() {
     mirror,
     subd: !!document.querySelector('#subdToggle')?.checked,
     subdLevel: Number(document.querySelector('#subdLevel')?.value || 1),
-    ...(document.querySelector('#subdFlatToggle')?.checked?{subdFlat:true}:{}),
+    ...(document.querySelector('#subdFlatToggle')?.checked?{subdFlat:true}:{}),...(subdAxes?{subdAxes}:{}),
     ...(meshRelax>0?{meshRelax}:{}),...(meshSmooth>0?{meshSmooth}:{}),
     cage: !!document.querySelector('#cageToggle')?.checked
   };
 }
 
 function cloneSettings(settings = captureSettings()) {
-  return { mirror:{ ...settings.mirror }, subd:!!settings.subd, subdLevel:Number(settings.subdLevel || 1), ...(settings.subdFlat?{subdFlat:true}:{}), ...(settings.meshRelax>0?{meshRelax:settings.meshRelax}:{}),...(settings.meshSmooth>0?{meshSmooth:settings.meshSmooth}:{}), cage:settings.cage !== false };
+  return { mirror:{ ...settings.mirror }, subd:!!settings.subd, subdLevel:Number(settings.subdLevel || 1), ...(settings.subdFlat?{subdFlat:true}:{}), ...(Array.isArray(settings.subdAxes)?{subdAxes:[...settings.subdAxes]}:{}), ...(settings.meshRelax>0?{meshRelax:settings.meshRelax}:{}),...(settings.meshSmooth>0?{meshSmooth:settings.meshSmooth}:{}), cage:settings.cage !== false };
 }
 
 function restoreSettings(settings) {
@@ -140,6 +141,13 @@ function restoreSettings(settings) {
     input.checked = next;
     input.dispatchEvent(new Event('change', { bubbles:true }));
   });
+  const axisToggle=document.querySelector('#subdSeparateAxes');
+  if(axisToggle){
+    const directional=directionalSubdLevels(settings.subdAxes);
+    axisToggle.checked=!!directional;
+    [...document.querySelectorAll('[data-subd-axis]')].forEach((input,index)=>input.value=String(directional?.[index]??1));
+    axisToggle.closest('#directionalSubd').dispatchEvent(new Event('change',{bubbles:true}));
+  }
   const flat = document.querySelector('#subdFlatToggle');
   if(flat&&flat.checked!==!!settings.subdFlat){flat.checked=!!settings.subdFlat;flat.dispatchEvent(new Event('change',{bubbles:true}));}
   const subd = document.querySelector('#subdToggle');
@@ -342,21 +350,21 @@ function displayMeshFor(object) {
     let cache=inactiveSubdCaches.get(object);
     if(!cache){cache=createSubdDisplayCache(subdivide,applyMirror,subdivideWithCornerUVs);inactiveSubdCaches.set(object,cache);}
     const level=Math.max(1,Math.min(4,object.settings.subdLevel||1)),axes=object.settings.mirror||{},signature=globalThis.__boxlabExportAs?.topologySignature;
-    const source=subdCornerUVPreviewSource(display,object,level,axes,signature,globalThis.__boxlabExportAs?.maxUVPreviewCorners??20000);
+    const source=subdCornerUVPreviewSource(display,object,level,axes,signature,globalThis.__boxlabExportAs?.maxUVPreviewCorners??20000,object.settings.subdFlat?directionalSubdLevels(object.settings.subdAxes):null);
     let result=null;
-    if(source){try{result=cache.getWithCornerUVs(display,level,axes,source.payload.uvCorners,!!object.settings.subdFlat);}catch{result=null;}}
+    if(source){try{result=cache.getWithCornerUVs(display,level,axes,source.payload.uvCorners,!!object.settings.subdFlat,object.settings.subdAxes);}catch{result=null;}}
     if(result){
       inactiveSubdUVPreviews.set(result.display,{...source.payload,uvTopologySignature:signature(result.display),uvCorners:result.cornerUVs});
       globalThis.__boxlabPerformance?.cache?.(cache.hit,'inactive');
       return result.display;
     }
-    const plain=cache.get(display,level,axes,!!object.settings.subdFlat);
+    const plain=cache.get(display,level,axes,!!object.settings.subdFlat,object.settings.subdAxes);
     inactiveSubdUVPreviews.delete(plain);
     globalThis.__boxlabPerformance?.cache?.(cache.hit,'inactive');
     return plain;
   }
   inactiveSubdCaches.delete(object);
-  const plain=object.settings?.subd?subdivide(display,Math.max(1,Math.min(4,object.settings.subdLevel||1)),!!object.settings.subdFlat):display;
+  const plain=object.settings?.subd?subdivide(display,Math.max(1,Math.min(4,object.settings.subdLevel||1)),!!object.settings.subdFlat,object.settings.subdAxes):display;
   inactiveSubdUVPreviews.delete(plain);
   return applyMirror(plain, object.settings?.mirror || { x:false, y:false, z:false });
 }
@@ -952,6 +960,7 @@ function rebuildInactiveLayer(body){
       layer.add(inactive);
       if(object.settings?.meshRelax||object.settings?.meshSmooth)inactive.userData.boxlabRefinedDisplay=display;
       if(object.settings?.subd&&object.settings.subdFlat)addKeepShapeEdges(inactive,display);
+      else if((object.settings?.meshRelax||object.settings?.meshSmooth)&&hasMeshRefinement(object.settings)&&!meshRefinementBlock(object,object.mesh))addKeepShapeEdges(inactive,display,true);
       globalThis.__boxlabRenderModes?.apply?.(inactive);
     }catch(error){
       globalThis.__boxlabGestureDebug?.log?.('LINKED RENDER ERROR',{id:object.id,message:error?.message||String(error)});

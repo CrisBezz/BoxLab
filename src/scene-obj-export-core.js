@@ -1,5 +1,5 @@
 import {refineMeshForModifiers} from './whole-mesh-refine.js?v=0.36.18.1339';
-import {subdivide} from './subdivision.js?v=0.36.18.1338';
+import {subdivide} from './subdivision.js?v=0.36.18.1340';
 import {applyMirror} from './mirror.js?v=0.12';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.444';
 
@@ -16,7 +16,7 @@ export function resolveExportMesh(object,subd=false){
   let mesh=object?.mesh?.clone?object.mesh.clone():object?.mesh;
   if(!mesh)return null;
   mesh=refineMeshForModifiers(mesh,object);
-  if(subd)mesh=subdivide(mesh,Math.max(1,Math.min(4,Number(object.settings?.subdLevel||1))),!!object.settings?.subdFlat);
+  if(subd)mesh=subdivide(mesh,Math.max(1,Math.min(4,Number(object.settings?.subdLevel||1))),!!object.settings?.subdFlat,object.settings?.subdAxes);
   return applyMirror(mesh,object.settings?.mirror||{x:false,y:false,z:false});
 }
 function summaryLine(health){

@@ -7,7 +7,11 @@ test('793 source regression rejects active manager mesh replacing bridge mesh',(
  assert.throws(()=>assertFacegroupSources(s=>s.replace('const source=bridge()?.mesh||null;','const source=manager()?.objects[0]?.mesh||null;')),assert.AssertionError);
 });
 test('793 evaluation regression rejects Mirror before SubD',()=>{
- assert.throws(()=>assertFacegroupEvaluation(s=>s.replace("  if(settings?.subd)out=subdivide(out,Math.max(1,Number(settings.subdLevel||1)),!!settings.subdFlat);\n  if(settings?.mirror)out=applyMirror(out,settings.mirror);", "  if(settings?.mirror)out=applyMirror(out,settings.mirror);\n  if(settings?.subd)out=subdivide(out,Math.max(1,Number(settings.subdLevel||1)),!!settings.subdFlat);")),assert.AssertionError);
+ assert.throws(()=>assertFacegroupEvaluation(s=>{
+   const ordered=/(  if\(settings\?\.subd\)out=subdivide[^\n]*;)[\n](  if\(settings\?\.mirror\)out=applyMirror[^\n]*;)/;
+   if(!ordered.test(s))throw new Error('Facegroup mutation test needs both native evaluation lines');
+   return s.replace(ordered,'$2\n$1');
+ }),assert.AssertionError);
 });
 test('793 retry regression rejects only one frame for pending geometry',()=>{
  assert.throws(()=>assertFacegroupRetry(s=>s.replace('if(pending)requestAnimationFrame(()=>retryPendingFacegroupsInScene(attempts-1));','')),assert.AssertionError);

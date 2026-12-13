@@ -4,13 +4,13 @@ import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.995';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
-import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1339';
+import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1340';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1099';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
 import {applyFaceGroupColours,DEFAULT_FACEGROUP_VIEW,normaliseFacegroupView} from './facegroup-colours-core.js?v=0.36.18.992';
 import {applyMirror} from './mirror.js';
-import {subdivide} from './subdivision.js?v=0.36.18.1338';
+import {subdivide} from './subdivision.js?v=0.36.18.1340';
 
 const status=document.querySelector('#selectionStatus');
 const facegroupStroke=createFacegroupStroke({context:()=>({manager:manager(),selection:globalThis.__boxlabSelectionBridge,mesh:bridge()?.mesh,history:globalThis.__boxlabObjectHistory,session:globalThis.__boxlabToolSession,controls:bridge()?.controls,look:mode}),notify:text=>{if(status)status.textContent=text;}});
@@ -88,7 +88,7 @@ function frontOnly(material){
 function evaluatedFacegroupMesh(mesh,settings={}){
   if(!mesh)return null;
   let out=mesh;
-  if(settings?.subd)out=subdivide(out,Math.max(1,Number(settings.subdLevel||1)),!!settings.subdFlat);
+  if(settings?.subd)out=subdivide(out,Math.max(1,Number(settings.subdLevel||1)),!!settings.subdFlat,settings.subdAxes);
   if(settings?.mirror)out=applyMirror(out,settings.mirror);
   return out;
 }
