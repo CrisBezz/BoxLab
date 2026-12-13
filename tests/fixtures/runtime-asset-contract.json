@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1342",
+      "url": "./src/drawer-ui.js?v=0.36.18.1343",
       "target": "src/drawer-ui.js",
-      "sha256": "22efdf70e7e5ffaad386498fcf360ddc6a2e8209f28962eb211b7af2dffe6b93"
+      "sha256": "5b6340d8558dd9268758b21a32209dec004144146cc3a3c9a7acca6b2eecfdde"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1342",
+      "url": "./src/release-version.js?v=0.36.18.1343",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -545,9 +545,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1338",
+      "url": "./src/total-gizmo.js?v=0.36.18.1343",
       "target": "src/total-gizmo.js",
-      "sha256": "23803319e6e5bed1be02b07308dbf501efa42e63e878cdad9e02cf30382f41d3"
+      "sha256": "cc6da63915a9a0f2a2e8968ce6b04524b34101410cd3dc6ba59bf470c3a100d7"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1342",
+      "url": "./face-workflow-layout.js?v=0.36.18.1343",
       "target": "src/face-workflow-layout.js",
-      "sha256": "8ff17c7822ad83756d250e02462fc5f85680868ff9be737acaa612ba49b3572e"
+      "sha256": "469b024f61e17660e8c3e7114055c0e30da84aa653c8050c78a15392344d6133"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1342",
+      "url": "./release-version.js?v=0.36.18.1343",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1342",
+      "url": "./src/shell-comparison.js?v=0.36.18.1343",
       "target": "src/shell-comparison.js",
-      "sha256": "e823024a08c652fda2ea14d79d7afedd8599d08617525e21d011a290b969fafc"
+      "sha256": "c2108f96f7830ec2d8dfa5f85fbc87bfc4d4d9042c35ac414f3e1fdb802d98f6"
     },
     {
       "owner": "src/main.js",
@@ -4355,6 +4355,12 @@
       "url": "./whole-mesh-refine.js?v=0.36.18.1342",
       "target": "src/whole-mesh-refine.js",
       "sha256": "1312534264868eff8e65d2661d6e8d4b8b157af5eb7d95dd9df43da4b28e1524"
+    },
+    {
+      "owner": "src/total-gizmo.js",
+      "url": "./transform-expression.js?v=0.36.18.1343",
+      "target": "src/transform-expression.js",
+      "sha256": "4ce1eab1665d4f9efc9d68a662e1a01d575bb158c252d9957ed092798227ef70"
     }
   ]
 }

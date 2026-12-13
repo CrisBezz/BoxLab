@@ -71,6 +71,8 @@ jobs:
         run: node scripts/whole-mesh-refine-headless-1339.mjs
       - name: Test Keep Shape separate X Y Z levels, native Save Open and Bake
         run: node scripts/directional-subd-headless-1340.mjs
+      - name: Test safe exact arithmetic through Total Gizmo touch input
+        run: node scripts/gizmo-exact-expression-headless.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

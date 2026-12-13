@@ -1,3 +1,4 @@
+import {parseTransformExpression} from './transform-expression.js?v=0.36.18.1343';
 import {bindRadialMove} from './radial-move.js?v=0.36.18.1134';
 import {bindDragSelectionPuck} from './drag-selection-puck.js?v=0.36.18.1130';
 import {compactRadialLabels} from './radial-compact-labels.js?v=0.36.18.1135';
@@ -795,7 +796,7 @@ floatPalette.id='transformFloatInput';
 floatPalette.hidden=true;
 floatPalette.innerHTML=`
   <span class="tfi-label">Transform</span>
-  <input class="tfi-input" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Exact transform value"/>
+  <input class="tfi-input" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Exact transform value" title="Enter a value or calculation, e.g. 12/2"/>
   <button type="button" class="tfi-apply">Apply</button>
 `;
 viewportWrap?.append(floatPalette);
@@ -820,6 +821,7 @@ function showFloatInput(spec){
   floatLabel.textContent=floatTitle(spec);
   floatInput.placeholder=floatPlaceholder(spec);
   floatInput.value='';
+  floatInput.removeAttribute('aria-invalid');
   floatPalette.hidden=false;
 }
 function hideFloatInput(){
@@ -827,8 +829,14 @@ function hideFloatInput(){
   floatInput.blur();
 }
 function commitFloatInput(){
-  const value=floatInput.value.trim();
-  if(!value||!lastSpec)return;
+  if(!lastSpec)return;
+  const value=parseTransformExpression(floatInput.value);
+  if(value===null){
+    floatInput.setAttribute('aria-invalid','true');
+    if(status)status.textContent='Enter a valid calculation, e.g. 12/2. Division by zero is not allowed.';
+    return;
+  }
+  floatInput.removeAttribute('aria-invalid');
   const ok=globalThis.__boxlabTransformUpgrade?.applyExact?.(lastSpec.tool,lastSpec.constraint,value,lastSpec);
   if(ok){
     const legacy=document.querySelector('#transformValue');
@@ -847,6 +855,7 @@ floatInput?.addEventListener('click',event=>{
   event.stopPropagation();
   try{floatInput.focus({preventScroll:true});}catch{floatInput.focus();}
 });
+floatInput?.addEventListener('input',()=>floatInput.removeAttribute('aria-invalid'));
 floatInput?.addEventListener('keydown',event=>{
   if(event.key==='Enter'){event.preventDefault();event.stopPropagation();commitFloatInput();}
   else if(event.key==='Escape'){event.preventDefault();hideFloatInput();}
