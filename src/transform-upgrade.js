@@ -34,6 +34,20 @@ function render(){document.querySelector('#cageToggle')?.dispatchEvent(new Event
 function axisVector(axis,g=null){const v=new THREE.Vector3(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0);return g?.localFrame?v.applyQuaternion(g.localFrame.quaternion):v;}
 function pivotFrame(){return globalThis.__boxlabLocalPivot?.frame?.()||null;}
 function scalePoint(v,c,axis,factor,frame){if(frame&&globalThis.__boxlabLocalPivot?.scale)return globalThis.__boxlabLocalPivot.scale(v,c,axis,factor,frame);v.sub(c);if(axis)v[axis]*=factor;else v.multiplyScalar(factor);return v.add(c);}
+function moveTargets(mesh,indices,delta,weights){
+  if(weights){for(const [i,w] of weights)mesh.vertices[i].addScaledVector(delta,w);}
+  else indices.forEach(i=>mesh.vertices[i].add(delta));
+}
+function scaleTargets(mesh,indices,g,axis,factor,weights){
+  if(weights){for(const [i,w] of weights)scalePoint(mesh.vertices[i],g.center,axis,1+(factor-1)*w,g.localFrame);}
+  else indices.forEach(i=>scalePoint(mesh.vertices[i],g.center,axis,factor,g.localFrame));
+}
+function rotateTargets(mesh,indices,center,axis,angle,rotation,weights){
+  if(weights){
+    const q=new THREE.Quaternion();
+    for(const [i,w] of weights)mesh.vertices[i].sub(center).applyQuaternion(q.setFromAxisAngle(axis,angle*w)).add(center);
+  }else indices.forEach(i=>mesh.vertices[i].sub(center).applyQuaternion(rotation).add(center));
+}
 function explicitAxis(){const gizmo=globalThis.__boxlabTotalGizmo?.activeConstraint?.();if(['x','y','z'].includes(gizmo))return gizmo;return ['x','y','z'].includes(constraint)?constraint:null;}
 function activeGizmoSpec(){return globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabTotalGizmo?.activeDragSpec?.()||null;}
 function softAngleDetent(deg){
@@ -102,16 +116,17 @@ function applyExactTransform(requestedTool,requestedConstraint,value,spec=null){
   const t=requestedTool||tool(),axis=['x','y','z'].includes(requestedConstraint)?requestedConstraint:explicitAxis();
   if(!Number.isFinite(n)||!mesh||!indices.length||!['move','scale','rotate'].includes(t)||directFaceToolActive())return false;
   const before=mesh.clone(),localFrame=pivotFrame(),c=localFrame?.center.clone()||center(mesh,indices),g={m,center:c,localFrame,originState:globalThis.__boxlabLocalPivot?.capture?.()};
+  const weights=globalThis.__boxlabGizmoFalloff?.weights?.(mesh,indices,t);
   globalThis.__boxlabHistory?.push(before);
   if(t==='move'){
     const d=axis?axisVector(axis,g).multiplyScalar(n):new THREE.Vector3(n,0,0);
-    indices.forEach(i=>mesh.vertices[i].add(d));globalThis.__boxlabLocalPivot?.update?.(g,{delta:d});
+    moveTargets(mesh,indices,d,weights);globalThis.__boxlabLocalPivot?.update?.(g,{delta:d});
   }else if(t==='scale'){
-    indices.forEach(i=>scalePoint(mesh.vertices[i],c,axis,n,localFrame));globalThis.__boxlabLocalPivot?.update?.(g,{factor:n,axis});
+    scaleTargets(mesh,indices,g,axis,n,weights);globalThis.__boxlabLocalPivot?.update?.(g,{factor:n,axis});
   }else{
     const av=axis?axisVector(axis,g):spec?.kind==='screen'?s.camera.getWorldDirection(new THREE.Vector3()):axisVector('y',g);
-    const q=new THREE.Quaternion().setFromAxisAngle(av,THREE.MathUtils.degToRad(n));
-    indices.forEach(i=>mesh.vertices[i].sub(c).applyQuaternion(q).add(c));globalThis.__boxlabLocalPivot?.update?.(g,{rotation:q});
+    const angle=THREE.MathUtils.degToRad(n),q=new THREE.Quaternion().setFromAxisAngle(av,angle);
+    rotateTargets(mesh,indices,c,av,angle,q,weights);globalThis.__boxlabLocalPivot?.update?.(g,{rotation:q});
   }
   render();
   if(status)status.textContent=`${t[0].toUpperCase()+t.slice(1)} exact • ${axis?axis.toUpperCase():'Free'} • ${n}${t==='rotate'?'°':t==='scale'?'×':''}`;
@@ -224,7 +239,7 @@ document.addEventListener('pointerdown',startGesture,true);
 
 document.addEventListener('pointermove',event=>{const g=gesture;if(!g||g.id!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();const dx=event.clientX-g.startX,dy=event.clientY-g.startY,d=new THREE.Vector2(dx,dy);if(g.weights&&(state()?.mesh!==g.mesh||g.history!==globalThis.__boxlabHistory)){
   finish({type:'pointercancel',pointerId:g.id,preventDefault(){},stopImmediatePropagation(){}});return;
-}if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;if(!g.weights)globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const inferred=applyReferenceInference(g,delta,event);delta=inferred.delta;g.snap=inferred.snap;if(g.weights){for(const [i,w] of g.weights)g.mesh.vertices[i].addScaledVector(delta,w);}else g.indices.forEach(i=>g.mesh.vertices[i].add(delta));globalThis.__boxlabLocalPivot?.update?.(g,{delta});if(status)status.textContent=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${g.snap?` • Reference ${g.snap.type}`:''}`;}else if(g.t==='scale'){
+}if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;if(!g.weights)globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const inferred=applyReferenceInference(g,delta,event);delta=inferred.delta;g.snap=inferred.snap;moveTargets(g.mesh,g.indices,delta,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{delta});if(status)status.textContent=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${g.snap?` • Reference ${g.snap.type}`:''}`;}else if(g.t==='scale'){
   clearRefVisual();
   let gestureAmount;
   if(g.gizmoOwned&&g.axis){
@@ -237,12 +252,15 @@ document.addEventListener('pointermove',event=>{const g=gesture;if(!g||g.id!==ev
   let factor=THREE.MathUtils.clamp(Math.exp(gestureAmount*(g.gizmoOwned&&g.axis?0.012:0.006)),.05,20);
   const detent=g.gizmoOwned?softScaleDetent(factor):{value:factor,snapped:false};
   factor=detent.value;
-  g.indices.forEach(i=>scalePoint(g.mesh.vertices[i],g.center,g.axis,factor,g.localFrame));globalThis.__boxlabLocalPivot?.update?.(g,{factor,axis:g.axis});
+  scaleTargets(g.mesh,g.indices,g,g.axis,factor,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{factor,axis:g.axis});
   if(status)status.textContent=`Scale • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → Uniform':'Uniform'} • ${factor.toFixed(2)}×${detent.snapped?' • detent':''}`;
-}else{clearRefVisual();const cv=new THREE.Vector2(event.clientX,event.clientY).sub(g.centerScreen);let angle;if(g.startVector.length()>18&&cv.length()>18){const a=g.startVector.clone().normalize(),b=cv.clone().normalize();angle=Math.atan2(a.x*b.y-a.y*b.x,THREE.MathUtils.clamp(a.dot(b),-1,1));}else angle=dx*.012;if(g.gizmoOwned&&g.axis&&axisVector(g.axis,g).dot(g.camera.getWorldDirection(new THREE.Vector3()))<0)angle=-angle;const giz=activeGizmoSpec();let deg=THREE.MathUtils.radToDeg(angle),detent={value:deg,snapped:false};if(giz?.tool==='rotate'){detent=softAngleDetent(deg);deg=detent.value;angle=THREE.MathUtils.degToRad(deg);}else if(angleSnap){deg=Math.round(deg/15)*15;angle=THREE.MathUtils.degToRad(deg);}const av=g.axis?axisVector(g.axis,g):(()=>{const a=new THREE.Vector3();g.camera.getWorldDirection(a);return a.normalize();})(),q=new THREE.Quaternion().setFromAxisAngle(av,angle);g.indices.forEach(i=>g.mesh.vertices[i].sub(g.center).applyQuaternion(q).add(g.center));globalThis.__boxlabLocalPivot?.update?.(g,{rotation:q});if(status)status.textContent=`Rotate • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → View':'View'} • ${deg.toFixed(1)}°${detent.snapped?' • detent':''}`;}render();},true);
+}else{clearRefVisual();const cv=new THREE.Vector2(event.clientX,event.clientY).sub(g.centerScreen);let angle;if(g.startVector.length()>18&&cv.length()>18){const a=g.startVector.clone().normalize(),b=cv.clone().normalize();angle=Math.atan2(a.x*b.y-a.y*b.x,THREE.MathUtils.clamp(a.dot(b),-1,1));}else angle=dx*.012;if(g.gizmoOwned&&g.axis&&axisVector(g.axis,g).dot(g.camera.getWorldDirection(new THREE.Vector3()))<0)angle=-angle;const giz=activeGizmoSpec();let deg=THREE.MathUtils.radToDeg(angle),detent={value:deg,snapped:false};if(giz?.tool==='rotate'){detent=softAngleDetent(deg);deg=detent.value;angle=THREE.MathUtils.degToRad(deg);}else if(angleSnap){deg=Math.round(deg/15)*15;angle=THREE.MathUtils.degToRad(deg);}const av=g.axis?axisVector(g.axis,g):(()=>{const a=new THREE.Vector3();g.camera.getWorldDirection(a);return a.normalize();})(),q=new THREE.Quaternion().setFromAxisAngle(av,angle);rotateTargets(g.mesh,g.indices,g.center,av,angle,q,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{rotation:q});if(status)status.textContent=`Rotate • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → View':'View'} • ${deg.toFixed(1)}°${detent.snapped?' • detent':''}`;}render();},true);
 function finish(event){const g=gesture;if(!g||g.id!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();clearRefVisual();
 if(g.weights&&(state()?.mesh!==g.mesh||g.history!==globalThis.__boxlabHistory))event={...event,type:'pointercancel'};
-if(g.weights&&event.type==='pointerup'&&g.changed&&[...g.original].some(([i,v])=>!g.mesh.vertices[i].equals(v)))g.history?.push(g.before);
+if(g.weights&&event.type==='pointerup'&&g.changed){
+  if([...g.original].some(([i,v])=>!g.mesh.vertices[i].equals(v)))g.history?.push(g.before);
+  else {g.changed=false;globalThis.__boxlabLocalPivot?.restore?.(g);}
+}
 if(event.type==='pointercancel'&&g.changed){restore(g);globalThis.__boxlabLocalPivot?.restore?.(g);render();}else if(event.type==='pointerup'&&!g.changed&&!g.gizmoOwned&&g.m!=='object'&&Number.isInteger(g.hitIndex)){const current=selected();bridge()?.set?.(g.m,current.filter(i=>i!==g.hitIndex));if(status)status.textContent=`${g.m[0].toUpperCase()+g.m.slice(1)} selection toggled • ${g.t[0].toUpperCase()+g.t.slice(1)} still armed`;}if(g.gizmoOwned&&(event.type==='pointercancel'||!g.changed))globalThis.__boxlabTotalGizmo?.resetTransient?.({hideFloat:true});gesture=null;if(g.changed&&status)status.textContent=`${g.t[0].toUpperCase()+g.t.slice(1)} committed${g.snap?` • reference ${g.snap.type}`:''} • ${g.axis?g.axis.toUpperCase():g.auto||axisSnapOn()?'auto':'free'} • selection preserved`;if(g.changed&&event.type==='pointerup'){
   if(g.t==='rotate'&&g.m==='object'){
     globalThis.__boxlabTotalGizmo?.completeExactEntry?.({
