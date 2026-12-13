@@ -355,8 +355,15 @@ function modifiedSubdDisplayResult(readOnly=false){
  const base=refinementBase(),source=activeSubdUVSource();let result=null;
  if(source){try{result=subdDisplayCache.getWithCornerUVs(mesh,subdLevel,mirrorAxes,source.payload.uvCorners,subdFlat,subdAxes);}catch{result=null;}}
  const axisHint=subdAxes&&subdFlat&&typeof document!=='undefined'?document.getElementById('subdAxisHint'):null;
- if(axisHint)axisHint.textContent=directionalSubdCheck(base,subdAxes).error||'0 leaves that direction alone. Levels split 1 → 2 → 4 → 8 → 16.';
  const display=result?.display||subdDisplayCache.get(base,subdLevel,mirrorAxes,subdFlat,subdAxes);
+ if(axisHint){
+  const {error,corners}=directionalSubdCheck(base,subdAxes);
+  const hint=error?error+' No cuts applied.':
+   !subdAxes.some(Boolean)?'No cuts: all axis levels are 0.':
+   corners===base.faces.length*4?'No cuts in these directions on this mesh.':
+   display.faces.length+' preview quads · 0 leaves a direction unchanged.';
+  if(axisHint.textContent!==hint)axisHint.textContent=hint;
+ }
  if(readOnly)globalThis.__boxlabPerformance?.cache?.(subdDisplayCache.hit);
  const uvPayload=result?{...source.payload,uvTopologySignature:source.topologySignature(display),uvCorners:result.cornerUVs}:null;
  return{display,uvPayload,keepShape:subdFlat};
@@ -850,8 +857,10 @@ document.querySelector('#loopSlide').addEventListener('input',e=>{const pct=Numb
 document.querySelector('#applyCreaseBtn').addEventListener('click',()=>{setDirectTool(directTool==='crease'?null:'crease');renderMesh();});document.querySelector('#clearCreaseBtn').addEventListener('click',()=>{if(selection?.type!=='edge'||!selectionCount())return;history.push(mesh);selectionIndices().forEach(i=>mesh.setEdgeCrease(i,0));renderMesh();});
 function syncDirectionalSubd(){
  const section=document.getElementById('directionalSubd'),enabled=document.getElementById('subdSeparateAxes').checked;
- section.hidden=!subdEnabled||!subdFlat;
  section.querySelector('#subdAxisLevels').hidden=!enabled;
+ const hint=section.querySelector('#subdAxisHint');
+ if(enabled&&(!subdEnabled||!subdFlat))hint.textContent=!subdEnabled?
+   'Subdivision preview is off. Turn it on to see the cuts.':'Keep Shape is off. Turn it on to use these axes.';
  const uniform=document.querySelector('#subdLevel')?.closest('.range-row');
  if(uniform)uniform.style.display=subdEnabled&&subdFlat&&enabled?'none':'';
  const sliders=[...section.querySelectorAll('[data-subd-axis]')];
@@ -860,10 +869,22 @@ function syncDirectionalSubd(){
 }
 const directionalSubd=document.getElementById('directionalSubd');
 const refreshDirectionalSubd=()=>{syncDirectionalSubd();if(subdEnabled&&subdFlat)renderMesh();};
+function readDirectionalSlider(event){
+ if(!event.target.matches('[data-subd-axis]'))return;
+ const index='xyz'.indexOf(event.target.dataset.subdAxis);
+ if(subdAxes?.[index]!==Number(event.target.value))refreshDirectionalSubd();
+}
 directionalSubd.addEventListener('change',event=>{
+ // Only the explicit checkbox invokes preview; restoring an object's saved
+ // values dispatches from the section and must not turn on either modifier.
+ if(event.target.id==='subdSeparateAxes'&&event.target.checked){
+  subdEnabled=document.getElementById('subdToggle').checked=true;
+  subdFlat=document.getElementById('subdFlatToggle').checked=true;
+ }
  if(event.target.id==='subdSeparateAxes'||event.target===directionalSubd)refreshDirectionalSubd();
+ else readDirectionalSlider(event);
 });
-directionalSubd.addEventListener('input',event=>{if(event.target.matches('[data-subd-axis]'))refreshDirectionalSubd();});
+directionalSubd.addEventListener('input',readDirectionalSlider);
 syncDirectionalSubd();
 document.querySelectorAll('[data-mirror-axis]').forEach(input=>input.addEventListener('change',()=>{mirrorAxes[input.dataset.mirrorAxis]=input.checked;renderMesh();}));document.querySelector('#alignMirrorBtn').addEventListener('click',alignObjectToMirrorPlanes);document.querySelector('#subdToggle').addEventListener('change',e=>{subdEnabled=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#subdFlatToggle').addEventListener('change',e=>{subdFlat=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#cageToggle').addEventListener('change',e=>{showCage=e.target.checked;renderMesh();});document.querySelector('#subdLevel').addEventListener('input',e=>{subdLevel=Number(e.target.value);document.querySelector('#subdLevelOut').textContent=String(subdLevel);renderMesh();});
 globalThis.__boxlabSelectionBridge={mode:()=>selectionMode,has:(type,index)=>selectionHas(type,index),indices:()=>selectionIndices(),pick:(type,event)=>type==='object'?pickObject(event):pickKind(event,type),pickObject:(event)=>pickObject(event),pickHits:(type,event,options)=>pickKindHits(event,type,options),toggle:(type,index)=>{if(selectionMode!==type||!Number.isInteger(index))return false;toggleSelection({type,index});renderMesh();return true;},set:(type,indices,primary=null)=>{if(selectionMode!==type)return false;selection=makeSelection(type,indices,primary);renderMesh();return true;},add:(type,index)=>{if(selectionMode!==type||selectionHas(type,index))return false;const current=selection?.type===type?selectionIndices():[];selection=makeSelection(type,[...current,index],index);renderMesh();return true;}};

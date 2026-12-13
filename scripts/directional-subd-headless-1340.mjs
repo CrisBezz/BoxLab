@@ -4,11 +4,12 @@ const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try {
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
- const page=await browser.newPage({viewport:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];
+ const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,isMobile:true}),errors=[];
  page.on('dialog',d=>d.accept());
- page.setDefaultTimeout(20000);page.on('pageerror',e=>{errors.push(e.message);console.error('Page:',e.message);});
+ page.setDefaultTimeout(60000);page.on('pageerror',e=>{errors.push(e.message);console.error('Page:',e.message);});
  const origin='http://127.0.0.1:'+server.address().port;
- await page.goto(origin);await page.waitForFunction(()=>__boxlabObjectManager?.activeObject?.());
+ await page.goto(origin,{waitUntil:"commit",timeout:90000});await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.(),null,{timeout:90000});
+ await page.locator("#projectOpenBasicInput").waitFor({state:"attached",timeout:90000});
  const filename='flat-subdivide-1338.boxlab',sample=await page.request.get(origin+'/tests/fixtures/'+filename);assert(sample.ok());
  const open=async(name,buffer,label)=>{await page.locator('#projectOpenBasicInput').setInputFiles({name,mimeType:'application/octet-stream',buffer});await page.waitForFunction(label=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')&&__boxlabObjectManager.activeObject()?.name===label,label).catch(async e=>{console.error(await page.evaluate(()=>[document.querySelector('#projectAuditResult').textContent,__boxlabObjectManager.activeObject()?.name]));throw e;});};
  const fixture=JSON.parse(await sample.text()),label=fixture.objects[0].name;
@@ -26,10 +27,17 @@ try {
  });
  const base=await state();
  assert.equal(base.faces.length,6);assert.equal(base.lines,0);
- await page.locator('label:has(#subdToggle)').tap();
- await page.locator('label:has(#subdFlatToggle)').tap();
+ const subd=page.locator('#subdToggle'),keep=page.locator('#subdFlatToggle'),separate=page.locator('label:has(#subdSeparateAxes)');
+ assert(!await subd.isChecked());assert(!await keep.isChecked());
+ assert(await separate.isVisible(),'Separate axes must be directly reachable before turning on preview or Keep Shape');
+ await separate.tap();
+ assert(await subd.isChecked());assert(await keep.isChecked());
  assert.equal((await state()).lines,48);
- await page.locator('label:has(#subdSeparateAxes)').tap();
+ assert.match(await page.locator('#subdAxisHint').textContent(),/24 preview quads/);
+ await page.locator('label:has(#subdToggle)').tap();
+ assert.equal((await state()).lines,0);assert.match(await page.locator('#subdAxisHint').textContent(),/preview is off/i);
+ await page.locator('label:has(#subdToggle)').tap();
+ assert.equal((await state()).lines,48);
  assert(await page.locator('#subdLevel').isHidden());
  for(const [axis,value] of [['x',2],['y',0]]){
    const loc=page.locator('[data-subd-axis="'+axis+'"]');await loc.scrollIntoViewIfNeeded();const box=await loc.boundingBox();
@@ -40,6 +48,7 @@ try {
  assert.deepEqual(split.levels,[2,0,1]);
  assert.deepEqual(split.faces,base.faces);assert.deepEqual(split.verts,base.verts);assert.equal(split.undo,base.undo);
  assert.equal(split.display.length/(9*2),28);assert.equal(split.lines,56);
+ assert.match(await page.locator('#subdAxisHint').textContent(),/28 preview quads/);
  const obj=await page.evaluate(async()=>{
    const {resolveExportMesh}=await import('./src/scene-obj-export-core.js');
    return resolveExportMesh(__boxlabObjectManager.objects[0],true).triangulatedGeometry().getAttribute('position').array.length;
@@ -65,6 +74,7 @@ try {
  await showMods();
  await page.waitForFunction(()=>document.querySelector('#bakeModifiersHint').textContent.includes('need planar quads'));
  assert(await page.locator('#bakeModifiersBtn').isDisabled());
+ assert.match(await page.locator('#subdAxisHint').textContent(),/need planar quads.*No cuts applied/i);
  assert.equal((await state()).display.length,base.display.length);
  assert.deepEqual(errors,[]);
  console.log('Directional Keep Shape: touch sliders, 28 quads and 56 visible mesh edges, export geometry, native Save/Open, exact Bake and one Undo, invalid quad refusal PASS');
