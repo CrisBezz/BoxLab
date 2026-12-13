@@ -55,6 +55,8 @@ jobs:
         run: node scripts/gizmo-falloff-headless-1325.mjs
       - name: Test Follow Reference on a downloaded retopo project
         run: node scripts/retopo-surface-move-headless-1328.mjs
+      - name: Test live Retopo Mirror X through Pencil and native Open
+        run: node scripts/retopo-mirror-headless-1329.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

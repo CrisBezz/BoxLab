@@ -1,3 +1,4 @@
+import {applyMirror} from './mirror.js?v=0.12';
 import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -58,6 +59,7 @@ try {
   if (/^#[0-9a-f]{6}$/i.test(savedColor)) quadMaterial.color.set(savedColor);
 } catch {}
 
+const mirrorPointMaterial=new THREE.PointsMaterial({color:0x68edcc,size:7,sizeAttenuation:false,depthTest:true,depthWrite:false});
 const edgeMaterial = new LineMaterial({color:0x252236,linewidth:2.7,depthTest:false,depthWrite:false});
 
 function smoothReference(geometry) {
@@ -89,9 +91,29 @@ export function applyRetopoDisplay(body, id, mesh, session) {
   body.material = quadMaterial;
   const originalOrder = body.renderOrder;
   body.renderOrder = 90;
+  // The fill is already evaluated by the scene renderer. Reuse that same
+  // native Mirror owner for the retopo-specific polygon edge overlay.
+  let ghost=null;
+  if(session.mirrorFor?.(id)){
+    // Loose construction dots have no face in the modifier, so show their
+    // reflection as a non-interactive guide only, never a second vertex.
+    const points=[];
+    for(const index of mesh.looseVertices||[]){
+      const v=mesh.vertices[index];
+      if(v&&Math.abs(v.x)>1e-7)points.push(-v.x,v.y,v.z);
+    }
+    if(points.length){
+      const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      ghost=new THREE.Points(geometry,mirrorPointMaterial);
+      ghost.name='Retopo mirrored loose guides';ghost.renderOrder=92;ghost.raycast=()=>{};
+      body.add(ghost);
+    }
+    mesh=applyMirror(mesh,{x:true});
+  }
+  function cleanupGhost(){if(ghost){body.remove(ghost);ghost.geometry.dispose();}}
   const segments = mesh.edges();
   if (!segments.length) {
-    body.userData.boxlabRetopoCleanup = ()=>{body.renderOrder = originalOrder;};
+    body.userData.boxlabRetopoCleanup = ()=>{body.renderOrder = originalOrder;cleanupGhost();};
     return true;
   }
   const positions = [];
@@ -131,6 +153,6 @@ export function applyRetopoDisplay(body, id, mesh, session) {
     LineSegments2.prototype.onBeforeRender.call(edges,renderer);
   };
   body.add(edges);
-  body.userData.boxlabRetopoCleanup = ()=>{body.renderOrder=originalOrder;body.remove(edges);geometry.dispose();};
+  body.userData.boxlabRetopoCleanup = ()=>{body.renderOrder=originalOrder;body.remove(edges);geometry.dispose();cleanupGhost();};
   return true;
 }

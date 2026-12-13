@@ -17,7 +17,7 @@ UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/pain
 | M5 | Precision | Audit arithmetic/unit input, dimensions and individual local transforms; reuse Total Gizmo/type-in/pivot. |
 | M6 | UV8 refinement | UV pinning, constrained chart relaxation and live preview only if missing. Existing Stitch, Cut, selective re-unwrap, equal density, packing, numeric transforms and metrics retained. Extend stitching only beyond proven current limits. |
 | M7 | Construction extensions | Existing Face/Edge Bridge, Shell, Extrude, Sweep, Revolve and Array retained. Audit Face Lift/Hinge, additional bridge/sweep/intrude variants; prefer shared kernels. |
-| M8 | Subdivision and symmetry | Existing evaluated SubD, Mirror, baking and creases retained; audit control cage levels, crease-by-angle/weights and symmetry restoration. |
+| M8 | Subdivision and symmetry | Retopo .1329 adds opt-in world X=0 symmetry with an editable half, visible centre guide and native evaluated Mirror, pending iPad. Verify seam and device feedback before extra axes or repositionable planes. [Workflow precedent](https://sparseal.com/cozyblanket-pro/). Existing SubD, baking and creases retained; audit control cage levels, crease-by-angle/weights and symmetry restoration. |
 | M9 | Custom primitives | Audit saved reusable mesh presets and parametric generators; reuse primitive/Insert owner. |
 | M10 | Modifier management | Audit existing Object Browser Modifiers, Mirror/SubD/Live Array/Boolean. Unify source/evaluated management only where needed; do not replace evaluators. |
 | M11 | Deformation / replication | Audit Bend/Twist/Taper/Shear/Inflate, template arrays and chain replication; reuse transforms/Array. Depends on proven modifier/undo model where live. |
