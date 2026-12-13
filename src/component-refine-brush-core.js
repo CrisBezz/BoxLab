@@ -4,26 +4,26 @@ const MAX_VERTICES=8000;
 export function createRefineBrushPlan(mesh){
  const vertices=mesh?.vertices,faces=mesh?.faces;
  if(!vertices?.length||vertices.length>MAX_VERTICES||!faces?.length||faces.length>8000)return null;
- const neighbors=vertices.map(()=>[]),incident=vertices.map(()=>[]),normals=faces.map(face=>{
+ const neighbors=vertices.map(()=>[]),incident=vertices.map(()=>[]),rails=vertices.map(()=>[]),normals=faces.map(face=>{
   const origin=vertices[face[0]],normal=origin.clone().set(0,0,0);
   for(let i=1;i+1<face.length;i++)normal.add(vertices[face[i]].clone().sub(origin).cross(vertices[face[i+1]].clone().sub(origin)));
   return normal.normalize();
  }),fixed=new Set();
  for(const {a,b,faces:owners} of mesh.edges()){
   neighbors[a].push(b);neighbors[b].push(a);
-  if(owners.length!==2||(mesh.creases?.get(mesh.edgeKey(a,b))??0)>0||
-    normals[owners[0]].dot(normals[owners[1]])<.68){fixed.add(a);fixed.add(b);}
+  if(owners.length!==2||(mesh.creases?.get(mesh.edgeKey(a,b))??0)>0){fixed.add(a);fixed.add(b);}
+  else if(normals[owners[0]].dot(normals[owners[1]])<.68){rails[a].push(b);rails[b].push(a);}
  }
  faces.forEach((f,i)=>f.forEach(j=>incident[j].push(i)));
- return {neighbors,incident,fixed};
+ return {neighbors,incident,fixed,rails};
 }
 function triangle(a,b,c){return b.clone().sub(a).cross(c.clone().sub(a));}
-export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=null}={}){
+export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=null,pins=null,roundEdges=true}={}){
  if(!plan||!['relax','smooth'].includes(kind)||!(strength>0))return false;
  const source=mesh.vertices.map(v=>v.clone()),targets=[];
  for(let index=0;index<source.length;index++){
   const w=weights[index],adjacent=plan.neighbors[index];
-  if(!(w>.025)||plan.fixed.has(index)||adjacent.length<3||plan.incident[index].length<3)continue;
+  if(!(w>.025)||plan.fixed.has(index)||pins?.has(index)||(!roundEdges&&kind==='smooth'&&plan.rails[index].length)||adjacent.length<3||plan.incident[index].length<3)continue;
   targets.push({index,w});
  }
  targets.sort((a,b)=>b.w-a.w);
@@ -42,7 +42,17 @@ export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=nul
   const eye=view?.(p);
   if(eye&&normal.dot(eye)<=.14)continue;
   const delta=mean.multiplyScalar(1/adjacent.length).sub(p);
-  if(kind==='relax')delta.addScaledVector(normal,-delta.dot(normal));
+  if(kind==='relax'){
+   const rail=plan.rails[index];
+   if(rail.length){
+    if(rail.length!==2)continue;
+    const a=source[rail[0]],b=source[rail[1]];
+    const da=a.clone().sub(p),db=b.clone().sub(p);
+    // Even spacing along a straight sharp edge, not across a bend.
+    if(da.normalize().dot(db.normalize())>-.985)continue;
+    delta.copy(a).lerp(b,.5).sub(p);
+   }else delta.addScaledVector(normal,-delta.dot(normal));
+  }
   const amount=delta.length();
   if(amount<distance*.001)continue;
   delta.multiplyScalar(Math.min(amount,distance*.33)*Math.min(1,strength)*w/amount);

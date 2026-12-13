@@ -67,3 +67,7 @@ html.boxlab-compact-ui #boxlabPaintRadial .paint-tool-wheel>button.paint-radial-
 
 #boxlabPaintRadial .paint-tool-wheel>button[data-paint=open-adjust]::before{display:none}
 #boxlabPaintRadial .paint-tool-wheel>button[data-paint=open-adjust]>svg{box-sizing:border-box;width:40px;height:40px;flex:none;padding:8px;border:1px solid #ffffff38;border-radius:50%;background:#18212ff5}
+
+/* Shared Brushes shelf, clear of the existing inner and outer targets. */
+html:not(.boxlab-compact-ui) #totalGizmo .tg-tool-ring[data-ring-mode] .tg-brush-sector{transform:translate(0,196px)}
+@media(min-width:401px){html.boxlab-compact-ui #totalGizmo .tg-tool-ring[data-ring-mode] .tg-brush-sector{transform:translate(0,calc(var(--compact-r) + 44px))}}

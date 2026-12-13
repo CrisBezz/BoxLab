@@ -1,9 +1,9 @@
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource} from './uv-island-refine.js?v=0.36.18.1208';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1300';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1298';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1300';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1338';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1338';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1338';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1189';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -15,7 +15,7 @@ import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVE
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1284';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1291';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1296';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1296';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1338';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');

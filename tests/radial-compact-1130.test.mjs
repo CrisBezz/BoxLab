@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {compactRadialLabels,radialToolPosition} from '../src/radial-compact-labels.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('1130 all 75 modelling radial targets fit compact rings without intersecting button rectangles',()=>{
- const source=read('src/total-gizmo.js'),counts={face:24,edge:23,vertex:16,object:12};let total=0;
+test('1130 all 77 modelling radial targets fit compact rings without intersecting button rectangles',()=>{
+ const source=read('src/total-gizmo.js'),counts={face:25,edge:24,vertex:16,object:12};let total=0;
  for(const match of source.matchAll(/<div class="tg-tool-ring" data-ring-mode="([^"]+)"[^>]*>([\s\S]*?)(?=<div class="tg-tool-ring"|<div class="tg-hud")/g)){
   const [,mode,html]=match,buttons=[];
   for(const item of html.matchAll(/<button[^>]*class="([^"]*tg-tool-sector[^"]*)"[^>]*style="--a:([\d.]+)deg[^>]*data-tool-target="([^"]*)"/g)){
-   const [,classes,angle,target]=item,p=radialToolPosition(angle,classes.includes('outer'));
+   const [,classes,angle,target]=item,p=classes.includes('tg-brush-sector')?{x:0,y:196}:radialToolPosition(angle,classes.includes('outer'));
    buttons.push({target,...p});
   }
   assert.equal(buttons.length,counts[mode]);total+=buttons.length;
   for(let i=0;i<buttons.length;i++)for(const b of buttons.slice(i+1)){const a=buttons[i];assert(Math.abs(a.x-b.x)>=50||Math.abs(a.y-b.y)>=54,mode+': '+a.target+' overlaps '+b.target);}
  }
- assert.equal(total,75);assert(2*134+50<.83*(2*168+50),'packed envelope reduces at least 17% beyond .1134');
- const css=read('radial-compact.css');for(const value of ['width:50px;height:54px','translate(var(--radial-x),var(--radial-y))','border-radius:50%','background-size:28px 28px'])assert(css.includes(value));
+ assert.equal(total,77);assert(2*134+50<.83*(2*168+50),'packed envelope reduces at least 17% beyond .1134');
+ const css=read('radial-compact.css');for(const value of ['width:50px;height:54px','translate(var(--radial-x),var(--radial-y))','translate(0,196px)','border-radius:50%','background-size:28px 28px'])assert(css.includes(value));
 });
 test('1252 eleven Paint targets fit the 310 wheel without shrinking the 48x52 targets',()=>{
  const s=read('src/viewport-paint.js');assert(s.includes('155+x'));assert(s.includes('155+y'));assert(s.includes('left:155px;top:155px'));assert(s.includes('data-layout-size="310"'));

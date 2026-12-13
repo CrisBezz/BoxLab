@@ -74,10 +74,10 @@ test('Face radial delegates FACEGROUP directly to the original dock, never click
  assert.equal(launches,1);assert.equal(events[0].detail.tool,'FACEGROUP');assert.equal(events[0].detail.mode,'face');
 });
 
-test('Face radial has 24 original-owner targets, new button fits existing rings, protected inner slots and a three-colour cube',()=>{
+test('Face radial has 25 owner targets, new button fits existing rings, protected inner slots and a three-colour cube',()=>{
  const ring=gizmo.slice(gizmo.indexOf('<div class="tg-tool-ring" data-ring-mode="face"'),gizmo.indexOf('<div class="tg-tool-ring" data-ring-mode="edge"'));
- const nodes=[...ring.matchAll(/class="tg-tool-sector([^\"]*)" style="--a:([\d.]+)deg(?:;--r:([\d.]+)px)?" data-tool-target="([^"]+)"/g)];assert.equal(nodes.length,24);
- const rects=nodes.map(m=>{const a=Number(m[2])*Math.PI/180,r=m[1].includes('outer')?176:80;return {x:Math.sin(a)*r,y:-Math.cos(a)*r,w:52,h:56,target:m[4]};});
+ const nodes=[...ring.matchAll(/class="tg-tool-sector([^\"]*)" style="--a:([\d.]+)deg(?:;--r:([\d.]+)px)?" data-tool-target="([^"]+)"/g)];assert.equal(nodes.length,25);
+ const rects=nodes.map(m=>{const a=Number(m[2])*Math.PI/180,r=m[1].includes('outer')?176:80;return {x:Math.sin(a)*r,y:m[1].includes('tg-brush-sector')?196:-Math.cos(a)*r,w:52,h:56,target:m[4]};});
  const added=rects.find(r=>r.target==='#facegroupOpenPaint');
  for(const b of rects.filter(r=>r!==added)){const a=added;assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.y-b.y)>=(a.h+b.h)/2,`${a.target}/${b.target} overlap`);}
  assert.match(ring,/--a:0deg" data-tool-target="#extrudeBtn"/);assert.match(ring,/--a:90deg" data-tool-target="#bevelBtn"/);

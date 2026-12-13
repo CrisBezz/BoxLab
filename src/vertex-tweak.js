@@ -1,4 +1,4 @@
-import {createRefineBrushPlan,applyRefineBrushDab} from './component-refine-brush-core.js?v=0.36.18.1337';
+import {createRefineBrushPlan,applyRefineBrushDab} from './component-refine-brush-core.js?v=0.36.18.1338';
 import * as THREE from 'three';
 import {surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius,activeTweakIndices} from './vertex-tweak-core.js?v=0.36.18.1273';
 
@@ -27,32 +27,79 @@ const refineReady=()=>{const o=manager()?.activeObject?.(),m=state()?.mesh;retur
   (!o.glbPassthrough||o.glbPassthrough.source==='boxlab');};
 const launch=document.createElement('button');launch.type='button';launch.id='componentBrushesBtn';launch.textContent='Brushes';
 launch.setAttribute('aria-expanded','false');launch.style.cssText='min-height:40px;padding:4px 7px;';
-document.querySelector('.top-actions')?.appendChild(launch);
+launch.hidden=true;document.querySelector('#viewportWrap')?.appendChild(launch);
 const menu=document.createElement('div');menu.id='componentBrushMenu';menu.className='vertex-tweak-controls';menu.dataset.floating='true';
-menu.innerHTML='<button type="button" id="componentRelaxBrush">Relax Brush</button><button type="button" id="componentSmoothBrush">Smooth Brush</button>';
+menu.innerHTML='<button type="button" id="componentTweakBrush">Soft Tweak</button><button type="button" id="componentRelaxBrush">Relax Brush</button><button type="button" id="componentSmoothBrush">Smooth Brush</button><button type="button" id="componentPinSelected">Pin Selected</button><button type="button" id="componentClearPins">Clear Pins</button><small id="componentPinCount" aria-live="polite"></small><button type="button" id="componentBrushClose">Close</button>';
 document.querySelector('#viewportWrap')?.append(menu);
 const menuCSS=document.createElement('style');menuCSS.textContent='#componentBrushMenu[hidden],#componentBrushesBtn[hidden]{display:none!important}#componentBrushMenu button{min-height:42px}';
 document.head.append(menuCSS);
-function menuOpen(open){menu.hidden=!open;launch.setAttribute('aria-expanded',String(open));}
+const pinsByObject=new WeakMap();
+const pinMaterial=new THREE.PointsMaterial({color:0x65ffb4,size:10,sizeAttenuation:false,depthWrite:false,depthTest:true});
+let pinDots=null;
+const topology=m=>m.vertices.length+'|'+m.faces.map(f=>f.join(',')).join(';');
+function currentPins(){
+ const m=state()?.mesh,o=manager()?.activeObject?.(),p=m&&o&&pinsByObject.get(o);
+ if(!p)return null;
+ if(p.topology!==topology(m)){pinsByObject.delete(o);return null;}
+ return p.ids;
+}
+function selectedPinVertices(){
+ const m=state()?.mesh,ids=globalThis.__boxlabSelectionBridge?.indices?.()||[];
+ if(!m)return [];
+ return [...new Set(mode()==='vertex'?ids:mode()==='edge'?ids.flatMap(i=>{
+  const edge=m.edges()[i];return edge?[edge.a,edge.b]:[];
+ }):mode()==='face'?ids.flatMap(i=>m.faces[i]||[]):[])].filter(i=>m.vertices[i]);
+}
+function syncPins(){
+ const scene=state()?.scene;
+ if(pinDots){pinDots.removeFromParent();pinDots.geometry.dispose();pinDots=null;}
+ const ids=component()&&editable()?currentPins():null;
+ const body=state()?.root?.children?.find(o=>o.visible&&o.userData?.kind==='body');
+ if(scene&&body&&ids?.size){
+  body.updateWorldMatrix(true,false);
+  const geometry=new THREE.BufferGeometry().setFromPoints([...ids].map(i=>state().mesh.vertices[i].clone().applyMatrix4(body.matrixWorld)));
+  pinDots=new THREE.Points(geometry,pinMaterial);pinDots.renderOrder=100;scene.add(pinDots);
+ }
+ if(!menu.hidden){
+  menu.querySelector('#componentTweakBrush').hidden=mode()!=='vertex';
+  menu.querySelector('#componentPinSelected').disabled=!refineReady()||!selectedPinVertices().length;
+  menu.querySelector('#componentClearPins').disabled=!ids?.size;
+  menu.querySelector('#componentPinCount').textContent=ids?.size?ids.size+' pinned vertices':'No pins';
+ }
+}
+menu.querySelector('#componentPinSelected').addEventListener('click',()=>{
+ if(!refineReady())return;
+ const m=state().mesh,o=manager().activeObject(),ids=new Set([...(currentPins()||[]),...selectedPinVertices()]);
+ if(ids.size)pinsByObject.set(o,{ids,topology:topology(m)});
+ syncPins();
+});
+menu.querySelector('#componentClearPins').addEventListener('click',()=>{pinsByObject.delete(manager()?.activeObject?.());syncPins();});
+menu.querySelector('#componentTweakBrush').addEventListener('click',()=>arm('tweak'));
+menu.querySelector('#componentBrushClose').addEventListener('click',()=>menuOpen(false));
+const edgeControl=document.createElement('label');edgeControl.style.gridTemplateColumns='auto 1fr';edgeControl.innerHTML='<input type="checkbox" checked> <span>Round Sharp Edges</span>';
+row.insertBefore(edgeControl,row.querySelector('small'));
+function menuOpen(open){menu.hidden=!open;launch.setAttribute('aria-expanded',String(open));if(open)syncPins();}
 menuOpen(false);
-function syncLauncher(){launch.hidden=!component();if(!component()||!quiet())menuOpen(false);}
+edgeControl.hidden=true;edgeControl.style.display='none';
+function syncLauncher(){if(!component()||!quiet())menuOpen(false);syncPins();}
 function arm(which){
  if(which==='tweak'?(mode()!=='vertex'||!editable()):(!component()||!refineReady()))return false;
  document.dispatchEvent(new CustomEvent('boxlab-direct-tool-exclusive',{detail:{tool:'vertex-tweak'}}));
  kind=which;brushMode=mode();armed=true;menuOpen(false);
  button.setAttribute('aria-pressed','true');button.textContent=which==='tweak'?'Done Tweak':which==='relax'?'Done Relax':'Done Smooth';
  row.querySelector('small').textContent=which==='tweak'?'Drag surface to tweak · three-finger vertical drag resizes':'Brush with Pencil · fingers navigate · one Undo per stroke';
+ edgeControl.hidden=which!=='smooth';edgeControl.style.display=which==='smooth'?'':'none';
  row.dataset.floating='true';document.querySelector('#viewportWrap')?.appendChild(row);
  return true;
 }
 launch.addEventListener('click',()=>{
- if(armed){disarm();return;}if(!component()||!quiet())return;
+ if(!component()||!quiet())return;if(armed)disarm();
  menuOpen(menu.hidden);
 });
 for(const name of ['Relax','Smooth'])menu.querySelector('#component'+name+'Brush').addEventListener('click',()=>{
  if(!arm(name.toLowerCase()))document.querySelector('#selectionStatus').textContent='Brushes need one unpainted Base mesh (up to 8,000 vertices and faces)';
 });
-document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest?.('#componentBrushesBtn,#componentBrushMenu'))menuOpen(false);},true);
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest?.('[data-tool-target],#componentBrushesBtn,#componentBrushMenu'))menuOpen(false);},true);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&armed&&kind!=='tweak'){e.preventDefault();disarm();}});
 syncLauncher();
 function radius(){return Number(slider.value);}
@@ -90,7 +137,7 @@ function brushDown(e){
  if(kind!=='tweak'){
   const plan=createRefineBrushPlan(m);if(!plan)return;
   stroke={id:e.pointerId,m,before:original,object:manager()?.activeId,refine:plan,kind,changed:false,controls:s.controls.enabled,
-    strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius()};s.controls.enabled=false;
+    strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius(),pins:currentPins(),roundEdges:edgeControl.querySelector('input').checked};s.controls.enabled=false;
   ringAt(e.clientX,e.clientY);refineDab(stroke,e,hit,weights);
   try{canvas.setPointerCapture(e.pointerId);}catch{}
   return;
@@ -113,7 +160,7 @@ function refineDab(d,e,hit,weights=null){
  weights??=surfaceTweakWeights(d.m,d.m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),hit.point,Math.max(1e-8,span*d.radius),hit.faceIndex,d.falloff);
  const inverse=body.matrixWorld.clone().invert(),eye=s.camera.position.clone().applyMatrix4(inverse),ortho=s.camera.isOrthographicCamera?s.camera.getWorldDirection(new THREE.Vector3()).negate().transformDirection(inverse):null;
  const pressure=e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;
- if(applyRefineBrushDab(d.m,d.refine,weights,{kind:d.kind,strength:d.strength*(.35+.65*pressure),view:p=>ortho||eye.clone().sub(p).normalize()})){
+ if(applyRefineBrushDab(d.m,d.refine,weights,{kind:d.kind,pins:d.pins,roundEdges:d.roundEdges,strength:d.strength*(.35+.65*pressure),view:p=>ortho||eye.clone().sub(p).normalize()})){
    d.changed=true;requestPreview();
  }
 }

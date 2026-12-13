@@ -1,7 +1,7 @@
 // One active display result only. Kernels remain supplied by the native owner.
 // Direct component edits do not carry a universal revision, so compare exact inputs.
-function inputs(mesh, level, axes, cornerUVs = null) {
-  const values = [level, !!axes.x, !!axes.y, !!axes.z, mesh.vertices.length, !!cornerUVs];
+function inputs(mesh, level, axes, cornerUVs = null, flat = false) {
+  const values = [level, !!axes.x, !!axes.y, !!axes.z, mesh.vertices.length, !!cornerUVs, flat];
   for (const v of mesh.vertices) values.push(v.x, v.y, v.z);
   values.push(mesh.faces.length);
   for (const face of mesh.faces) {
@@ -60,23 +60,23 @@ export function createSubdDisplayCache(subdivide, applyMirror, subdivideWithCorn
   return {
     get hit() { return hit; },
     // Returned mesh is read-only display data. Export callers must clone it.
-    get(mesh, level, axes) {
-      const next = inputs(mesh, level, axes);
+    get(mesh, level, axes, flat = false) {
+      const next = inputs(mesh, level, axes, null, flat);
       if (matches(mesh, next)) { hit = true; return display; }
       this.clear();
-      const result = applyMirror(subdivide(mesh, level), axes);
+      const result = applyMirror(subdivide(mesh, level, flat), axes);
       remember(mesh, next, result);
       return display;
     },
     // Keep the same display geometry owner while retaining the UV result used
     // by the native textured-surface overlay. UVs participate in invalidation.
-    getWithCornerUVs(mesh, level, axes, sourceCornerUVs) {
+    getWithCornerUVs(mesh, level, axes, sourceCornerUVs, flat = false) {
       if (Object.values(axes || {}).some(Boolean)) return null;
       if (typeof subdivideWithCornerUVs !== 'function') return null;
-      const next = inputs(mesh, level, axes, sourceCornerUVs);
+      const next = inputs(mesh, level, axes, sourceCornerUVs, flat);
       if (matches(mesh, next) && cornerUVs) { hit = true; return {display, cornerUVs}; }
       this.clear();
-      const result = subdivideWithCornerUVs(mesh, sourceCornerUVs, level);
+      const result = subdivideWithCornerUVs(mesh, sourceCornerUVs, level, flat);
       const mirrored = applyMirror(result.mesh, axes);
       remember(mesh, next, mirrored, result.cornerUVs);
       return {display, cornerUVs};

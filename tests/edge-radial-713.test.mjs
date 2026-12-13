@@ -8,13 +8,13 @@ const gizmo=read('src/total-gizmo.js');
 const ring=mode=>gizmo.split(`data-ring-mode="${mode}"`)[1].split('</div>\n<div class="tg-tool-ring"')[0];
 test('Edge exposes every existing Active Tool and no selection actions',()=>{
  const edge=ring('edge');
- assert.equal((edge.match(/data-tool-target=/g)||[]).length,23);
- for(const id of ['markUVSeamsBtn','clearUVSeamsBtn','stitchUVEdgeBtn','cutUVEdgesBtn','edgeExtrudeBtn','edgeSlideBtn','bevelBtn','applyCreaseBtn','offsetLoopBtn','bridgeEdgesBtn','dissolveEdgeBtn','deleteEdgeBtn','loopCutBtn','faceSplitBtn','clearCreaseBtn','fillFaceBtn','gridFillBtn','dissolveLoopBtn','joinCoplanarBtn','rotateEdgeBtn','collapseEdgeBtn','componentCircleBtn'])assert.ok(edge.includes('#'+id),id);
+ assert.equal((edge.match(/data-tool-target=/g)||[]).length,24);
+ for(const id of ['componentBrushesBtn','markUVSeamsBtn','clearUVSeamsBtn','stitchUVEdgeBtn','cutUVEdgesBtn','edgeExtrudeBtn','edgeSlideBtn','bevelBtn','applyCreaseBtn','offsetLoopBtn','bridgeEdgesBtn','dissolveEdgeBtn','deleteEdgeBtn','loopCutBtn','faceSplitBtn','clearCreaseBtn','fillFaceBtn','gridFillBtn','dissolveLoopBtn','joinCoplanarBtn','rotateEdgeBtn','collapseEdgeBtn','componentCircleBtn'])assert.ok(edge.includes('#'+id),id);
  assert.ok(edge.includes("data-sweep-selection-mode='edge'"));assert.match(gizmo,/mode==='edge'.*__boxlabEdgeViewportSession.*active.*__boxlabSweepViewportSession/);assert.doesNotMatch(edge,/#select|growSelection|shrinkSelection/);
 });
 test('shared tools use the same radial direction and inner/outer tier',()=>{
  const sectors=mode=>[...ring(mode).matchAll(/<button[^>]+data-tool-target="([^"]+)"[^>]*>([^<]+)<\/button>/g)].map(m=>({label:m[2],outer:m[0].includes('tg-tool-outer'),a:Number(m[0].match(/--a:([\d.]+)/)[1])}));
- for(const [label,modes] of [['Extrude',['face','edge','vertex']],['Circle',['face','edge','vertex']],['Bevel',['face','edge','vertex']],['Slide',['edge','vertex']],['Bridge',['face','edge']],['Sweep',['face','edge']],['Join Coplanar',['face','edge']],['Merge Dist',['face','vertex']],['Clean Vertices',['face','vertex']]]){
+ for(const [label,modes] of [['Brushes',['face','edge','vertex']],['Extrude',['face','edge','vertex']],['Circle',['face','edge','vertex']],['Bevel',['face','edge','vertex']],['Slide',['edge','vertex']],['Bridge',['face','edge']],['Sweep',['face','edge']],['Join Coplanar',['face','edge']],['Merge Dist',['face','vertex']],['Clean Vertices',['face','vertex']]]){
   const slots=modes.map(m=>sectors(m).find(s=>s.label===label));assert.ok(slots.every(Boolean),label);assert.ok(slots.every(s=>s.outer===slots[0].outer),label);assert.ok(slots.every((sector,i)=>i===0||sector.outer&&modes[i]==='vertex'||sector.a===slots[0].a),label);
  }
 });

@@ -19,7 +19,11 @@ function validateCornerUVs(mesh,cornerUVs){
 
 function uvMidpoint(a,b){return[(a[0]+b[0])*.5,(a[1]+b[1])*.5];}
 
-function subdivideCornerUVs(faces,edges,cornerUVs,creases){
+function subdivideCornerUVs(faces,edges,cornerUVs,creases,flat){
+  if(flat)return cornerUVs.flatMap(uvs=>{
+    const centre=uvs.reduce((p,[u,v])=>[p[0]+u/uvs.length,p[1]+v/uvs.length],[0,0]);
+    return uvs.map((uv,i)=>[[...uv],uvMidpoint(uv,uvs[(i+1)%uvs.length]),[...centre],uvMidpoint(uvs[(i+uvs.length-1)%uvs.length],uv)]);
+  });
   const cornerIds=faces.map(face=>face.map(()=>-1)),parent=[],uvs=[];
   const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;};
   const unite=(a,b)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent[rb]=ra;};
@@ -88,14 +92,14 @@ function subdivideCornerUVs(faces,edges,cornerUVs,creases){
   return childUVs;
 }
 
-function catmullClarkStep(input,cornerUVs=null,profile=null){
+function catmullClarkStep(input,cornerUVs=null,profile=null,flat=false){
   let phaseStart=profile?profile.now():0;
   const mark=profile?name=>{const end=profile.now();profile.record(name,end-phaseStart);phaseStart=end;}:null;
   const mesh=input.clone();
   mark?.('clone');
   const oldVerts=mesh.vertices, oldFaces=mesh.faces, edges=mesh.edges();
   mark?.('edges');
-  const childCornerUVs=cornerUVs?subdivideCornerUVs(oldFaces,edges,cornerUVs,mesh.creases):null;
+  const childCornerUVs=cornerUVs?subdivideCornerUVs(oldFaces,edges,cornerUVs,mesh.creases,flat):null;
   const facePoints=oldFaces.map(face=>{
     const p=new THREE.Vector3();
     face.forEach(i=>p.add(oldVerts[i]));
@@ -107,6 +111,7 @@ function catmullClarkStep(input,cornerUVs=null,profile=null){
   edges.forEach(edge=>{
     const key=edgeKey(edge.a,edge.b);
     const midpoint=oldVerts[edge.a].clone().add(oldVerts[edge.b]).multiplyScalar(.5);
+    if(flat){edgePointMap.set(key,midpoint);return;}
     const smooth=midpoint.clone();
     if(edge.faces.length===2){
       smooth.copy(oldVerts[edge.a])
@@ -125,7 +130,7 @@ function catmullClarkStep(input,cornerUVs=null,profile=null){
   edges.forEach(edge=>{vertexEdges[edge.a].push(edge);vertexEdges[edge.b].push(edge);});
 
   mark?.('adjacency');
-  const newVertexPositions=oldVerts.map((P,vi)=>{
+  const newVertexPositions=flat?oldVerts:oldVerts.map((P,vi)=>{
     const connectedEdges=vertexEdges[vi],connectedFaces=vertexFaces[vi];
     const boundaryEdges=connectedEdges.filter(e=>e.faces.length===1);
     if(boundaryEdges.length>=2){
@@ -217,15 +222,15 @@ function catmullClarkStep(input,cornerUVs=null,profile=null){
 
 export function catmullClark(input){return catmullClarkStep(input).mesh;}
 
-export function subdivide(mesh,levels=1){
+export function subdivide(mesh,levels=1,flat=false){
   let out=mesh.clone();
-  for(let i=0;i<levels;i++)out=catmullClarkStep(out).mesh;
+  for(let i=0;i<levels;i++)out=catmullClarkStep(out,null,null,flat).mesh;
   return out;
 }
 
 // UVs stay per face corner so chart seams do not collapse onto shared geometry vertices.
 // This reuses the exact same Catmull–Clark steps as the modelling/display/export owners.
-export function subdivideWithCornerUVs(mesh,cornerUVs,levels=1){
+export function subdivideWithCornerUVs(mesh,cornerUVs,levels=1,flat=false){
   if(!Number.isInteger(levels)||levels<0||levels>4)throw new Error('Corner UV subdivision level must be an integer from 0 to 4');
   let outUVs=validateCornerUVs(mesh,cornerUVs);
   const sourceCorners=mesh.faces.reduce((n,face)=>n+face.length,0);
@@ -235,7 +240,7 @@ export function subdivideWithCornerUVs(mesh,cornerUVs,levels=1){
     throw new Error(`Corner UV subdivision exceeds the ${MAX_CORNER_UV_SUBDIVISION_FACES}-face / ${MAX_CORNER_UV_SUBDIVISION_CORNERS}-corner preview limit`);
   let out=mesh.clone();
   for(let i=0;i<levels;i++){
-    const step=catmullClarkStep(out,outUVs);out=step.mesh;outUVs=step.cornerUVs;
+    const step=catmullClarkStep(out,outUVs,null,flat);out=step.mesh;outUVs=step.cornerUVs;
   }
   return {mesh:out,cornerUVs:outUVs};
 }

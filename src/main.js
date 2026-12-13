@@ -7,8 +7,8 @@ import { scaffoldLoopCandidates } from './scaffold-loop-candidates.js?v=0.36.18.
 import { FreeOrbitControls as OrbitControls } from './free-orbit-controls.js?v=0.36.18.1178';
 import {createThreeFingerCommands} from './three-finger-commands.js?v=0.36.18.1010';
 import { EditableMesh } from './mesh.js?v=0.12';
-import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1037';
-import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1040';
+import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1338';
+import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1338';
 const subdDisplayCache=createSubdDisplayCache(subdivide,applyMirror,subdivideWithCornerUVs);
 import { applyMirror } from './mirror.js?v=0.12';
 import { downloadOBJ } from './export.js?v=0.12';
@@ -32,7 +32,7 @@ globalThis.__boxlabPerformance?.observeNavigation?.(controls,canvas);
 const baseHemisphere=new THREE.HemisphereLight(0xeaf2ff,0x1d2430,1.2),key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(4,7,5);scene.add(baseHemisphere,key);Object.assign(globalThis.__boxlabBridgeState ||= {},{camera,controls,scene,renderer,baseHemisphere,key});const grid=createViewportGrid();scene.add(grid);const originAxes=new THREE.AxesHelper(.9);originAxes.material.depthTest=false;originAxes.renderOrder=20;scene.add(originAxes);
 
 let mesh=EditableMesh.cube(1),selectionMode='face',toolMode='move',selection=null,multiSelectEnabled=false;
-let subdEnabled=false,subdLevel=1,showCage=true,activeLoopSlides=[],activeLoopSlide=null,selectedEdgeCutT=.5,directTool=null,axisSnapEnabled=false,inferenceSnapEnabled=false;
+let subdEnabled=false,subdFlat=false,subdLevel=1,showCage=true,activeLoopSlides=[],activeLoopSlide=null,selectedEdgeCutT=.5,directTool=null,axisSnapEnabled=false,inferenceSnapEnabled=false;
 const mirrorAxes={x:false,y:false,z:false},history=new History(60),root=new THREE.Group();scene.add(root);globalThis.__boxlabBridgeState.root=root;
 const baseMaterial=new THREE.MeshStandardMaterial({color:0x9daabd,roughness:.78,metalness:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 const subdMaterial=new THREE.MeshStandardMaterial({color:0xbac5d4,roughness:.72,metalness:0,side:THREE.DoubleSide});
@@ -341,8 +341,8 @@ function activeSubdUVSource(){
 }
 function modifiedSubdDisplayResult(readOnly=false){
  const source=activeSubdUVSource();let result=null;
- if(source){try{result=subdDisplayCache.getWithCornerUVs(mesh,subdLevel,mirrorAxes,source.payload.uvCorners);}catch{result=null;}}
- const display=result?.display||subdDisplayCache.get(mesh,subdLevel,mirrorAxes);
+ if(source){try{result=subdDisplayCache.getWithCornerUVs(mesh,subdLevel,mirrorAxes,source.payload.uvCorners,subdFlat);}catch{result=null;}}
+ const display=result?.display||subdDisplayCache.get(mesh,subdLevel,mirrorAxes,subdFlat);
  if(readOnly)globalThis.__boxlabPerformance?.cache?.(subdDisplayCache.hit);
  const uvPayload=result?{...source.payload,uvTopologySignature:source.topologySignature(display),uvCorners:result.cornerUVs}:null;
  return{display,uvPayload};
@@ -834,7 +834,7 @@ document.querySelector('#loopCutCount').addEventListener('input',e=>{document.qu
 document.querySelector('#inferenceSnapToggle').addEventListener('change',e=>{inferenceSnapEnabled=e.target.checked;renderMesh();});
 document.querySelector('#loopSlide').addEventListener('input',e=>{const pct=Number(e.target.value);document.querySelector('#loopSlideOut').textContent=`${pct}%`;if(activeLoopSlide&&mesh.loopSlide(activeLoopSlide,pct/100))renderMesh();});document.querySelector('#creaseStrength').addEventListener('input',e=>{document.querySelector('#creaseStrengthOut').textContent=`${e.target.value}%`;});document.querySelector('#vertexBevelWidth').addEventListener('input',e=>{document.querySelector('#vertexBevelWidthOut').textContent=`${e.target.value}%`;});
 document.querySelector('#applyCreaseBtn').addEventListener('click',()=>{setDirectTool(directTool==='crease'?null:'crease');renderMesh();});document.querySelector('#clearCreaseBtn').addEventListener('click',()=>{if(selection?.type!=='edge'||!selectionCount())return;history.push(mesh);selectionIndices().forEach(i=>mesh.setEdgeCrease(i,0));renderMesh();});
-document.querySelectorAll('[data-mirror-axis]').forEach(input=>input.addEventListener('change',()=>{mirrorAxes[input.dataset.mirrorAxis]=input.checked;renderMesh();}));document.querySelector('#alignMirrorBtn').addEventListener('click',alignObjectToMirrorPlanes);document.querySelector('#subdToggle').addEventListener('change',e=>{subdEnabled=e.target.checked;renderMesh();});document.querySelector('#cageToggle').addEventListener('change',e=>{showCage=e.target.checked;renderMesh();});document.querySelector('#subdLevel').addEventListener('input',e=>{subdLevel=Number(e.target.value);document.querySelector('#subdLevelOut').textContent=String(subdLevel);renderMesh();});
+document.querySelectorAll('[data-mirror-axis]').forEach(input=>input.addEventListener('change',()=>{mirrorAxes[input.dataset.mirrorAxis]=input.checked;renderMesh();}));document.querySelector('#alignMirrorBtn').addEventListener('click',alignObjectToMirrorPlanes);document.querySelector('#subdToggle').addEventListener('change',e=>{subdEnabled=e.target.checked;renderMesh();});document.querySelector('#subdFlatToggle').addEventListener('change',e=>{subdFlat=e.target.checked;renderMesh();});document.querySelector('#cageToggle').addEventListener('change',e=>{showCage=e.target.checked;renderMesh();});document.querySelector('#subdLevel').addEventListener('input',e=>{subdLevel=Number(e.target.value);document.querySelector('#subdLevelOut').textContent=String(subdLevel);renderMesh();});
 globalThis.__boxlabSelectionBridge={mode:()=>selectionMode,has:(type,index)=>selectionHas(type,index),indices:()=>selectionIndices(),pick:(type,event)=>type==='object'?pickObject(event):pickKind(event,type),pickObject:(event)=>pickObject(event),pickHits:(type,event,options)=>pickKindHits(event,type,options),toggle:(type,index)=>{if(selectionMode!==type||!Number.isInteger(index))return false;toggleSelection({type,index});renderMesh();return true;},set:(type,indices,primary=null)=>{if(selectionMode!==type)return false;selection=makeSelection(type,indices,primary);renderMesh();return true;},add:(type,index)=>{if(selectionMode!==type||selectionHas(type,index))return false;const current=selection?.type===type?selectionIndices():[];selection=makeSelection(type,[...current,index],index);renderMesh();return true;}};
 document.querySelector('#undoBtn').addEventListener('click',doUndo);document.querySelector('#redoBtn').addEventListener('click',doRedo);document.querySelector('#resetBtn').addEventListener('click',()=>{setDirectTool(null);clearLoopSlide();clearSelection();const resetAll=globalThis.__boxlabObjectManager?.resetAll;if(!resetAll?.()){history.clear();mesh=EditableMesh.cube(1);}renderMesh();});document.querySelector('#exportBaseBtn').addEventListener('click',()=>downloadOBJ(modifiedBaseMesh(),`BoxLab-v${VERSION}-base.obj`));document.querySelector('#exportSubdBtn').addEventListener('click',()=>downloadOBJ(modifiedSubdMesh(),`BoxLab-v${VERSION}-subd${subdLevel}.obj`));
 bindViewportSizing({element:wrap,resize});function animate(){requestAnimationFrame(animate);const perf=globalThis.__boxlabPerformance,frameStart=perf?.start();const controlsStart=perf?.start();controls.update();perf?.callback?.('main-controls',controlsStart);

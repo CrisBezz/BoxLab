@@ -365,6 +365,7 @@ root.innerHTML=`
   <circle class="tg-center-dot" cx="${HALF}" cy="${HALF}" r="3"/>
 </svg>
 <div class="tg-tool-ring" data-ring-mode="face" aria-label="Face contextual tools">
+  <button type="button" class="tg-tool-sector tg-brush-sector" style="--a:180deg" data-tool-target="#componentBrushesBtn">Brushes</button>
   <button type="button" class="tg-tool-sector" style="--a:0deg" data-tool-target="#extrudeBtn">Extrude</button>
   <button type="button" class="tg-tool-sector" style="--a:45deg" data-tool-target="#insetBtn">Inset</button>
   <button type="button" class="tg-tool-sector" style="--a:90deg" data-tool-target="#bevelBtn">Bevel</button>
@@ -393,6 +394,7 @@ root.innerHTML=`
   <button type="button" class="tg-tool-center" aria-label="Close Face contextual tools" title="Close tools">×</button>
 </div>
 <div class="tg-tool-ring" data-ring-mode="edge" aria-label="Edge contextual tools">
+  <button type="button" class="tg-tool-sector tg-brush-sector" style="--a:180deg" data-tool-target="#componentBrushesBtn">Brushes</button>
   <button type="button" class="tg-tool-sector" style="--a:0deg" data-tool-target="#edgeExtrudeBtn">Extrude</button>
   <button type="button" class="tg-tool-sector" style="--a:45deg" data-tool-target="#edgeSlideBtn">Slide</button>
   <button type="button" class="tg-tool-sector" style="--a:90deg" data-tool-target="#bevelBtn">Bevel</button>
@@ -429,7 +431,7 @@ root.innerHTML=`
   <button type="button" class="tg-tool-sector" style="--a:270deg" data-tool-target="#createFaceFromVerticesBtn">Create Face</button>
   <button type="button" class="tg-tool-sector tg-tool-danger" style="--a:315deg" data-tool-target="#deleteVertexBtn">Delete</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#addVertexBtn">Add</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:180deg;--r:230px" data-tool-target="#vertexTweakBtn">Soft Tweak</button>
+  <button type="button" class="tg-tool-sector tg-brush-sector" style="--a:180deg" data-tool-target="#componentBrushesBtn">Brushes</button>
   <div class="tg-vertex-outer-guide" aria-hidden="true"></div>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:45deg;--r:230px" data-tool-target="#componentCircleBtn">Circle</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:90deg;--r:230px" data-tool-target="#mergeVerticesCenterBtn">Merge Center</button>
@@ -603,6 +605,11 @@ toolSectors.forEach(button=>{
     }
     // Tool arming must retain the chosen faces across the legacy button proxy.
     const faceValueLaunch=mode==='face'&&['Extrude','Inset'].includes(pendingLabel)?{mesh:state()?.mesh,object:globalThis.__boxlabObjectManager?.activeId,ids:[...(globalThis.__boxlabSelectionBridge?.indices?.()||[])]}:null;
+    if(selector==='#componentBrushesBtn'){
+      setHubState('closed',{reason:'tool:Brushes',resumeSuspended:false});
+      target.click();
+      return;
+    }
     hubSuppressedKey=lastSelectionKey;
     setHubState('closed',{reason:`tool:${button.textContent?.trim()||'unknown'}`,resumeSuspended:false});
     root.hidden=true;
@@ -1210,6 +1217,7 @@ function sync(){
     const r=140;
     const fit=(v,size)=>size<2*(r+34)?size/2:Math.max(r+34,Math.min(size-r-34,v));
     left=fit(left,vr.width);top=fit(top,vr.height);
+    if(mode!=='object'&&vr.height>410)top=Math.min(top,vr.height-224);
   }
   root.style.left=`${left}px`;
   root.style.top=`${top}px`;

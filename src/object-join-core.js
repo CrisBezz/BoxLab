@@ -10,6 +10,7 @@ export function modifierSettingsCompatible(objects=[]){
   const sig=o=>JSON.stringify({
     mirror:{x:!!o?.settings?.mirror?.x,y:!!o?.settings?.mirror?.y,z:!!o?.settings?.mirror?.z},
     subd:!!o?.settings?.subd,
+    subdFlat:!!o?.settings?.subd&&!!o?.settings?.subdFlat,
     subdLevel:Number(o?.settings?.subdLevel||1)
   });
   const first=sig(objects[0]);

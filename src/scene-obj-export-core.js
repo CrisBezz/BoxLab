@@ -1,4 +1,4 @@
-import {subdivide} from './subdivision.js?v=0.36.18.1037';
+import {subdivide} from './subdivision.js?v=0.36.18.1338';
 import {applyMirror} from './mirror.js?v=0.12';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.444';
 
@@ -14,7 +14,7 @@ export function resolveExportMesh(object,subd=false){
   if(object?.colourPaint)throw Error('UV Paint export is not available yet; Save .boxlab to preserve paint');
   let mesh=object?.mesh?.clone?object.mesh.clone():object?.mesh;
   if(!mesh)return null;
-  if(subd)mesh=subdivide(mesh,Math.max(1,Math.min(4,Number(object.settings?.subdLevel||1))));
+  if(subd)mesh=subdivide(mesh,Math.max(1,Math.min(4,Number(object.settings?.subdLevel||1))),!!object.settings?.subdFlat);
   return applyMirror(mesh,object.settings?.mirror||{x:false,y:false,z:false});
 }
 function summaryLine(health){

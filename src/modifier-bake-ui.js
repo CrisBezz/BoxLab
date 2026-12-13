@@ -1,6 +1,6 @@
 import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1290';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1296';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1296';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1338';
 
 const drawer=document.querySelector('#modifiersDrawer');
 const status=document.querySelector('#selectionStatus');
@@ -37,7 +37,7 @@ function readTarget(){
     !(subd?m.applySubdForUV:m.applyMirrorForUV))reason='Bake is not ready.';
   else{
     const staged={...object,settings:{...object.settings,mirror:axes,subd,
-      subdLevel:Number(document.querySelector('#subdLevel')?.value||1)}};
+      subdLevel:Number(document.querySelector('#subdLevel')?.value||1),subdFlat:!!document.querySelector('#subdFlatToggle')?.checked}};
     const error=(subd?subdBaseUVError:mirrorBaseUVError)(staged,mesh,signature());
     if(error)reason=humanReason(error);
   }
@@ -120,7 +120,7 @@ function install(){
       `Nothing removed · ${result.reason}`;
   });
   drawer.addEventListener('toggle',queue);
-  document.addEventListener('change',e=>{if(e.target.closest?.('[data-mirror-axis],#subdToggle,#subdLevel'))queue();});
+  document.addEventListener('change',e=>{if(e.target.closest?.('[data-mirror-axis],#subdToggle,#subdLevel,#subdFlatToggle'))queue();});
   document.addEventListener('input',e=>{if(e.target.id==='subdLevel')queue();});
   document.addEventListener('click',e=>{if(e.target.closest?.('#selectionModes,#objectBrowserBtn,#undoBtn,#redoBtn'))queue();});
   const outliner=document.querySelector('#outlinerList');

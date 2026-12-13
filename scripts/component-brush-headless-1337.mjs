@@ -30,7 +30,10 @@ try{
  for(const [mode,tool] of [['vertex','Relax'],['edge','Smooth'],['face','Smooth']]){
   await page.locator('#selectionModes [data-mode="'+mode+'"]').tap();
   await page.waitForFunction(mode=>__boxlabSelectionBridge.mode()===mode,mode);
-  await page.locator('#componentBrushesBtn').tap();
+  await page.evaluate(mode=>__boxlabSelectionBridge.set(mode,[mode==='vertex'?12:5]),mode);
+  await page.locator("#totalGizmo .tg-activator").tap();
+  await page.locator('[data-gizmo-action="tools"]').tap();
+  await page.locator('[data-ring-mode="'+mode+'"] [data-tool-target="#componentBrushesBtn"]').tap();
   await page.locator('#component'+tool+'Brush').tap();
   await page.waitForFunction(()=>__boxlabVertexTweak.active);
   const p=await at(12),q={x:p.x+5,y:p.y+3};
@@ -58,5 +61,36 @@ try{
  await open('Saved-component-brush.boxlab',Buffer.from(JSON.stringify(saved)));
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Refined brush result');
  assert.deepEqual(await snap(),{...final,steps:0});assert.deepEqual(errors,[]);
+ const openBrushes=async(mode,ids)=>{
+  await page.locator('#selectionModes [data-mode="'+mode+'"]').tap();
+  await page.evaluate(({mode,ids})=>__boxlabSelectionBridge.set(mode,ids),{mode,ids});
+  await page.locator("#totalGizmo .tg-activator").tap();
+  await page.locator('[data-gizmo-action="tools"]').tap();
+  await page.locator('[data-ring-mode="'+mode+'"] [data-tool-target="#componentBrushesBtn"]').tap();
+ };
+ const pin=async(mode,ids,count)=>{
+  await openBrushes(mode,ids);
+  await page.locator('#componentPinSelected').tap();
+  assert.equal(await page.locator('#componentPinCount').textContent(),count+' pinned vertices');
+  await page.locator('#componentBrushClose').tap();
+ };
+ const edge=await page.evaluate(()=>__boxlabBridgeState.mesh.edges().findIndex(e=>[e.a,e.b].includes(12)&&[e.a,e.b].includes(13)));
+ const face=await page.evaluate(()=>__boxlabBridgeState.mesh.faces.findIndex(f=>f.includes(12)&&f.includes(13)));
+ await pin('vertex',[12],1);await pin('edge',[edge],2);await pin('face',[face],4);
+ await openBrushes('face',[face]);
+ await page.locator('#componentSmoothBrush').tap();
+ const beforePins=await snap(),pinned=beforePins.faces[face],p=await at(12);
+ await pen('pointerdown',p);await pen('pointerup',p);
+ const afterPins=await snap();
+ assert(pinned.every(i=>JSON.stringify(afterPins.verts[i])===JSON.stringify(beforePins.verts[i])),'pinned face corners are exact');
+ assert.notDeepEqual(afterPins.verts,beforePins.verts,'neighbouring vertices can still move');
+ await page.locator('#vertexTweakBtn').tap();
+ await openBrushes('face',[face]);await page.locator('#componentClearPins').tap();
+ assert.equal(await page.locator('#componentPinCount').textContent(),'No pins');
+ await page.locator('#componentSmoothBrush').tap();
+ await pen('pointerdown',p);await pen('pointerup',p);
+ assert.notDeepEqual((await snap()).verts[12],afterPins.verts[12],'cleared centre can move again');
+ assert.deepEqual(errors,[]);
+ console.log('Radial Brushes and additive Vertex/Edge/Face pins; neighbours move, Clear Pins restores movement PASS');
  console.log('Native Open: Pencil Relax/Smooth in Vertex, Edge and Face; touch navigation, Cancel, one Undo/Redo and native reopen PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

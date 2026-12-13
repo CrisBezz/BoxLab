@@ -12,6 +12,7 @@ duplicate?.remove();
 function subtitle(text,cls=''){const el=document.createElement('div');el.className=`drawer-subtitle ${cls}`.trim();el.textContent=text;return el;}
 if(modifiers){
   const subdToggle=document.querySelector('#subdToggle')?.closest('label');
+  const flatToggle=document.querySelector('#subdFlatToggle')?.closest('label');
   const cageToggle=document.querySelector('#cageToggle')?.closest('label');
   const level=document.querySelector('#subdLevel')?.closest('.range-row');
   const align=document.querySelector('#alignMirrorBtn');
@@ -23,6 +24,7 @@ if(modifiers){
   modifiers.replaceChildren(
     subtitle('Subdivision','boxlab-subd-title'),
     ...(subdToggle?[subdToggle]:[]),
+    ...(flatToggle?[flatToggle]:[]),
     ...(cageToggle?[cageToggle]:[]),
     ...(level?[level]:[]),
     subtitle('Crease','boxlab-crease-title'),

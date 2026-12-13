@@ -1,4 +1,4 @@
-import {subdivide} from './subdivision.js';
+import {subdivide} from './subdivision.js?v=0.36.18.1338';
 import {applyMirror} from './mirror.js';
 import {importedModifierUVPayload,importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1296';
 
@@ -14,7 +14,7 @@ export function subdBaseUVError(object,mesh,signature){
 export function subdBaseForUV(object,mesh,signature){
  const error=subdBaseUVError(object,mesh,signature);if(error)return {ok:false,reason:error};
  try{
-  const candidate=applyMirror(subdivide(mesh,Number(object.settings.subdLevel||1)),object.settings.mirror||{});
+  const candidate=applyMirror(subdivide(mesh,Number(object.settings.subdLevel||1),!!object.settings.subdFlat),object.settings.mirror||{});
   if(!candidate?.faces?.length||candidate.faces.reduce((n,face)=>n+face.length,0)>20000||candidate.vertices.some(v=>![v.x,v.y,v.z].every(Number.isFinite)))return {ok:false,reason:'SubD result exceeds the UV preparation limit'};
   const staged=importedModifierUVPayload(object,mesh,candidate,signature);
   return staged.ok?{ok:true,mesh:candidate,payload:staged.payload}:staged;

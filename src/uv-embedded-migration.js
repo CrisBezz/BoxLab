@@ -3,7 +3,7 @@ import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {encodeNomadColourPNG,encodeNomadDataPNG,encodeImportedRGBAPNG} from './nomad-scalar-png.js?v=0.36.18.1300';
 import {validateAutoUnwrapResult} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1300';
+import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1338';
 
 const fail=reason=>{throw Error(reason);};
 function target(object,mesh,signature){

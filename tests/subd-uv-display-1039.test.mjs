@@ -34,11 +34,13 @@ test('.1039 active SubD cache reuses one geometry-plus-UV result and invalidates
 
 test('.1039 active NOM source validation rejects stale UVs, Mirror and output beyond the surface preview cap',()=>{
  const start=main.indexOf('function activeMirrorAxes()'),end=main.indexOf('\nfunction modifiedSubdMesh(',start);assert(start>=0&&end>start);
- const c={subdEnabled:true,subdLevel:1,mirrorAxes:{x:false,y:false,z:false},mesh:EditableMesh.cube(),globalThis:null};c.globalThis=c;
+ const c={subdEnabled:true,subdFlat:false,subdLevel:1,mirrorAxes:{x:false,y:false,z:false},mesh:EditableMesh.cube(),globalThis:null};c.globalThis=c;
  const payload={source:'nomad',uvTopologySignature:meshTopologySignature(c.mesh),uvCorners:c.mesh.faces.map(()=>[[0,0],[1,0],[1,1],[0,1]])};
  c.__boxlabObjectManager={activeId:1,objects:[{id:1,kind:'editable',settings:{subd:true},glbPassthrough:payload}]};
  c.__boxlabExportAs={topologySignature:meshTopologySignature,maxUVPreviewCorners:20000};c.subdCornerUVPreviewSource=subdCornerUVPreviewSource;c.subdivideWithCornerUVs=subdivideWithCornerUVs;c.subdDisplayCache=createSubdDisplayCache(subdivide,applyMirror,subdivideWithCornerUVs);c.subdivide=subdivide;c.applyMirror=applyMirror;vm.createContext(c);vm.runInContext(main.slice(start,end)+'\nglobalThis.check=activeSubdUVSource;globalThis.displayResult=modifiedSubdDisplayResult;',c);
  assert(c.check());const result=c.displayResult(true);assert.deepEqual(data(result.display),data(subdivide(c.mesh,1)));assert.equal(result.uvPayload.uvTopologySignature,meshTopologySignature(result.display));assert.deepEqual(result.uvPayload.uvCorners,subdivideWithCornerUVs(c.mesh,payload.uvCorners,1).cornerUVs);const cached=c.displayResult(true);assert.equal(cached.display,result.display);assert.equal(cached.uvPayload.uvCorners,result.uvPayload.uvCorners);
+ c.subdFlat=true;const flat=c.displayResult(true),linear=subdivideWithCornerUVs(c.mesh,payload.uvCorners,1,true);
+ assert.notEqual(flat.display,result.display);assert.deepEqual(data(flat.display),data(linear.mesh));assert.deepEqual(flat.uvPayload.uvCorners,linear.cornerUVs);c.subdFlat=false;
  payload.uvTopologySignature='stale';assert.equal(c.check(),null);payload.uvTopologySignature=meshTopologySignature(c.mesh);c.mirrorAxes.x=true;assert.equal(c.check(),null);c.mirrorAxes.x=false;
  const large=grid(16);c.mesh=large.mesh;c.subdLevel=4;c.__boxlabObjectManager.objects[0].glbPassthrough={source:'nomad',uvTopologySignature:meshTopologySignature(large.mesh),uvCorners:large.uvs};assert.equal(c.check(),null);
 });

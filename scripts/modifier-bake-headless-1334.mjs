@@ -147,6 +147,32 @@ try{
  assert.deepEqual(await resources(),{uv:null,pixel:null});
  await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),original);
  assert.deepEqual(await resources(),originalData);
+
+ const cubeName='flat-subdivide-1338.boxlab',cube=await page.request.get(origin+'/tests/fixtures/'+cubeName);assert(cube.ok());
+ await open(cubeName,await cube.body());
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name.startsWith('Sharp cube'));
+ await showModifiers();
+ const beforeCube=await snap();
+ const keep=page.locator('label:has(#subdFlatToggle)');
+ await subd.tap();const rounded=await snap();assert.notDeepEqual(rounded.display,beforeCube.display);
+ await keep.tap();const flat=await snap();assert.notDeepEqual(flat.display,rounded.display);
+ const corners=new Set(beforeCube.verts.map(v=>v.join(',')));
+ for(let i=0;i<flat.display.length;i+=9){
+  const tri=[0,3,6].map(j=>flat.display.slice(i+j,i+j+3));
+  assert([0,1,2].some(axis=>tri.every(v=>v[axis]===tri[0][axis])&&[axis===0?0:-.5,axis===0?1:.5].includes(tri[0][axis])),'all flat children stay on the box sides');
+ }
+ const scene=await page.evaluate(async()=>{
+  const {encodeBoxlabScene}=await import('./src/boxlab-project-codec.js');
+  const d=encodeBoxlabScene(__boxlabObjectHistory.capture());d.objects[0].name='Reopened Keep Shape cube';return d;
+ });
+ assert(scene.objects[0].settings.subdFlat);
+ await open('Reopened-flat.boxlab',Buffer.from(JSON.stringify(scene)));await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Reopened Keep Shape cube');
+ await showModifiers();assert(await page.locator('#subdFlatToggle').isChecked());assert.deepEqual((await snap()).display,flat.display);
+ await bake.tap();const bakedCube=await snap();
+ assert.equal(bakedCube.faces.length,24);assert.deepEqual(bakedCube.display,flat.display);
+ assert(bakedCube.verts.slice(0,8).every(v=>corners.has(v.join(','))));
+ await page.locator('#undoBtn').tap();assert(await page.locator('#subdFlatToggle').isChecked());assert.deepEqual((await snap()).display,flat.display);
+ console.log('Keep Shape: touch toggle, sharp cube, native reopen, exact Bake parity and Undo PASS');
  assert.deepEqual(errors,[]);
  console.log('Public Modifiers button: Mirror, Subdivision, combined parity in Object/Face/Edge/Vertex, stale selection clearing, one Undo/Redo, native reopen, explains refusal, confirms removal and restores UVs/paint independently of Bake PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

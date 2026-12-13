@@ -2,12 +2,12 @@ import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1075';
 import * as THREE from 'three';
 import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.803';
 import { EditableMesh } from './mesh.js';
-import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1037';
+import { subdivide, subdivideWithCornerUVs } from './subdivision.js?v=0.36.18.1338';
 import { applyMirror } from './mirror.js';
 import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1296';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1296';
-import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1040';
-import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.277';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1338';
+import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1338';
+import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1338';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -114,12 +114,13 @@ function captureSettings() {
     mirror,
     subd: !!document.querySelector('#subdToggle')?.checked,
     subdLevel: Number(document.querySelector('#subdLevel')?.value || 1),
+    ...(document.querySelector('#subdFlatToggle')?.checked?{subdFlat:true}:{}),
     cage: !!document.querySelector('#cageToggle')?.checked
   };
 }
 
 function cloneSettings(settings = captureSettings()) {
-  return { mirror:{ ...settings.mirror }, subd:!!settings.subd, subdLevel:Number(settings.subdLevel || 1), cage:settings.cage !== false };
+  return { mirror:{ ...settings.mirror }, subd:!!settings.subd, subdLevel:Number(settings.subdLevel || 1), ...(settings.subdFlat?{subdFlat:true}:{}), cage:settings.cage !== false };
 }
 
 function restoreSettings(settings) {
@@ -130,6 +131,8 @@ function restoreSettings(settings) {
     input.checked = next;
     input.dispatchEvent(new Event('change', { bubbles:true }));
   });
+  const flat = document.querySelector('#subdFlatToggle');
+  if(flat&&flat.checked!==!!settings.subdFlat){flat.checked=!!settings.subdFlat;flat.dispatchEvent(new Event('change',{bubbles:true}));}
   const subd = document.querySelector('#subdToggle');
   if (subd && subd.checked !== !!settings.subd) {
     subd.checked = !!settings.subd;
@@ -327,19 +330,19 @@ function displayMeshFor(object) {
     const level=Math.max(1,Math.min(4,object.settings.subdLevel||1)),axes=object.settings.mirror||{},signature=globalThis.__boxlabExportAs?.topologySignature;
     const source=subdCornerUVPreviewSource(display,object,level,axes,signature,globalThis.__boxlabExportAs?.maxUVPreviewCorners??20000);
     let result=null;
-    if(source){try{result=cache.getWithCornerUVs(display,level,axes,source.payload.uvCorners);}catch{result=null;}}
+    if(source){try{result=cache.getWithCornerUVs(display,level,axes,source.payload.uvCorners,!!object.settings.subdFlat);}catch{result=null;}}
     if(result){
       inactiveSubdUVPreviews.set(result.display,{...source.payload,uvTopologySignature:signature(result.display),uvCorners:result.cornerUVs});
       globalThis.__boxlabPerformance?.cache?.(cache.hit,'inactive');
       return result.display;
     }
-    const plain=cache.get(display,level,axes);
+    const plain=cache.get(display,level,axes,!!object.settings.subdFlat);
     inactiveSubdUVPreviews.delete(plain);
     globalThis.__boxlabPerformance?.cache?.(cache.hit,'inactive');
     return plain;
   }
   inactiveSubdCaches.delete(object);
-  const plain=object.settings?.subd?subdivide(display,Math.max(1,Math.min(4,object.settings.subdLevel||1))):display;
+  const plain=object.settings?.subd?subdivide(display,Math.max(1,Math.min(4,object.settings.subdLevel||1)),!!object.settings.subdFlat):display;
   inactiveSubdUVPreviews.delete(plain);
   return applyMirror(plain, object.settings?.mirror || { x:false, y:false, z:false });
 }
