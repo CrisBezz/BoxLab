@@ -4,7 +4,7 @@ import {quadRelaxFlow,polygonRelaxFlow} from './quad-clean-core.js?v=0.36.18.132
 import {openQuadStrokeCorners,quadStrokeCorners,polygonStrokeCorners,straightQuadStroke,quadStrokeCrossing,quadStrokeGuide} from './retopo-stroke.js?v=0.36.18.1240';
 import {buildRetopoQuad} from './retopo-quad.js?v=0.36.18.1236';
 import {EditableMesh} from './mesh.js';
-import {createRetopoSurface,nearestRetopoVertex} from './retopo-surface.js?v=0.36.18.1229';
+import {createRetopoSurface,nearestRetopoVertex} from './retopo-surface.js?v=0.36.18.1328';
 import {placeToolSessionPanel} from './tool-session-panel-position.js?v=0.36.18.732';
 
 const canvas=document.querySelector('#viewport'),bar=document.querySelector('#selectionModes'),status=document.querySelector('#selectionStatus');

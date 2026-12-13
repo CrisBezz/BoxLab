@@ -13,3 +13,7 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 ## Complete core-document reset
 
 - [All five original core documents at .1300](2026-12-06-build-1300/README.md), exact Git blobs. Existing standalone roadmap archive above is retained for compatibility. The [intermediate active roadmap](https://github.com/CrisBezz/BoxLab/blob/fce124c7a0bd120aa8c0dec2ef7d7647f827dd61/ROADMAP.md) remains pinned; its candidate scope is consolidated into the current queue.
+
+## Development history volume through .1327
+
+- [December 2026 builds .1300–.1327](2026-12-13-build-1327/DEV_HISTORY.md), exact prior DEV_HISTORY.md blob `e193781559e9430c267f2494a85d4aa198fe6b51` from main at `1a13e8160ed23346f2a8561f67b1b6483083ae79`. Rotated at the active file's size budget; all prior contracts and device verdicts are retained.

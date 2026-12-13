@@ -2,7 +2,7 @@ import {bindRadialMove} from './radial-move.js?v=0.36.18.1134';
 import {bindDragSelectionPuck} from './drag-selection-puck.js?v=0.36.18.1130';
 import {compactRadialLabels} from './radial-compact-labels.js?v=0.36.18.1135';
 import { installLocalPivot } from './gizmo-local-pivot.js?v=0.36.18.1023';
-import { mountGizmoCornerControls } from './gizmo-corner-controls.js?v=0.36.18.1327';
+import { mountGizmoCornerControls } from './gizmo-corner-controls.js?v=0.36.18.1328';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';
 import * as THREE from 'three';
 
@@ -197,6 +197,10 @@ function handleSpec(el){
   return {tool:el.dataset.tool,constraint:el.dataset.constraint||'free',kind:el.dataset.kind||''};
 }
 function onHandleDown(event){
+  // A second handle must not overwrite an in-flight surface projection.
+  if(globalThis.__boxlabTransformUpgrade?.surfaceMoveActive?.()){
+    event.preventDefault();event.stopPropagation();return;
+  }
   const mode=currentMode(),mesh=state()?.mesh;
   if(mode!=='object'&&!expanded){
     gestureDebug('GIZMO HANDLE REJECT COLLAPSED',{mode,pid:event.pointerId});
