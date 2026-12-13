@@ -1,4 +1,4 @@
-import {refineWholeMeshPass} from './component-refine-brush-core.js?v=0.36.18.1339';
+import {refineWholeMeshPass} from './component-refine-brush-core.js?v=0.36.18.1342';
 
 // Optional fields: absent or zero is the established Base path.
 const percent=value=>Math.max(0,Math.min(100,Math.round(Number(value)||0)));

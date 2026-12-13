@@ -1,4 +1,4 @@
-import {createRefineBrushPlan,applyRefineBrushDab} from './component-refine-brush-core.js?v=0.36.18.1339';
+import {createRefineBrushPlan,applyRefineBrushDab} from './component-refine-brush-core.js?v=0.36.18.1342';
 import * as THREE from 'three';
 import {surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius,activeTweakIndices} from './vertex-tweak-core.js?v=0.36.18.1273';
 
@@ -76,19 +76,36 @@ menu.querySelector('#componentPinSelected').addEventListener('click',()=>{
 menu.querySelector('#componentClearPins').addEventListener('click',()=>{pinsByObject.delete(manager()?.activeObject?.());syncPins();});
 menu.querySelector('#componentTweakBrush').addEventListener('click',()=>arm('tweak'));
 menu.querySelector('#componentBrushClose').addEventListener('click',()=>menuOpen(false));
-const edgeControl=document.createElement('label');edgeControl.style.gridTemplateColumns='auto 1fr';edgeControl.innerHTML='<input type="checkbox" checked> <span>Round Sharp Edges</span>';
-row.insertBefore(edgeControl,row.querySelector('small'));
+const brushHelp=row.querySelector('small');
+const edgeControl=document.createElement('label');
+edgeControl.style.cssText='grid-template-columns:auto 1fr;min-height:40px';
+edgeControl.innerHTML='<input type="checkbox" id="smoothProtectEdges"> <span>Protect Sharp Edges</span>';
+const edgeAngleControl=document.createElement('label');
+edgeAngleControl.innerHTML='<span>Bend Limit</span><input type="range" id="smoothBendLimit" min="5" max="180" value="47" aria-label="Smooth bend limit" aria-describedby="smoothBendHint"><output for="smoothBendLimit">47°</output><small id="smoothBendHint" style="grid-column:1/-1">Bends above this angle stay sharp.</small>';
+const edgeProtect=edgeControl.querySelector('input'),edgeAngle=edgeAngleControl.querySelector('input'),edgeAngleOut=edgeAngleControl.querySelector('output');
+function syncEdgeControl(){
+ const smooth=armed&&kind==='smooth';
+ edgeControl.hidden=!smooth;edgeControl.style.display=smooth?'':'none';
+ const angle=smooth&&edgeProtect.checked;
+ edgeAngleControl.hidden=!angle;edgeAngleControl.style.display=angle?'':'none';
+ edgeAngleOut.textContent=edgeAngle.value+'°';
+ edgeAngle.setAttribute('aria-valuetext',edgeAngle.value+' degrees');
+}
+row.insertBefore(edgeControl,brushHelp);
+row.insertBefore(edgeAngleControl,edgeControl.nextSibling);
+edgeProtect.addEventListener('change',syncEdgeControl);
+edgeAngle.addEventListener('input',syncEdgeControl);
 function menuOpen(open){menu.hidden=!open;launch.setAttribute('aria-expanded',String(open));if(open)syncPins();}
 menuOpen(false);
-edgeControl.hidden=true;edgeControl.style.display='none';
+syncEdgeControl();
 function syncLauncher(){if(!component()||!quiet())menuOpen(false);syncPins();}
 function arm(which){
  if(which==='tweak'?(mode()!=='vertex'||!editable()):(!component()||!refineReady()))return false;
  document.dispatchEvent(new CustomEvent('boxlab-direct-tool-exclusive',{detail:{tool:'vertex-tweak'}}));
  kind=which;brushMode=mode();armed=true;menuOpen(false);
  button.setAttribute('aria-pressed','true');button.textContent=which==='tweak'?'Done Tweak':which==='relax'?'Done Relax':'Done Smooth';
- row.querySelector('small').textContent=which==='tweak'?'Drag surface to tweak · three-finger vertical drag resizes':'Brush with Pencil · fingers navigate · one Undo per stroke';
- edgeControl.hidden=which!=='smooth';edgeControl.style.display=which==='smooth'?'':'none';
+ brushHelp.textContent=which==='tweak'?'Drag surface to tweak · three-finger vertical drag resizes':'Brush with Pencil · fingers navigate · one Undo per stroke';
+ syncEdgeControl();
  row.dataset.floating='true';document.querySelector('#viewportWrap')?.appendChild(row);
  return true;
 }
@@ -116,7 +133,7 @@ function updateHeat(m){if(!heatMesh)return;const a=heatMesh.geometry.attributes.
 function surface(e){const s=state(),r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,s.camera);return ray.intersectObjects(s.root?.children?.filter(o=>o.visible&&o.userData?.kind==='body')||[],false)[0]||null;}
 function onPlane(e){const s=state(),r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,s.camera);return ray.ray.intersectPlane(plane,new THREE.Vector3());}
 function stop(cancel=false){if(!stroke)return;const d=stroke;stroke=null;dragGuide.hidden=true;if(cancel&&d.changed){if(state()?.mesh===d.m&&manager()?.activeId===d.object)for(let i=0;i<d.m.vertices.length;i++)d.m.vertices[i].copy(d.before.vertices[i]);}if(d.changed){if(previewFrame)flushPreview();else if(cancel)render();if(!cancel)globalThis.__boxlabHistory?.push(d.before);}clearHeat();state().controls.enabled=d.controls;try{canvas.releasePointerCapture(d.id);}catch{}if(!cancel&&d.changed)document.querySelector('#selectionStatus').textContent=(d.refine?d.kind==='relax'?'Relax':'Smooth':'Soft Tweak')+' committed · Undo restores the stroke';}
-function disarm(){stop(true);armed=false;dragGuide.hidden=true;button.setAttribute('aria-pressed','false');button.textContent='Soft Tweak';row.querySelector('small').textContent='Drag surface to tweak · three-finger vertical drag resizes';row.removeAttribute('data-floating');tools?.appendChild(row);ring.hidden=true;clearHeat();}
+function disarm(){stop(true);armed=false;syncEdgeControl();dragGuide.hidden=true;button.setAttribute('aria-pressed','false');button.textContent='Soft Tweak';brushHelp.textContent='Drag surface to tweak · three-finger vertical drag resizes';row.removeAttribute('data-floating');tools?.appendChild(row);ring.hidden=true;clearHeat();}
 button.addEventListener('click',()=>{if(armed){disarm();return;}arm('tweak');});
 slider.addEventListener('input',()=>{readout.textContent=radius()+' px';if(lastPoint&&armed)ringAt(lastPoint.x,lastPoint.y);});
 strength.addEventListener('input',()=>{strengthOut.textContent=strength.value+'%';});
@@ -137,7 +154,7 @@ function brushDown(e){
  if(kind!=='tweak'){
   const plan=createRefineBrushPlan(m);if(!plan)return;
   stroke={id:e.pointerId,m,before:original,object:manager()?.activeId,refine:plan,kind,changed:false,controls:s.controls.enabled,
-    strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius(),pins:currentPins(),roundEdges:edgeControl.querySelector('input').checked};s.controls.enabled=false;
+    strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius(),pins:currentPins(),bendAngle:kind==='smooth'&&edgeProtect.checked?Number(edgeAngle.value):null};s.controls.enabled=false;
   ringAt(e.clientX,e.clientY);refineDab(stroke,e,hit,weights);
   try{canvas.setPointerCapture(e.pointerId);}catch{}
   return;
@@ -160,7 +177,7 @@ function refineDab(d,e,hit,weights=null){
  weights??=surfaceTweakWeights(d.m,d.m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),hit.point,Math.max(1e-8,span*d.radius),hit.faceIndex,d.falloff);
  const inverse=body.matrixWorld.clone().invert(),eye=s.camera.position.clone().applyMatrix4(inverse),ortho=s.camera.isOrthographicCamera?s.camera.getWorldDirection(new THREE.Vector3()).negate().transformDirection(inverse):null;
  const pressure=e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;
- if(applyRefineBrushDab(d.m,d.refine,weights,{kind:d.kind,pins:d.pins,roundEdges:d.roundEdges,strength:d.strength*(.35+.65*pressure),view:p=>ortho||eye.clone().sub(p).normalize()})){
+ if(applyRefineBrushDab(d.m,d.refine,weights,{kind:d.kind,pins:d.pins,bendAngle:d.bendAngle,strength:d.strength*(.35+.65*pressure),view:p=>ortho||eye.clone().sub(p).normalize()})){
    d.changed=true;requestPreview();
  }
 }

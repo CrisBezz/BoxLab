@@ -4,6 +4,7 @@ const MAX_VERTICES=8000;
 export function createRefineBrushPlan(mesh){
  const vertices=mesh?.vertices,faces=mesh?.faces;
  if(!vertices?.length||vertices.length>MAX_VERTICES||!faces?.length||faces.length>8000)return null;
+ const bendCosines=new Float64Array(vertices.length).fill(1);
  const neighbors=vertices.map(()=>[]),incident=vertices.map(()=>[]),rails=vertices.map(()=>[]),normals=faces.map(face=>{
   const origin=vertices[face[0]],normal=origin.clone().set(0,0,0);
   for(let i=1;i+1<face.length;i++)normal.add(vertices[face[i]].clone().sub(origin).cross(vertices[face[i+1]].clone().sub(origin)));
@@ -12,10 +13,15 @@ export function createRefineBrushPlan(mesh){
  for(const {a,b,faces:owners} of mesh.edges()){
   neighbors[a].push(b);neighbors[b].push(a);
   if(owners.length!==2||(mesh.creases?.get(mesh.edgeKey(a,b))??0)>0){fixed.add(a);fixed.add(b);}
-  else if(normals[owners[0]].dot(normals[owners[1]])<.68){rails[a].push(b);rails[b].push(a);}
+  else{
+   const cosine=normals[owners[0]].dot(normals[owners[1]]);
+   bendCosines[a]=Math.min(bendCosines[a],cosine);
+   bendCosines[b]=Math.min(bendCosines[b],cosine);
+   if(cosine<.68){rails[a].push(b);rails[b].push(a);}
+  }
  }
  faces.forEach((f,i)=>f.forEach(j=>incident[j].push(i)));
- return {neighbors,incident,fixed,rails};
+ return {neighbors,incident,fixed,rails,bendCosines};
 }
 function triangle(a,b,c){return b.clone().sub(a).cross(c.clone().sub(a));}
 function refinementDelta(mesh,plan,source,index,{kind,strength,view,weight=1}){
@@ -48,12 +54,15 @@ function refinementDelta(mesh,plan,source,index,{kind,strength,view,weight=1}){
   delta.multiplyScalar(Math.min(amount,distance*.33)*Math.min(1,strength)*weight/amount);
  return delta;
 }
-export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=null,pins=null,roundEdges=true}={}){
+export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=null,pins=null,roundEdges=true,bendAngle=null}={}){
  if(!plan||!['relax','smooth'].includes(kind)||!(strength>0))return false;
+ // A finite angle protects bends steeper than its surface-normal difference.
+ const angleLimit=kind==='smooth'&&Number.isFinite(bendAngle)?Math.cos(Math.max(0,Math.min(180,bendAngle))*Math.PI/180):null;
  const source=mesh.vertices.map(v=>v.clone()),targets=[];
  for(let index=0;index<source.length;index++){
   const w=weights[index],adjacent=plan.neighbors[index];
-  if(!(w>.025)||plan.fixed.has(index)||pins?.has(index)||(!roundEdges&&kind==='smooth'&&plan.rails[index].length)||adjacent.length<3||plan.incident[index].length<3)continue;
+  const protectsBend=kind==='smooth'&&(angleLimit===null?(!roundEdges&&plan.rails[index].length>0):plan.bendCosines[index]+1e-9<angleLimit);
+  if(!(w>.025)||plan.fixed.has(index)||pins?.has(index)||protectsBend||adjacent.length<3||plan.incident[index].length<3)continue;
   targets.push({index,w});
  }
  targets.sort((a,b)=>b.w-a.w);

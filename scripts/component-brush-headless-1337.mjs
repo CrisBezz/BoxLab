@@ -5,13 +5,13 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
  const origin='http://127.0.0.1:'+server.address().port;
- await page.goto(origin);await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.());
+ await page.goto(origin,{waitUntil:'commit'});await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.(),undefined,{timeout:90000});
  const name='component-brush-1337.boxlab',sample=await page.request.get(origin+'/tests/fixtures/'+name);assert(sample.ok());
  page.on('dialog',d=>d.accept());
- const open=async(name,buffer)=>{
+ const open=async(name,buffer,vertices=25)=>{
   await page.locator('#projectOpenBasicInput').setInputFiles({name,mimeType:'application/octet-stream',buffer});
-  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')&&
-    __boxlabBridgeState.mesh.vertices.length===25);
+  await page.waitForFunction(count=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')&&
+    __boxlabBridgeState.mesh.vertices.length===count,vertices);
  };
  await open(name,await sample.body());
  const snap=()=>page.evaluate(()=>{
@@ -91,6 +91,35 @@ try{
  await pen('pointerdown',p);await pen('pointerup',p);
  assert.notDeepEqual((await snap()).verts[12],afterPins.verts[12],'cleared centre can move again');
  assert.deepEqual(errors,[]);
+ await page.locator('#vertexTweakBtn').tap();
+ const cubeName='flat-subdivide-1338.boxlab',cube=await page.request.get(origin+'/tests/fixtures/'+cubeName);assert(cube.ok());
+ await open(cubeName,await cube.body(),8);
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name.startsWith('Sharp cube'));
+ await openBrushes('vertex',[6]);await page.locator('#componentSmoothBrush').tap();
+ const protect=page.locator('label:has(#smoothProtectEdges)'),limit=page.locator('#smoothBendLimit');
+ assert(!await page.locator('#smoothProtectEdges').isChecked());assert(await limit.isHidden());
+ await page.evaluate(()=>{
+  const {camera,controls}=__boxlabBridgeState;camera.position.set(3,2,3);controls.target.set(.5,0,0);controls.update();camera.updateMatrixWorld(true);
+ });
+ const c=await at(6),opposite=await at(0),point={x:c.x*.94+opposite.x*.06,y:c.y*.94+opposite.y*.06};
+ const beforeAngle=await snap();
+ await pen('pointerdown',point);await pen('pointerup',point);
+ assert.notDeepEqual((await snap()).verts[6],beforeAngle.verts[6],'default still rounds free corners');
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),beforeAngle);
+ await protect.tap();assert(await limit.isVisible());assert.equal(await limit.getAttribute('aria-valuetext'),'47 degrees');
+ await pen('pointerdown',point);await pen('pointerup',point);
+ assert.deepEqual(await snap(),beforeAngle,'90-degree corners stay fixed below the bend tolerance');
+ const box=await limit.boundingBox();
+ await limit.tap({position:{x:box.width*.70,y:box.height/2}});
+ assert(Number(await limit.inputValue())>90);
+ await pen('pointerdown',point);await pen('pointerup',point);
+ const angleResult=await snap();assert.notDeepEqual(angleResult.verts[6],beforeAngle.verts[6]);assert.equal(angleResult.steps,beforeAngle.steps+1);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),beforeAngle);
+ await page.locator('#vertexTweakBtn').tap();
+ await openBrushes('vertex',[6]);await page.locator('#componentRelaxBrush').tap();
+ assert(await protect.isHidden());assert(await limit.isHidden());
+ assert.deepEqual(errors,[]);
+ console.log('Smooth Bend Limit: native cube, default rounds, touch angle protects and unlocks 90° corners, one Undo, controls hidden in Relax PASS');
  console.log('Radial Brushes and additive Vertex/Edge/Face pins; neighbours move, Clear Pins restores movement PASS');
  console.log('Native Open: Pencil Relax/Smooth in Vertex, Edge and Face; touch navigation, Cancel, one Undo/Redo and native reopen PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

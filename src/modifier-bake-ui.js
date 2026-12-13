@@ -1,4 +1,4 @@
-import {hasMeshRefinement,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1339';
+import {hasMeshRefinement,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1342';
 import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1339';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1339';
 import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1340';
