@@ -39,9 +39,50 @@ const referenceMaterial = new THREE.ShaderMaterial({
     }
   `
 });
-// Render the Retopo pass after opaque scene geometry. A single unlit fill
-// keeps both GPU triangles of a nonplanar quad the same colour.
-const quadMaterial = new THREE.MeshBasicMaterial({color:0xf3b34a,depthTest:false,depthWrite:false});
+// Keep the depth-free Retopo pass, but light each native polygon as one face.
+const quadMaterial = new THREE.MeshBasicMaterial({color:0xf3b34a,depthTest:false,depthWrite:false,toneMapped:false});
+const flatQuadMaterial = quadMaterial.clone();
+flatQuadMaterial.color=quadMaterial.color;
+quadMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute vec3 retopoPatchNormal;\nvarying vec3 vRetopoPatchNormal;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>','#include <begin_vertex>\nvRetopoPatchNormal = normalMatrix * retopoPatchNormal;');
+  shader.fragmentShader='varying vec3 vRetopoPatchNormal;\n'+shader.fragmentShader.replace(
+    '#include <opaque_fragment>',`
+      float facing = dot(vRetopoPatchNormal, vRetopoPatchNormal) > 0.0001
+        ? dot(normalize(vRetopoPatchNormal), normalize(vec3(-0.84, 0.43, 0.38))) : 1.0;
+      outgoingLight *= 0.70 + 0.30 * clamp(facing, -0.5, 1.0);
+      #include <opaque_fragment>
+    `);
+};
+const sharpEdgeCosine=Math.cos(25*Math.PI/180);
+function polygonNormals(mesh){
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),cross=new THREE.Vector3();
+  return mesh.faces.map(face=>{
+    const n=new THREE.Vector3(),origin=mesh.vertices[face[0]];
+    for(let i=1;i+1<face.length;i++){
+      a.subVectors(mesh.vertices[face[i]],origin);
+      b.subVectors(mesh.vertices[face[i+1]],origin);
+      n.add(cross.crossVectors(a,b));
+    }
+    return n.normalize();
+  });
+}
+function setPatchNormals(geometry,faces,normals){
+  const position=geometry.getAttribute('position');
+  if(!position?.count||geometry.index||position.count!==faces.reduce((n,f)=>n+Math.max(0,f.length-2)*3,0))return false;
+  let attr=geometry.getAttribute('retopoPatchNormal');
+  if(attr?.count!==position.count){
+    attr=new THREE.BufferAttribute(new Float32Array(position.count*3),3);
+    geometry.setAttribute('retopoPatchNormal',attr);
+  }
+  let index=0;
+  faces.forEach((face,i)=>{
+    const n=normals[i],end=index+Math.max(0,face.length-2)*3;
+    while(index<end)attr.setXYZ(index++,n.x,n.y,n.z);
+  });
+  attr.needsUpdate=true;
+  return true;
+}
 const quadColorKey = 'boxlab.retopo.quadColor';
 
 export function getRetopoQuadColor() {
@@ -88,7 +129,6 @@ export function applyRetopoDisplay(body, id, mesh, session) {
     return true;
   }
   if (id !== session.retopoId) return false;
-  body.material = quadMaterial;
   const originalOrder = body.renderOrder;
   body.renderOrder = 90;
   // The fill is already evaluated by the scene renderer. Reuse that same
@@ -111,7 +151,14 @@ export function applyRetopoDisplay(body, id, mesh, session) {
     mesh=applyMirror(mesh,{x:true});
   }
   function cleanupGhost(){if(ghost){body.remove(ghost);ghost.geometry.dispose();}}
-  const segments = mesh.edges();
+  const normals=polygonNormals(mesh);
+  body.material=setPatchNormals(body.geometry,mesh.faces,normals)?quadMaterial:flatQuadMaterial;
+  const segments=mesh.edges().map(edge=>{
+    const {a,b,faces}=edge;
+    const accent=faces.length!==2||(mesh.creases?.get(mesh.edgeKey(a,b))??0)>0||
+      normals[faces[0]].dot(normals[faces[1]])<sharpEdgeCosine;
+    return {a,b,faces,accent};
+  });
   if (!segments.length) {
     body.userData.boxlabRetopoCleanup = ()=>{body.renderOrder = originalOrder;cleanupGhost();};
     return true;
@@ -123,13 +170,6 @@ export function applyRetopoDisplay(body, id, mesh, session) {
   edges.renderOrder = 91;
   edges.frustumCulled = false;
   edges.raycast = ()=>{};
-  const normals = mesh.faces.map(face=>{
-    const normal = new THREE.Vector3();
-    for(let i=0;i<face.length;i++){
-      normal.add(new THREE.Vector3().crossVectors(mesh.vertices[face[i]],mesh.vertices[face[(i+1)%face.length]]));
-    }
-    return normal;
-  });
   const eye = new THREE.Vector3(), direction = new THREE.Vector3();
   const visible = [];
   edges.onBeforeRender = (renderer,scene,camera)=>{
@@ -141,8 +181,10 @@ export function applyRetopoDisplay(body, id, mesh, session) {
     }
     const starts=geometry.getAttribute('instanceStart'),ends=geometry.getAttribute('instanceEnd');
     let index=0;
-    for(const {a,b,faces} of segments){
+    for(const {a,b,faces,accent} of segments){
       if(faces.length&&!faces.some(face=>visible[face]))continue;
+      // Keep the visible outline, creases and bends, but not coplanar grid lines.
+      if(!accent&&faces.every(face=>visible[face]))continue;
       const start=mesh.vertices[a],end=mesh.vertices[b];
       starts.setXYZ(index,start.x,start.y,start.z);
       ends.setXYZ(index,end.x,end.y,end.z);
