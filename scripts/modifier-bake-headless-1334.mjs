@@ -7,7 +7,13 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;
  await page.goto(origin);await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.());
  const sampleName='modifier-bake-1334.boxlab',sample=await page.request.get(origin+'/tests/fixtures/'+sampleName);assert(sample.ok());
- page.on('dialog',d=>d.accept());
+ let confirmReset=false,resetDialogs=0;
+ page.on('dialog',d=>{
+  if(d.message().startsWith('Remove all UVs and paint')){
+   resetDialogs++;return confirmReset?d.accept():d.dismiss();
+  }
+  return d.accept();
+ });
  const open=async(name,buffer)=>{
   await page.locator('#projectOpenBasicInput').setInputFiles({name,mimeType:'application/octet-stream',buffer});
   await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab'));
@@ -111,6 +117,36 @@ try{
  await page.touchscreen.tap(point.x+point.width/2,point.y+point.height/2);
  assert.deepEqual(await snap(),blocked);
  assert.match(await page.locator('#selectionStatus').textContent(),/cannot retain marked creases/);
+ const paintedName='modifier-bake-painted-1336.boxlab',painted=await page.request.get(origin+'/tests/fixtures/'+paintedName);assert(painted.ok());
+ await open(paintedName,await painted.body());
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Painted half-box');
+ await showModifiers();
+ const remove=page.locator('#bakeRemoveUVPaintBtn');
+ const resources=()=>page.evaluate(()=>{
+  const o=__boxlabObjectManager.activeObject();
+  return {uv:o.glbPassthrough?.uvCorners??null,pixel:o.colourPaint?.pixels?.[0]??null};
+ });
+ const original=await snap(),originalData=await resources();
+ assert.equal(originalData.pixel,218);assert(originalData.uv?.length);
+ assert(await bake.isDisabled());assert(await remove.isEnabled());
+ const blockedBake=await bake.boundingBox();assert(blockedBake);
+ await page.touchscreen.tap(blockedBake.x+blockedBake.width/2,blockedBake.y+blockedBake.height/2);
+ assert.deepEqual(await resources(),originalData);assert.deepEqual(await snap(),original);assert.equal(resetDialogs,0);
+ await remove.tap();
+ assert.equal(resetDialogs,1);assert.deepEqual(await resources(),originalData);assert.deepEqual(await snap(),original);
+ confirmReset=true;
+ await remove.tap();
+ const cleared=await snap();
+ assert.equal(cleared.undo,original.undo+1);
+ assert.deepEqual(cleared,{...original,undo:original.undo+1},'geometry and switches stay intact');
+ assert.deepEqual(await resources(),{uv:null,pixel:null});
+ assert(await bake.isEnabled());assert(await remove.isHidden());
+ await bake.tap();
+ assert.equal((await snap()).faces.length,40);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),cleared);
+ assert.deepEqual(await resources(),{uv:null,pixel:null});
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),original);
+ assert.deepEqual(await resources(),originalData);
  assert.deepEqual(errors,[]);
- console.log('Public Modifiers button: Mirror, Subdivision, combined parity in Object/Face/Edge/Vertex, stale selection clearing, one Undo/Redo, native reopen and explained refusal PASS');
+ console.log('Public Modifiers button: Mirror, Subdivision, combined parity in Object/Face/Edge/Vertex, stale selection clearing, one Undo/Redo, native reopen, explains refusal, confirms removal and restores UVs/paint independently of Bake PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

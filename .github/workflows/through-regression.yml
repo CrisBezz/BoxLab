@@ -63,7 +63,7 @@ jobs:
         run: node scripts/retopo-reference-edges-headless-1332.mjs
       - name: Test curved Retopo rim brushes with a welded mirror seam
         run: node scripts/retopo-rim-headless-1333.mjs
-      - name: Test Modifier Bake with active component modes and guarded meshes
+      - name: Test Modifier Bake and confirmed native UV/paint removal
         run: node scripts/modifier-bake-headless-1334.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser

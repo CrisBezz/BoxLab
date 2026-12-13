@@ -1,3 +1,4 @@
+import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1290';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1296';
 import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1296';
 
@@ -40,7 +41,19 @@ function readTarget(){
     const error=(subd?subdBaseUVError:mirrorBaseUVError)(staged,mesh,signature());
     if(error)reason=humanReason(error);
   }
-  return {subd,mirrored,reason,m,id:object?.id,editMode};
+  return {subd,mirrored,reason,m,id:object?.id,editMode,object,mesh};
+}
+
+function resetTarget({subd,mirrored,object,mesh,editMode}){
+  if(!(subd||mirrored)||!object||!mesh||object.locked||object.kind==='reference'||object.sourceId||
+    object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.materials||object.textures||object.normalPaint||
+    mesh.uvs||mesh.faceUVs||mesh.uvLayers||mesh.materialSlots||
+    globalThis.__boxlabObjectSelection?.ids?.size>1||globalThis.__boxlabRetopo?.active||
+    globalThis.__boxlabViewportPaint?.active||busy()||!['object','face','edge','vertex'].includes(editMode)||
+    !history()?.capture||!history()?.checkpointSnapshot)return false;
+  const uv=object.glbPassthrough;
+  if(uv&&(uv.source!=='boxlab'||Object.keys(uv).some(key=>!['version','source','uvTopologySignature','uvCorners'].includes(key))))return false;
+  return !!(uv?.uvCorners?.some(Boolean)||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint);
 }
 
 function humanReason(error){
@@ -55,13 +68,14 @@ function install(){
   const block=document.createElement('section');
   block.className='boxlab-bake-modifier';
   block.style.cssText='display:grid;gap:5px;margin-top:12px;';
-  block.innerHTML='<button type="button" id="bakeModifiersBtn" aria-disabled="true" style="min-height:42px;margin:0" aria-describedby="bakeModifiersHint">Bake Modifiers</button><small id="bakeModifiersHint" role="status" style="font-size:12px;line-height:1.3"></small>';
+  block.innerHTML='<button type="button" id="bakeModifiersBtn" aria-disabled="true" style="min-height:42px;margin:0" aria-describedby="bakeModifiersHint">Bake Modifiers</button><small id="bakeModifiersHint" role="status" style="font-size:12px;line-height:1.3"></small><button type="button" id="bakeRemoveUVPaintBtn" class="danger" style="min-height:42px;margin:0" hidden>Remove UVs &amp; Paint</button>';
   content.append(block);
-  const button=block.querySelector('button'),hint=block.querySelector('small');
+  const button=block.querySelector('#bakeModifiersBtn'),hint=block.querySelector('small'),remove=block.querySelector('#bakeRemoveUVPaintBtn');
   let queued=false;
   function refresh(){
     if(!drawer.open)return;
-    const {subd,mirrored,reason}=readTarget();
+    const target=readTarget(),{subd,mirrored,reason}=target;
+    remove.hidden=!resetTarget(target);
     button.textContent=subd?(mirrored?'Bake SubD + Mirror':'Bake Subdivision'):mirrored?'Bake Mirror':'Bake Modifiers';
     button.setAttribute('aria-disabled',String(!!reason));
     button.style.opacity=reason?'0.72':'';
@@ -88,6 +102,22 @@ function install(){
     refresh();
     if(status)status.textContent=result?.ok?label+' baked into editable mesh · Undo restores preview':
       'Bake refused · '+humanReason(result?.reason||'could not evaluate the mesh');
+  });
+  remove.addEventListener('click',()=>{
+    const target=readTarget();
+    if(!resetTarget(target))return refresh();
+    const name=target.object.name||'this object';
+    if(!confirm(`Remove all UVs and paint from “${name}”? The mesh, modifiers and other objects stay unchanged. This is a separate Undo step from Bake.`))return;
+    const current=readTarget();
+    if(current.object!==target.object||current.mesh!==target.mesh||!resetTarget(current))return refresh();
+    const result=clearNativePaint(current.object,current.mesh,history(),true);
+    if(result.ok&&result.changed){
+      current.m.saveActive();
+      document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    refresh();
+    if(status)status.textContent=result.ok?'UVs & paint removed · Undo to restore · Bake is separate':
+      `Nothing removed · ${result.reason}`;
   });
   drawer.addEventListener('toggle',queue);
   document.addEventListener('change',e=>{if(e.target.closest?.('[data-mirror-axis],#subdToggle,#subdLevel'))queue();});
