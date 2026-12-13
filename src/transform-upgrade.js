@@ -201,7 +201,8 @@ function beginGizmoGesture(spec,event){
   }
   const start=planePoint(event,plane,camera);
   if(!start){return false;}
-  const cs=screenPoint(c,camera);
+  const cs=screenPoint(c,camera),weights=globalThis.__boxlabGizmoFalloff?.weights?.(mesh,indices,t);
+  globalThis.__boxlabGizmoFalloff?.close?.();
   gesture={
     id:event.pointerId,mesh,camera,m,ids,indices,hitIndex:ids[0]??0,t,
     center:c,centerScreen:cs,start,startX:event.clientX,startY:event.clientY,
@@ -211,7 +212,8 @@ function beginGizmoGesture(spec,event){
     gizmoOwned:true,
     screenRotate:t==='rotate'&&spec.kind==='screen',
     gizmoConstraint:spec.constraint||'free',
-    original:new Map(indices.map(i=>[i,mesh.vertices[i].clone()])),
+    weights,history:globalThis.__boxlabHistory,
+    original:new Map((weights?[...weights.keys()]:indices).map(i=>[i,mesh.vertices[i].clone()])),
     before:mesh.clone(),changed:false,snap:null
   };
   if(status)status.textContent=`Component Gizmo • ${t[0].toUpperCase()+t.slice(1)} • ${axis?axis.toUpperCase():spec.constraint==='free'?'Free':spec.constraint}`;
@@ -220,7 +222,9 @@ function beginGizmoGesture(spec,event){
 }
 document.addEventListener('pointerdown',startGesture,true);
 
-document.addEventListener('pointermove',event=>{const g=gesture;if(!g||g.id!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();const dx=event.clientX-g.startX,dy=event.clientY-g.startY,d=new THREE.Vector2(dx,dy);if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const inferred=applyReferenceInference(g,delta,event);delta=inferred.delta;g.snap=inferred.snap;g.indices.forEach(i=>g.mesh.vertices[i].add(delta));globalThis.__boxlabLocalPivot?.update?.(g,{delta});if(status)status.textContent=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${g.snap?` • Reference ${g.snap.type}`:''}`;}else if(g.t==='scale'){
+document.addEventListener('pointermove',event=>{const g=gesture;if(!g||g.id!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();const dx=event.clientX-g.startX,dy=event.clientY-g.startY,d=new THREE.Vector2(dx,dy);if(g.weights&&(state()?.mesh!==g.mesh||g.history!==globalThis.__boxlabHistory)){
+  finish({type:'pointercancel',pointerId:g.id,preventDefault(){},stopImmediatePropagation(){}});return;
+}if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;if(!g.weights)globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const inferred=applyReferenceInference(g,delta,event);delta=inferred.delta;g.snap=inferred.snap;if(g.weights){for(const [i,w] of g.weights)g.mesh.vertices[i].addScaledVector(delta,w);}else g.indices.forEach(i=>g.mesh.vertices[i].add(delta));globalThis.__boxlabLocalPivot?.update?.(g,{delta});if(status)status.textContent=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${g.snap?` • Reference ${g.snap.type}`:''}`;}else if(g.t==='scale'){
   clearRefVisual();
   let gestureAmount;
   if(g.gizmoOwned&&g.axis){
@@ -236,7 +240,10 @@ document.addEventListener('pointermove',event=>{const g=gesture;if(!g||g.id!==ev
   g.indices.forEach(i=>scalePoint(g.mesh.vertices[i],g.center,g.axis,factor,g.localFrame));globalThis.__boxlabLocalPivot?.update?.(g,{factor,axis:g.axis});
   if(status)status.textContent=`Scale • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → Uniform':'Uniform'} • ${factor.toFixed(2)}×${detent.snapped?' • detent':''}`;
 }else{clearRefVisual();const cv=new THREE.Vector2(event.clientX,event.clientY).sub(g.centerScreen);let angle;if(g.startVector.length()>18&&cv.length()>18){const a=g.startVector.clone().normalize(),b=cv.clone().normalize();angle=Math.atan2(a.x*b.y-a.y*b.x,THREE.MathUtils.clamp(a.dot(b),-1,1));}else angle=dx*.012;if(g.gizmoOwned&&g.axis&&axisVector(g.axis,g).dot(g.camera.getWorldDirection(new THREE.Vector3()))<0)angle=-angle;const giz=activeGizmoSpec();let deg=THREE.MathUtils.radToDeg(angle),detent={value:deg,snapped:false};if(giz?.tool==='rotate'){detent=softAngleDetent(deg);deg=detent.value;angle=THREE.MathUtils.degToRad(deg);}else if(angleSnap){deg=Math.round(deg/15)*15;angle=THREE.MathUtils.degToRad(deg);}const av=g.axis?axisVector(g.axis,g):(()=>{const a=new THREE.Vector3();g.camera.getWorldDirection(a);return a.normalize();})(),q=new THREE.Quaternion().setFromAxisAngle(av,angle);g.indices.forEach(i=>g.mesh.vertices[i].sub(g.center).applyQuaternion(q).add(g.center));globalThis.__boxlabLocalPivot?.update?.(g,{rotation:q});if(status)status.textContent=`Rotate • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → View':'View'} • ${deg.toFixed(1)}°${detent.snapped?' • detent':''}`;}render();},true);
-function finish(event){const g=gesture;if(!g||g.id!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();clearRefVisual();if(event.type==='pointercancel'&&g.changed){restore(g);globalThis.__boxlabLocalPivot?.restore?.(g);render();}else if(event.type==='pointerup'&&!g.changed&&!g.gizmoOwned&&g.m!=='object'&&Number.isInteger(g.hitIndex)){const current=selected();bridge()?.set?.(g.m,current.filter(i=>i!==g.hitIndex));if(status)status.textContent=`${g.m[0].toUpperCase()+g.m.slice(1)} selection toggled • ${g.t[0].toUpperCase()+g.t.slice(1)} still armed`;}if(g.gizmoOwned&&(event.type==='pointercancel'||!g.changed))globalThis.__boxlabTotalGizmo?.resetTransient?.({hideFloat:true});gesture=null;if(g.changed&&status)status.textContent=`${g.t[0].toUpperCase()+g.t.slice(1)} committed${g.snap?` • reference ${g.snap.type}`:''} • ${g.axis?g.axis.toUpperCase():g.auto||axisSnapOn()?'auto':'free'} • selection preserved`;if(g.changed&&event.type==='pointerup'){
+function finish(event){const g=gesture;if(!g||g.id!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();clearRefVisual();
+if(g.weights&&(state()?.mesh!==g.mesh||g.history!==globalThis.__boxlabHistory))event={...event,type:'pointercancel'};
+if(g.weights&&event.type==='pointerup'&&g.changed&&[...g.original].some(([i,v])=>!g.mesh.vertices[i].equals(v)))g.history?.push(g.before);
+if(event.type==='pointercancel'&&g.changed){restore(g);globalThis.__boxlabLocalPivot?.restore?.(g);render();}else if(event.type==='pointerup'&&!g.changed&&!g.gizmoOwned&&g.m!=='object'&&Number.isInteger(g.hitIndex)){const current=selected();bridge()?.set?.(g.m,current.filter(i=>i!==g.hitIndex));if(status)status.textContent=`${g.m[0].toUpperCase()+g.m.slice(1)} selection toggled • ${g.t[0].toUpperCase()+g.t.slice(1)} still armed`;}if(g.gizmoOwned&&(event.type==='pointercancel'||!g.changed))globalThis.__boxlabTotalGizmo?.resetTransient?.({hideFloat:true});gesture=null;if(g.changed&&status)status.textContent=`${g.t[0].toUpperCase()+g.t.slice(1)} committed${g.snap?` • reference ${g.snap.type}`:''} • ${g.axis?g.axis.toUpperCase():g.auto||axisSnapOn()?'auto':'free'} • selection preserved`;if(g.changed&&event.type==='pointerup'){
   if(g.t==='rotate'&&g.m==='object'){
     globalThis.__boxlabTotalGizmo?.completeExactEntry?.({
       tool:'rotate',

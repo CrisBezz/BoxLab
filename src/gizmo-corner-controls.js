@@ -1,5 +1,6 @@
 // Local gizmo shortcuts reuse the authoritative toolbar actions.
 export const gizmoIcons={
+ falloff:'<circle cx="12" cy="12" r="8" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
  tools:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/><circle cx="12" cy="2" r="1"/><circle cx="22" cy="12" r="1"/><circle cx="12" cy="22" r="1"/><circle cx="2" cy="12" r="1"/>',
  focus:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="2"/>',
  frame:'<path d="M3 8V3h5m8 0h5v5M3 16v5h5m13-5v5h-5M9 9 4 4m11 5 5-5M9 15l-5 5m11-5 5 5"/>',
@@ -16,18 +17,19 @@ export const gizmoIcons={
 };
 export function mountGizmoCornerControls(root,{openTools,currentMode,isBusy=()=>false}={}){
  const doc=root.ownerDocument||document,controls=new Map(),groups=[];
- const clusters=[['tl',[['tools','Radial tools']]],['tr',[['focus','Focus view'],['frame','Frame all']]],['br',[['pivot','Edit local pivot'],['space','World / Local pivot']]],['bl',[['multi','Object multi-select'],['align','Align components']]]];
+ const clusters=[['tl',[['tools','Radial tools'],...(globalThis.__boxlabGizmoFalloff?[['falloff','Vertex Falloff']]:[])]],['tr',[['focus','Focus view'],['frame','Frame all']]],['br',[['pivot','Edit local pivot'],['space','World / Local pivot']]],['bl',[['multi','Object multi-select'],['align','Align components']]]];
  for(const [corner,items] of clusters){
   const group=doc.createElement('div');group.className='tg-corner tg-corner-'+corner;group.dataset.corner=corner;
   for(const [action,label] of items){const b=doc.createElement('button');b.type='button';b.className='tg-shortcut';b.dataset.gizmoAction=action;b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+gizmoIcons[action==='align'?'alignVertex':action]+'</svg>';group.appendChild(b);controls.set(action,b);
    b.addEventListener('pointerdown',e=>e.stopPropagation());
    // Keep the opener under the finger until click, otherwise touch synthesis can hit the newly revealed sector.
    if(action==='tools')b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!b.disabled&&!isBusy())openTools?.();});
-   if(action!=='tools')b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(b.disabled||isBusy())return;if(action==='pivot'){globalThis.__boxlabLocalPivot?.toggleEdit?.();sync();return;}if(action==='space'){globalThis.__boxlabLocalPivot?.toggleSpace?.();sync();return;}if(action==='align'){globalThis.__boxlabComponentAlignViewportSession?.openFromHub?.();sync();return;}if(action==='objects'){globalThis.__boxlabObjectListViewport?.toggle?.();sync();return;}const target=resolve(action);if(target&&!target.disabled)target.click();sync();});
+   if(action!=='tools')b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(b.disabled||isBusy())return;if(action==='falloff'){globalThis.__boxlabGizmoFalloff?.toggle?.();sync();return;}if(action==='pivot'){globalThis.__boxlabLocalPivot?.toggleEdit?.();sync();return;}if(action==='space'){globalThis.__boxlabLocalPivot?.toggleSpace?.();sync();return;}if(action==='align'){globalThis.__boxlabComponentAlignViewportSession?.openFromHub?.();sync();return;}if(action==='objects'){globalThis.__boxlabObjectListViewport?.toggle?.();sync();return;}const target=resolve(action);if(target&&!target.disabled)target.click();sync();});
   }
   root.appendChild(group);groups.push(group);
  }
  function resolve(action){
+  if(action==='falloff')return globalThis.__boxlabGizmoFalloff?.available?.()?{disabled:false}:null;
   if(action==='pivot'||action==='space')return globalThis.__boxlabLocalPivot?.available?.()?{disabled:false}:null;
   if(action==='align')return globalThis.__boxlabComponentAlignViewportSession?.available?.()?{disabled:false}:null;
   if(action==='objects')return globalThis.__boxlabObjectListViewport?.available?.()?{disabled:false}:null;
@@ -38,8 +40,9 @@ export function mountGizmoCornerControls(root,{openTools,currentMode,isBusy=()=>
   const busy=isBusy(),mode=currentMode?.(),pivotEditing=!!globalThis.__boxlabLocalPivot?.editing?.();
   for(const [action,b] of controls){
    const target=action==='tools'?null:resolve(action);
-   b.hidden=(pivotEditing&&!['pivot','space'].includes(action))||(['multi','objects'].includes(action)&&mode!=='object')||(action==='align'&&!['vertex','edge','face'].includes(mode));
+   b.hidden=(pivotEditing&&!['pivot','space'].includes(action))||(['multi','objects'].includes(action)&&mode!=='object')||(action==='align'&&!['vertex','edge','face'].includes(mode))||(action==='falloff'&&!target);
    b.disabled=busy||(pivotEditing&&!['pivot','space'].includes(action))||(action!=='tools'&&(!target||target.disabled))||(['multi','objects'].includes(action)&&mode!=='object');
+   if(action==='falloff')b.setAttribute('aria-pressed',String(!!globalThis.__boxlabGizmoFalloff?.enabled?.()));
    if(action==='pivot'){b.setAttribute('aria-pressed',String(!!globalThis.__boxlabLocalPivot?.editing?.()));}
    if(action==='space'){const local=!!globalThis.__boxlabLocalPivot?.local?.();b.setAttribute('aria-pressed',String(local));b.title=local?'Local pivot / axes — switch to World':'World axes / selection centre — switch to Local';b.setAttribute('aria-label',b.title);if(b.dataset.space!==(local?'local':'world'))b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+gizmoIcons[local?'localSpace':'space']+'</svg>';b.dataset.space=local?'local':'world';}
    if(action==='multi'){b.setAttribute('aria-pressed',globalThis.__boxlabObjectSelection?.multi?'true':'false');}
