@@ -1,0 +1,62 @@
+// One native Base-mesh brush kernel. Relax redistributes tangentially;
+// Smooth also rounds along the normal. No topology or UV changes.
+const MAX_VERTICES=8000;
+export function createRefineBrushPlan(mesh){
+ const vertices=mesh?.vertices,faces=mesh?.faces;
+ if(!vertices?.length||vertices.length>MAX_VERTICES||!faces?.length||faces.length>8000)return null;
+ const neighbors=vertices.map(()=>[]),incident=vertices.map(()=>[]),normals=faces.map(face=>{
+  const origin=vertices[face[0]],normal=origin.clone().set(0,0,0);
+  for(let i=1;i+1<face.length;i++)normal.add(vertices[face[i]].clone().sub(origin).cross(vertices[face[i+1]].clone().sub(origin)));
+  return normal.normalize();
+ }),fixed=new Set();
+ for(const {a,b,faces:owners} of mesh.edges()){
+  neighbors[a].push(b);neighbors[b].push(a);
+  if(owners.length!==2||(mesh.creases?.get(mesh.edgeKey(a,b))??0)>0||
+    normals[owners[0]].dot(normals[owners[1]])<.68){fixed.add(a);fixed.add(b);}
+ }
+ faces.forEach((f,i)=>f.forEach(j=>incident[j].push(i)));
+ return {neighbors,incident,fixed};
+}
+function triangle(a,b,c){return b.clone().sub(a).cross(c.clone().sub(a));}
+export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=null}={}){
+ if(!plan||!['relax','smooth'].includes(kind)||!(strength>0))return false;
+ const source=mesh.vertices.map(v=>v.clone()),targets=[];
+ for(let index=0;index<source.length;index++){
+  const w=weights[index],adjacent=plan.neighbors[index];
+  if(!(w>.025)||plan.fixed.has(index)||adjacent.length<3||plan.incident[index].length<3)continue;
+  targets.push({index,w});
+ }
+ targets.sort((a,b)=>b.w-a.w);
+ let changed=false;
+ for(const {index,w} of targets.slice(0,128)){
+  const p=source[index],adjacent=plan.neighbors[index],faces=plan.incident[index];
+  const normal=p.clone().set(0,0,0),mean=p.clone().set(0,0,0);
+  let distance=Infinity;
+  for(const j of adjacent){mean.add(source[j]);distance=Math.min(distance,p.distanceTo(source[j]));}
+  if(!(distance>1e-8))continue;
+  for(const fi of faces){
+   const [a,...rest]=mesh.faces[fi].map(i=>source[i]);for(let i=0;i+1<rest.length;i++)normal.add(triangle(a,rest[i],rest[i+1]));
+  }
+  if(normal.lengthSq()<1e-16)continue;
+  normal.normalize();
+  const eye=view?.(p);
+  if(eye&&normal.dot(eye)<=.14)continue;
+  const delta=mean.multiplyScalar(1/adjacent.length).sub(p);
+  if(kind==='relax')delta.addScaledVector(normal,-delta.dot(normal));
+  const amount=delta.length();
+  if(amount<distance*.001)continue;
+  delta.multiplyScalar(Math.min(amount,distance*.33)*Math.min(1,strength)*w/amount);
+  const old=mesh.vertices[index].clone(),trial=old.clone().add(delta);
+  const valid=faces.every(fi=>{
+   const face=mesh.faces[fi],points=face.map(j=>mesh.vertices[j]);
+   for(let i=1;i+1<points.length;i++){
+    const ids=[0,i,i+1],before=ids.map(j=>points[j]),after=ids.map(j=>face[j]===index?trial:points[j]);
+    const oldNormal=triangle(...before),newNormal=triangle(...after),scale=oldNormal.length();
+    if(scale<1e-10||newNormal.dot(oldNormal)<scale*scale*.25)return false;
+   }
+   return true;
+  });
+  if(valid){mesh.vertices[index].copy(trial);changed=true;}
+ }
+ return changed;
+}

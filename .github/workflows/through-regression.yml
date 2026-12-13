@@ -65,6 +65,8 @@ jobs:
         run: node scripts/retopo-rim-headless-1333.mjs
       - name: Test Modifier Bake and confirmed native UV/paint removal
         run: node scripts/modifier-bake-headless-1334.mjs
+      - name: Test Pencil Relax and Smooth across Vertex Edge and Face
+        run: node scripts/component-brush-headless-1337.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

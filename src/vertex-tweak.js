@@ -1,3 +1,4 @@
+import {createRefineBrushPlan,applyRefineBrushDab} from './component-refine-brush-core.js?v=0.36.18.1337';
 import * as THREE from 'three';
 import {surfaceTweakWeights,applyTweak,tweakHalfInfluenceRadius,activeTweakIndices} from './vertex-tweak-core.js?v=0.36.18.1273';
 
@@ -12,10 +13,48 @@ const dragGuide=document.createElement('div');dragGuide.id='vertexTweakDragGuide
 function guideAt(x0,y0,x1,y1){dragGuide.style.left=x0+'px';dragGuide.style.top=y0+'px';dragGuide.style.width=Math.hypot(x1-x0,y1-y0)+'px';dragGuide.style.transform='rotate('+Math.atan2(y1-y0,x1-x0)+'rad)';dragGuide.hidden=false;}
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane();
 const heatMaterial=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,vertexShader:'attribute float heat; varying float vHeat; void main(){vHeat=heat;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying float vHeat; void main(){if(vHeat<0.005)discard;vec3 cold=vec3(0.08,0.45,1.0),warm=vec3(1.0,0.88,0.08),hot=vec3(1.0,0.18,0.05);vec3 colour=vHeat<0.5?mix(cold,warm,vHeat*2.0):mix(warm,hot,(vHeat-0.5)*2.0);gl_FragColor=vec4(colour,0.68*smoothstep(0.0,0.25,vHeat));}'});
-let armed=false,stroke=null,resizing=null,lastPoint=null,heatMesh=null,previewFrame=0;
+let armed=false,brushMode=null,kind='tweak',stroke=null,resizing=null,lastPoint=null,heatMesh=null,previewFrame=0;
 const state=()=>globalThis.__boxlabBridgeState,manager=()=>globalThis.__boxlabObjectManager;
-const valid=()=>armed&&globalThis.__boxlabSelectionBridge?.mode?.()==='vertex'&&!globalThis.__boxlabViewportPaint?.active&&!globalThis.__boxlabRetopo?.active&&!globalThis.__boxlabUVWorkspace?.active;
+const mode=()=>globalThis.__boxlabSelectionBridge?.mode?.();
+const component=()=>['vertex','edge','face'].includes(mode());
+const valid=()=>armed&&mode()===brushMode&&!globalThis.__boxlabViewportPaint?.active&&!globalThis.__boxlabRetopo?.active&&!globalThis.__boxlabUVWorkspace?.active;
 const editable=()=>{const o=manager()?.activeObject?.();return o&&!o.locked&&o.kind!=='reference'&&!o.sourceId&&!o.booleanRecipe&&!o.arrayRecipe&&!o.curveProfile&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean);};
+const quiet=()=>!globalThis.__boxlabViewportPaint?.active&&!globalThis.__boxlabRetopo?.active&&
+ !globalThis.__boxlabUVWorkspace?.active&&!globalThis.__boxlabToolSession?.isActive?.()&&!globalThis.__boxlabMeshHealth?.active;
+const refineReady=()=>{const o=manager()?.activeObject?.(),m=state()?.mesh;return editable()&&quiet()&&!(globalThis.__boxlabObjectSelection?.ids?.size>1)&&
+  m?.faces?.length>0&&m?.faces?.length<=8000&&m?.vertices?.length<=8000&&
+  !o.colourPaint&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint&&!o.normalPaint&&!o.materials&&!o.textures&&
+  (!o.glbPassthrough||o.glbPassthrough.source==='boxlab');};
+const launch=document.createElement('button');launch.type='button';launch.id='componentBrushesBtn';launch.textContent='Brushes';
+launch.setAttribute('aria-expanded','false');launch.style.cssText='min-height:40px;padding:4px 7px;';
+document.querySelector('.top-actions')?.appendChild(launch);
+const menu=document.createElement('div');menu.id='componentBrushMenu';menu.className='vertex-tweak-controls';menu.dataset.floating='true';
+menu.innerHTML='<button type="button" id="componentRelaxBrush">Relax Brush</button><button type="button" id="componentSmoothBrush">Smooth Brush</button>';
+document.querySelector('#viewportWrap')?.append(menu);
+const menuCSS=document.createElement('style');menuCSS.textContent='#componentBrushMenu[hidden],#componentBrushesBtn[hidden]{display:none!important}#componentBrushMenu button{min-height:42px}';
+document.head.append(menuCSS);
+function menuOpen(open){menu.hidden=!open;launch.setAttribute('aria-expanded',String(open));}
+menuOpen(false);
+function syncLauncher(){launch.hidden=!component();if(!component()||!quiet())menuOpen(false);}
+function arm(which){
+ if(which==='tweak'?(mode()!=='vertex'||!editable()):(!component()||!refineReady()))return false;
+ document.dispatchEvent(new CustomEvent('boxlab-direct-tool-exclusive',{detail:{tool:'vertex-tweak'}}));
+ kind=which;brushMode=mode();armed=true;menuOpen(false);
+ button.setAttribute('aria-pressed','true');button.textContent=which==='tweak'?'Done Tweak':which==='relax'?'Done Relax':'Done Smooth';
+ row.querySelector('small').textContent=which==='tweak'?'Drag surface to tweak · three-finger vertical drag resizes':'Brush with Pencil · fingers navigate · one Undo per stroke';
+ row.dataset.floating='true';document.querySelector('#viewportWrap')?.appendChild(row);
+ return true;
+}
+launch.addEventListener('click',()=>{
+ if(armed){disarm();return;}if(!component()||!quiet())return;
+ menuOpen(menu.hidden);
+});
+for(const name of ['Relax','Smooth'])menu.querySelector('#component'+name+'Brush').addEventListener('click',()=>{
+ if(!arm(name.toLowerCase()))document.querySelector('#selectionStatus').textContent='Brushes need one unpainted Base mesh (up to 8,000 vertices and faces)';
+});
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest?.('#componentBrushesBtn,#componentBrushMenu'))menuOpen(false);},true);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&armed&&kind!=='tweak'){e.preventDefault();disarm();}});
+syncLauncher();
 function radius(){return Number(slider.value);}
 function ringAt(x,y){lastPoint={x,y};ring.style.left=x+'px';ring.style.top=y+'px';const brushRadius=stroke?.radius??radius();ring.style.width=ring.style.height=brushRadius*2+'px';ring.style.setProperty('--tweak-half-radius',brushRadius*2*tweakHalfInfluenceRadius(stroke?.falloff??falloff.value)+'px');ring.hidden=false;}
 function render(){document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -29,17 +68,18 @@ function heat(m,weights,body){clearHeat();const ids=[];for(const face of m.faces
 function updateHeat(m){if(!heatMesh)return;const a=heatMesh.geometry.attributes.position,ids=heatMesh.userData.vertexIds;for(let i=0;i<ids.length;i++){const p=m.vertices[ids[i]];a.setXYZ(i,p.x,p.y,p.z);}a.needsUpdate=true;}
 function surface(e){const s=state(),r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,s.camera);return ray.intersectObjects(s.root?.children?.filter(o=>o.visible&&o.userData?.kind==='body')||[],false)[0]||null;}
 function onPlane(e){const s=state(),r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,s.camera);return ray.ray.intersectPlane(plane,new THREE.Vector3());}
-function stop(cancel=false){if(!stroke)return;const d=stroke;stroke=null;dragGuide.hidden=true;if(cancel&&d.changed){for(let i=0;i<d.m.vertices.length;i++)d.m.vertices[i].copy(d.before.vertices[i]);}if(d.changed){if(previewFrame)flushPreview();else if(cancel)render();if(!cancel)globalThis.__boxlabHistory?.push(d.before);}clearHeat();state().controls.enabled=d.controls;try{canvas.releasePointerCapture(d.id);}catch{}if(!cancel&&d.changed)document.querySelector('#selectionStatus').textContent='Soft Tweak committed · Undo restores the stroke';}
-function disarm(){stop(true);armed=false;dragGuide.hidden=true;button.setAttribute('aria-pressed','false');button.textContent='Soft Tweak';row.removeAttribute('data-floating');tools?.appendChild(row);ring.hidden=true;clearHeat();}
-button.addEventListener('click',()=>{if(armed){disarm();return;}if(globalThis.__boxlabSelectionBridge?.mode?.()!=='vertex'||!editable())return;document.dispatchEvent(new CustomEvent('boxlab-direct-tool-exclusive',{detail:{tool:'vertex-tweak'}}));armed=true;button.setAttribute('aria-pressed','true');button.textContent='Done Tweak';row.dataset.floating='true';document.querySelector('#viewportWrap')?.appendChild(row);});
+function stop(cancel=false){if(!stroke)return;const d=stroke;stroke=null;dragGuide.hidden=true;if(cancel&&d.changed){if(state()?.mesh===d.m&&manager()?.activeId===d.object)for(let i=0;i<d.m.vertices.length;i++)d.m.vertices[i].copy(d.before.vertices[i]);}if(d.changed){if(previewFrame)flushPreview();else if(cancel)render();if(!cancel)globalThis.__boxlabHistory?.push(d.before);}clearHeat();state().controls.enabled=d.controls;try{canvas.releasePointerCapture(d.id);}catch{}if(!cancel&&d.changed)document.querySelector('#selectionStatus').textContent=(d.refine?d.kind==='relax'?'Relax':'Smooth':'Soft Tweak')+' committed · Undo restores the stroke';}
+function disarm(){stop(true);armed=false;dragGuide.hidden=true;button.setAttribute('aria-pressed','false');button.textContent='Soft Tweak';row.querySelector('small').textContent='Drag surface to tweak · three-finger vertical drag resizes';row.removeAttribute('data-floating');tools?.appendChild(row);ring.hidden=true;clearHeat();}
+button.addEventListener('click',()=>{if(armed){disarm();return;}arm('tweak');});
 slider.addEventListener('input',()=>{readout.textContent=radius()+' px';if(lastPoint&&armed)ringAt(lastPoint.x,lastPoint.y);});
 strength.addEventListener('input',()=>{strengthOut.textContent=strength.value+'%';});
 falloff.addEventListener('input',()=>{falloffOut.textContent=falloff.value;if(lastPoint&&armed&&!stroke)ringAt(lastPoint.x,lastPoint.y);});
 canvas.addEventListener('pointermove',e=>{if(!valid()||stroke||resizing)return;if(e.pointerType==='pen'||e.pointerType==='mouse')ringAt(e.clientX,e.clientY);},true);
 canvas.addEventListener('pointerleave',()=>{if(!stroke&&!resizing)ring.hidden=true;});
-canvas.addEventListener('pointerdown',e=>{
+function brushDown(e){
+ if(e.target!==canvas)return;
  if(stroke&&e.pointerId!==stroke.id){stop(true);return;}
- if(!valid()||!editable()||!e.isPrimary||e.button!==0||stroke||resizing)return;
+ if(!valid()||!editable()||!e.isPrimary||e.button!==0||stroke||resizing||(kind!=='tweak'&&(e.pointerType==='touch'||!refineReady())))return;
  const hit=surface(e);if(!hit)return;
  e.preventDefault();e.stopImmediatePropagation();
  const s=state(),m=s.mesh,original=m.clone(),centre=hit.point.clone(),body=hit.object;body.updateWorldMatrix(true,false);
@@ -47,16 +87,46 @@ canvas.addEventListener('pointerdown',e=>{
  const r=canvas.getBoundingClientRect(),distance=s.camera.position.distanceTo(centre),span=s.camera.isPerspectiveCamera?2*distance*Math.tan(THREE.MathUtils.degToRad(s.camera.fov)/2)/r.height:(s.camera.top-s.camera.bottom)/s.camera.zoom/r.height;
  const selectedFalloff=Number(falloff.value);
  const weights=surfaceTweakWeights(m,m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),centre,Math.max(1e-8,span*radius()),hit.faceIndex,selectedFalloff);
+ if(kind!=='tweak'){
+  const plan=createRefineBrushPlan(m);if(!plan)return;
+  stroke={id:e.pointerId,m,before:original,object:manager()?.activeId,refine:plan,kind,changed:false,controls:s.controls.enabled,
+    strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius()};s.controls.enabled=false;
+  ringAt(e.clientX,e.clientY);refineDab(stroke,e,hit,weights);
+  try{canvas.setPointerCapture(e.pointerId);}catch{}
+  return;
+ }
  if(!weights.some(w=>w>0)){document.querySelector('#selectionStatus').textContent='Soft Tweak · increase radius to reach a vertex';return;}
  const normal=new THREE.Vector3();s.camera.getWorldDirection(normal);plane.setFromNormalAndCoplanarPoint(normal,centre);
  const start=onPlane(e);if(!start)return;
  stroke={id:e.pointerId,m,before:original,indices:activeTweakIndices(weights),object:manager()?.activeId,centre,start,weights,inverse,strength:Number(strength.value)/100,falloff:selectedFalloff,radius:radius(),changed:false,controls:s.controls.enabled,x:e.clientX,y:e.clientY};ringAt(e.clientX,e.clientY);heat(m,weights.map(w=>w*stroke.strength),body);
  try{canvas.setPointerCapture(e.pointerId);}catch{}
-},true);
-canvas.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();e.stopImmediatePropagation();const d=stroke;if(state()?.mesh!==d.m||manager()?.activeId!==d.object||!valid()){stop(true);disarm();return;}if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;const point=onPlane(e);if(!point)return;if(!d.changed)state().controls.enabled=false;d.changed=true;const delta=point.sub(d.start).applyMatrix3(new THREE.Matrix3().setFromMatrix4(d.inverse)).multiplyScalar(d.strength);applyTweak(d.m.vertices,d.before.vertices,d.weights,delta,d.indices);ringAt(d.x,d.y);guideAt(d.x,d.y,e.clientX,e.clientY);requestPreview();},true);
-for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,e=>{if(!stroke||stroke.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();stop(type==='pointercancel');},true);
-window.addEventListener('boxlab-bridge-state',()=>{if(armed&&(!valid()||!editable()))disarm();});
-document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(()=>{if(armed&&!valid())disarm();}));
+}
+window.addEventListener('pointerdown',e=>{if(kind!=='tweak')brushDown(e);},true);
+canvas.addEventListener('pointerdown',e=>{if(kind==='tweak')brushDown(e);},true);
+function refineDab(d,e,hit,weights=null){
+ if(!hit||!Number.isInteger(hit.faceIndex))return;
+ if(d.last&&((e.timeStamp-d.last.time<30)||Math.hypot(e.clientX-d.last.x,e.clientY-d.last.y)<3))return;
+ d.last={time:e.timeStamp,x:e.clientX,y:e.clientY};
+ const s=state(),body=hit.object;body.updateWorldMatrix(true,false);
+ const r=canvas.getBoundingClientRect(),distance=s.camera.position.distanceTo(hit.point);
+ const span=s.camera.isPerspectiveCamera?2*distance*Math.tan(THREE.MathUtils.degToRad(s.camera.fov)/2)/r.height:(s.camera.top-s.camera.bottom)/s.camera.zoom/r.height;
+ weights??=surfaceTweakWeights(d.m,d.m.vertices.map(v=>v.clone().applyMatrix4(body.matrixWorld)),hit.point,Math.max(1e-8,span*d.radius),hit.faceIndex,d.falloff);
+ const inverse=body.matrixWorld.clone().invert(),eye=s.camera.position.clone().applyMatrix4(inverse),ortho=s.camera.isOrthographicCamera?s.camera.getWorldDirection(new THREE.Vector3()).negate().transformDirection(inverse):null;
+ const pressure=e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;
+ if(applyRefineBrushDab(d.m,d.refine,weights,{kind:d.kind,strength:d.strength*(.35+.65*pressure),view:p=>ortho||eye.clone().sub(p).normalize()})){
+   d.changed=true;requestPreview();
+ }
+}
+function brushMove(e){if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();e.stopImmediatePropagation();const d=stroke;if(state()?.mesh!==d.m||manager()?.activeId!==d.object||!valid()){stop(true);disarm();return;}if(d.refine){ringAt(e.clientX,e.clientY);refineDab(d,e,surface(e));return;}if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;const point=onPlane(e);if(!point)return;if(!d.changed)state().controls.enabled=false;d.changed=true;const delta=point.sub(d.start).applyMatrix3(new THREE.Matrix3().setFromMatrix4(d.inverse)).multiplyScalar(d.strength);applyTweak(d.m.vertices,d.before.vertices,d.weights,delta,d.indices);ringAt(d.x,d.y);guideAt(d.x,d.y,e.clientX,e.clientY);requestPreview();}
+window.addEventListener('pointermove',e=>{if(stroke?.refine)brushMove(e);},true);
+canvas.addEventListener('pointermove',e=>{if(!stroke?.refine)brushMove(e);},true);
+function brushEnd(e){if(!stroke||stroke.id!==e.pointerId)return;e.preventDefault();e.stopImmediatePropagation();stop(e.type==='pointercancel');}
+for(const type of ['pointerup','pointercancel']){
+ window.addEventListener(type,e=>{if(stroke?.refine)brushEnd(e);},true);
+ canvas.addEventListener(type,e=>{if(!stroke?.refine)brushEnd(e);},true);
+}
+window.addEventListener('boxlab-bridge-state',()=>{if(armed&&(!valid()||!editable()))disarm();syncLauncher();});
+document.querySelector('#selectionModes')?.addEventListener('click',()=>queueMicrotask(()=>{if(armed&&!valid())disarm();syncLauncher();}));
 document.addEventListener('boxlab-direct-tool-exclusive',e=>{if(armed&&e.detail?.tool!=='vertex-tweak')disarm();});
 window.addEventListener('blur',()=>{stop(true);ring.hidden=true;});
 window.addEventListener('pagehide',()=>{stop(true);ring.hidden=true;});

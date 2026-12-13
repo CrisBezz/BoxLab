@@ -11,7 +11,7 @@ UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/pain
 
 ### Requested Relax / Smooth rollout
 1. Modifier Bake access (.1335 user PASS; .1336 adds the requested native UV/paint reset): native Mirror and Subdivision from Object Browser → Modifiers. Reuse UV6 evaluator/history; no resource migration expansion. Device gate: Bake reachable in Object and component modes; preview parity and one Undo. Guarded models explain why rather than mutating data.
-2. Main-mode brushes: Relax and Smooth in Vertex, Edge and Face with one touch/Pencil brush owner, no linked reference required. Audit Soft Tweak gesture/resize/occlusion and existing native/Retopo math; protect the existing Vertex radial Strength/Whole Model session and Retopo tools. One reversible stroke, no topology changes.
+2. Main-mode brushes (.1337 device gate): Relax and Smooth in Vertex, Edge and Face with one touch/Pencil brush owner, no linked reference required. Reuses Soft Tweak gesture controls and connected footprint; protect the existing Vertex radial Strength/Whole Model session and Retopo tools. One reversible stroke, no topology changes.
 3. Whole-mesh modifiers: separate live Relax and Smooth amounts and explicit Bake. Evaluate from eligible Base, never cumulatively during a scrub. Decide ordering and persisted settings after brush ownership is stable; prove zero, cancellation, one Undo, native Save/Open and blocked unsafe targets.
 
 ## Consolidated modelling queue (candidate scope, not a claim of absence)

@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1336",
+      "url": "./src/drawer-ui.js?v=0.36.18.1337",
       "target": "src/drawer-ui.js",
-      "sha256": "401a7e330aa1e299b837766fbae79991e0a4d918538e33c4dc0ac7757e2aa3b4"
+      "sha256": "b43991ec1a2c9a6b5ce00f06ebc8c13cda1dbee69055941766cdcb47d4dccbca"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1336",
+      "url": "./src/release-version.js?v=0.36.18.1337",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1336",
+      "url": "./face-workflow-layout.js?v=0.36.18.1337",
       "target": "src/face-workflow-layout.js",
-      "sha256": "06b4fcba360e718c1a24d884b3d8f8dea94eac421eb9e1dd4524726f3aac66d3"
+      "sha256": "a834dc088c40f04aba2d678678890b38306addb333203eeb1522cf15e15d0275"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1336",
+      "url": "./release-version.js?v=0.36.18.1337",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1336",
+      "url": "./src/shell-comparison.js?v=0.36.18.1337",
       "target": "src/shell-comparison.js",
-      "sha256": "26780537725450e07c5b6d4155d3d56826d63162b826a28d03a7ea2effec90a8"
+      "sha256": "e9ee0f9287ae3558a001886dc5711cb8f74bcbd12662faddf2680ff5c8d4c8ce"
     },
     {
       "owner": "src/main.js",
@@ -4028,9 +4028,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/vertex-tweak.js?v=0.36.18.1273",
+      "url": "./src/vertex-tweak.js?v=0.36.18.1337",
       "target": "src/vertex-tweak.js",
-      "sha256": "85512169f3fa0c317a76514a9c53ef13fefaae670e7adeb013e423545db1037c"
+      "sha256": "f7747d46fc3f9e01d0dac86b4738b727211971d918c2696304fae4d3bcb91b6b"
     },
     {
       "owner": "src/vertex-tweak.js",
@@ -4313,6 +4313,12 @@
       "url": "./imported-uv-edit.js?v=0.36.18.1290",
       "target": "src/imported-uv-edit.js",
       "sha256": "de452aedff8972e446c2d54d3581d0f5296c1a1a2e7d3b3d1b83c04af168d925"
+    },
+    {
+      "owner": "src/vertex-tweak.js",
+      "url": "./component-refine-brush-core.js?v=0.36.18.1337",
+      "target": "src/component-refine-brush-core.js",
+      "sha256": "318ac9b5283bba7ab10bbc188ee23c4bb8e1a2773ff3cfed142333ec2d673bf7"
     }
   ]
 }
