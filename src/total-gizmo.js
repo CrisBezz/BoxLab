@@ -1,9 +1,10 @@
+import {measureBaseSelection,factorForAxisSize} from './gizmo-dimensions.js?v=0.36.18.1344';
 import {parseTransformExpression} from './transform-expression.js?v=0.36.18.1343';
 import {bindRadialMove} from './radial-move.js?v=0.36.18.1134';
 import {bindDragSelectionPuck} from './drag-selection-puck.js?v=0.36.18.1130';
 import {compactRadialLabels} from './radial-compact-labels.js?v=0.36.18.1135';
 import { installLocalPivot } from './gizmo-local-pivot.js?v=0.36.18.1023';
-import { mountGizmoCornerControls } from './gizmo-corner-controls.js?v=0.36.18.1328';
+import { mountGizmoCornerControls } from './gizmo-corner-controls.js?v=0.36.18.1344';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';
 import * as THREE from 'three';
 
@@ -464,7 +465,7 @@ root.innerHTML=`
 <div class="tg-hud" hidden><span class="tg-hud-text"></span></div>`;
 viewportWrap?.append(root);
 const activator=root.querySelector('.tg-activator');
-const cornerControls=mountGizmoCornerControls(root,{currentMode,isBusy:()=>pointerId!==null,openTools:()=>{
+const cornerControls=mountGizmoCornerControls(root,{currentMode,openMeasure:showMeasureOnly,canMeasure,isBusy:()=>pointerId!==null,openTools:()=>{
   hideFloatInput();resetTransientState({hideFloat:true});
   const next=['face','edge','vertex','object'].includes(currentMode())?'tools':'closed';
   setHubState(next,{reason:'corner-radial-tools'});
@@ -798,11 +799,16 @@ floatPalette.innerHTML=`
   <span class="tfi-label">Transform</span>
   <input class="tfi-input" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Exact transform value" title="Enter a value or calculation, e.g. 12/2"/>
   <button type="button" class="tfi-apply">Apply</button>
+  <div class="tfi-measure" hidden aria-label="Base mesh dimensions"></div>
+  <button type="button" class="tfi-size" hidden aria-pressed="false">Set size</button>
 `;
 viewportWrap?.append(floatPalette);
 const floatLabel=floatPalette.querySelector('.tfi-label');
 const floatInput=floatPalette.querySelector('.tfi-input');
 const floatApply=floatPalette.querySelector('.tfi-apply');
+const floatMeasure=floatPalette.querySelector('.tfi-measure');
+const floatSize=floatPalette.querySelector('.tfi-size');
+let sizeMode=false,sizeObjectId=null,measurementOnly=false;
 let floatHideTimer=null;
 
 function floatTitle(spec){
@@ -814,12 +820,67 @@ function floatTitle(spec){
 function floatPlaceholder(spec){
   return spec?.tool==='rotate'?'Degrees':spec?.tool==='scale'?'Factor':'Distance';
 }
+function canMeasure(){
+  const object=globalThis.__boxlabObjectManager?.activeObject?.();
+  return !!object&&object.kind!=='reference'&&!multiObjectTransformActive()&&!!state()?.mesh;
+}
+function baseMeasure(){
+  const mode=currentMode(),mesh=state()?.mesh;
+  if(!mesh||!canMeasure())return null;
+  const ids=componentVertexIndices(mesh,mode);
+  const singleEdge=mode==='edge'&&globalThis.__boxlabSelectionBridge?.indices?.().length===1;
+  return measureBaseSelection(mesh.vertices,ids,mode==='vertex'||singleEdge);
+}
+function sizeTarget(spec,measure){
+  const o=globalThis.__boxlabObjectManager?.activeObject?.(),axis=spec?.constraint;
+  if(!o||o.locked||o.kind==='reference'||o.sourceId||o.arrayRecipe||o.booleanRecipe||o.curveProfile||
+     currentMode()!=='object'||multiObjectTransformActive()||spec?.tool!=='scale'||!['x','y','z'].includes(axis)||
+     globalThis.__boxlabLocalPivot?.frame?.()||document.querySelector('#subdToggle:checked,[data-mirror-axis]:checked')||
+     Number(document.querySelector('#wholeMeshRelax')?.value||0)>0||Number(document.querySelector('#wholeMeshSmooth')?.value||0)>0)return null;
+  const span=measure?.spans?.['xyz'.indexOf(axis)];
+  return Number.isFinite(span)&&span>1e-9?{id:o.id,axis}:null;
+}
+function measureNumber(v){return String(Number(v.toPrecision(6)));}
+function updateFloatMeasure(spec){
+  const measure=baseMeasure();
+  floatMeasure.hidden=!measure;
+  if(measure){
+    const [x,y,z]=measure.spans.map(measureNumber),mode=currentMode();
+    const extra=measure.length!==null?' · '+(mode==='edge'?'Edge':'Distance')+' '+measureNumber(measure.length):'';
+    floatMeasure.textContent=`Base · X ${x}  Y ${y}  Z ${z}${extra}`;
+  }
+  const target=sizeTarget(spec,measure);
+  floatSize.hidden=!target;
+  sizeObjectId=target?.id??null;
+  return target;
+}
+function showMeasureOnly(){
+  if(!canMeasure())return;
+  if(hud){clearTimeout(hudHideTimer);hud.hidden=true;}
+  clearTimeout(floatHideTimer);
+  updateFloatMeasure(null);
+  if(floatMeasure.hidden)return;
+  measurementOnly=true;
+  sizeMode=false;
+  floatLabel.textContent='Measure (model units)';
+  floatInput.hidden=true;
+  floatApply.textContent='Done';
+  floatPalette.dataset.measureOnly='true';
+  floatPalette.hidden=false;
+}
 function showFloatInput(spec){
   if(!spec)return;
   if(hud){clearTimeout(hudHideTimer);hud.hidden=true;}
   clearTimeout(floatHideTimer);
+  sizeMode=false;
+  measurementOnly=false;
+  floatInput.hidden=false;
+  floatApply.textContent='Apply';
+  delete floatPalette.dataset.measureOnly;
+  floatSize.setAttribute('aria-pressed','false');
   floatLabel.textContent=floatTitle(spec);
   floatInput.placeholder=floatPlaceholder(spec);
+  updateFloatMeasure(spec);
   floatInput.value='';
   floatInput.removeAttribute('aria-invalid');
   floatPalette.hidden=false;
@@ -837,11 +898,26 @@ function commitFloatInput(){
     return;
   }
   floatInput.removeAttribute('aria-invalid');
-  const ok=globalThis.__boxlabTransformUpgrade?.applyExact?.(lastSpec.tool,lastSpec.constraint,value,lastSpec);
+  let resolved=value;
+  if(sizeMode){
+    const measure=baseMeasure(),target=sizeTarget(lastSpec,measure);
+    resolved=target&&target.id===sizeObjectId?factorForAxisSize(measure,target.axis,value):null;
+    if(resolved===null){
+      floatInput.setAttribute('aria-invalid','true');
+      if(status)status.textContent='Set size needs a positive target and a nonzero world axis on one unmodified object.';
+      return;
+    }
+  }
+  if(sizeMode&&Math.abs(resolved-1)<=1e-12){
+    if(status)status.textContent='Already this size';
+    hideFloatInput();
+    return;
+  }
+  const ok=globalThis.__boxlabTransformUpgrade?.applyExact?.(lastSpec.tool,lastSpec.constraint,resolved,lastSpec);
   if(ok){
     const legacy=document.querySelector('#transformValue');
     if(legacy)legacy.value='';
-    if(status)status.textContent=`${floatTitle(lastSpec)} exact • ${value}${lastSpec.tool==='rotate'?'°':lastSpec.tool==='scale'?'×':''}`;
+    if(status)status.textContent=sizeMode?`Size ${lastSpec.constraint.toUpperCase()} • ${value} model units`:`${floatTitle(lastSpec)} exact • ${value}${lastSpec.tool==='rotate'?'°':lastSpec.tool==='scale'?'×':''}`;
     hideFloatInput();
   }else{
     floatInput.select?.();
@@ -851,6 +927,16 @@ for(const el of [floatPalette,floatInput,floatApply]){
   el?.addEventListener('pointerdown',event=>event.stopPropagation(),true);
   el?.addEventListener('touchstart',event=>event.stopPropagation(),{capture:true,passive:true});
 }
+floatSize.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();
+  if(floatSize.hidden||!lastSpec)return;
+  sizeMode=!sizeMode;
+  floatSize.setAttribute('aria-pressed',String(sizeMode));
+  floatLabel.textContent=sizeMode?'Size '+lastSpec.constraint.toUpperCase():floatTitle(lastSpec);
+  floatInput.placeholder=sizeMode?'Model units':floatPlaceholder(lastSpec);
+  floatInput.value='';
+  floatInput.removeAttribute('aria-invalid');
+});
 floatInput?.addEventListener('click',event=>{
   event.stopPropagation();
   try{floatInput.focus({preventScroll:true});}catch{floatInput.focus();}
@@ -860,7 +946,7 @@ floatInput?.addEventListener('keydown',event=>{
   if(event.key==='Enter'){event.preventDefault();event.stopPropagation();commitFloatInput();}
   else if(event.key==='Escape'){event.preventDefault();hideFloatInput();}
 });
-floatApply?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();commitFloatInput();});
+floatApply?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(measurementOnly)hideFloatInput();else commitFloatInput();});
 document.addEventListener('pointerdown',event=>{
   if(floatPalette.hidden||event.target?.closest?.('#transformFloatInput'))return;
   hideFloatInput();
@@ -994,7 +1080,8 @@ style.textContent=`
 #transformFloatInput{
   position:absolute;
   z-index:132;
-  display:flex;
+  display:grid;
+  grid-template-columns:auto minmax(84px,1fr) auto;
   align-items:center;
   gap:6px;
   transform:translate(-50%,calc(-100% - 112px));
@@ -1009,6 +1096,12 @@ style.textContent=`
   -webkit-user-select:text;
 }
 #transformFloatInput[hidden]{display:none!important}
+#transformFloatInput[data-measure-only] .tfi-apply{grid-column:3}
+#transformFloatInput .tfi-input[hidden]{display:none}
+#transformFloatInput .tfi-measure{grid-column:1/-1;font-size:11px;line-height:1.3;color:#bbc8d8;white-space:normal;pointer-events:none}
+#transformFloatInput .tfi-size{grid-column:1/-1;min-height:36px;margin:0;padding:3px 7px;font-size:11px;border-radius:6px;touch-action:manipulation}
+#transformFloatInput .tfi-size[aria-pressed="true"]{background:#dceafa;color:#102035}
+#transformFloatInput .tfi-measure[hidden],#transformFloatInput .tfi-size[hidden]{display:none}
 #transformFloatInput .tfi-label{
   font-size:11px;
   font-weight:650;

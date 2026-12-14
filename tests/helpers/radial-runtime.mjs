@@ -4,7 +4,7 @@ import {selectionHubRuntime,gizmoSource} from './selection-hub-runtime.mjs';
 function section(start,end){const a=gizmoSource.indexOf(start),b=gizmoSource.indexOf(end,a);assert.ok(a>=0&&b>a);return gizmoSource.slice(a,b);}
 export function radialRuntime({mode='face',sectors=[],targets={},globals={},locked=false}={}){
  const r=selectionHubRuntime({mode,globals});let open,center;
- Object.assign(r.c,{pointerId:null,toolSectors:sectors,toolCenters:[{addEventListener:(t,f)=>center=f}],
+ Object.assign(r.c,{pointerId:null,showMeasureOnly(){},canMeasure:()=>false,toolSectors:sectors,toolCenters:[{addEventListener:(t,f)=>center=f}],
  document:{querySelector:s=>s==='#app'?{classList:{contains:()=>locked}}:targets[s]||null},
  mountGizmoCornerControls:(root,options)=>{open=options.openTools;return{sync(){},position(){}};}});
  vm.runInContext(section('function syncContextToolAvailability(){',"activator?.addEventListener(")+section('const cornerControls=mountGizmoCornerControls(', 'const toolRings=')+section('toolCenters.forEach(', '\ntoolSectors.forEach('),r.c);

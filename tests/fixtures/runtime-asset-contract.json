@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1343",
+      "url": "./src/drawer-ui.js?v=0.36.18.1344",
       "target": "src/drawer-ui.js",
-      "sha256": "5b6340d8558dd9268758b21a32209dec004144146cc3a3c9a7acca6b2eecfdde"
+      "sha256": "210fb3cc2fed17a7b398bf1b9c788317c6f34c18f898e76fc6e6b1324dff1d35"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1343",
+      "url": "./src/release-version.js?v=0.36.18.1344",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -545,9 +545,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1343",
+      "url": "./src/total-gizmo.js?v=0.36.18.1344",
       "target": "src/total-gizmo.js",
-      "sha256": "cc6da63915a9a0f2a2e8968ce6b04524b34101410cd3dc6ba59bf470c3a100d7"
+      "sha256": "c7a671725ed94928a0beeca308a214feeaa1dcd014b487fc289beeb9fcf0c2e6"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1343",
+      "url": "./face-workflow-layout.js?v=0.36.18.1344",
       "target": "src/face-workflow-layout.js",
-      "sha256": "469b024f61e17660e8c3e7114055c0e30da84aa653c8050c78a15392344d6133"
+      "sha256": "7c9b0315bcca98c355a8bd9b0897e735ad2ea81da2096f4609db440f75edc12b"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1343",
+      "url": "./release-version.js?v=0.36.18.1344",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2056,9 +2056,9 @@
     },
     {
       "owner": "src/total-gizmo.js",
-      "url": "./gizmo-corner-controls.js?v=0.36.18.1328",
+      "url": "./gizmo-corner-controls.js?v=0.36.18.1344",
       "target": "src/gizmo-corner-controls.js",
-      "sha256": "2fa62d19f9b2615414e2a8f9482f9e2b72e7dfd82c822b5ae14a3324b1df8208"
+      "sha256": "ce4b945aa159b03b615e2230b5159f2be2908b3da32fdaefc6a39f97dbdff6bd"
     },
     {
       "owner": "src/total-gizmo.js",
@@ -2088,7 +2088,7 @@
       "owner": "src/viewport-toolbar-controls.js",
       "url": "./gizmo-corner-controls.js?v=0.36.18.1317",
       "target": "src/gizmo-corner-controls.js",
-      "sha256": "2fa62d19f9b2615414e2a8f9482f9e2b72e7dfd82c822b5ae14a3324b1df8208"
+      "sha256": "ce4b945aa159b03b615e2230b5159f2be2908b3da32fdaefc6a39f97dbdff6bd"
     },
     {
       "owner": "src/bevel-topology.js",
@@ -2192,7 +2192,7 @@
       "owner": "src/object-management.js",
       "url": "./gizmo-corner-controls.js?v=0.36.18.1317",
       "target": "src/gizmo-corner-controls.js",
-      "sha256": "2fa62d19f9b2615414e2a8f9482f9e2b72e7dfd82c822b5ae14a3324b1df8208"
+      "sha256": "ce4b945aa159b03b615e2230b5159f2be2908b3da32fdaefc6a39f97dbdff6bd"
     },
     {
       "owner": "src/editable-boolean.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1343",
+      "url": "./src/shell-comparison.js?v=0.36.18.1344",
       "target": "src/shell-comparison.js",
-      "sha256": "c2108f96f7830ec2d8dfa5f85fbc87bfc4d4d9042c35ac414f3e1fdb802d98f6"
+      "sha256": "75455b8a73e863847844bae11f2bc17262750eff24ebe08277dfd9de058575e7"
     },
     {
       "owner": "src/main.js",
@@ -4361,6 +4361,12 @@
       "url": "./transform-expression.js?v=0.36.18.1343",
       "target": "src/transform-expression.js",
       "sha256": "4ce1eab1665d4f9efc9d68a662e1a01d575bb158c252d9957ed092798227ef70"
+    },
+    {
+      "owner": "src/total-gizmo.js",
+      "url": "./gizmo-dimensions.js?v=0.36.18.1344",
+      "target": "src/gizmo-dimensions.js",
+      "sha256": "2b2113d36ce675ed2a2c6fe8d8ff6f54e1d1a49b31df439a4966e4840fd9641d"
     }
   ]
 }
