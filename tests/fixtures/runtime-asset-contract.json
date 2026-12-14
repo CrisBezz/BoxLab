@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1349",
+      "url": "./src/drawer-ui.js?v=0.36.18.1350",
       "target": "src/drawer-ui.js",
-      "sha256": "55bfce2163983881a1c85e9a84788bd098193fc4969044d8cc50ce7a58ab7b66"
+      "sha256": "039c54f5c176960e5b3c1c001a24957be3b1481d380f600fcb758f4add4f2b1f"
     },
     {
       "owner": "index.html",
@@ -354,9 +354,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/primitive-ui.js?v=0.36.18.1349",
+      "url": "./src/primitive-ui.js?v=0.36.18.1350",
       "target": "src/primitive-ui.js",
-      "sha256": "150cfad2624dbe6cd49f70349013bdb93ffc4ab1db9c96ac8bf53d1a6b26e08e"
+      "sha256": "811058fde4915c42b3587f0718f42416aa66f5811346b6013ed2deaeab5dec53"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1349",
+      "url": "./src/release-version.js?v=0.36.18.1350",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1349",
+      "url": "./face-workflow-layout.js?v=0.36.18.1350",
       "target": "src/face-workflow-layout.js",
-      "sha256": "b743edd210814bdddc957361f89af7241d677152390b30d69ae32a914c3e3b90"
+      "sha256": "0adaec8597732ce282aa6af9231a83b30c23b9095e769ffc603c03e1b74da72a"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1349",
+      "url": "./release-version.js?v=0.36.18.1350",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2170,9 +2170,9 @@
     },
     {
       "owner": "src/primitive-ui.js",
-      "url": "./add-object-fit.js?v=0.36.18.796",
+      "url": "./add-object-fit.js?v=0.36.18.1350",
       "target": "src/add-object-fit.js",
-      "sha256": "6233730de5cb0b50f0ecae19cb55623fa7a1963b576836c87a76e7688b6e0b50"
+      "sha256": "90f6239db59d2af586c418b4cb2808b3c0b91b9e8b8a436b9215c05e547a43b4"
     },
     {
       "owner": "index.html",
@@ -2211,7 +2211,7 @@
       "owner": "src/curve-profile-core.js",
       "url": "./add-object-fit.js?v=0.36.18.796",
       "target": "src/add-object-fit.js",
-      "sha256": "6233730de5cb0b50f0ecae19cb55623fa7a1963b576836c87a76e7688b6e0b50"
+      "sha256": "90f6239db59d2af586c418b4cb2808b3c0b91b9e8b8a436b9215c05e547a43b4"
     },
     {
       "owner": "src/curve-profile-core.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1349",
+      "url": "./src/shell-comparison.js?v=0.36.18.1350",
       "target": "src/shell-comparison.js",
-      "sha256": "4d14b014f7e998773fe6c5a3110c0950a37322b7a780b12064ce7865a0611894"
+      "sha256": "818e8d3b8c4c39b145272ba489adbc454d95d1ad05fb952a4cd8bc0c460f3dc6"
     },
     {
       "owner": "src/main.js",

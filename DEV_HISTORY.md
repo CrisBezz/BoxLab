@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, after .1327. [Exact .1300–.1327 volume](docs/archive/2026-12-13-build-1327/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
+## 2026-12-14 — .1350 live Add proportions
+Width, Height and Depth are optional touch sliders for the Add preview and inserted mesh. Defaults retain the historical unit-fit shape; the dimensions readout shows actual model units. Plane stays flat and Text retains own sizing. UVs use the existing canonical candidate before stretching and remain paint-ready after Apply. All 45 focused Add, UV, history and release checks passed.
+
 ## 2026-12-14 — .1349 shape gallery
 The original Add menu now shows polygon previews of the six editable primitives and a Text sample. Preview drawing is shared with the existing rotatable candidate; selection still opens the same settings, with no scene mutation until Apply. All 37 focused Add and release-contract checks passed.
 

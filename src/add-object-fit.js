@@ -11,3 +11,13 @@ export function fitAddObjectToUnitCube(mesh){
   for(const v of mesh.vertices)for(let i=0;i<3;i++)v[keys[i]]=(v[keys[i]]-centre[i])/extent;
   return mesh;
 }
+
+// Fresh candidates only. Values are ratios to the standard unit-fit shape.
+export function scaleAddObject(mesh,factors){
+ const axes=['x','y','z'];
+ if(!Array.isArray(factors)||factors.length!==3||factors.some(f=>!Number.isFinite(f)||f<.25||f>3))throw new Error('Proportions must be between 25% and 300%.');
+ if(mesh.vertices.some(v=>axes.some((k,i)=>!Number.isFinite(v[k]*factors[i]))))throw new Error('Invalid object dimensions');
+ if(factors.every(v=>v===1))return mesh;
+ for(const v of mesh.vertices)axes.forEach((k,i)=>v[k]*=factors[i]);
+ return mesh;
+}
