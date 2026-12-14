@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, after .1327. [Exact .1300–.1327 volume](docs/archive/2026-12-13-build-1327/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
+## 2026-12-14 — .1349 shape gallery
+The original Add menu now shows polygon previews of the six editable primitives and a Text sample. Preview drawing is shared with the existing rotatable candidate; selection still opens the same settings, with no scene mutation until Apply. All 37 focused Add and release-contract checks passed.
+
 ## 2026-12-14 — .1348 Restore Remove UVs & Paint in Modifiers
 The action previously hid when no modifier was active or when UV data was imported; unsupported selections now explain the guard. Native reset is reachable before toggling modifiers. Supported untextured GLB/NOM UV-only imports can clear their layout and retain their material through the existing UV6 Bake owner. Confirm and Bake remain separate history steps; textured or incompatible imports refuse, preserving resources. Sweep was not changed and remains awaiting device feedback. All 3,845 local tests passed. The touch browser verified native visibility before enabling modifiers, confirmed removal and Cancel, the downloadable imported half-box, preserved material values, combined Bake, and separate Undo for Bake and removal. Hosted and device feedback pending.
 

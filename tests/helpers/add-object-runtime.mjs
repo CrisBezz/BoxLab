@@ -29,7 +29,7 @@ export function addObjectRuntime({deferred=false,fontOK=true}={}){
   fetch:()=>deferred?pending:Promise.resolve(response),Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type){this.type=type;}},
   __boxlabObjectSelection:{single(id){c.selectedIds=new Set([id]);}}
  });win.innerWidth=1024;win.innerHeight=768;win.dispatchEvent=ev=>events.push(ev.type);
- vm.runInContext(fs.readFileSync(new URL('../../src/add-object-preview.js',import.meta.url),'utf8').replace('export function','function')+';globalThis.createAddObjectPreview=createAddObjectPreview;',c);
+ vm.runInContext(fs.readFileSync(new URL('../../src/add-object-preview.js',import.meta.url),'utf8').replaceAll('export function','function')+';globalThis.createAddObjectPreview=createAddObjectPreview;',c);
  vm.runInContext('{'+source.replace(/^import .*;\n/gm,'').replace("new URL('./fonts/helvetiker_regular.typeface.json?v=0.36.18.771',import.meta.url)","'font.json'")+'}',c);
  const all=()=>{const nodes=[];function walk(n){nodes.push(n);n.children.forEach(walk);}walk(body);return nodes;};
  const find=fn=>all().find(fn),click=text=>{const b=find(n=>n.tagName==='BUTTON'&&n.textContent===text);if(!b)throw new Error('Missing button '+text);b.click();};

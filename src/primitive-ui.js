@@ -3,7 +3,7 @@ import './curve-profile-ui.js?v=0.36.18.830';
 import { makePrimitive,primitiveDensity } from './primitive-factory.js?v=0.36.18.771';
 import { makeTextObject } from './text-object-core.js?v=0.36.18.771';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';
-import { createAddObjectPreview } from './add-object-preview.js?v=0.36.18.814';
+import { createAddObjectPreview,createAddShapeCard } from './add-object-preview.js?v=0.36.18.1349';
 import { fitAddObjectToUnitCube } from './add-object-fit.js?v=0.36.18.796';
 
 const addButton=document.querySelector('#outlinerAddBtn'),status=document.querySelector('#selectionStatus');
@@ -43,9 +43,18 @@ function showSettings(type){
  document.querySelector('#viewportWrap').append(p);placeToolSessionPanel(p);update();
  if(text){word.focus();word.select();fontData().then(font=>{if(menu!==p)return;data=font;update();}).catch(e=>{if(menu===p)count.textContent=e.message;});}
 }
+const cardColors={cube:'#ffd29a',plane:'#8ee7b6',cylinder:'#9de4ff',cone:'#fac4df',sphere:'#c6bcff',torus:'#ffc476',text:'#e4dfff'};
+function shapeButton(grid,type,title,action,mesh=null){
+ const b=button(grid,title,action);
+ Object.assign(b.style,{minHeight:'88px',padding:'4px',fontWeight:'650',lineHeight:'1.25',background:'#223042'});
+ b.append(createAddShapeCard(mesh,{outline:cardColors[type]}));return b;
+}
 function buildMenu(){
- const p=panel('Add'),grid=node('div');Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'6px',marginTop:'8px'});
- for(const type of ['cube','plane','cylinder','sphere','cone','torus','text'])button(grid,label(type),()=>showSettings(type)).dataset.primitive=type;
+ const p=panel('Add'),grid=node('div');Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'6px',margin:'8px 0'});
+ for(const type of ['cube','plane','cylinder','sphere','cone','torus','text']){
+  const mesh=type==='text'?null:makePrimitive(type,primitiveDensity[type]);
+  shapeButton(grid,type,label(type),()=>showSettings(type),mesh).dataset.primitive=type;
+ }
  p.append(grid);
  button(p,'Curve',()=>{closeMenu();globalThis.__boxlabCurveProfile?.open?.();}).dataset.specialObject='curve-profile';
  button(p,'Balloon',()=>{closeMenu();globalThis.__boxlabCurveProfile?.open?.(false,true);}).dataset.specialObject='balloon';
@@ -53,7 +62,7 @@ function buildMenu(){
  if(globalThis.__boxlabCurveProfile?.eligible?.())button(p,active?.curveProfile?.output==='balloon'?'Edit Balloon':'Edit Curve',()=>{closeMenu();globalThis.__boxlabCurveProfile.open(true);}).dataset.specialObject='edit-curve';
  button(p,'Revolve Profile',()=>{window.dispatchEvent(new CustomEvent('boxlab-add-revolve-profile'));closeMenu();}).dataset.specialObject='revolve-profile';
  button(p,'Sweep',()=>{window.dispatchEvent(new CustomEvent('boxlab-add-sweep-path'));closeMenu();}).dataset.specialObject='sweep-path';
- Object.assign(p.style,{position:'fixed',minWidth:'250px',maxHeight:'calc(100% - 16px)',overflowY:'auto'});document.body.append(p);const r=addButton.getBoundingClientRect(),w=p.offsetWidth||250;
+ Object.assign(p.style,{position:'fixed',width:'min(370px, calc(100vw - 16px))',maxHeight:'calc(100% - 16px)',overflowY:'auto'});document.body.append(p);const r=addButton.getBoundingClientRect(),w=p.offsetWidth||250;
  p.style.left=`${Math.max(8,Math.min(window.innerWidth-w-8,r.left))}px`;p.style.top=`${Math.max(8,Math.min(window.innerHeight-p.offsetHeight-8,r.bottom+6))}px`;
 }
 addButton?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(menu)closeMenu();else buildMenu();},true);
