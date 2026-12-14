@@ -75,6 +75,8 @@ jobs:
         run: node scripts/gizmo-exact-expression-headless.mjs
       - name: Test UV Relax, island framing and stretch through touch and native Open
         run: node scripts/uv-relax-headless-1345.mjs
+      - name: Test Sweep finish taper and sections through Pencil and touch
+        run: node scripts/sweep-finish-headless-1347.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

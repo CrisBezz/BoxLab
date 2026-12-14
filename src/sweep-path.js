@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {EditableMesh} from './mesh.js';
-import {buildSweepProfile} from './sweep-core.js?v=0.36.18.417';
+import {buildSweepProfile} from './sweep-core.js?v=0.36.18.1347';
 
 const VERSION='0.36.18.789';
 const canvas=document.querySelector('#viewport');
@@ -30,6 +30,9 @@ controls.innerHTML=
   '</div>'+
   '<div id="sweepFinishPanel" class="boxlab-tool-session-panel" hidden>'+
     '<div class="boxlab-tool-session-section">Finish</div>'+
+    '<label class="range-row"><span>End Size</span><input id="sweepEndSize" aria-label="Sweep End Size" type="range" min="25" max="200" value="100" step="1"/><output id="sweepEndSizeOut">100%</output></label>'+
+    '<label class="range-row"><span>Sections</span><input id="sweepSections" aria-label="Sweep Sections" type="range" min="1" max="8" value="1" step="1"/><output id="sweepSectionsOut">1</output></label>'+
+    '<div id="sweepFinishHint" class="boxlab-tool-session-subtitle" role="status"></div>'+
     '<button id="sweepCapsBtn" type="button" class="active">Caps On</button>'+
     '<button id="sweepApplyBtn" class="boxlab-tool-session-primary" type="button">Apply Sweep</button>'+
   '</div>'+
@@ -42,10 +45,11 @@ const circleBtn=controls.querySelector('#sweepProfileCircle'),rectBtn=controls.q
 const editProfileBtn=controls.querySelector('#sweepEditProfile'),profileClosedBtn=controls.querySelector('#sweepProfileClosed'),undoProfileBtn=controls.querySelector('#sweepUndoProfile'),clearProfileBtn=controls.querySelector('#sweepClearProfile');
 const sizeInput=controls.querySelector('#sweepProfileSize'),sizeOut=controls.querySelector('#sweepProfileSizeOut'),sidesInput=controls.querySelector('#sweepProfileSides'),sidesOut=controls.querySelector('#sweepProfileSidesOut');
 const followBtn=controls.querySelector('#sweepFollowEdges'),drawPathBtn=controls.querySelector('#sweepDrawPath'),editPathBtn=controls.querySelector('#sweepEditPath'),undoPathBtn=controls.querySelector('#sweepUndoPath'),deletePathBtn=controls.querySelector('#sweepDeletePath'),clearPathBtn=controls.querySelector('#sweepClearPath');
+const endSizeInput=controls.querySelector('#sweepEndSize'),endSizeOut=controls.querySelector('#sweepEndSizeOut'),sectionsInput=controls.querySelector('#sweepSections'),sectionsOut=controls.querySelector('#sweepSectionsOut'),finishHint=controls.querySelector('#sweepFinishHint');
 const capsBtn=controls.querySelector('#sweepCapsBtn'),applyBtn=controls.querySelector('#sweepApplyBtn'),cancelSweepBtn=controls.querySelector('#sweepCancelBtn');
 
 const sweepModeStyle=document.createElement('style');
-sweepModeStyle.textContent='#sweepPathControls button{min-height:31px!important;padding:4px 4px!important;font-size:10px!important;line-height:1.1!important}#sweepPathControls button.active,#sweepPathControls button[aria-pressed="true"]{box-shadow:none!important;background:#eef1f7!important;color:#15171b!important}';
+sweepModeStyle.textContent='#sweepPathControls[data-quick-ready="true"] #sweepPathPanel{order:2}#sweepPathControls[data-quick-ready="true"] .sweep-session-cancel{order:3}#sweepPathControls button{min-height:31px!important;padding:4px 4px!important;font-size:10px!important;line-height:1.1!important}#sweepPathControls button.active,#sweepPathControls button[aria-pressed="true"]{box-shadow:none!important;background:#eef1f7!important;color:#15171b!important}';
 document.head.appendChild(sweepModeStyle);
 
 const faceTools=document.querySelector('.mode-tools[data-mode-tools="face"]');
@@ -117,6 +121,7 @@ function ensureMeta(o){
   m.editPath=!!m.editPath;
   m.selectedPathPoint=Number.isInteger(m.selectedPathPoint)?m.selectedPathPoint:null;
   m.caps=m.caps!==false;
+  m.endSize??=100;m.sections??=1;
   m.interacted=!!m.interacted;
   m.sessionStage||='profile';
   m.initialPlaneSignature||=planeSignature(liveMesh());
@@ -360,7 +365,10 @@ function setSweepStage(stage,{activatePath=false}={}){
     if(valid==='profile')m.editPath=false;
     if(valid==='path')m.editProfile=false;
   }
-  profilePanel.hidden=valid!=='profile';pathPanel.hidden=valid!=='path';finishPanel.hidden=valid!=='finish';
+  const quick=!!m?.quickSelection,quickReady=quick&&valid==='path'&&!!m.finishReady;
+  controls.dataset.quickReady=String(quickReady);
+  stageFinishBtn.hidden=quick;
+  profilePanel.hidden=valid!=='profile';pathPanel.hidden=valid!=='path';finishPanel.hidden=valid!=='finish'&&!quickReady;
   stageProfileBtn.classList.toggle('active',valid==='profile');stagePathBtn.classList.toggle('active',valid==='path');stageFinishBtn.classList.toggle('active',valid==='finish');
   if(valid==='finish'&&m){m.editProfile=false;m.editPath=false;disarmTransforms();}
   if(valid==='path'&&activatePath&&m&&!m.editPath)setPathMode(m.pathMode||'edges');
@@ -413,7 +421,21 @@ function acceptedPathOverlay(points){
   const line=new THREE.Line(geometry,material);line.renderOrder=95;
   return line;
 }
-function buildResult(frame,m){return buildSweepProfile(pathWorld(frame,m),sweepProfile2D(m),{profileClosed:m.profileClosed,capStart:m.caps,capEnd:m.caps,profileU:frame.u,profileV:frame.v,profileNormal:frame.normal});}
+function buildResult(frame,m){
+  if(!frame)return {ok:false,reason:'Sweep profile plane has no extent'};
+  const path=pathWorld(frame,m),straight=path.length===2;
+  return buildSweepProfile(path,sweepProfile2D(m),{profileClosed:m.profileClosed,capStart:m.caps,capEnd:m.caps,profileU:frame.u,profileV:frame.v,profileNormal:frame.normal,endScale:straight?m.endSize/100:1,sections:straight?m.sections:1});
+}
+function finishEdges(mesh){
+  const seen=new Set(),positions=[];
+  for(const face of mesh.faces)for(let j=0;j<face.length;j++){
+    const a=face[j],b=face[(j+1)%face.length],key=a<b?`${a}:${b}`:`${b}:${a}`;
+    if(seen.has(key))continue;seen.add(key);
+    for(const k of [a,b]){const v=mesh.vertices[k];positions.push(v.x,v.y,v.z);}
+  }
+  const g=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x62d8ff,transparent:true,opacity:.72,depthTest:false,depthWrite:false}));
+}
 function lineOverlay(points,closed=false){
   if(points.length<2)return null;const list=closed?[...points,points[0]]:points;
   return new THREE.Line(new THREE.BufferGeometry().setFromPoints(list),new THREE.LineBasicMaterial({depthTest:false,depthWrite:false}));
@@ -438,10 +460,23 @@ function buildOverlay(){
     const hot=hotRailOverlay(hotRailHit);if(hot)overlay.add(hot);
   }else if(pathLine)overlay.add(pathLine);
   const result=buildResult(frame,m);
+  m.finishReady=result.ok;
   if(result.ok){
     const g=result.mesh.triangulatedGeometry(),fm=new THREE.MeshBasicMaterial({color:0x62d8ff,transparent:true,opacity:.16,side:THREE.DoubleSide,depthTest:false,depthWrite:false}),wm=new THREE.MeshBasicMaterial({color:0x62d8ff,transparent:true,opacity:.58,wireframe:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
-    overlay.add(new THREE.Mesh(g,fm),new THREE.Mesh(g,wm));applyBtn.disabled=false;
+    if((m.sessionStage==='finish'||m.quickSelection)&&path.length===2&&(m.endSize!==100||m.sections!==1)){
+      wm.dispose();overlay.add(new THREE.Mesh(g,fm),finishEdges(result.mesh));
+    }else overlay.add(new THREE.Mesh(g,fm),new THREE.Mesh(g,wm));
+    applyBtn.disabled=false;
   }else applyBtn.disabled=true;
+  const straight=path.length===2;
+  if(endSizeInput)endSizeInput.disabled=!straight;
+  if(sectionsInput)sectionsInput.disabled=!straight;
+  if(endSizeInput)endSizeInput.value=String(straight?m.endSize:100);
+  if(sectionsInput)sectionsInput.value=String(straight?m.sections:1);
+  if(endSizeOut)endSizeOut.textContent=(straight?m.endSize:100)+'%';
+  if(sectionsOut)sectionsOut.textContent=String(straight?m.sections:1);
+  if(finishHint)finishHint.textContent=!result.ok?result.reason:straight?`${result.ringCount} rings · start keeps its size`:'End Size and Sections are for a straight, two-point path.';
+
   scene.add(overlay);
   circleBtn.classList.toggle('active',m.profileType==='circle');rectBtn.classList.toggle('active',m.profileType==='rectangle');drawProfileBtn.classList.toggle('active',m.profileType==='draw');useSelectionBtn.disabled=!m.selectionProfile;
   editProfileBtn.classList.toggle('active',m.editProfile);editProfileBtn.textContent=m.editProfile?'Editing Profile':'Edit Profile';profileClosedBtn.disabled=m.profileType!=='draw';profileClosedBtn.classList.toggle('active',m.profileClosed);profileClosedBtn.textContent=m.profileClosed?'Closed':'Open';undoProfileBtn.disabled=!m.profileHistory.length;clearProfileBtn.disabled=m.profileType!=='draw'||!m.profilePoints.length;
@@ -453,7 +488,7 @@ function buildOverlay(){
 function signature(){
   const o=pathObject(),mesh=liveMesh();if(!o||!looksConstructionMesh(mesh))return'';
   const m=ensureMeta(o);
-  return[o.id,planeSignature(mesh),m.profileType,m.profileClosed,m.profilePoints.map(p=>String(Number(p.x).toFixed(4))+','+String(Number(p.y).toFixed(4))).join('|'),m.profileSize,m.profileSides,m.editProfile,m.pathMode,m.pathPoints.map(p=>String(Number(p.x).toFixed(4))+','+String(Number(p.y).toFixed(4))+','+String(Number(p.z).toFixed(4))).join('|'),m.editPath,m.caps,m.sessionStage].join(';');
+  return[o.id,planeSignature(mesh),m.profileType,m.profileClosed,m.profilePoints.map(p=>String(Number(p.x).toFixed(4))+','+String(Number(p.y).toFixed(4))).join('|'),m.profileSize,m.profileSides,m.editProfile,m.pathMode,m.pathPoints.map(p=>String(Number(p.x).toFixed(4))+','+String(Number(p.y).toFixed(4))+','+String(Number(p.z).toFixed(4))).join('|'),m.editPath,m.caps,m.sessionStage,m.endSize,m.sections].join(';');
 }
 function tick(){const perf=globalThis.__boxlabPerformance,start=perf?.start();try{refreshSelectionLaunchButtons();const s=signature();if(s!==lastSignature){lastSignature=s;buildOverlay();}if(!s&&overlay){lastSignature='';buildOverlay();}raf=requestAnimationFrame(tick);}finally{perf?.callback?.('sweep',start);}}
 function disarmTransforms(){
@@ -572,7 +607,7 @@ function addSweepPath(selectionProfileOverride=null,autoUseSelection=false){
   const plane=selectionProfile?constructionPlane():visibleFreshConstructionPlane();
   const o=man.addMesh(plane,'Sweep',{enterObjectMode:true});if(!o)return;
   cachedId=o.id;cachedObject=o;
-  o.sweepPath={version:VERSION,profileType:'circle',profileClosed:true,profilePoints:[],profileHistory:[],profileSize:.25,profileSides:8,editProfile:false,pathMode:'edges',pathPoints:[],pathHistory:[],editPath:false,selectedPathPoint:null,caps:true,interacted:false,selectionProfile,sessionStage:selectionProfile&&autoUseSelection?'path':'profile',initialPlaneSignature:planeSignature(liveMesh())};
+  o.sweepPath={version:VERSION,profileType:'circle',profileClosed:true,profilePoints:[],profileHistory:[],profileSize:.25,profileSides:8,editProfile:false,pathMode:'edges',pathPoints:[],pathHistory:[],editPath:false,selectedPathPoint:null,caps:true,interacted:false,selectionProfile,quickSelection:!!(selectionProfile&&autoUseSelection),sessionStage:selectionProfile&&autoUseSelection?'path':'profile',initialPlaneSignature:planeSignature(liveMesh())};
   if(before)globalThis.__boxlabObjectHistory?.checkpointSnapshot?.(before);
   beginSweepSession(o.sweepPath.sessionStage);
   setStatus(selectionProfile?'Sweep - '+selectionProfile.label+' captured':'Sweep - choose a Profile, then Path');lastSignature='';
@@ -660,6 +695,8 @@ deletePathBtn.addEventListener('click',()=>{const o=pathObject(),m=o&&ensureMeta
 clearPathBtn.addEventListener('click',()=>{const o=pathObject(),m=o&&ensureMeta(o);if(!m?.pathPoints.length)return;pushPathHistory(m);m.pathPoints=[];m.selectedPathPoint=null;lastSignature='';});
 installPenRange(sizeInput,()=>{const o=pathObject(),m=o&&ensureMeta(o);if(!m)return;m.profileSize=Math.max(.03,Math.min(1.5,Number(sizeInput.value)||.25));lastSignature='';});
 installPenRange(sidesInput,()=>{const o=pathObject(),m=o&&ensureMeta(o);if(!m)return;m.profileSides=Math.max(3,Math.min(24,Math.round(Number(sidesInput.value)||8)));lastSignature='';});
+if(endSizeInput)installPenRange(endSizeInput,()=>{const o=pathObject(),m=o&&ensureMeta(o);if(!m||endSizeInput.disabled)return;m.endSize=Math.max(25,Math.min(200,Math.round(Number(endSizeInput.value)||100)));lastSignature='';});
+if(sectionsInput)installPenRange(sectionsInput,()=>{const o=pathObject(),m=o&&ensureMeta(o);if(!m||sectionsInput.disabled)return;m.sections=Math.max(1,Math.min(8,Math.round(Number(sectionsInput.value)||1)));lastSignature='';});
 capsBtn.addEventListener('click',()=>{const o=pathObject(),m=o&&ensureMeta(o);if(!m)return;m.caps=!m.caps;lastSignature='';});
 applyBtn.addEventListener('click',applySweep);
 cancelSweepBtn?.addEventListener('click',()=>cancelSweepSession());

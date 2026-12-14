@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1346",
+      "url": "./src/drawer-ui.js?v=0.36.18.1347",
       "target": "src/drawer-ui.js",
-      "sha256": "31626ecba021efd4a8ba3d0aaabf2806247a566458d2ec8cd1e75700b35ab36d"
+      "sha256": "d15bc5fd1c5ecd8ae46421277a9e1a4dc8df82d0a374801e8dc4a5726e0b8159"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1346",
+      "url": "./src/release-version.js?v=0.36.18.1347",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -513,9 +513,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/sweep-path.js?v=0.36.18.1111",
+      "url": "./src/sweep-path.js?v=0.36.18.1347",
       "target": "src/sweep-path.js",
-      "sha256": "e99ac4b4a3c2898fe3eae2b52642504908a9b59fc75ada218087e27d72dfffd4",
+      "sha256": "5499bdb162e7603308aa5a7e79b44c07252711544df2ba3b0e851e44d43f0b80",
       "sourceVersion": "0.36.18.789"
     },
     {
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1346",
+      "url": "./face-workflow-layout.js?v=0.36.18.1347",
       "target": "src/face-workflow-layout.js",
-      "sha256": "be2f958a4758f91d142bd6bf565fbdc5b33eae93dd5401831a1f37c1cf4c7b6f"
+      "sha256": "9ad1943c29c5a036358d51194d1b4cdaf1a2b92cf9aa93678084dba4a640cc7e"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1346",
+      "url": "./release-version.js?v=0.36.18.1347",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2007,9 +2007,9 @@
     },
     {
       "owner": "src/sweep-path.js",
-      "url": "./sweep-core.js?v=0.36.18.417",
+      "url": "./sweep-core.js?v=0.36.18.1347",
       "target": "src/sweep-core.js",
-      "sha256": "920322b94fd6034d0769838b9b1421c6ae960bc42d4bc1f3ca40b83413c5724f",
+      "sha256": "8245e83160b6d3a9d4bf73f57db838925fb2844d083c9c017b1a0f37fdb2c263",
       "sourceVersion": "0.36.18.417"
     },
     {
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1346",
+      "url": "./src/shell-comparison.js?v=0.36.18.1347",
       "target": "src/shell-comparison.js",
-      "sha256": "c6eba43133af9165c46d6715e153a6ee4b28410aacdb754b8707f10ec98386be"
+      "sha256": "1e726a9f2d9cc9aa3f26cf4006c543ef287717d2881bc3bfb5dbed3750bed2cd"
     },
     {
       "owner": "src/main.js",

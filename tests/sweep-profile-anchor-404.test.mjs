@@ -21,7 +21,8 @@ test('404 first Follow Edge establishes selected-profile vertex anchor',()=>{
 
 test('404 selected profile is rebased around anchor instead of centroid',()=>{
   assert.ok(source.includes('return profile2D(m).map(p=>({x:p.x-a.x,y:p.y-a.y}))'));
-  assert.ok(source.includes('buildSweepProfile(pathWorld(frame,m),sweepProfile2D(m)'));
+  assert.match(source,/const path=pathWorld\(frame,m\)/);
+  assert.ok(source.includes('buildSweepProfile(path,sweepProfile2D(m)'));
 });
 
 test('404 first anchored edge does not add centroid lead-in',()=>{

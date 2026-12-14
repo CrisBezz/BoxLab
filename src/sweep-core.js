@@ -208,16 +208,34 @@ export function buildSweepProfile(rawPath,rawProfile,options={}){
   if(points.length<2)return{ok:false,reason:'Sweep path needs at least two points'};
   if(profileClosed&&profile.length<3)return{ok:false,reason:'Closed Sweep profile needs at least three points'};
   if(!profileClosed&&profile.length<2)return{ok:false,reason:'Open Sweep profile needs at least two points'};
+  const endScale=options.endScale??1,sections=options.sections??1;
+  if(!Number.isFinite(endScale)||endScale<.25||endScale>2||!Number.isInteger(sections)||sections<1||sections>8)return{ok:false,reason:'Sweep finish needs 25–200% End Size and 1–8 sections'};
+  const split=endScale!==1||sections!==1;
+  if(split&&points.length!==2)return{ok:false,reason:'End Size and Sections need a straight, two-point path'};
+  if(split&&(sections+1)*profile.length>4096)return{ok:false,reason:'Sweep finish is too dense'};
   const profileArea=profileClosed?signedArea2D(profile):0;
   if(profileClosed&&Math.abs(profileArea)<EPS)return{ok:false,reason:'Sweep profile area is too small'};
   const clockwise=profileClosed&&profileArea<0;
   const capStart=profileClosed&&options.capStart!==false,capEnd=profileClosed&&options.capEnd!==false;
   const frames=transportedFrames(points,{profileU:options.profileU,profileV:options.profileV,profileNormal:options.profileNormal});
-  const vertices=[],rings=[];
-  for(let i=0;i<points.length;i++){
+  const vertices=[],rings=[],ringFrames=[];
+  for(let i=0;i<(split?sections+1:points.length);i++){
+    // Keep the exact captured start profile and the existing transported end
+    // frame. Insert only along ruled sides of the straight run.
+    const t=split?i/sections:0;
+    const first=split?0:i,last=split?1:i,frame=t>=1?frames[last]:frames[first];
+    if(split&&t>0&&t<1)ringFrames.push({
+      n:frames[0].n.clone().lerp(frames[1].n,t),
+      b:frames[0].b.clone().lerp(frames[1].b,t)
+    });else ringFrames.push(frame);
     const ring=[];
     for(const p of profile){
-      const v=points[i].clone().addScaledVector(frames[i].n,p.x).addScaledVector(frames[i].b,p.y);
+      const v=points[first].clone().addScaledVector(frames[first].n,p.x).addScaledVector(frames[first].b,p.y);
+      if(t>0){
+        const end=points[last].clone().addScaledVector(frames[last].n,p.x*endScale).addScaledVector(frames[last].b,p.y*endScale);
+        if(t===1)v.copy(end);else v.lerp(end,t);
+      }
+      if(split&&(![v.x,v.y,v.z].every(Number.isFinite)))return{ok:false,reason:'Sweep finish exceeds the coordinate range'};
       ring.push(vertices.length);vertices.push(v);
     }
     rings.push(ring);
@@ -228,7 +246,7 @@ export function buildSweepProfile(rawPath,rawProfile,options={}){
     const edgeCount=profileClosed?profile.length:profile.length-1;
     for(let j=0;j<edgeCount;j++){
       const k=profileClosed?(j+1)%profile.length:j+1;
-      faces.push(orientedSideFace(a,b,j,k,vertices,frames[i],frames[i+1],profile[j],profile[k],clockwise));
+      faces.push(orientedSideFace(a,b,j,k,vertices,ringFrames[i],ringFrames[i+1],profile[j],profile[k],clockwise));
     }
   }
   if(capStart||capEnd){
@@ -250,7 +268,7 @@ export function buildSweepProfile(rawPath,rawProfile,options={}){
   }
   const winding=unifyFaceWinding(faces);
   const shellOrientation=profileClosed&&capStart&&capEnd?orientClosedShellOutward(vertices,faces):{volume:0,flipped:false};
-  return{ok:true,mesh:new EditableMesh(vertices,faces),points,profile,frames,profileClosed,clockwise,capStart,capEnd,winding,shellOrientation};
+  return{ok:true,mesh:new EditableMesh(vertices,faces),points,profile,frames,profileClosed,clockwise,capStart,capEnd,winding,shellOrientation,ringCount:rings.length};
 }
 export function buildSweepTube(rawPoints,options={}){
   const radius=Math.max(1e-4,Number(options.radius)||0.25);
