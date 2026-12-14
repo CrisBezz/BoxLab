@@ -1,5 +1,5 @@
 import {hasMeshRefinement,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1342';
-import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1339';
+import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1348';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1339';
 import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1340';
 
@@ -47,16 +47,16 @@ function readTarget(){
   return {subd,mirrored,reason,m,id:object?.id,editMode,object,mesh};
 }
 
-function resetTarget({subd,mirrored,object,mesh,editMode}){
-  if(!(subd||mirrored)||!object||!mesh||object.locked||object.kind==='reference'||object.sourceId||
-    object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.materials||object.textures||object.normalPaint||
-    mesh.uvs||mesh.faceUVs||mesh.uvLayers||mesh.materialSlots||
-    globalThis.__boxlabObjectSelection?.ids?.size>1||globalThis.__boxlabRetopo?.active||
-    globalThis.__boxlabViewportPaint?.active||busy()||!['object','face','edge','vertex'].includes(editMode)||
-    !history()?.capture||!history()?.checkpointSnapshot)return false;
-  const uv=object.glbPassthrough;
-  if(uv&&(uv.source!=='boxlab'||Object.keys(uv).some(key=>!['version','source','uvTopologySignature','uvCorners'].includes(key))))return false;
-  return !!(uv?.uvCorners?.some(Boolean)||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint);
+function resetTarget({object,mesh,editMode}){
+  const shown=hasModifierUVResetData(object,mesh);
+  if(!shown)return {shown};
+  let reason='';
+  if(globalThis.__boxlabObjectSelection?.ids?.size>1)reason='Select just one object to remove UVs and paint.';
+  else if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||busy()||!['object','face','edge','vertex'].includes(editMode))
+    reason='Finish the current tool before removing UVs and paint.';
+  else if(!history()?.capture||!history()?.checkpointSnapshot)reason='Scene history is not ready.';
+  else reason=planModifierUVReset(object,mesh,signature()).reason||'';
+  return {shown,reason};
 }
 
 function humanReason(error){
@@ -75,7 +75,7 @@ function install(){
   const block=document.createElement('section');
   block.className='boxlab-bake-modifier';
   block.style.cssText='display:grid;gap:5px;margin-top:12px;';
-  block.innerHTML='<button type="button" id="bakeModifiersBtn" aria-disabled="true" style="min-height:42px;margin:0" aria-describedby="bakeModifiersHint">Bake Modifiers</button><small id="bakeModifiersHint" role="status" style="font-size:12px;line-height:1.3"></small><button type="button" id="bakeRemoveUVPaintBtn" class="danger" style="min-height:42px;margin:0" hidden>Remove UVs &amp; Paint</button>';
+  block.innerHTML='<button type="button" id="bakeModifiersBtn" aria-disabled="true" style="min-height:42px;margin:0" aria-describedby="bakeModifiersHint">Bake Modifiers</button><small id="bakeModifiersHint" role="status" style="font-size:12px;line-height:1.3"></small><button type="button" id="bakeRemoveUVPaintBtn" class="danger" aria-describedby="bakeRemoveUVPaintHint" style="min-height:42px;margin:0" hidden>Remove UVs &amp; Paint</button><small id="bakeRemoveUVPaintHint" style="font-size:12px;line-height:1.3" hidden></small>';
   content.append(block);
   const refine=document.createElement('section');
   refine.id='wholeMeshRefinement';
@@ -107,7 +107,7 @@ function install(){
     refresh();
     if(status)status.textContent=result?.ok?'Relax / Smooth baked · Undo restores the live preview':result?.reason||'Refinement is not ready.';
   });
-  const button=block.querySelector('#bakeModifiersBtn'),hint=block.querySelector('small'),remove=block.querySelector('#bakeRemoveUVPaintBtn');
+  const button=block.querySelector('#bakeModifiersBtn'),hint=block.querySelector('small'),remove=block.querySelector('#bakeRemoveUVPaintBtn'),removeHint=block.querySelector('#bakeRemoveUVPaintHint');
   let queued=false;
   function refresh(){
     if(!drawer.open)return;
@@ -117,7 +117,11 @@ function install(){
     refineReset.hidden=!refining;
     refineHint.textContent=refinementReason||(refining?'Relax, then Smooth, before SubD and Mirror. Bake commits only Relax and Smooth.':'Relax evens spacing. Smooth softens the shape.');
     const target=readTarget(),{subd,mirrored,reason}=target;
-    remove.hidden=!resetTarget(target);
+    const reset=resetTarget(target);
+    remove.hidden=!reset.shown;remove.disabled=!!reset.reason;
+    removeHint.hidden=!reset.shown;
+    removeHint.textContent=reset.shown?(reset.reason||'Remove only from this object. This is a separate Undo step from Bake.'):'';
+
     button.textContent=subd?(mirrored?'Bake SubD + Mirror':'Bake Subdivision'):mirrored?'Bake Mirror':'Bake Modifiers';
     button.setAttribute('aria-disabled',String(!!reason));
     button.style.opacity=reason?'0.72':'';
@@ -147,12 +151,14 @@ function install(){
   });
   remove.addEventListener('click',()=>{
     const target=readTarget();
-    if(!resetTarget(target))return refresh();
+    const reset=resetTarget(target);
+    if(!reset.shown||reset.reason)return refresh();
     const name=target.object.name||'this object';
     if(!confirm(`Remove all UVs and paint from “${name}”? The mesh, modifiers and other objects stay unchanged. This is a separate Undo step from Bake.`))return;
     const current=readTarget();
-    if(current.object!==target.object||current.mesh!==target.mesh||!resetTarget(current))return refresh();
-    const result=clearNativePaint(current.object,current.mesh,history(),true);
+    const checked=resetTarget(current);
+    if(current.object!==target.object||current.mesh!==target.mesh||!checked.shown||checked.reason)return refresh();
+    const result=clearModifierUVsAndPaint(current.object,current.mesh,signature(),history());
     if(result.ok&&result.changed){
       current.m.saveActive();
       document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
@@ -169,6 +175,7 @@ function install(){
   if(outliner)new MutationObserver(queue).observe(outliner,{childList:true,subtree:true});
   window.addEventListener('boxlab-object-manager-ready',queue);
   window.addEventListener('boxlab-bridge-state',queue);
+  window.addEventListener('boxlab-tool-session-change',queue);
   refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();

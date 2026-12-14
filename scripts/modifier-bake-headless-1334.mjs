@@ -126,6 +126,11 @@ try{
   const o=__boxlabObjectManager.activeObject();
   return {uv:o.glbPassthrough?.uvCorners??null,pixel:o.colourPaint?.pixels?.[0]??null};
  });
+ // Native project with resources still exposes Remove before a modifier is on.
+ await mirror.tap();await subd.tap();
+ await page.waitForFunction(()=>document.querySelector('#bakeModifiersHint').textContent.includes('Turn on Mirror'));
+ assert(await remove.isVisible());assert(await remove.isEnabled());
+ await mirror.tap();await subd.tap();
  const original=await snap(),originalData=await resources();
  assert.equal(originalData.pixel,218);assert(originalData.uv?.length);
  assert(await bake.isDisabled());assert(await remove.isEnabled());
@@ -148,6 +153,26 @@ try{
  await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),original);
  assert.deepEqual(await resources(),originalData);
 
+ // This project reproduced the missing control on .1347: the UVs have GLB provenance.
+ const importedName='modifier-bake-imported-1348.boxlab',imported=await page.request.get(origin+'/tests/fixtures/'+importedName,{maxRetries:2});assert(imported.ok());
+ await open(importedName,await imported.body());
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Imported UV half-box');
+ await showModifiers();
+ const payload=()=>page.evaluate(()=>__boxlabObjectManager.activeObject()?.glbPassthrough);
+ await page.waitForFunction(()=>document.querySelector('#bakeModifiersHint').textContent.includes('protect this object’s UVs'));
+ const originalImport=await payload(),importedPreview=await snap();
+ assert.equal(originalImport.source,'glb');assert(originalImport.uvCorners.some(Boolean));
+ assert(await bake.isDisabled());assert(await remove.isEnabled());
+ const importedDialogs=resetDialogs;confirmReset=false;
+ await remove.tap();assert.equal(resetDialogs,importedDialogs+1);assert.deepEqual(await payload(),originalImport);
+ confirmReset=true;await remove.tap();assert(await bake.isEnabled());assert(await remove.isHidden());
+ const clearedImport=await payload();
+ assert(clearedImport.uvCorners.every(v=>v===null));assert.deepEqual(clearedImport.materials,originalImport.materials);
+ assert.deepEqual((await snap()).verts,importedPreview.verts);
+ await bake.tap();assert.equal((await snap()).faces.length,40);assert.deepEqual((await payload()).materials,originalImport.materials);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await payload(),clearedImport);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await payload(),originalImport);
+ assert.deepEqual(await snap(),importedPreview);
  const cubeName='flat-subdivide-1338.boxlab',cube=await page.request.get(origin+'/tests/fixtures/'+cubeName);assert(cube.ok());
  await open(cubeName,await cube.body());
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name.startsWith('Sharp cube'));
@@ -218,5 +243,5 @@ try{
  console.log('Keep Shape: visible evaluated quad edges without fan diagonals, Show Cage independence, inactive object, preview-only Bake and Undo PASS');
  console.log('Keep Shape: touch toggle, sharp cube, native reopen, exact Bake parity and Undo PASS');
  assert.deepEqual(errors,[]);
- console.log('Public Modifiers button: Mirror, Subdivision, combined parity in Object/Face/Edge/Vertex, stale selection clearing, one Undo/Redo, native reopen, explains refusal, confirms removal and restores UVs/paint independently of Bake PASS');
+ console.log('Public Modifiers button: Mirror, Subdivision, combined parity in Object/Face/Edge/Vertex, stale selection clearing, one Undo/Redo, native reopen, explains refusal, confirms native and supported imported UV removal separately from Bake PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
