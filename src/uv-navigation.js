@@ -10,6 +10,17 @@ export function createUVNavigation({size,changed=()=>{},undo=()=>{},redo=()=>{},
  }
  function cancel(){points.clear();base=null;group=null;}
  function zoomAt(point,factor){if(!Number.isFinite(factor)||factor<=0)return;cancel();placeZoom(view,point,Math.max(.1,Math.min(100,view.zoom*factor)));changed();}
+ // Frame an unzoomed CSS-pixel rectangle without changing any model data.
+ function frame(rect){
+  const {width,height}=size();
+  if(!rect||![width,height,rect.left,rect.right,rect.top,rect.bottom].every(Number.isFinite))return false;
+  const w=rect.right-rect.left,h=rect.bottom-rect.top;
+  if(w<0||h<0||(!(w>0)&&!(h>0))||!Number.isFinite(w+h))return false;
+  const zoom=Math.max(.1,Math.min(100,Math.max(1,width-48)/w,Math.max(1,height-48)/h));
+  const panX=(width/2-rect.left-w/2)*zoom,panY=(height/2-rect.top-h/2)*zoom;
+  if(!Number.isFinite(panX)||!Number.isFinite(panY))return false;
+  cancel();Object.assign(view,{zoom,panX,panY});changed();return true;
+ }
  function down(id,x,y,type='touch'){
   if(!Number.isFinite(x)||!Number.isFinite(y))return;
   if(!points.size)group={started:now(),max:0,moved:false,touchOnly:true,starts:new Map(),view:{...view}};
@@ -33,5 +44,5 @@ export function createUVNavigation({size,changed=()=>{},undo=()=>{},redo=()=>{},
   const quick=!group.moved&&now()-group.started<=320,count=group.max,touchOnly=group.touchOnly,point=group.starts.get(id),startView=group.view;cancel();
   if(quick&&count===1){Object.assign(view,startView);changed();tap(point);}else if(quick&&touchOnly&&count===2)undo();else if(quick&&touchOnly&&count===3)redo();
  }
- return {view,down,move,up,cancel,zoomAt,fit(){cancel();Object.assign(view,{zoom:1,panX:0,panY:0});changed();}};
+ return {view,down,move,up,cancel,zoomAt,frame,fit(){cancel();Object.assign(view,{zoom:1,panX:0,panY:0});changed();}};
 }

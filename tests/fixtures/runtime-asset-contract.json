@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1345",
+      "url": "./src/drawer-ui.js?v=0.36.18.1346",
       "target": "src/drawer-ui.js",
-      "sha256": "3b142642e1651fc84de7ce5c7cc2db2d8576a42a02649296459f4bb061305a53"
+      "sha256": "31626ecba021efd4a8ba3d0aaabf2806247a566458d2ec8cd1e75700b35ab36d"
     },
     {
       "owner": "index.html",
@@ -304,9 +304,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1345",
+      "url": "./src/mesh-health.js?v=0.36.18.1346",
       "target": "src/mesh-health.js",
-      "sha256": "bdfdcbf2b92fed2f16cbeef15234516905068f4543d12aca9d29341a912c11d3",
+      "sha256": "87398fc582f967c321bfe8532d83c33f86ea46cd660de6a09ea71f1ef1e1c8f8",
       "sourceVersion": "0.36.18.880"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1345",
+      "url": "./src/release-version.js?v=0.36.18.1346",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1345",
+      "url": "./face-workflow-layout.js?v=0.36.18.1346",
       "target": "src/face-workflow-layout.js",
-      "sha256": "f3f1ec21d6925bdf0a3355c1adc9353485b4c73cb4a04b9594141c9bd38b5950"
+      "sha256": "be2f958a4758f91d142bd6bf565fbdc5b33eae93dd5401831a1f37c1cf4c7b6f"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1345",
+      "url": "./release-version.js?v=0.36.18.1346",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2378,9 +2378,9 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./uv-workspace.js?v=0.36.18.1345",
+      "url": "./uv-workspace.js?v=0.36.18.1346",
       "target": "src/uv-workspace.js",
-      "sha256": "d1f2145020b7017ce28eb2a4cbf648ecb57ef4c0c8a27245801bbdfd52f4bdda"
+      "sha256": "6cec5c94052e6cb3ded463cb01255c330a17449fef5c4452d03916db2ec51621"
     },
     {
       "owner": "src/uv-workspace.js",
@@ -2390,9 +2390,9 @@
     },
     {
       "owner": "src/uv-workspace.js",
-      "url": "./uv-navigation.js?v=0.36.18.868",
+      "url": "./uv-navigation.js?v=0.36.18.1346",
       "target": "src/uv-navigation.js",
-      "sha256": "d0caa70461a2b3831647581ca11e6b121a291662a72554d123e2f1b215731107"
+      "sha256": "ebe9e4f00ee16a7a8de34168d8d2060b77be555b8eaf8f2913b010cb7b7e6f46"
     },
     {
       "owner": "src/render-modes.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1345",
+      "url": "./src/shell-comparison.js?v=0.36.18.1346",
       "target": "src/shell-comparison.js",
-      "sha256": "195e4204f22acd10fbb815df42469e9964b11a477e9c655405f25269663dfce1"
+      "sha256": "c6eba43133af9165c46d6715e153a6ee4b28410aacdb754b8707f10ec98386be"
     },
     {
       "owner": "src/main.js",
@@ -4022,9 +4022,9 @@
     },
     {
       "owner": "src/uv-workspace.js",
-      "url": "./uv-stretch-metric.js?v=0.36.18.1263",
+      "url": "./uv-stretch-metric.js?v=0.36.18.1346",
       "target": "src/uv-stretch-metric.js",
-      "sha256": "42a70e91ac0fbb7d83e61a45802e8378168cdf8d941992340cd21b22677996be"
+      "sha256": "09775a95cfee444f22f87d23cf991f2f49e311b18198d5eec087d733e8d0d439"
     },
     {
       "owner": "index.html",

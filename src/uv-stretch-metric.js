@@ -2,10 +2,13 @@ import {ShapeUtils,Vector2} from 'three';
 
 // Ratio of the UV mapping's largest and smallest local scales. A uniform
 // rotation or resize is 1; shear and unequal U/V scale are greater than 1.
-export function measureUVStretch(mesh,payload,report){
+export function measureUVStretch(mesh,payload,report,{island=null}={}){
  if(report?.state!=='ready'||report.mappedFaces!==report.faces||mesh?.faces?.length!==report.faces||payload?.uvCorners?.length!==report.faces||report.faceIslands?.length!==report.faces)return null;
+ if(island!==null&&(!Number.isInteger(island)||island<0||island>=report.islandCount||!report.faceIslands.includes(island)))return null;
  const byIsland=Array(report.islandCount).fill(1);let worst=1,faceIndex=null,triangles=0;
  for(let fi=0;fi<report.faces;fi++){
+  const faceIsland=report.faceIslands[fi];
+  if(island!==null&&faceIsland!==island)continue;
   const face=mesh.faces[fi],uv=payload.uvCorners[fi];
   if(!Array.isArray(face)||face.length<3||uv?.length!==face.length)return null;
   const points=face.map(id=>mesh.vertices?.[id]);
@@ -31,9 +34,19 @@ export function measureUVStretch(mesh,payload,report){
    const ratio=largest/det;
    if(!Number.isFinite(ratio))return {state:'collapsed',face:fi};
    if(ratio>worst){worst=ratio;faceIndex=fi;}
-   const island=report.faceIslands[fi];if(!Number.isInteger(island)||island<0||island>=byIsland.length)return null;
-   byIsland[island]=Math.max(byIsland[island],ratio);
+   if(!Number.isInteger(faceIsland)||faceIsland<0||faceIsland>=byIsland.length)return null;
+   byIsland[faceIsland]=Math.max(byIsland[faceIsland],ratio);
   }
  }
  return {state:'ready',ratio:worst,face:faceIndex,byIsland};
+}
+
+// Format the same shape measure for both the stored and displayed candidates.
+export function describeUVRelaxStretch(before,preview){
+ const value=sample=>sample?.state==='ready'&&Number.isFinite(sample.ratio)?sample.ratio.toFixed(2):null;
+ const a=value(before),b=value(preview);
+ if(!a)return 'Island shape stretch unavailable';
+ if(!b)return `Island shape stretch: ${a}× original · preview unavailable`;
+ const trend=Number(b)<Number(a)?'less stretch':Number(b)>Number(a)?'more stretch':'no visible change';
+ return `Island shape stretch: ${a}× → ${b}× · ${trend}`;
 }

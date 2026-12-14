@@ -73,7 +73,7 @@ jobs:
         run: node scripts/directional-subd-headless-1340.mjs
       - name: Test safe exact arithmetic through Total Gizmo touch input
         run: node scripts/gizmo-exact-expression-headless.mjs
-      - name: Test UV Relax through touch pinning and native project Open
+      - name: Test UV Relax, island framing and stretch through touch and native Open
         run: node scripts/uv-relax-headless-1345.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser

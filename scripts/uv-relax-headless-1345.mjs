@@ -21,15 +21,26 @@ try{
  await page.evaluate(()=>__boxlabUVTools.open());
  await page.locator('#meshHealthUVOpen').tap();
  const get=id=>page.locator(`#boxlabUVWorkspace [data-uv="${id}"]`);
- const canvas=page.locator('#meshHealthUVPreview');
+ const canvas=page.locator('#meshHealthUVPreview'),cdp=await page.context().newCDPSession(page);
+ const penTap=async(x,y)=>{for(const type of ['mousePressed','mouseReleased'])await cdp.send('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mousePressed'?1:0,clickCount:1,pointerType:'pen'});};
  const point=async(u,v)=>{
   const b=await canvas.boundingBox(),view=await page.evaluate(()=>__boxlabUVWorkspace.view);
   const s=Math.max(1,Math.min(b.width,b.height)-48)*view.zoom;
   return [b.x+b.width/2+(u-.5)*s+view.panX,b.y+b.height/2-(v-.5)*s+view.panY];
  };
  await page.touchscreen.tap(...await point(.5,.45));
- await get('relax').tap();assert(await get('relax-panel').isVisible());
  const before=await state();
+ await get('frame-island').tap();
+ assert(await page.evaluate(()=>__boxlabUVWorkspace.view.zoom>1.1));
+ assert.deepEqual(await state(),before,'Frame Island must be read-only');
+ await get('relax').tap();assert(await get('relax-panel').isVisible());
+ const stretch=get('relax-stretch');
+ await page.waitForFunction(()=>document.querySelector('[data-uv="relax-stretch"]').textContent.includes('less stretch'));
+ const defaultStretch=await stretch.textContent();
+ await get('frame-island').tap();assert(await get('relax-panel').isVisible(),'framing keeps Relax open');
+ await get('fit').tap();assert.equal(await page.evaluate(()=>__boxlabUVWorkspace.view.zoom),1);
+ assert(await get('relax-panel').isVisible());
+
  const preview=await canvas.evaluate(c=>c.toDataURL());
  await get('relax-original').tap();
  assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),preview,'Show original must change the fitted drawing');
@@ -38,10 +49,13 @@ try{
  await get('relax-original').tap();
  const strength=get('relax-strength'),box=await strength.boundingBox();await page.touchscreen.tap(box.x+box.width-8,box.y+box.height/2);
  assert(Number(await strength.inputValue())>=85);
+ await page.waitForFunction(before=>document.querySelector('[data-uv="relax-stretch"]').textContent!==before,defaultStretch);
+ assert.match(await stretch.textContent(),/3\.57× →/);
  assert.deepEqual(await state(),before);
  await get('relax-cancel').tap();assert.deepEqual(await state(),before);
  await get('relax').tap();
- await get('relax-original').tap();await page.touchscreen.tap(...await point(.44,.64));await get('relax-original').tap();
+ await get('relax-original').tap();await penTap(...await point(.44,.64));
+ assert.match(await get('relax-message').textContent(),/1 pinned/);await get('relax-original').tap();
  await get('relax-apply').tap();
  const after=await state(),faces=JSON.parse(await fixture.text()).objects[0].mesh.faces;
  assert.equal(after.history,before.history+1);assert.deepEqual(after.positions,before.positions);
@@ -59,5 +73,5 @@ try{
  assert.deepEqual(JSON.parse(saved).objects[0].glbResource.payload.uvCorners,after.uv);
  await open(saved);assert.deepEqual((await state()).uv,after.uv);
  assert.deepEqual(errors,[]);
- console.log('UV Relax: actual download/Open, touch pin and strength, Cancel, Apply, one Undo/Redo, native Save/Open passed.');
+ console.log('UV Relax: download/Open, Frame Island, live stretch, finger/Pencil pin, Cancel, Apply, one Undo/Redo and native Save/Open passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
