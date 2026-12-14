@@ -1,3 +1,4 @@
+import {addWorkshopRecipes} from './add-workshop-recipes.js?v=0.36.18.1351';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import './curve-profile-ui.js?v=0.36.18.830';
 import { makePrimitive,primitiveDensity } from './primitive-factory.js?v=0.36.18.771';
@@ -15,8 +16,8 @@ function closeMenu(){preview?.dispose();preview=null;menu?.remove();menu=null;}
 function fontData(){if(!fontPromise)fontPromise=fetch(new URL('./fonts/helvetiker_regular.typeface.json?v=0.36.18.771',import.meta.url)).then(r=>{if(!r.ok)throw new Error('Text font could not load; try again');return r.json();}).catch(e=>{fontPromise=null;throw e;});return fontPromise;}
 function panel(title){closeMenu();const p=node('div');p.className='boxlab-primitive-menu';p.id='primitiveAddPanel';Object.assign(p.style,{zIndex:'2000',padding:'10px',border:'1px solid #ffffff29',borderRadius:'12px',background:'rgba(24,27,33,.98)',boxShadow:'0 14px 36px #0006'});p.append(node('strong',title));menu=p;return p;}
 function button(parent,text,fn){const b=node('button',text);b.type='button';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});parent.append(b);return b;}
-function showSettings(type){
- const text=type==='text',spec=text?{x:4,y:1,minX:1,minY:1,xLabel:'X · Curve detail',yLabel:'Y · Depth bands'}:primitiveDensity[type],p=panel('Add '+label(type));
+function showSettings(type,recipe=null){
+ const text=type==='text',spec=text?{x:4,y:1,minX:1,minY:1,xLabel:'X · Curve detail',yLabel:'Y · Depth bands'}:primitiveDensity[type],p=panel('Add '+(recipe?.label||label(type)));
  const body=node('div');body.style.display='grid';body.style.gap='8px';p.append(body);const inputs={};let fieldHost=body;
  function field(name,title,kind,value,min,max){const row=node('label'),caption=node('span',title),input=node('input');input.type=kind;input.value=String(value);input.dataset.addSetting=name;input.setAttribute('aria-label',title);if(min!==undefined)input.min=String(min);if(max!==undefined)input.max=String(max);Object.assign(row.style,{display:'grid',gridTemplateColumns:'minmax(90px,1fr) minmax(120px,2fr) auto',gap:'8px',alignItems:'center'});row.append(caption,input);fieldHost.append(row);inputs[name]=input;if(kind==='range'){input.step='1';const out=node('output',String(value));row.append(out);input.addEventListener('input',()=>{out.textContent=input.value;update();});}else input.addEventListener('input',update);return input;}
  const uvProjection={cube:'box',plane:'xz',cylinder:'cylinder',cone:'cylinder',sphere:'sphere',torus:'torus'}[type];
@@ -25,14 +26,14 @@ function showSettings(type){
  else body.append(node('small','Automatic UVs unavailable for this shape; add without UVs.'));
  let word,thickness,data=null;
  if(text){word=field('text','Text','text','Text');word.maxLength=64;word.autocomplete='off';word.spellcheck=false;thickness=field('thickness','Relative thickness','number',.2,.01,100);thickness.step='.01';}
- field('x',spec.xLabel,'range',spec.x,spec.minX,text?16:32);field('y',spec.yLabel,'range',spec.y,spec.minY,32);
+ field('x',spec.xLabel,'range',recipe?.x??spec.x,spec.minX,text?16:32);field('y',spec.yLabel,'range',recipe?.y??spec.y,spec.minY,32);
  const presets=node('div');Object.assign(presets.style,{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'6px'});body.append(presets);for(const [i,name] of ['Low','Medium','High'].entries())button(presets,name,()=>{inputs.x.value=String(text?[2,4,8][i]:['cube','plane'].includes(type)?[1,2,4][i]:[8,12,16][i]);inputs.y.value=String(text||['cylinder','cone'].includes(type)?1:['cube','plane'].includes(type)?[1,2,4][i]:[4,6,8][i]);for(const key of ['x','y'])inputs[key].dispatchEvent(new Event('input',{bubbles:true}));});
  if(!text){
-  const detail=node('details'),rows=node('div');detail.append(node('summary','Proportions'),rows);body.append(detail);
+  const detail=node('details'),rows=node('div');detail.append(node('summary','Proportions'),rows);detail.open=!!recipe;body.append(detail);
   Object.assign(rows.style,{display:'grid',gap:'5px',marginTop:'6px'});fieldHost=rows;
-  for(const [axis,title] of [['x','Width'],['y','Height'],['z','Depth']]){
+  for(const [i,[axis,title]] of [['x','Width'],['y','Height'],['z','Depth']].entries()){
    if(type==='plane'&&axis==='y')continue;
-   const slider=field('size-'+axis,title+' (%)','range',100,25,300);slider.step='5';
+   const slider=field('size-'+axis,title+' (%)','range',Math.round((recipe?.axes[i]??1)*100),25,300);slider.step='5';
   }
   button(rows,'Reset proportions',()=>{
    for(const axis of ['x','y','z']){const input=inputs['size-'+axis];if(input){input.value='100';input.dispatchEvent(new Event('input',{bubbles:true}));}}
@@ -45,9 +46,9 @@ function showSettings(type){
  const apply=button(p,'Apply',()=>{
    let mesh,uv;try{mesh=build();uv=withUV?.checked?createNativeUVCandidate(mesh,uvProjection):null;reshape(mesh);}catch(e){count.textContent=e.message;return;}
    const m=manager(),h=globalThis.__boxlabObjectHistory,before=h?.capture?.();if(!m?.addMesh||!before){count.textContent='Object creation is not ready; try again';return;}
-   const created=m.addMesh(mesh,text?word.value.trim():label(type),{enterObjectMode:true,...(uv?{glbPassthrough:uv,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}}:{})});if(!created){count.textContent='Object could not be created';return;}
+   const created=m.addMesh(mesh,text?word.value.trim():recipe?.label||label(type),{enterObjectMode:true,...(uv?{glbPassthrough:uv,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}}:{})});if(!created){count.textContent='Object could not be created';return;}
    globalThis.__boxlabObjectSelection?.single?.(created.id);h.checkpointSnapshot(before);
-   if(status)status.textContent=`${text?'Text':label(type)} added • ${mesh.faces.length} faces${uv?' • UVs ready':''}`;closeMenu();
+   if(status)status.textContent=`${text?'Text':recipe?.label||label(type)} added • ${mesh.faces.length} faces${uv?' • UVs ready':''}`;closeMenu();
  });apply.dataset.addAction='apply';
  button(p,'Cancel',closeMenu).dataset.addAction='cancel';
  function build(){if(text){if(!data)throw new Error('Loading text font…');return fitAddObjectToUnitCube(makeTextObject(data,word.value,{thickness:thickness.value,x:inputs.x.value,y:inputs.y.value}));}return fitAddObjectToUnitCube(makePrimitive(type,{x:inputs.x.value,y:inputs.y.value}));}
@@ -75,6 +76,14 @@ function buildMenu(){
   shapeButton(grid,type,label(type),()=>showSettings(type),mesh).dataset.primitive=type;
  }
  p.append(grid);
+ const workshop=node('details'),starters=node('div');
+ workshop.dataset.addWorkshop='starters';workshop.append(node('summary','Workshop starters'),starters);
+ Object.assign(workshop.style,{margin:'8px 0'});Object.assign(starters.style,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'6px',marginTop:'6px'});
+ for(const recipe of addWorkshopRecipes){
+  const mesh=scaleAddObject(fitAddObjectToUnitCube(makePrimitive(recipe.type,recipe)),recipe.axes);
+  shapeButton(starters,recipe.type,recipe.label,()=>showSettings(recipe.type,recipe),mesh).dataset.addRecipe=recipe.id;
+ }
+ p.append(workshop);
  button(p,'Curve',()=>{closeMenu();globalThis.__boxlabCurveProfile?.open?.();}).dataset.specialObject='curve-profile';
  button(p,'Balloon',()=>{closeMenu();globalThis.__boxlabCurveProfile?.open?.(false,true);}).dataset.specialObject='balloon';
  const active=manager()?.objects.find(o=>o.id===manager()?.activeId);

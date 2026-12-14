@@ -77,6 +77,8 @@ jobs:
         run: node scripts/uv-relax-headless-1345.mjs
       - name: Test Sweep finish taper and sections through Pencil and touch
         run: node scripts/sweep-finish-headless-1347.mjs
+      - name: Test Add Workshop gallery and proportions through touch and Pencil
+        run: node scripts/add-workshop-headless-1351.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"
