@@ -1,3 +1,4 @@
+import {planUVRelax} from './uv-relax.js?v=0.36.18.1345';
 import {planFacegroupSeams,unwrapFacegroupCharts} from './facegroup-uv-core.js?v=0.36.18.1000';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {inspectImportedUV,importedUVIslandCentre,importedUVIslandBounds,rotateImportedUVPoint} from './imported-uv-inspection.js?v=0.36.18.951';
@@ -300,6 +301,24 @@ function nativeUVTargetError(object,mesh,topologySignature){
  if(!object||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.materials||object.textures||mesh?.uvs||mesh?.faceUVs||mesh?.uvLayers||(object.settings?.meshRelax>0||object.settings?.meshSmooth>0)||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||object.glbPassthrough&&(object.glbPassthrough.source!=='boxlab'||object.glbPassthrough.version!==1))return 'UV projection requires a plain independent Base mesh';
  if(typeof topologySignature!=='function'||!mesh?.faces?.length||!mesh?.vertices?.length)return 'UV projection is not ready';
  return null;
+}
+// Preview and Apply share validation and sampling. Apply rebuilds the plan
+// against the exact current payload instead of accepting preview pixels as data.
+export function relaxNativeUVIsland(object,mesh,signature,history,scope,settings){
+ const refuse=reason=>({reason});
+ const error=nativeUVTargetError(object,mesh,signature);if(error)return refuse(error);
+ const payload=object.glbPassthrough;
+ if(payload?.source!=='boxlab'||payload!==scope?.payload||!Number.isInteger(scope.island))return refuse('Select a current native UV island.');
+ if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.paint||Object.keys(payload).some(k=>!['version','source','uvTopologySignature','uvCorners'].includes(k)))return refuse('Relax is for unpainted native UVs. No paint or maps were changed.');
+ const report=inspectImportedUV(mesh,payload,signature,{includeEdgeOwners:true});
+ const plan=planUVRelax(mesh,payload,report,scope.island);
+ if(plan.reason||settings===undefined)return plan;
+ const sample=plan.sample(settings.amount,settings.pins);
+ if(sample.reason||!sample.changed)return sample;
+ const next=inspectImportedUV(mesh,{...payload,uvCorners:sample.uvCorners},signature);
+ if(next.state!=='ready'||next.faceIslands.some((id,i)=>id!==report.faceIslands[i]))return refuse('Relax would change UV island connectivity.');
+ const result=commitNativeUV(object,mesh,signature,history,sample.uvCorners);
+ return {...result,selectedFaces:plan.faces};
 }
 // Only createNativeUVCandidate can access this token. Scene projections still
 // require their original checkpoint; creation stages a private payload before Add.

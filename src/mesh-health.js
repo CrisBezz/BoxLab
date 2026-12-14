@@ -11,8 +11,8 @@ import {autoCloseSimpleHoles,simpleBoundaryLoops} from './mesh-auto-close-core.j
 import {boundaryDiagnostics} from './mesh-boundary-diagnostics-core.js?v=0.36.18.443';
 import {unifyFaceWinding,flipAllFaces,triangulateMesh} from './mesh-normals-triangulate-core.js?v=0.36.18.443';
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
-import {autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1339';
-import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1284';
+import {relaxNativeUVIsland,autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1339';
+import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1345';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1339';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1339';
 import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1340';
@@ -285,7 +285,7 @@ function showUVChecker(){
 }
 function openUVEditor(){
  const object=activeObject();if(!active||currentMode()!=='object'||!object||object.id!==objectId||uvWorkspace?.active)return false;
- uvWorkspace??=createUVWorkspace({canvas:uvPreview,note:uvNote,controls:uvRotate.parentElement,onDone:close,onTransform:transformUVs,getTransformContext:()=>({object:activeObject(),mesh:liveMesh(),payload:uvPayload}),canEdit:()=>!uvRotate.disabled,onHistory:action=>{
+ uvWorkspace??=createUVWorkspace({canvas:uvPreview,note:uvNote,controls:uvRotate.parentElement,onDone:close,onTransform:transformUVs,onRelax:(settings,expected)=>relaxUVs(settings,expected),getTransformContext:()=>({object:activeObject(),mesh:liveMesh(),payload:uvPayload}),canEdit:()=>!uvRotate.disabled,onHistory:action=>{
   document.querySelector(action==='redo'?'#redoBtn':'#undoBtn')?.click();
   queueMicrotask(()=>{if(active)renderReport();});
  }});
@@ -444,6 +444,16 @@ async function refineUVRegion(island,expected,group=null){
   return result.changed?`${label} re-unwrapped${mergeMode?' · '+candidate.chartCount+' resulting patches':''}${plan.markedCount?' · '+plan.markedCount+' marked seams':''} · Undo to restore`:`${label} unchanged`;
  }catch(error){return error.message;}
  finally{if(islandRefinementJob===job)islandRefinementJob=null;}
+}
+function relaxUVs(settings,expected){
+ const object=activeObject(),mesh=liveMesh(),island=uvWorkspace?.selectedIsland;
+ if(!active||currentMode()!=='object'||!object||object.id!==objectId||!mesh||!uvWorkspace?.active||!Number.isInteger(island)||!expected||expected.object!==object||expected.mesh!==mesh||expected.payload!==uvPayload||expected.payload!==object.glbPassthrough)return {reason:'Select the UV island again.'};
+ const result=relaxNativeUVIsland(object,mesh,globalThis.__boxlabExportAs?.topologySignature,globalThis.__boxlabObjectHistory,{island,payload:uvPayload},settings);
+ if(result.ok&&result.changed){
+  renderReport();uvWorkspace.retainSelection(result.selectedFaces);
+  setStatus('UV island relaxed • Undo to restore');
+ }
+ return result;
 }
 function transformUVs(kind,a,b,expected){
  if(kind==='refine'||kind==='merge')return refineUVRegion(a,expected);

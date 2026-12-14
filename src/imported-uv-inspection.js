@@ -62,7 +62,7 @@ function inspectConnectivity(faces,uvs,report,includeEdgeOwners=false,canJoinFac
  report.previewIslands=report.previewFaceIndices.map(fi=>report.faceIslands[fi]);
  report.previewSeamIslands=seamFaces.map(fi=>report.faceIslands[fi]);
 }
-export function drawImportedUV(canvas,report,{padding=12,center=false,pixelRatio=1,view={},selectedIsland=null,selectedIslands=[],previewOffset=null,previewScale=null,previewRotation=null,checker=false,image=null}={}){
+export function drawImportedUV(canvas,report,{padding=12,center=false,pixelRatio=1,view={},selectedIsland=null,selectedIslands=[],previewOffset=null,previewScale=null,previewRotation=null,checker=false,image=null,relaxPoints=[]}={}){
  const ctx=canvas?.getContext?.('2d');if(!ctx)return false;
  const width=canvas.width,height=canvas.height;
  ctx.clearRect(0,0,width,height);ctx.fillStyle='#101722';ctx.fillRect(0,0,width,height);
@@ -109,11 +109,15 @@ export function drawImportedUV(canvas,report,{padding=12,center=false,pixelRatio
  }
  ctx.strokeStyle='#ff9f43';ctx.lineWidth=2*pixelRatio;
  for(let i=0;i<(report.previewSeams?.length||0);i++){const [a,b]=report.previewSeams[i],moving=report.previewSeamIslands?.[i]===selectedIsland;ctx.beginPath();ctx.moveTo(px(a,moving),py(a,moving));ctx.lineTo(px(b,moving),py(b,moving));ctx.stroke();}
+ for(const {p,rim,pinned} of relaxPoints){
+  const px=x(p[0]),py=y(p[1]),r=(rim?2:pinned?5:3)*pixelRatio;
+  ctx.fillStyle=rim?'#8d9cae':pinned?'#ff82d6':'#fff5ab';ctx.fillRect(px-r,py-r,2*r,2*r);
+ }
  return true;
 }
 
 // Shared screen mapping for drawing and picking; UV coordinates remain read-only.
-function uvProjection(width,height,report,{padding=12,center=false,view={}}={}){
+export function uvProjection(width,height,report,{padding=12,center=false,view={}}={}){
  const {minU,minV,maxU,maxV}=report.bounds;
  // Normalize before subtracting so even large finite tiled UVs stay finite.
  const magnitude=Math.max(1,Math.abs(minU),Math.abs(minV),Math.abs(maxU),Math.abs(maxV));
