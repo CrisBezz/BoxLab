@@ -28,16 +28,32 @@ try{
   await cdp.send('Input.dispatchMouseEvent',{type,x:box.x+box.width*x,y:box.y+box.height*y,button:type==='mouseMoved'?'none':'left',buttons,pointerType:'pen',clickCount:1});
  }
  assert.notEqual(await preview.evaluate(c=>c.toDataURL()),img);
+ const view=name=>page.locator(`[data-add-preview-view="${name}"]`);
+ await view('iso').tap();assert.equal(await preview.evaluate(c=>c.toDataURL()),img);
+ await view('front').tap();
+ assert.equal(await view('front').getAttribute('aria-pressed'),'true');
+ const front=await preview.evaluate(c=>c.toDataURL());
+ await view('top').tap();assert.notEqual(await preview.evaluate(c=>c.toDataURL()),front);
+ await view('right').tap();assert.equal(await view('right').getAttribute('aria-pressed'),'true');
+ const right=await preview.evaluate(c=>c.toDataURL());
+ await view('edges').tap();assert.equal(await view('edges').getAttribute('aria-pressed'),'false');
+ assert.notEqual(await preview.evaluate(c=>c.toDataURL()),right);
+ await view('edges').tap();assert.equal(await preview.evaluate(c=>c.toDataURL()),right);
  await page.getByText('Proportions',{exact:true}).tap();
  const slider=page.locator('[data-add-setting="size-y"]');await slider.scrollIntoViewIfNeeded();const r=await slider.boundingBox();
  await page.touchscreen.tap(r.x+r.width*.82,r.y+r.height/2);
  const scale=Number(await slider.inputValue())/100;assert(scale>1.5);
  assert.match(await page.locator('#primitiveAddPanel [role="status"]').textContent(),new RegExp('× '+scale+' ×'));
+ const overall=page.locator('[data-add-setting="size-all"]');
+ await overall.scrollIntoViewIfNeeded();const allBox=await overall.boundingBox();
+ await page.touchscreen.tap(allBox.x+allBox.width*.68,allBox.y+allBox.height/2);
+ const factor=Number(await overall.inputValue())/100;assert(factor>1.5);
+ assert.equal(Number(await slider.inputValue())/100,scale);
  const shape=await preview.evaluate(c=>c.toDataURL());assert.notEqual(shape,img);assert.deepEqual(await scene(),original);
  await page.locator('[data-add-action="apply"]').tap();
  const applied=await scene();assert.equal(applied.count,original.count+1);assert.equal(applied.history,original.history+1);
  const size=await page.evaluate(()=>{const o=__boxlabObjectManager.activeObject(),y=o.mesh.vertices.map(v=>v.y);return {height:Math.max(...y)-Math.min(...y),ready:o.glbPassthrough?.uvCorners?.length===o.mesh.faces.length};});
- assert(Math.abs(size.height-scale)<1e-8);assert(size.ready);
+ assert(Math.abs(size.height-scale*factor)<1e-8);assert(size.ready);
  await page.locator('#undoBtn').tap();assert.deepEqual(await scene(),original);
  await openAdd();await page.getByText('Workshop starters',{exact:true}).tap();
  assert.equal(await page.locator('[data-add-recipe] canvas:visible').count(),6);
@@ -76,5 +92,5 @@ try{
  await page.locator('#projectOpenBasicInput').setInputFiles({name:'BoxLab Workshop.boxlab',mimeType:'application/octet-stream',buffer:await file.body()});
  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')&&__boxlabObjectManager.objects.length===6);
  assert.equal((await scene()).name,'Column');assert.deepEqual(errors,[]);
- console.log('Add Workshop: real gallery, Pencil orbit, touch proportions, preview privacy, starter restore and Back, compact landscape Collar, Apply/Undo and practice Open passed.');
+ console.log('Add Workshop: real gallery, Pencil orbit, touch proportions, preview privacy, linked scale, named views, edge overlay, starter restore and Back, compact landscape Collar, Apply/Undo and practice Open passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

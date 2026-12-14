@@ -4,7 +4,7 @@ import './curve-profile-ui.js?v=0.36.18.830';
 import { makePrimitive,primitiveDensity } from './primitive-factory.js?v=0.36.18.771';
 import { makeTextObject } from './text-object-core.js?v=0.36.18.771';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';
-import { createAddObjectPreview,createAddShapeCard } from './add-object-preview.js?v=0.36.18.1349';
+import { createAddObjectPreview,createAddShapeCard } from './add-object-preview.js?v=0.36.18.1353';
 import { fitAddObjectToUnitCube,scaleAddObject } from './add-object-fit.js?v=0.36.18.1350';
 
 const addButton=document.querySelector('#outlinerAddBtn'),status=document.querySelector('#selectionStatus');
@@ -40,13 +40,14 @@ function showSettings(type,recipe,gallery){
    if(type==='plane'&&axis==='y')continue;
    const slider=field('size-'+axis,title+' (%)','range',Math.round((recipe?.axes[i]??1)*100),25,300);slider.step='5';
   }
-  button(rows,'Reset proportions',()=>setRanges({'size-x':100,'size-y':100,'size-z':100}));
+  field('size-all','Scale all (%)','range',100,25,300).step='5';
+  button(rows,'Reset proportions',()=>setRanges({'size-x':100,'size-y':100,'size-z':100,'size-all':100}));
   if(recipe)button(rows,'Restore starter',()=>setRanges({
-   x:recipe.x,y:recipe.y,'size-x':Math.round(recipe.axes[0]*100),'size-y':Math.round(recipe.axes[1]*100),'size-z':Math.round(recipe.axes[2]*100)
+   x:recipe.x,y:recipe.y,'size-all':100,'size-x':Math.round(recipe.axes[0]*100),'size-y':Math.round(recipe.axes[1]*100),'size-z':Math.round(recipe.axes[2]*100)
   })).dataset.addAction='restore-starter';
   fieldHost=body;
  }
- preview=createAddObjectPreview(body);
+ preview=createAddObjectPreview(body,{controls:true});
  p.append(node('small',text?'Fits within 1 × 1 × 1 · proportions preserved':'Starts at unit size · proportions scale the live preview'));
  const count=node('small');count.setAttribute('role','status');p.append(count);
  const apply=button(p,'Apply',()=>{
@@ -58,7 +59,12 @@ function showSettings(type,recipe,gallery){
  });apply.dataset.addAction='apply';
  button(p,'Cancel',closeMenu).dataset.addAction='cancel';
  function build(){if(text){if(!data)throw new Error('Loading text font…');return fitAddObjectToUnitCube(makeTextObject(data,word.value,{thickness:thickness.value,x:inputs.x.value,y:inputs.y.value}));}return fitAddObjectToUnitCube(makePrimitive(type,{x:inputs.x.value,y:inputs.y.value}));}
- function reshape(mesh){return text?mesh:scaleAddObject(mesh,['x','y','z'].map(k=>Number(inputs['size-'+k]?.value??100)/100));}
+ function reshape(mesh){
+  if(text)return mesh;
+  const overall=Number(inputs['size-all'].value)/100;
+  scaleAddObject(mesh,['x','y','z'].map(k=>Number(inputs['size-'+k]?.value??100)/100));
+  return scaleAddObject(mesh,[overall,overall,overall]);
+ }
  function sizeLabel(mesh){
   if(text)return '';
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
