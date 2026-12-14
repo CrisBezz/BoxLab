@@ -41,14 +41,40 @@ try{
  await page.locator('#undoBtn').tap();assert.deepEqual(await scene(),original);
  await openAdd();await page.getByText('Workshop starters',{exact:true}).tap();
  assert.equal(await page.locator('[data-add-recipe] canvas:visible').count(),6);
- await page.locator('[data-add-recipe="collar"]').tap();
+ const collar=page.locator('[data-add-recipe="collar"]');
+ await collar.tap();
  assert.equal(await page.locator('[data-add-setting="x"]').inputValue(),'24');
  assert.equal(await page.locator('[data-add-setting="size-y"]').inputValue(),'35');
+ const starterHeight=page.locator('[data-add-setting="size-y"]');
+ const starterBounds=await starterHeight.boundingBox();
+ await page.touchscreen.tap(starterBounds.x+starterBounds.width*.76,starterBounds.y+starterBounds.height/2);
+ assert.notEqual(await starterHeight.inputValue(),'35');
+ await page.locator('[data-add-action="restore-starter"]').tap();
+ assert.equal(await starterHeight.inputValue(),'35');
+ await page.locator('[data-add-action="back"]').tap();
+ assert.equal(await page.locator('[data-add-workshop]').evaluate(d=>d.open),true);
+ assert.deepEqual(await scene(),original);
+ await collar.tap();
  await page.locator('[data-add-action="apply"]').tap();assert.equal((await scene()).name,'Collar');
  await page.locator('#undoBtn').tap();assert.deepEqual(await scene(),original);
+ // A short landscape viewport needs actual scrolling room after disclosure,
+ // not just an element that reports visible outside the screen.
+ await page.setViewportSize({width:820,height:500});
+ await openAdd();
+ await page.getByText('Workshop starters',{exact:true}).tap();
+ await page.waitForFunction(()=>{const p=document.getElementById('primitiveAddPanel'),r=p.getBoundingClientRect();
+  return p.scrollHeight>p.clientHeight&&r.top>=7&&r.bottom<=innerHeight-7;});
+ await collar.tap();
+ assert.equal(await starterHeight.inputValue(),'35');
+ await page.locator('[data-add-action="back"]').tap();
+ assert.equal(await page.locator('[data-add-workshop]').evaluate(d=>d.open),true);
+ assert(await page.locator('#primitiveAddPanel').evaluate(p=>p.scrollTop>0));
+ await collar.tap();
+ await page.locator('[data-add-action="cancel"]').tap();
+ assert.deepEqual(await scene(),original);
  const file=await page.request.get(origin+'/tests/fixtures/add-workshop-1351.boxlab',{maxRetries:2});assert(file.ok());
  await page.locator('#projectOpenBasicInput').setInputFiles({name:'BoxLab Workshop.boxlab',mimeType:'application/octet-stream',buffer:await file.body()});
  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')&&__boxlabObjectManager.objects.length===6);
  assert.equal((await scene()).name,'Column');assert.deepEqual(errors,[]);
- console.log('Add Workshop: real gallery, Pencil orbit, touch proportions, preview privacy, named preset Apply, Undo and practice Open passed.');
+ console.log('Add Workshop: real gallery, Pencil orbit, touch proportions, preview privacy, starter restore and Back, compact landscape Collar, Apply/Undo and practice Open passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
