@@ -15,7 +15,7 @@ test('548 GLB import reconstructs only safe same-facegroup triangle pairs',()=>{
 });
 
 test('548 only GLB/GLTF path requests reconstruction',()=>{
-  assert.match(importer,/addImported\(meshes,fileBaseName\(file\),\{reconstructQuads:true\}\)/);
+  assert.match(importer,/addImported\(meshes,fileBaseName\(file\),\{reconstructQuads:true,format:'GLTF',keepSourceScale\}\)/);
   assert.match(importer,/addImported\(meshes,fileBaseName\(file\)\);/);
 });
 

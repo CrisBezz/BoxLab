@@ -15,6 +15,8 @@ const input = document.querySelector('#importMeshInput');
 const status = document.querySelector('#selectionStatus');
 const kindButtons = [...document.querySelectorAll('#importKind [data-import-kind]')];
 const splitGroupsToggle = document.querySelector('#splitImportGroups');
+const keepScaleToggle = document.querySelector('#keepImportScale');
+const sizeReport = document.querySelector('#importSizeReport');
 let importKind = 'editable';
 
 function fileBaseName(file) { return (file?.name || 'Imported Mesh').replace(/\.[^.]+$/, '') || 'Imported Mesh'; }
@@ -284,9 +286,18 @@ function importedMeshes(root,{splitByGroups=false,associations=null}={}) {
   });
 }
 
-function fitMeshesToBoxLabScale(meshes) {
+function meshImportBounds(meshes) {
   const bounds = new THREE.Box3();
   meshes.forEach(entry => entry.mesh.vertices.forEach(vertex => bounds.expandByPoint(vertex)));
+  return bounds;
+}
+function scaleImportedEntry(entry, scale) {
+  entry.mesh.vertices.forEach(vertex => vertex.multiplyScalar(scale));
+  (entry.morphTargets||[]).forEach(target=>(target?.position||[]).forEach(face=>(face||[]).forEach(delta=>{
+    if(Array.isArray(delta)&&delta.length>=3){delta[0]*=scale;delta[1]*=scale;delta[2]*=scale;}
+  })));
+}
+function fitMeshesToBoxLabScale(meshes, bounds=meshImportBounds(meshes)) {
   if (bounds.isEmpty()) return {scale:1,center:new THREE.Vector3()};
   const size = bounds.getSize(new THREE.Vector3());
   const largestDimension = Math.max(size.x, size.y, size.z);
@@ -294,10 +305,8 @@ function fitMeshesToBoxLabScale(meshes) {
   const scale = IMPORT_TARGET_SIZE / largestDimension;
   const center = bounds.getCenter(new THREE.Vector3());
   meshes.forEach(entry => {
-    entry.mesh.vertices.forEach(vertex => vertex.sub(center).multiplyScalar(scale));
-    (entry.morphTargets||[]).forEach(target=>(target?.position||[]).forEach(face=>(face||[]).forEach(delta=>{
-      if(Array.isArray(delta)&&delta.length>=3){delta[0]*=scale;delta[1]*=scale;delta[2]*=scale;}
-    })));
+    entry.mesh.vertices.forEach(vertex => vertex.sub(center));
+    scaleImportedEntry(entry,scale);
   });
   return {scale,center};
 }
@@ -416,10 +425,29 @@ function geometrySignature(mesh){
 }
 
 
-function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ'}={}) {
+function gltfImportSize(source,scale,keep) {
+  const fmt=n=>Number(n.toPrecision(6)).toString();
+  const dims=(vector,factor)=>vector.toArray().map(x=>fmt(x*factor)).join(' × ');
+  const mm=Math.max(source.x,source.y,source.z)<1;
+  return `X × Y × Z: source ${dims(source,mm?1000:1)} ${mm?'mm':'m'} → BoxLab ${dims(source,scale)} units (${keep?'scale kept':'fit to scene'}).`;
+}
+function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepSourceScale=false}={}) {
   const manager = globalThis.__boxlabObjectManager;
   if (!manager) throw new Error('The Outliner is still loading. Please try Import again.');
-  const isReference = importKind === 'reference';const importFit=fitMeshesToBoxLabScale(meshes);
+  const isReference = importKind === 'reference';
+  const gltf = format==='GLTF';
+  const keep = gltf&&keepSourceScale;
+  const bounds=meshImportBounds(meshes);
+  const sourceSize=gltf?bounds.getSize(new THREE.Vector3()):null;
+  const largest=sourceSize?Math.max(sourceSize.x,sourceSize.y,sourceSize.z):0;
+  if(keep&&(bounds.isEmpty()||!Number.isFinite(largest)||largest<.001||largest>100))
+    throw new Error('Keep source scale supports files 1 mm to 100 m across. Turn it off to fit this file.');
+  // Weld and reconstruct in the same normalized space in both modes.
+  const fit=fitMeshesToBoxLabScale(meshes,bounds);
+  // Kept-size files intentionally export centred. All parts share that centre
+  // even when no material passthrough exists for a part or Split groups is on.
+  const importFit=keep?{scale:1,center:new THREE.Vector3()}:fit;
+  if(keep&&isReference)meshes.forEach(entry=>scaleImportedEntry(entry,1/fit.scale));
   let weldedTotal = 0, removedTotal = 0, reconstructedQuads = 0;
   if (!isReference) meshes = meshes.map(entry => {
     const result=format==='NOM'?{...entry,welded:0,removedFaces:0}:weldEditableMesh(entry.mesh,EDITABLE_WELD_TOLERANCE,entry.cornerUVs,entry.cornerTangents,entry.cornerColors,entry.morphTargets,entry.faceMaterialIndices);
@@ -429,6 +457,7 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ'}={}) 
       const rebuilt=reconstructImportedQuads(next,nextUVs,nextTangents,nextColors,nextMorphTargets,nextMaterials);
       next=rebuilt.mesh;nextUVs=rebuilt.cornerUVs;nextTangents=rebuilt.cornerTangents;nextColors=rebuilt.cornerColors;nextMorphTargets=rebuilt.morphTargets;nextMaterials=rebuilt.faceMaterialIndices;reconstructedQuads+=rebuilt.merged;
     }
+    if(keep)scaleImportedEntry({mesh:next,morphTargets:nextMorphTargets},1/fit.scale);
     const passthrough=entry.glbPassthrough||null;
     if(['boxlab','nomad'].includes(passthrough?.source)){
       if(passthrough.source==='nomad')passthrough.nomadImportFit={scale:importFit.scale,center:importFit.center.toArray()};
@@ -466,11 +495,13 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ'}={}) 
   const tangentCount=meshes.filter(entry=>entry.glbPassthrough?.tangentCorners?.some(Boolean)).length;
   const colorCount=meshes.filter(entry=>entry.glbPassthrough?.vertexColorCorners?.some(Boolean)).length;
   const morphCount=meshes.filter(entry=>entry.glbPassthrough?.morphTargets?.some(target=>target?.position?.some(Boolean))).length;
+  const dimensions=gltf&&Number.isFinite(largest)&&largest>0?gltfImportSize(sourceSize,importFit.scale,keep):'';
+  if(sizeReport){sizeReport.hidden=!dimensions;sizeReport.textContent=dimensions;}
   const perObject=meshes.map(entry=>({name:entry.name||'Mesh',faceGroups:[...new Set((entry.mesh.faceGroups||[]).filter(Boolean))].length}));
   globalThis.__boxlabNomadRoundTrip ||= {};
   globalThis.__boxlabNomadRoundTrip.lastImport={objects:meshes.length,faceGroups:groupCount,uvObjects:uvCount,tangentObjects:tangentCount,vertexColorObjects:colorCount,morphObjects:morphCount,details:perObject};
-  if(isReference)setStatus(`${meshes.length} imported ${meshes.length===1?'mesh':'meshes'} • locked reference`);
-  else setStatus(`${meshes.length} imported ${meshes.length===1?'mesh':'meshes'} • editable${preserved?` • ${format} polygons preserved`:''}${groupCount?` • ${groupCount} facegroup${groupCount===1?'':'s'} preserved`:''}${uvCount?` • UVs preserved`:''}${tangentCount?` • tangents preserved`:''}${colorCount?` • vertex colours preserved`:''}${morphCount?` • layers preserved`:''}${reconstructedQuads?` • ${reconstructedQuads} quad${reconstructedQuads===1?'':'s'} reconstructed`:''} • ${weldedTotal} coincident vertices welded${removedTotal?` • ${removedTotal} collapsed faces removed`:''}`);
+  if(isReference)setStatus(`${meshes.length} imported ${meshes.length===1?'mesh':'meshes'} • locked reference${dimensions?' • '+dimensions:''}`);
+  else setStatus(`${meshes.length} imported ${meshes.length===1?'mesh':'meshes'} • editable${preserved?` • ${format} polygons preserved`:''}${groupCount?` • ${groupCount} facegroup${groupCount===1?'':'s'} preserved`:''}${uvCount?` • UVs preserved`:''}${tangentCount?` • tangents preserved`:''}${colorCount?` • vertex colours preserved`:''}${morphCount?` • layers preserved`:''}${reconstructedQuads?` • ${reconstructedQuads} quad${reconstructedQuads===1?'':'s'} reconstructed`:''} • ${weldedTotal} coincident vertices welded${removedTotal?` • ${removedTotal} collapsed faces removed`:''}${dimensions?' • '+dimensions:''}`);
 }
 
 
@@ -487,9 +518,9 @@ function loadOBJ(file) {
   reader.onerror=()=>setStatus('Import failed • could not read OBJ');reader.readAsText(file);
 }
 
-function loadGLTF(file) {
+function loadGLTF(file,{keepSourceScale=false}={}) {
   const reader = new FileReader();
-  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const passthrough=parseGLBPassthrough(reader.result);if(passthrough&&!splitGroupsToggle?.checked)meshes.forEach((entry,index)=>{entry.glbPassthrough=passthrough.objects?.[index]||null;});addImported(meshes,fileBaseName(file),{reconstructQuads:true});}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
+  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const passthrough=parseGLBPassthrough(reader.result);if(passthrough&&!splitGroupsToggle?.checked)meshes.forEach((entry,index)=>{entry.glbPassthrough=passthrough.objects?.[index]||null;});addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
   reader.onerror=()=>setStatus('Import failed • could not read GLB/GLTF');reader.readAsArrayBuffer(file);
 }
 
@@ -503,7 +534,7 @@ async function loadNOM(file){
   }catch(error){setStatus(`Import failed • ${error.message||'NOM could not be read'}`);}
 }
 
-function importFile(file) { if(!file)return;const extension=file.name.split('.').pop()?.toLowerCase();setStatus(`Importing ${file.name}…`);if(extension==='obj')loadOBJ(file);else if(extension==='glb'||extension==='gltf')loadGLTF(file);else if(extension==='nom')return loadNOM(file);else setStatus('Import failed • choose an OBJ, GLB, GLTF or NOM file'); }
+function importFile(file) { if(!file)return;if(sizeReport){sizeReport.hidden=true;sizeReport.textContent='';}const extension=file.name.split('.').pop()?.toLowerCase();setStatus(`Importing ${file.name}…`);if(extension==='obj')loadOBJ(file);else if(extension==='glb'||extension==='gltf')loadGLTF(file,{keepSourceScale:!!keepScaleToggle?.checked});else if(extension==='nom')return loadNOM(file);else setStatus('Import failed • choose an OBJ, GLB, GLTF or NOM file'); }
 kindButtons.forEach(item=>item.addEventListener('click',()=>{importKind=item.dataset.importKind;kindButtons.forEach(button=>button.classList.toggle('active',button===item));}));
 button?.addEventListener('click',()=>input?.click());input?.addEventListener('change',()=>{importFile(input.files?.[0]);input.value='';});
 if(!globalThis.__boxlabObjectManager)window.addEventListener('boxlab-object-manager-ready',()=>{},{once:true});

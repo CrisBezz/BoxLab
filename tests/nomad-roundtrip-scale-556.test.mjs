@@ -8,7 +8,9 @@ const exporter=fs.readFileSync(new URL('../src/export-as-panel.js',import.meta.u
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
 test('556 records import fit transform',()=>{
-  assert.match(importer,/const importFit=fitMeshesToBoxLabScale\(meshes\)/);
+  assert.match(importer,/const fit=fitMeshesToBoxLabScale\(meshes,bounds\)/);
+  assert.match(importer,/const importFit=keep\?\{scale:1,center:new THREE\.Vector3\(\)\}:fit/);
+  assert.match(importer,/const keep = gltf&&keepSourceScale/);
   assert.match(importer,/passthrough\.boxlabImportFit/);
   assert.match(importer,/return \{scale,center\}/);
 });
