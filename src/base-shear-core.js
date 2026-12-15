@@ -11,10 +11,10 @@ export function baseShearBlock(object,mesh){
  const p=object.glbPassthrough;
  const nativeUV=p?.version===1&&p.source==='boxlab'&&Array.isArray(p.uvCorners)&&Object.keys(p).every(k=>plainKeys.has(k));
  const block=meshRefinementBlock(nativeUV?{...object,glbPassthrough:null}:object,mesh);
- if(block)return block.replace('Whole-mesh refinement needs an unpainted mesh with no UVs or imported maps.','Shear supports plain meshes and native UVs without paint or imported maps.');
+ if(block)return block.replace('Whole-mesh refinement needs an unpainted mesh with no UVs or imported maps.','Deform Base supports plain meshes and native UVs without paint or imported maps.');
  if(nativeUV&&p.uvTopologySignature!==meshTopologySignature(mesh))return 'This object’s UVs no longer match its Base.';
  const s=object.settings;
- if(s?.subd||Object.values(s?.mirror||{}).some(Boolean)||hasMeshRefinement(s))return 'Turn off or bake live modifiers before shearing the Base.';
+ if(s?.subd||Object.values(s?.mirror||{}).some(Boolean)||hasMeshRefinement(s))return 'Turn off or bake live modifiers before deforming the Base.';
  return '';
 }
 

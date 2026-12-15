@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1370",
+      "url": "./src/drawer-ui.js?v=0.36.18.1371",
       "target": "src/drawer-ui.js",
-      "sha256": "64776ba05f2b134b5b3a05e36ec519d02a9490060d1cb18ccd34a11b178175d5"
+      "sha256": "fe1df0313a9322a90242f785a3376523cc0e27191380ab5aaeacdbb239eb5cdf"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1370",
+      "url": "./src/release-version.js?v=0.36.18.1371",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1370",
+      "url": "./face-workflow-layout.js?v=0.36.18.1371",
       "target": "src/face-workflow-layout.js",
-      "sha256": "20ae08d9fad0a5c7239515b979c128d437159b8c1373e087c987273b67e921c5"
+      "sha256": "152800e6ecfd3af7108a4e82fad0d842d993dcc730b2d9717fa96cefea4ff49e"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1370",
+      "url": "./release-version.js?v=0.36.18.1371",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1370",
+      "url": "./src/shell-comparison.js?v=0.36.18.1371",
       "target": "src/shell-comparison.js",
-      "sha256": "8c28ebc78fc9acd9563122c397e48ef826e5fa279fc377e664fe9f5f0d285969"
+      "sha256": "275d4cf499dbbc3b30fa86a94fe319740188e02a253177cd89b9288e66831767"
     },
     {
       "owner": "src/main.js",
@@ -4406,15 +4406,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/base-shear-ui.js?v=0.36.18.1370",
+      "url": "./src/base-shear-ui.js?v=0.36.18.1371",
       "target": "src/base-shear-ui.js",
-      "sha256": "a1164e19442720c5b557c35bd657803952748f19d291828ca4dd427df2d1b4ec"
+      "sha256": "bd01ce866e7a6c08e574f5300112c6b231cb8a44fbbde96d9bf974fd272d57a2"
     },
     {
       "owner": "src/base-shear-ui.js",
-      "url": "./base-shear-core.js?v=0.36.18.1370",
+      "url": "./base-shear-core.js?v=0.36.18.1371",
       "target": "src/base-shear-core.js",
-      "sha256": "655449e00c0ed7391608c38ef38237d09424ee127eb10651099d6ab0c60e0b77"
+      "sha256": "6d9f39ed6dc8e7d24c171b7389fc1d2ede7a8153467046311f2e4463e8c7fd46"
     },
     {
       "owner": "src/base-shear-core.js",
@@ -4433,6 +4433,12 @@
       "url": "./mesh-topology-signature.js?v=0.36.18.939",
       "target": "src/mesh-topology-signature.js",
       "sha256": "eb5661253bc7c4874251267e81af20c544ae188dda69c402948858ab6c9e23c2"
+    },
+    {
+      "owner": "src/base-shear-ui.js",
+      "url": "./base-taper-core.js?v=0.36.18.1371",
+      "target": "src/base-taper-core.js",
+      "sha256": "8e58ea0d5c39657d5d463778ae024dc5eedf75e710a4e79b5532bb241c3b71b3"
     }
   ]
 }

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import {baseShearBlock,shearBase,SHEAR_LIMIT} from './base-shear-core.js?v=0.36.18.1370';
+import {baseShearBlock,shearBase,SHEAR_LIMIT} from './base-shear-core.js?v=0.36.18.1371';
 
-const ID='base-shear';
+import {taperBase,TAPER_MIN,TAPER_MAX} from './base-taper-core.js?v=0.36.18.1371';
+
+const ID='base-deform';
 const drawer=document.querySelector('#modifiersDrawer'),content=drawer?.querySelector('.drawer-content');
 const status=document.querySelector('#selectionStatus');
 const manager=()=>globalThis.__boxlabObjectManager;
@@ -13,27 +15,34 @@ let preview=null,frame=0,queued=0,candidate=null,source=null;
 const card=document.createElement('section');
 card.id='baseShearCard';
 card.style.cssText='display:grid;gap:4px;margin-top:12px';
-card.innerHTML='<div class="drawer-subtitle">Deform Base</div><button type="button" id="baseShearLaunch" aria-describedby="baseShearNote" style="min-height:42px">Shear</button><small id="baseShearNote" class="drawer-hint" role="status"></small>';
+card.innerHTML='<div class="drawer-subtitle">Deform Base</div><button type="button" id="baseShearLaunch" aria-describedby="baseShearNote" style="min-height:42px">Shear</button><button type="button" id="baseTaperLaunch" aria-describedby="baseShearNote" style="min-height:42px">Taper</button><small id="baseShearNote" class="drawer-hint" role="status"></small>';
 content?.append(card);
-const launch=card.querySelector('button'),note=card.querySelector('small');
+const launch=card.querySelector('#baseShearLaunch'),taperLaunch=card.querySelector('#baseTaperLaunch'),note=card.querySelector('small');
 const panel=document.createElement('div');
 panel.id='baseShearSession';
 panel.className='boxlab-tool-session-shell';
 panel.hidden=true;
 panel.innerHTML=`
  <div class="boxlab-tool-session-title"><span>Shear</span><span class="boxlab-tool-session-subtitle">Deform Base</span></div>
- <label class="range-row"><span>Direction</span><select id="baseShearAxes" style="min-height:40px">
+ <label class="range-row" id="baseShearDirection"><span>Direction</span><select id="baseShearAxes" style="min-height:40px">
   <option value="xy">Move X by height Y</option><option value="zy">Move Z by height Y</option>
   <option value="xz">Move X by depth Z</option><option value="yz">Move Y by depth Z</option>
   <option value="yx">Move Y by width X</option><option value="zx">Move Z by width X</option>
  </select></label>
- <label class="range-row"><span>Angle</span><input id="baseShearAngle" type="range" min="-${SHEAR_LIMIT}" max="${SHEAR_LIMIT}" step="1" value="20"/><output id="baseShearAngleOut">+20°</output></label>
+ <label class="range-row" id="baseTaperDirection" hidden><span>Axis</span><select id="baseTaperAxis" style="min-height:40px">
+  <option value="y">Y · height</option><option value="x">X · width</option><option value="z">Z · depth</option>
+ </select></label>
+ <label class="toggle-row" id="baseTaperFixRow" hidden><input id="baseTaperFixHigh" type="checkbox"/><span>Fix the high end instead</span></label>
+ <label class="range-row"><span id="baseDeformRangeLabel">Angle</span><input id="baseShearAngle" type="range" min="-${SHEAR_LIMIT}" max="${SHEAR_LIMIT}" step="1" value="20"/><output id="baseShearAngleOut">+20°</output></label>
  <small id="baseShearFeedback" class="drawer-hint" role="status"></small>
  <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
  <button type="button" id="baseShearCancel">Cancel</button><button type="button" id="baseShearApply" class="boxlab-tool-session-primary">Apply Shear</button></div>`;
 content?.append(panel);
-const direction=panel.querySelector('select'),angle=panel.querySelector('input'),output=panel.querySelector('output'),
- feedback=panel.querySelector('small'),apply=panel.querySelector('#baseShearApply');
+const direction=panel.querySelector('#baseShearAxes'),axis=panel.querySelector('#baseTaperAxis'),flip=panel.querySelector('#baseTaperFixHigh'),
+ range=panel.querySelector('input[type=range]'),output=panel.querySelector('output'),
+ feedback=panel.querySelector('small'),apply=panel.querySelector('#baseShearApply'),cancel=panel.querySelector('#baseShearCancel'),
+ title=panel.querySelector('.boxlab-tool-session-title > span'),rangeLabel=panel.querySelector('#baseDeformRangeLabel');
+const toolTitle=()=>source?.taper?'Taper':'Shear';
 
 function uiBlock(){
  if(currentMode()!=='object')return 'Switch to Object mode first.';
@@ -46,7 +55,7 @@ function uiBlock(){
 }
 function validity(object=manager()?.activeObject?.(),mesh=bridge()?.mesh){
  return uiBlock()||baseShearBlock(object,mesh)||
-   (!globalThis.__boxlabObjectHistory?.checkpointSnapshot||!host()?.begin||!bridge()?.scene?'Shear is not ready.':'');
+   (!globalThis.__boxlabObjectHistory?.checkpointSnapshot||!host()?.begin||!bridge()?.scene?'Deform Base is not ready.':'');
 }
 function protectedOperand(object){
  return manager()?.objects?.some(o=>o.booleanRecipe?.aId===object.id||o.booleanRecipe?.bId===object.id||o.retopoReferenceId===object.id);
@@ -54,8 +63,8 @@ function protectedOperand(object){
 function refresh(){
  if(!drawer?.open)return;
  const reason=validity();
- launch.disabled=!!reason;
- const label=reason||'Preview a lean on one mesh. Apply edits the Base once.';
+ launch.disabled=taperLaunch.disabled=!!reason||!!source;
+ const label=reason||'Preview a lean or resize one end. Apply edits the Base once.';
  if(note.textContent!==label)note.textContent=label;
 }
 function dispose(){
@@ -87,17 +96,19 @@ function watch(){
 }
 function draw(){
  queued=0;
- if(!liveSource()||!unchanged())return close('Shear cancelled because the active mesh changed.');
- const degrees=Number(angle.value),[move,drive]=direction.value;
- output.textContent=(degrees>0?'+':'')+degrees+'°';
+ if(!liveSource()||!unchanged())return close(toolTitle()+' cancelled because the active mesh changed.');
+ const taper=source.taper,amount=Number(range.value),[move,drive]=direction.value;
+ output.textContent=taper?amount+'%':(amount>0?'+':'')+amount+'°';
  dispose();candidate=null;apply.disabled=true;
  try{
-   const result=shearBase(source.base,move,drive,degrees);
-   if(!degrees){feedback.textContent='0° leaves the mesh unchanged.';return;}
+   if(amount===(taper?100:0)){feedback.textContent=(taper?'100%':'0°')+' leaves the mesh unchanged.';return;}
+   const result=taper?taperBase(source.base,axis.value,amount,flip.checked):shearBase(source.base,move,drive,amount);
    candidate=result.mesh;
-   feedback.textContent=`Cyan preview · low ${drive.toUpperCase()} side stays fixed · far side moves ${Number(result.offset.toPrecision(4))} units.`;
+   feedback.textContent=taper
+     ?`Cyan preview · ${flip.checked?'high':'low'} ${axis.value.toUpperCase()} end stays fixed · the other end is ${amount}% of its original size.`
+     :`Cyan preview · low ${drive.toUpperCase()} side stays fixed · far side moves ${Number(result.offset.toPrecision(4))} units.`;
    preview=new THREE.Group();
-   preview.name='BoxLab shear preview';
+   preview.name=taper?'BoxLab taper preview':'BoxLab shear preview';
    const edges=[];
    for(const e of candidate.edges()){
      const a=candidate.vertices[e.a],b=candidate.vertices[e.b];
@@ -116,47 +127,58 @@ function draw(){
  }catch(error){feedback.textContent=error.message;dispose();}
 }
 function requestDraw(){if(!queued)queued=requestAnimationFrame(draw);}
-launch.addEventListener('click',()=>{
+function open(taper){
+ if(source)return;
  const reason=validity();if(reason){announce(reason);return;}
  const object=manager().activeObject(),mesh=bridge().mesh;
  if(protectedOperand(object)){note.textContent='This mesh is a source for a live Boolean or Retopo.';return;}
- source={object,live:mesh,base:mesh.clone()};
- angle.value='20';direction.value='xy';panel.hidden=false;
- if(!host().begin({id:ID,title:'Shear',node:panel,subtitle:'Angle · Direction · Apply'}))return close();
- draw();frame=requestAnimationFrame(watch);
-});
-panel.querySelector('#baseShearCancel').addEventListener('click',()=>close('Shear cancelled.'));
-direction.addEventListener('change',requestDraw);
-angle.addEventListener('input',requestDraw);
+ source={object,live:mesh,base:mesh.clone(),taper};
+ const prefix=taper?'baseTaper':'baseShear',name=toolTitle();
+ panel.id=prefix+'Session';apply.id=prefix+'Apply';cancel.id=prefix+'Cancel';feedback.id=prefix+'Feedback';
+ range.id=prefix+(taper?'Size':'Angle');output.id=range.id+'Out';rangeLabel.textContent=taper?'End size':'Angle';
+ title.textContent=name;apply.textContent='Apply '+name;
+ panel.querySelector('#baseShearDirection').hidden=taper;
+ panel.querySelector('#baseTaperDirection').hidden=panel.querySelector('#baseTaperFixRow').hidden=!taper;
+ range.min=String(taper?TAPER_MIN:-SHEAR_LIMIT);range.max=String(taper?TAPER_MAX:SHEAR_LIMIT);
+ range.value=taper?'60':'20';direction.value='xy';axis.value='y';flip.checked=false;panel.hidden=false;
+ if(!host().begin({id:ID,title:name,node:panel,subtitle:taper?'End size · Axis · Apply':'Angle · Direction · Apply'}))return close();
+ draw();frame=requestAnimationFrame(watch);refresh();
+}
+launch.addEventListener('click',()=>open(false));
+taperLaunch.addEventListener('click',()=>open(true));
+cancel.addEventListener('click',()=>close(toolTitle()+' cancelled.'));
+for(const input of [direction,axis,flip])input.addEventListener('change',requestDraw);
+range.addEventListener('input',requestDraw);
 // Native range handles finger/keyboard. For Pencil, map the track directly
 // so Safari/Chromium do not treat a stroke as a compatibility click.
 let pen=null;
 function movePen(e){
- const {left,width}=angle.getBoundingClientRect();
+ const {left,width}=range.getBoundingClientRect();
  if(!width)return;
  const t=Math.min(1,Math.max(0,(e.clientX-left)/width));
- angle.value=String(Math.round((t*2-1)*SHEAR_LIMIT));
+ const min=Number(range.min),max=Number(range.max);
+ range.value=String(Math.round(min+t*(max-min)));
  requestDraw();
 }
-angle.addEventListener('pointerdown',e=>{
+range.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='pen'||!source)return;
  e.preventDefault();e.stopPropagation();
- pen=e.pointerId;angle.setPointerCapture(pen);movePen(e);
+ pen=e.pointerId;range.setPointerCapture(pen);movePen(e);
 });
-angle.addEventListener('pointermove',e=>{
+range.addEventListener('pointermove',e=>{
  if(e.pointerId!==pen)return;
  e.preventDefault();e.stopPropagation();movePen(e);
 });
-for(const type of ['pointerup','pointercancel','lostpointercapture'])angle.addEventListener(type,e=>{
+for(const type of ['pointerup','pointercancel','lostpointercapture'])range.addEventListener(type,e=>{
  if(e.pointerId!==pen)return;
  if(type==='pointerup'){e.preventDefault();e.stopPropagation();}
  pen=null;
 });
 apply.addEventListener('click',()=>{
- if(!liveSource()||!unchanged())return close('Shear cancelled because the active mesh changed.');
+ if(!liveSource()||!unchanged())return close(toolTitle()+' cancelled because the active mesh changed.');
  if(queued){cancelAnimationFrame(queued);draw();}
  if(!candidate)return;
- const {object,live}=source,history=globalThis.__boxlabObjectHistory;
+ const {object,live}=source,history=globalThis.__boxlabObjectHistory,name=toolTitle();
  const reason=validity(object,live);
  if(reason||protectedOperand(object)){feedback.textContent=reason||'This mesh is a live source.';return;}
  // Checkpoint exactly once, then write only positions to the native mesh.
@@ -167,11 +189,11 @@ apply.addEventListener('click',()=>{
  manager().saveActive();
  document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
  manager().refreshOutliner?.();
- announce('Shear applied · one Undo step.');
+ announce(name+' applied · one Undo step.');
 });
 window.addEventListener('boxlab-tool-session-change',e=>{if(source&&e.detail?.id===ID&&!e.detail.active)close();refresh();});
-window.addEventListener('boxlab-transform-end',()=>{if(source&&!unchanged())close('Shear cancelled because the mesh changed.');});
-window.addEventListener('keydown',e=>{if(source&&e.key==='Escape'){e.preventDefault();close('Shear cancelled.');}});
+window.addEventListener('boxlab-transform-end',()=>{if(source&&!unchanged())close(toolTitle()+' cancelled because the mesh changed.');});
+window.addEventListener('keydown',e=>{if(source&&e.key==='Escape'){e.preventDefault();close(toolTitle()+' cancelled.');}});
 drawer?.addEventListener('toggle',refresh);
 document.addEventListener('change',e=>{if(e.target?.closest?.('#modifiersDrawer,#subdToggle'))queueMicrotask(refresh);});
 document.addEventListener('click',e=>{if(e.target?.closest?.('#objectsDrawer,#modifiersDrawer,#selectionModes,#undoBtn,#redoBtn,#outliner'))queueMicrotask(refresh);});
