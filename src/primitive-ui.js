@@ -1,6 +1,6 @@
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import './curve-profile-ui.js?v=0.36.18.830';
-import { makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit } from './primitive-factory.js?v=0.36.18.1355';
+import { makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit } from './primitive-factory.js?v=0.36.18.1356';
 import { makeTextObject } from './text-object-core.js?v=0.36.18.771';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';
 import { createAddObjectPreview,createAddShapeCard } from './add-object-preview.js?v=0.36.18.1355';
@@ -18,11 +18,69 @@ function button(parent,text,fn){const b=node('button',text);b.type='button';b.ad
 function showSettings(type,gallery){
  const dimensions=Object.hasOwn(architectureControls,type)?architectureControls[type]:null;
  const text=type==='text',spec=text?{x:4,y:1,minX:1,minY:1,xLabel:'X · Curve detail',yLabel:'Y · Depth bands'}:primitiveDensity[type],p=panel('Add '+label(type));
- const body=node('div');body.style.display='grid';body.style.gap='8px';p.append(body);const inputs={},outputs={};let fieldHost=body;
+ const body=node('div');body.style.display='grid';body.style.gap='8px';p.append(body);const inputs={},editors=new Map(),errors=new Map();let fieldHost=body;
+ p.dataset.addParams='true';
  button(p,'‹ Back to shapes',()=>buildMenu(gallery)).dataset.addAction='back';
- function field(name,title,kind,value,min,max){const row=node('label'),caption=node('span',title),input=node('input');input.type=kind;input.value=String(value);input.dataset.addSetting=name;input.setAttribute('aria-label',title);if(min!==undefined)input.min=String(min);if(max!==undefined)input.max=String(max);Object.assign(row.style,{display:'grid',gridTemplateColumns:'minmax(90px,1fr) minmax(120px,2fr) auto',gap:'8px',alignItems:'center'});row.append(caption,input);fieldHost.append(row);inputs[name]=input;if(kind==='range'){input.step='1';const out=node('output',String(value));row.append(out);outputs[name]=out;input.addEventListener('input',()=>{out.textContent=input.value;update();});}else input.addEventListener('input',update);return input;}
+ function syncExact(name){
+  const entry=editors.get(name);if(entry&&!errors.has(name))entry.input.value=inputs[name].value;
+ }
+ function exactError(name,message=''){
+  const entry=editors.get(name);
+  if(message)errors.set(name,message);else errors.delete(name);
+  entry.input.setAttribute('aria-invalid',String(!!message));
+  feedback.textContent=errors.values().next().value??'';
+ }
+ function field(name,title,kind,value,min,max,{step=1,whole=false}={}){
+  const ranged=kind==='range',row=node(ranged?'div':'label'),caption=node('span',title),input=node('input');
+  input.type=kind;input.dataset.addSetting=name;input.setAttribute('aria-label',title);
+  if(min!==undefined)input.min=String(min);if(max!==undefined)input.max=String(max);
+  if(ranged)input.step=String(step);
+  input.value=String(value);
+  Object.assign(row.style,{display:'grid',gridTemplateColumns:'minmax(90px,1fr) minmax(90px,2fr) auto',gap:'8px',alignItems:'center'});
+  row.append(caption,input);fieldHost.append(row);inputs[name]=input;
+  if(!ranged){input.addEventListener('input',update);return input;}
+  const exact=node('input');exact.type='text';exact.inputMode=whole?'numeric':'decimal';exact.enterKeyHint='done';
+  exact.autocomplete='off';exact.spellcheck=false;exact.maxLength=12;exact.dataset.addExact=name;
+  exact.setAttribute('aria-label',title+' exact value');exact.title='Tap to type an exact value';
+  Object.assign(exact.style,{width:'68px',padding:'4px',boxSizing:'border-box',textAlign:'right',fontSize:'16px',minHeight:'32px'});
+  row.append(exact);editors.set(name,{input:exact,step});syncExact(name);
+  function settle(){
+   if(menu!==p)return false;
+   const raw=exact.value.trim().replace(',','.'),n=Number(raw),lo=Number(input.min),hi=Number(input.max);
+   const number=/^(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/.test(raw);
+   const aligned=!whole||(Number.isInteger(n)&&(n-lo)%step===0);
+   if(!number||n<lo||n>hi||!aligned){
+    const rule=whole?(step===1?'a whole number':'an even number'):'a number (up to 4 decimal places)';
+    exactError(name,`${title}: enter ${rule} from ${lo} to ${hi}.`);
+    apply.disabled=true;return false;
+   }
+   if(String(n)===input.value&&!errors.has(name)){syncExact(name);return true;}
+   exactError(name);input.step='any';input.value=String(n);syncExact(name);update();return true;
+  }
+  exact.addEventListener('focus',()=>exact.select());
+  exact.addEventListener('blur',settle);
+  exact.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){
+    e.preventDefault();e.stopPropagation();exactError(name);syncExact(name);update();exact.blur?.();
+   }else if(e.key==='Enter'){
+    e.preventDefault();e.stopPropagation();if(settle())exact.blur?.();
+   }
+  });
+  input.addEventListener('input',()=>{
+   if(input.step==='any'){
+    const lo=Number(input.min),current=Number(input.value);
+    input.step=String(step);input.value=String(Number((lo+Math.round((current-lo)/step)*step).toFixed(8)));
+   }
+   exactError(name);syncExact(name);update();
+  });
+  return input;
+ }
  function setRanges(values){
-  for(const [name,value] of Object.entries(values)){if(inputs[name]&&outputs[name]){inputs[name].value=String(value);outputs[name].textContent=inputs[name].value;}}
+  for(const [name,value] of Object.entries(values)){
+   const entry=editors.get(name);if(!entry)continue;
+   const input=inputs[name];input.step=String(entry.step);input.value=String(value);
+   exactError(name);syncExact(name);
+  }
   update();
  }
  const uvProjection={cube:'box',plane:'xz',cylinder:'cylinder',cone:'cylinder',sphere:'sphere',torus:'torus',frustum:'cylinder',capsule:'cylinder'}[type];
@@ -37,8 +95,7 @@ function showSettings(type,gallery){
   Object.assign(previewHost.style,{display:'grid',gap:'5px',flex:'1 1 240px',minWidth:'0'});
   pair.append(form,previewHost);body.append(pair);fieldHost=form;
   for(const {id,label,value,min,max,step} of dimensions){
-   const input=field(id,label,'range',value,min,max);
-   input.step=String(step);input.value=String(value);
+   const input=field(id,label,'range',value,min,max,{step,whole:id==='steps'||id==='segments'});
    Object.assign(input.parentElement.style,{gridTemplateColumns:'minmax(82px,1fr) minmax(55px,1.5fr) auto'});
    input.style.width='100%';
   }
@@ -51,25 +108,28 @@ function showSettings(type,gallery){
  }
  if(!dimensions){
   if(text){word=field('text','Text','text','Text');word.maxLength=64;word.autocomplete='off';word.spellcheck=false;thickness=field('thickness','Relative thickness','number',.2,.01,100);thickness.step='.01';}
-  field('x',spec.xLabel,'range',spec.x,spec.minX,text?16:32);field('y',spec.yLabel,'range',spec.y,spec.minY,32);
+  field('x',spec.xLabel,'range',spec.x,spec.minX,text?16:32,{whole:true});field('y',spec.yLabel,'range',spec.y,spec.minY,32,{whole:true});
   const presets=node('div');Object.assign(presets.style,{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'6px'});body.append(presets);for(const [i,name] of ['Low','Medium','High'].entries())button(presets,name,()=>{setRanges({x:text?[2,4,8][i]:['cube','plane'].includes(type)?[1,2,4][i]:[8,12,16][i],y:spec.levels?.[i]??(text||['cylinder','cone'].includes(type)?1:['cube','plane'].includes(type)?[1,2,4][i]:[4,6,8][i])});});
-  if(spec.parameter){const {label,value,min,max}=spec.parameter;field('shape',label,'range',value,min,max).step='5';}
+  if(spec.parameter){const {label,value,min,max}=spec.parameter;field('shape',label,'range',value,min,max,{step:5});}
   if(!text){
    const detail=node('details'),rows=node('div');detail.append(node('summary','Proportions'),rows);body.append(detail);
    Object.assign(rows.style,{display:'grid',gap:'5px',marginTop:'6px'});fieldHost=rows;
    for(const [axis,title] of [['x','Width'],['y','Height'],['z','Depth']]){
     if(type==='plane'&&axis==='y')continue;
-    const slider=field('size-'+axis,title+' (%)','range',100,25,300);slider.step='5';
+    field('size-'+axis,title+' (%)','range',100,25,300,{step:5});
    }
-   field('size-all','Scale all (%)','range',100,25,300).step='5';
+   field('size-all','Scale all (%)','range',100,25,300,{step:5});
    button(rows,'Reset proportions',()=>setRanges({'size-x':100,'size-y':100,'size-z':100,'size-all':100}));
    fieldHost=body;
   }
  }
  preview=createAddObjectPreview(previewHost,{controls:true});
  p.append(node('small',dimensions?'Dimensions are the final mesh size.':text?'Fits within 1 × 1 × 1 · proportions preserved':'Starts at unit size · proportions scale the live preview'));
- const count=node('small');count.setAttribute('role','status');p.append(count);
+ const count=node('small');count.setAttribute('role','status');
+ const feedback=node('small');feedback.dataset.addExactFeedback='';feedback.setAttribute('aria-live','polite');feedback.style.color='#ffd493';
+ p.append(count,feedback);
  const apply=button(p,'Apply',()=>{
+   if(errors.size)return;
    let mesh,uv;try{mesh=build();uv=withUV?.checked?createNativeUVCandidate(mesh,uvProjection):null;reshape(mesh);}catch(e){count.textContent=e.message;return;}
    const m=manager(),h=globalThis.__boxlabObjectHistory,before=h?.capture?.();if(!m?.addMesh||!before){count.textContent='Object creation is not ready; try again';return;}
    const created=m.addMesh(mesh,text?word.value.trim():label(type),{enterObjectMode:true,...(uv?{glbPassthrough:uv,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}}:{})});if(!created){count.textContent='Object could not be created';return;}
@@ -81,9 +141,9 @@ function showSettings(type,gallery){
   if(dimensions){
    if(type==='frame'){
     const t=inputs.thickness,limit=archFrameThicknessLimit(Number(inputs.width.value),Number(inputs.height.value));
-    t.max=String(limit);
-    if(Number(t.value)>limit)t.value=String(limit);
-    outputs.thickness.textContent=t.value;
+    const prior=Number(t.value);
+    t.step='any';t.max=String(limit);t.value=String(Math.min(prior,limit));
+    syncExact('thickness');
    }
    return makePrimitive(type,{...Object.fromEntries(dimensions.map(({id})=>[id,inputs[id].value])),infill:!!infill?.checked});
   }
@@ -98,9 +158,9 @@ function showSettings(type,gallery){
   if(text)return '';
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(const v of mesh.vertices)['x','y','z'].forEach((k,i)=>{lo[i]=Math.min(lo[i],v[k]);hi[i]=Math.max(hi[i],v[k]);});
-  return ' · '+hi.map((x,i)=>Number((x-lo[i]).toFixed(2))).join(' × ')+' units';
+  return ' · '+hi.map((x,i)=>Number((x-lo[i]).toFixed(dimensions?4:3))).join(' × ')+' units';
  }
- function update(){try{const mesh=reshape(build());preview?.setMesh(mesh);count.textContent=`${mesh.faces.length} faces · ${mesh.vertices.length} vertices`+sizeLabel(mesh);apply.disabled=false;}catch(e){preview?.setMesh(null);count.textContent=e.message;apply.disabled=true;}}
+ function update(){try{const mesh=reshape(build());preview?.setMesh(mesh);count.textContent=`${mesh.faces.length} faces · ${mesh.vertices.length} vertices`+sizeLabel(mesh);apply.disabled=errors.size>0;}catch(e){preview?.setMesh(null);count.textContent=e.message;apply.disabled=true;}}
  document.querySelector('#viewportWrap').append(p);placeToolSessionPanel(p);update();
  if(text){word.focus();word.select();fontData().then(font=>{if(menu!==p)return;data=font;update();}).catch(e=>{if(menu===p)count.textContent=e.message;});}
 }
@@ -136,5 +196,9 @@ function buildMenu({scrollTop=0}={}){
 addButton?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(menu)closeMenu();else buildMenu();},true);
 if(addButton)addButton.textContent='+ Add';
 document.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target)&&e.target!==addButton)closeMenu();},true);
-window.addEventListener('resize',closeMenu);
+let lastWidth=window.innerWidth;
+window.addEventListener('resize',()=>{
+ const widthChanged=lastWidth!==window.innerWidth;lastWidth=window.innerWidth;
+ if(widthChanged||!menu?.dataset.addParams)closeMenu();
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});

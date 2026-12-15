@@ -100,8 +100,29 @@ try{
  }
  await openAdd();await page.locator('[data-primitive="frame"]').tap();
  await view('front').tap();
- const target=[await tapSetting('width',.32),await tapSetting('height',.54),await tapSetting('depth',.62)];
- const thickness=await tapSetting('thickness',.55);assert(thickness>.15);
+ const exact=name=>page.locator(`[data-add-exact="${name}"]`);
+ const typeExact=async(name,value,finish='Enter')=>{
+  const field=exact(name);await field.tap();
+  assert(await field.evaluate(el=>document.activeElement===el));
+  await field.fill(value);if(finish)await field.press(finish);
+ };
+ await typeExact('width','1.2375');
+ await typeExact('height','2,1375');
+ await typeExact('depth','.3475',null);
+ // iPad software keyboard changes the usable height; do not close the editor.
+ await page.setViewportSize({width:820,height:465});
+ assert(await exact('depth').isVisible());
+ await exact('depth').press('Enter');
+ const target=[1.2375,2.1375,.3475];
+ await typeExact('thickness','3');
+ assert(await page.locator('[data-add-action="apply"]').isDisabled());
+ assert.match(await page.locator('[data-add-exact-feedback]').textContent(),/Frame thickness/);
+ await typeExact('thickness','.1275');
+ assert.equal(await page.locator('[data-add-setting="thickness"]').inputValue(),'0.1275');
+ assert(await page.locator('[data-add-action="apply"]').isEnabled());
+ await typeExact('width','3.55','Escape');
+ assert.equal(await exact('width').inputValue(),'1.2375');
+ assert.deepEqual(await scene(),original);
  const opening=await preview.evaluate(c=>c.toDataURL());
  await page.locator('[data-add-setting="infill"]').tap();
  assert.notEqual(await preview.evaluate(c=>c.toDataURL()),opening);assert.deepEqual(await scene(),original);
@@ -110,11 +131,20 @@ try{
   const span=['x','y','z'].map(k=>Math.max(...m.vertices.map(v=>v[k]))-Math.min(...m.vertices.map(v=>v[k])));
   return {span,groups:m.faceGroups.filter(g=>g==='Infill').length,name:o.name};
  });
- assert.deepEqual(frameCheck,{span:target,groups:2,name:'Frame'});
+ assert.equal(frameCheck.name,'Frame');assert.equal(frameCheck.groups,2);
+ assert(frameCheck.span.every((size,i)=>Math.abs(size-target[i])<1e-10));
  await page.locator('#undoBtn').tap();assert.deepEqual(await scene(),original);
+ await openAdd();await page.locator('[data-primitive="stairs"]').tap();
+ await typeExact('steps','7.5');
+ assert(await page.locator('[data-add-action="apply"]').isDisabled());
+ await typeExact('steps','7',null);
+ await view('iso').tap();
+ assert.equal(await page.locator('[data-add-setting="steps"]').inputValue(),'7');
+ assert(await page.locator('[data-add-action="apply"]').isEnabled());
+ await page.locator('[data-add-action="cancel"]').tap();assert.deepEqual(await scene(),original);
  const file=await page.request.get(origin+'/tests/fixtures/add-workshop-1351.boxlab',{maxRetries:2});assert(file.ok());
  await page.locator('#projectOpenBasicInput').setInputFiles({name:'BoxLab Workshop.boxlab',mimeType:'application/octet-stream',buffer:await file.body()});
  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')&&__boxlabObjectManager.objects.length===6);
  assert.equal((await scene()).name,'Column');assert.deepEqual(errors,[]);
- console.log('Add gallery: fourteen distinct cards, Pencil orbit, touch proportions, view/edge preview, compact Back, all four architectural shapes, frame dimensions and infill, Apply/Undo and legacy project Open passed.');
+ console.log('Add gallery: fourteen distinct cards, Pencil orbit, touch proportions, view/edge preview, compact Back, all four architectural shapes, exact decimal and integer inputs, frame dimensions and infill, Apply/Undo and legacy project Open passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

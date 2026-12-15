@@ -9,13 +9,13 @@ export const architectureControls=Object.freeze({
  frame:[dim('width','Width',1.2),dim('height','Height',2.1),dim('depth','Depth',.2,.05,2),dim('thickness','Frame thickness',.15,.05,.8)]
 });
 export function archFrameThicknessLimit(width,height){
- return Math.min(.8,Math.floor(Math.min(width,height)*9+1e-8)/20);
+ return Math.min(.8,Math.floor(Math.min(width,height)*4500+1e-8)/10000);
 }
 function values(type,options){
  return Object.fromEntries(architectureControls[type].map(({id,value,min,max,step})=>{
   const raw=options[id]==null||options[id]===''?value:Number(options[id]);
   const safe=Number.isFinite(raw)?Math.max(min,Math.min(max,raw)):value;
-  return [id,Number((min+Math.round((safe-min)/step)*step).toFixed(8))];
+  return [id,id==='steps'||id==='segments'?min+Math.round((safe-min)/step)*step:safe];
  }));
 }
 const next=(i,n)=>(i+1)%n;
