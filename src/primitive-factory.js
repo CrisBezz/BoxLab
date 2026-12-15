@@ -32,9 +32,9 @@ export function makePlane(size = 2, x = 1, y = 1) {
   return new EditableMesh(vertices,faces);
 }
 
-export function makeCylinder(radius = 1, height = 2, radial = 12, bands = 1) {
+export function makeCylinder(radius = 1, height = 2, radial = 12, bands = 1, topRatio = 1) {
   radial=segments(radial,3);bands=segments(bands);const vertices=[],faces=[],loops=[];
-  for(let j=0;j<=bands;j++)loops.push(ringVertices(vertices,height*(j/bands-.5),radius,radial));
+  for(let j=0;j<=bands;j++)loops.push(ringVertices(vertices,height*(j/bands-.5),radius*(1+(topRatio-1)*j/bands),radial));
   for(let j=0;j<bands;j++)for(let i=0;i<radial;i++){const n=(i+1)%radial;faces.push([loops[j][i],loops[j+1][i],loops[j+1][n],loops[j][n]]);}
   faces.push([...loops[0]],[...loops[bands]].reverse());return new EditableMesh(vertices,faces);
 }
@@ -96,13 +96,57 @@ export function makeTorus(majorRadius = 0.72, minorRadius = 0.28, majorSegments 
   return new EditableMesh(vertices, faces);
 }
 
+// Closed annular solid: bore, outer wall and both rims use shared quads.
+function makeTube(radial,bands,wall){
+  const vertices=[],faces=[],outer=[],inner=[];
+  for(let j=0;j<=bands;j++){
+    const y=2*j/bands-1;
+    outer.push(ringVertices(vertices,y,1,radial));
+    inner.push(ringVertices(vertices,y,1-wall,radial));
+  }
+  for(let i=0;i<radial;i++){
+    const n=(i+1)%radial;
+    for(let j=0;j<bands;j++){
+      faces.push([outer[j][i],outer[j+1][i],outer[j+1][n],outer[j][n]]);
+      faces.push([inner[j][n],inner[j+1][n],inner[j+1][i],inner[j][i]]);
+    }
+    faces.push([outer[0][i],outer[0][n],inner[0][n],inner[0][i]]);
+    faces.push([outer[bands][n],outer[bands][i],inner[bands][i],inner[bands][n]]);
+  }
+  return new EditableMesh(vertices,faces);
+}
+
+// Separate equators retain a straight barrel and two hemispherical ends.
+function makeCapsule(radial,steps,barrel){
+  const vertices=[[0,1+barrel,0]],faces=[],loops=[];
+  for(let j=1;j<=steps;j++){
+    const angle=Math.PI*j/(2*steps);
+    loops.push(ringVertices(vertices,barrel+Math.cos(angle),Math.sin(angle),radial));
+  }
+  for(let j=0;j<steps;j++){
+    const angle=Math.PI/2+Math.PI*j/(2*steps);
+    loops.push(ringVertices(vertices,-barrel+Math.cos(angle),Math.sin(angle),radial));
+  }
+  const south=vertices.push([0,-1-barrel,0])-1;
+  for(let i=0;i<radial;i++){
+    const n=(i+1)%radial,last=loops.at(-1);
+    faces.push([0,loops[0][n],loops[0][i]]);
+    for(let j=0;j<loops.length-1;j++)faces.push([loops[j][i],loops[j][n],loops[j+1][n],loops[j+1][i]]);
+    faces.push([last[i],last[n],south]);
+  }
+  return new EditableMesh(vertices,faces);
+}
+
 export const primitiveDensity={
   cube:{x:1,y:1,minX:1,minY:1,xLabel:'X · Width',yLabel:'Y · Height / depth'},
   plane:{x:1,y:1,minX:1,minY:1,xLabel:'X · Width',yLabel:'Y · Depth'},
   cylinder:{x:12,y:1,minX:3,minY:1,xLabel:'X · Around',yLabel:'Y · Height'},
   cone:{x:12,y:1,minX:3,minY:1,xLabel:'X · Around',yLabel:'Y · Height'},
   sphere:{x:12,y:6,minX:4,minY:2,xLabel:'X · Around',yLabel:'Y · Pole to pole'},
-  torus:{x:12,y:6,minX:3,minY:3,xLabel:'X · Ring',yLabel:'Y · Tube'}
+  torus:{x:12,y:6,minX:3,minY:3,xLabel:'X · Ring',yLabel:'Y · Tube'},
+  tube:{x:12,y:1,minX:3,minY:1,xLabel:'Around',yLabel:'Height bands',levels:[1,2,4],parameter:{label:'Wall thickness (%)',value:25,min:10,max:75}},
+  frustum:{x:12,y:1,minX:3,minY:1,xLabel:'Around',yLabel:'Height bands',levels:[1,2,4],parameter:{label:'Top width (%)',value:55,min:15,max:90}},
+  capsule:{x:12,y:4,minX:4,minY:1,xLabel:'Around',yLabel:'Cap rings',levels:[2,4,8],parameter:{label:'Barrel length (%)',value:75,min:25,max:250}}
 };
 export function makePrimitive(type, detail = 'medium') {
   const presets={low:{x:8,y:4},medium:{x:12,y:6},high:{x:16,y:8}},p=presets[detail]||presets.medium;
@@ -110,7 +154,12 @@ export function makePrimitive(type, detail = 'medium') {
   const options=typeof detail==='object'&&detail!==null?detail:{};
   const x=segments(options.x??(['cube','plane'].includes(type)?1:p.x),defaults.minX);
   const y=segments(options.y??(['sphere','torus'].includes(type)?p.y:1),defaults.minY);
+  const param=defaults.parameter;
+  const ratio=param?Math.max(param.min,Math.min(param.max,Number(options.shape)||param.value))/100:1;
   switch(type){
+    case 'tube':return makeTube(x,y,ratio);
+    case 'frustum':return makeCylinder(1,2,x,y,ratio);
+    case 'capsule':return makeCapsule(x,options.y===undefined?defaults.y:y,ratio);
     case 'plane':return makePlane(2,x,y);
     case 'cylinder':return makeCylinder(1,2,x,y);
     case 'cone':return makeCone(1,2,x,y);

@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1353",
+      "url": "./src/drawer-ui.js?v=0.36.18.1354",
       "target": "src/drawer-ui.js",
-      "sha256": "473c22f2f509365267f954432b8274626c9ee1a6546ee035703fd5e8c5177f13"
+      "sha256": "8719f1ea242f6598c964fa425b6e428a73a3c5d0b07f5f6ae702015a61264802"
     },
     {
       "owner": "index.html",
@@ -354,9 +354,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/primitive-ui.js?v=0.36.18.1353",
+      "url": "./src/primitive-ui.js?v=0.36.18.1354",
       "target": "src/primitive-ui.js",
-      "sha256": "dd13ea320c85efd6bed1bcba443cc60b17003f5a134406e5a0b67d2d2ca58492"
+      "sha256": "9cc9c57e6bed472d77c15e20fca4b73ce5f9156fc7f48138c6aeac8e53d3e45b"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1353",
+      "url": "./src/release-version.js?v=0.36.18.1354",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1353",
+      "url": "./face-workflow-layout.js?v=0.36.18.1354",
       "target": "src/face-workflow-layout.js",
-      "sha256": "2aa817266b81139c1b519bbb528ad9724c72e7f51907d47b7ddd0b0cd40423b6"
+      "sha256": "297de86de4ac887a1455caf49f523ee5ae1310c574d28f915c0ccdbf56d2c627"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1353",
+      "url": "./release-version.js?v=0.36.18.1354",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -1834,9 +1834,9 @@
     },
     {
       "owner": "src/primitive-ui.js",
-      "url": "./primitive-factory.js?v=0.36.18.771",
+      "url": "./primitive-factory.js?v=0.36.18.1354",
       "target": "src/primitive-factory.js",
-      "sha256": "3f71005ee8f8019f10849a2dd9b3e527df39002cdab9cda0e0015a4b79319aef"
+      "sha256": "d1748771f0a802832b61106968eb8c9e024282e74429a728157848ceb8d642fa"
     },
     {
       "owner": "src/quad-clean.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1353",
+      "url": "./src/shell-comparison.js?v=0.36.18.1354",
       "target": "src/shell-comparison.js",
-      "sha256": "e5ae945269cf0cd5c09390901eacdf9e87bf463b2659ae0583cd92b7b399cf6f"
+      "sha256": "f36b22477fdba6a3cba398821642dce677e067052e709d326558b481e8bcfe93"
     },
     {
       "owner": "src/main.js",
@@ -4391,12 +4391,6 @@
       "url": "./uv-imported-modifier-payload.js?v=0.36.18.1339",
       "target": "src/uv-imported-modifier-payload.js",
       "sha256": "a1084bdf0ae602e76e6b295249dab208c5ef7aa959ef6c6539182128d6453fe4"
-    },
-    {
-      "owner": "src/primitive-ui.js",
-      "url": "./add-workshop-recipes.js?v=0.36.18.1351",
-      "target": "src/add-workshop-recipes.js",
-      "sha256": "c98b5e8a34b39ba50b1cf03bfe5e2c71f867a0bf8cc6953b22696bd8f3e46436"
     }
   ]
 }
