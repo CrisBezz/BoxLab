@@ -21,4 +21,9 @@
 
 #totalGizmo .tg-tool-ring[data-ring-mode="vertex"] [data-tool-target="#vertexRelaxBtn"]{--vertex-tool-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2012H52V52H12Z%20M12%2032H52%20M32%2012V52%22%20stroke%3D%22%237d8589%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M20%2024L28%2030M44%2024L36%2030M20%2040L28%2034M44%2040L36%2034%22%20stroke%3D%22%238edac7%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%223%22%20fill%3D%22%23e9e9e6%22%2F%3E%3C%2Fsvg%3E")}
 
-#totalGizmo .tg-tool-ring[data-ring-mode] .tg-brush-sector::before{background-image:var(--vertex-tool-icon)}
+/* Each ring's own pseudo-element reads its mode-specific custom property.
+   Use the same brush graphic, independent of icon stylesheet load order. */
+#totalGizmo .tg-tool-ring[data-ring-mode] .tg-brush-sector{
+  --edge-tool-icon:var(--vertex-tool-icon);
+  --face-tool-icon:var(--vertex-tool-icon);
+}

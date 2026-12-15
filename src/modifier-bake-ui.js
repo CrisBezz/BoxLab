@@ -12,10 +12,48 @@ const signature=()=>globalThis.__boxlabExportAs?.topologySignature;
 const history=()=>globalThis.__boxlabObjectHistory;
 const busy=()=>globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabMeshHealth?.active;
 
+// Present the source editor beside the evaluated preview, without introducing
+// another editor, conversion path, or editable stack.
+function sourceControls(object){
+  if(object?.booleanRecipe)return {
+    name:'Editable Boolean',action:'Edit Boolean',
+    hint:'Edit the Base and Cutter. Apply updates the result and keeps its sources.',
+    bake:'The Boolean still has editable sources. Edit Boolean changes those sources; it does not bake them.',
+    unavailable:()=>{const result=globalThis.__boxlabEditableBoolean?.eligible?.();return result?.ok?'':result?.reason||'Boolean editor is not ready.';},
+    open:()=>globalThis.__boxlabEditableBoolean?.open?.()
+  };
+  if(object?.arrayRecipe)return {
+    name:'Live Array',action:'Edit Array',
+    hint:'Change the count or END, choose Edit Source, or Convert to Mesh to keep the current result.',
+    bake:'Open Edit Array, then choose Convert to Mesh before baking Mirror or Subdivision.',
+    unavailable:()=>{const launch=document.querySelector('#linearArrayLaunchBtn');return launch&&!launch.disabled?'':'Array editor is not ready.';},
+    open:()=>document.querySelector('#linearArrayLaunchBtn')?.click()
+  };
+  if(object?.curveProfile){
+    const kind=object.curveProfile.output==='balloon'?'Balloon':'Curve';
+    return {name:kind+' Profile',action:'Edit '+kind,
+      hint:'Edit the original outline. Apply keeps the profile.',
+      bake:'This object still has an editable '+kind.toLowerCase()+' profile. Edit the outline separately.',
+      unavailable:()=>globalThis.__boxlabCurveProfile?.eligible?.()?'':'This outline can no longer be reopened in its current state.',
+      open:()=>globalThis.__boxlabCurveProfile?.open?.(true)};
+  }
+  return null;
+}
+function sourceControlBlock(object,editMode){
+  if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||busy()||
+    globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||globalThis.__boxlabFaceDirect?.active?.()||
+    globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabVertexTweak?.active)return 'Finish the current tool first.';
+  if(editMode!=='object')return 'Switch to Object mode to edit the source.';
+  if(object.locked||object.kind==='reference'||object.sourceId)return 'Select an unlocked independent object.';
+  if(globalThis.__boxlabObjectSelection?.ids?.size>1)return 'Select just one object to edit its source.';
+  return '';
+}
+
 function readTarget(){
   const axes=Object.fromEntries([...document.querySelectorAll('[data-mirror-axis]')].map(i=>[i.dataset.mirrorAxis,i.checked]));
   const mirrored=Object.values(axes).some(Boolean),subd=!!document.querySelector('#subdToggle')?.checked;
   const m=manager(),object=m?.activeObject?.(),mesh=globalThis.__boxlabBridgeState?.mesh,editMode=mode();
+  const source=sourceControls(object);
   let reason='';
   if(!subd&&!mirrored)reason='Turn on Mirror or Subdivision to bake it.';
   else if(globalThis.__boxlabRetopo?.active)reason='Tap Done in Retopo before baking.';
@@ -26,11 +64,11 @@ function readTarget(){
   else if(!object||!mesh||object.locked||object.kind==='reference')reason='Select an unlocked editable object.';
   else if(globalThis.__boxlabObjectSelection?.ids?.size>1)reason='Select just one object to bake.';
   else if(object.sourceId)reason='Make this linked object unique before baking.';
+  else if(source)reason=source.bake;
   else if(mesh.looseEdges?.size||mesh.looseVertices?.size)reason='Finish or remove loose points and edges before baking.';
   else if(mirrored&&[...(mesh.creases?.values()||[])].some(v=>v>0))reason='Mirror Bake cannot retain marked creases yet.';
   else if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint)
     reason='Bake is blocked to protect this object’s paint.';
-  else if(object.booleanRecipe||object.arrayRecipe||object.curveProfile)reason='Resolve this object’s other live modifier before baking.';
   else if(mesh.uvs||mesh.faceUVs||mesh.uvLayers||object.glbPassthrough?.uvCorners?.some(Boolean))
     reason='Bake is blocked to protect this object’s UVs.';
   else if(object.materials||object.textures||object.glbPassthrough?.images?.length)
@@ -44,7 +82,7 @@ function readTarget(){
     const error=(subd?subdBaseUVError:mirrorBaseUVError)(staged,mesh,signature());
     if(error)reason=humanReason(error);
   }
-  return {subd,mirrored,reason,m,id:object?.id,editMode,object,mesh};
+  return {subd,mirrored,reason,m,id:object?.id,editMode,object,mesh,source};
 }
 
 function resetTarget({object,mesh,editMode}){
@@ -72,6 +110,12 @@ function refineValues(){
 function install(){
   const content=drawer?.querySelector('.drawer-content');
   if(!content||drawer.querySelector('#bakeModifiersBtn'))return;
+  const sourceCard=document.createElement('section');
+  sourceCard.id='modifierSourceCard';
+  sourceCard.hidden=true;
+  sourceCard.innerHTML='<div class="drawer-subtitle" id="modifierSourceTitle"></div><button type="button" id="modifierEditSourceBtn" aria-describedby="modifierSourceHint" style="min-height:42px;width:100%;margin:4px 0"></button><small id="modifierSourceHint" class="drawer-hint" role="status"></small>';
+  content.prepend(sourceCard);
+  const sourceTitle=sourceCard.querySelector('#modifierSourceTitle'),sourceButton=sourceCard.querySelector('button'),sourceHint=sourceCard.querySelector('small');
   const block=document.createElement('section');
   block.className='boxlab-bake-modifier';
   block.style.cssText='display:grid;gap:5px;margin-top:12px;';
@@ -116,7 +160,15 @@ function install(){
     refineBake.disabled=!refining||!!refinementReason;
     refineReset.hidden=!refining;
     refineHint.textContent=refinementReason||(refining?'Relax, then Smooth, before SubD and Mirror. Bake commits only Relax and Smooth.':'Relax evens spacing. Smooth softens the shape.');
-    const target=readTarget(),{subd,mirrored,reason}=target;
+    const target=readTarget(),{subd,mirrored,reason,source,object,editMode}=target;
+    sourceCard.hidden=!source;
+    if(source){
+      const blocked=sourceControlBlock(object,editMode)||source.unavailable();
+      sourceTitle.textContent=source.name;
+      sourceButton.textContent=source.action;
+      sourceButton.disabled=!!blocked;
+      sourceHint.textContent=blocked||source.hint;
+    }
     const reset=resetTarget(target);
     remove.hidden=!reset.shown;remove.disabled=!!reset.reason;
     removeHint.hidden=!reset.shown;
@@ -133,6 +185,11 @@ function install(){
     if(queued||!drawer.open)return;queued=true;
     queueMicrotask(()=>{queued=false;refresh();});
   }
+  sourceButton.addEventListener('click',()=>{
+    const m=manager(),object=m?.activeObject?.(),source=sourceControls(object);
+    if(!source||sourceControlBlock(object,mode())||source.unavailable())return refresh();
+    source.open();
+  });
   button.addEventListener('click',()=>{
     const {m,subd,mirrored,reason,id,editMode}=readTarget();
     if(reason||m?.activeId!==id){

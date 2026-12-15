@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1359",
+      "url": "./src/drawer-ui.js?v=0.36.18.1360",
       "target": "src/drawer-ui.js",
-      "sha256": "a37294cc718b0643ebf2e6ad6ce8a1e4d1432e18b6b3e250bd951ad5bccda761"
+      "sha256": "0c4ad0ad03e5464695cee5475ca9b485f8b67cb9af446467c587397a679e0e6a"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1359",
+      "url": "./src/release-version.js?v=0.36.18.1360",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1359",
+      "url": "./face-workflow-layout.js?v=0.36.18.1360",
       "target": "src/face-workflow-layout.js",
-      "sha256": "a632227aa39dbffc4e2812bdb5911db67ccbf0420a2026bb9b6c99c94cdee22e"
+      "sha256": "7cdd5d29542642443607baa675fbc50d94e9ff0bcede45f5a3f495e4ba544b58"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1359",
+      "url": "./release-version.js?v=0.36.18.1360",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3116,9 +3116,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./vertex-radial-icons.css?v=0.36.18.1338",
+      "url": "./vertex-radial-icons.css?v=0.36.18.1360",
       "target": "vertex-radial-icons.css",
-      "sha256": "397fa2088d354fff0e471341d9149ce96ae6f41b88ec702c4f55726405873720"
+      "sha256": "b982139933a1c2858e1ae67d66316e382f261052106e5f49bdb0226d1cbd74c4"
     },
     {
       "owner": "index.html",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1359",
+      "url": "./src/shell-comparison.js?v=0.36.18.1360",
       "target": "src/shell-comparison.js",
-      "sha256": "46ed51010997edcd21f87f5409cf9bfa9c49d8bafa044b21cb7e64fede7a6da3"
+      "sha256": "739b4b8058199ba36c8fd06dbfed165a1544c927dbf53d76cddbd56da0edda13"
     },
     {
       "owner": "src/main.js",
@@ -4292,9 +4292,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/modifier-bake-ui.js?v=0.36.18.1348",
+      "url": "./src/modifier-bake-ui.js?v=0.36.18.1360",
       "target": "src/modifier-bake-ui.js",
-      "sha256": "f5d2b1df9444a90eef18fd72fbce8966d98dfb9f524a39f7cd2d4fb0f2d527b8"
+      "sha256": "b9d54fd07c626bc2bfb0f08f72203029320615ca3ab7dc35ef6c0da34575f01a"
     },
     {
       "owner": "src/modifier-bake-ui.js",
