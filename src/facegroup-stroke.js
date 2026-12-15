@@ -1,12 +1,47 @@
+import {matchingSelectedFacegroup} from './selection-facegroup.js?v=0.36.18.1302';
 import {assignSelectedFacegroup} from './facegroup-authoring.js?v=0.36.18.995';
 const signature=mesh=>JSON.stringify([mesh?.vertices,mesh?.faces,mesh?.faceGroups]);
 // The existing selection-brush event owner supplies hits and pointer completion.
-export function createFacegroupStroke({context,notify=()=>{}}){
- let name=null,armed=false,stroke=null;
+export function createFacegroupStroke({context,notify=()=>{},onPickState=()=>{}}){
+ let name=null,armed=false,stroke=null,selecting=false,pick=null;
  const say=message=>notify(`Facegroups · ${message}`);
  function cancel(){if(!stroke)return false;stroke.controls.enabled=stroke.enabled;stroke=null;say('stroke cancelled');return true;}
- function arm(value){cancel();const text=value===null?null:String(value??'').trim();if(text!==null&&(!text||text.length>64||/[\x00-\x1f\x7f]/.test(text))){armed=false;name=null;say('use a group name of 1–64 characters');return false;}name=text;armed=true;say(name===null?'Pencil strokes clear groups on lift':`Pencil strokes assign ${name} on lift`);return true;}
- function stop(){cancel();armed=false;name=null;}
+ function arm(value){cancel();stopPick();const text=value===null?null:String(value??'').trim();if(text!==null&&(!text||text.length>64||/[\x00-\x1f\x7f]/.test(text))){armed=false;name=null;say('use a group name of 1–64 characters');return false;}name=text;armed=true;say(name===null?'Pencil strokes clear groups on lift':`Pencil strokes assign ${name} on lift`);return true;}
+ function stopPick(){pick=null;if(selecting){selecting=false;onPickState();}}
+ function stop(){cancel();stopPick();armed=false;name=null;}
+ function togglePick(){
+  const next=!selecting;stop();
+  if(next){selecting=true;onPickState();say('tap a painted face to select its whole group');}
+ }
+ function pickContext(c){
+  const o=c.manager?.objects?.find(o=>o.id===c.manager.activeId);
+  return selecting&&c.look==='facegroups'&&c.selection?.mode?.()==='face'&&
+    c.mesh?.faces?.length&&o&&!o.locked&&o.kind!=='reference'&&!c.session?.isActive?.();
+ }
+ function beginPick(event,index){
+  pick=null;
+  const c=context();
+  if(!event.isPrimary||event.button>0||!pickContext(c)||!Number.isInteger(index)||!c.mesh.faces[index])return;
+  const group=c.mesh.faceGroups?.[index]??null;
+  pick={id:event.pointerId,x:event.clientX,y:event.clientY,mesh:c.mesh,objectId:c.manager.activeId,group};
+ }
+ function trackPick(event){
+  if(pick?.id===event.pointerId&&Math.hypot(event.clientX-pick.x,event.clientY-pick.y)>6)pick=null;
+ }
+ function cancelPick(pointerId){
+  if(pointerId===undefined||pick?.id===pointerId)pick=null;
+ }
+ function finishPick(event,index){
+  if(pick?.id!==event.pointerId)return;
+  trackPick(event);const seed=pick;pick=null;
+  const c=context();
+  if(!seed||event.type!=='pointerup'||!pickContext(c)||seed.mesh!==c.mesh||seed.objectId!==c.manager.activeId||
+     !Number.isInteger(index)||!c.mesh.faces[index]||(c.mesh.faceGroups?.[index]??null)!==seed.group)return;
+  const result=matchingSelectedFacegroup(c.mesh,{mode:()=> 'face',indices:()=>[index]});
+  if(!result.ok){say('tap a painted face; selection unchanged');return;}
+  c.selection.set?.('face',result.indices,index);
+  stopPick();say(`${result.name} · ${result.indices.length} faces selected`);
+ }
  function begin(pointerId,index){
   const c=context(),o=c.manager?.objects?.find(o=>o.id===c.manager.activeId);
   if(!armed||stroke||c.selection?.mode?.()!=='face'||c.look!=='facegroups'||c.session?.isActive?.()||!c.controls||!c.mesh?.clone||!o||o.locked||o.sourceId||o.kind==='reference'||o.arrayRecipe||o.booleanRecipe||o.curveProfile||!c.history?.capture||!c.history?.checkpointSnapshot||!c.manager?.replaceActiveMesh)return false;
@@ -22,5 +57,5 @@ export function createFacegroupStroke({context,notify=()=>{}}){
   const result=assignSelectedFacegroup({...c,name,selection:{mode:()=> 'face',indices:()=>[...current.ids]}});
   say(result.ok?(result.changed?(name===null?`${result.count} faces cleared`:`${result.count} faces assigned to ${name}`):'no change needed'):result.reason);return true;
  }
- return {arm,stop,cancel,begin,add,finish,get armed(){return armed;},get group(){return name;},get pointerId(){return stroke?.pointerId??null;}};
+ return {arm,stop,cancel,begin,add,finish,togglePick,beginPick,trackPick,cancelPick,finishPick,get selecting(){return selecting;},get pickPointerId(){return pick?.id??null;},get armed(){return armed;},get group(){return name;},get pointerId(){return stroke?.pointerId??null;}};
 }

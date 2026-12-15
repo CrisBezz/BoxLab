@@ -124,9 +124,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/direct-bevel.js?v=0.36.18.1340",
+      "url": "./src/direct-bevel.js?v=0.36.18.1358",
       "target": "src/direct-bevel.js",
-      "sha256": "272b50e915b2ed4e6020da69e370a104ae3eafd176efa6d0fcd1dca0442538d7"
+      "sha256": "b21fed14720b9290301c6f83e8fefacbc6ae8d25fcf292d9c45ed680bdafa1c9"
     },
     {
       "owner": "index.html",
@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1357",
+      "url": "./src/drawer-ui.js?v=0.36.18.1358",
       "target": "src/drawer-ui.js",
-      "sha256": "fd30cb37ec4269463d55e06c6a036d98dd10779722b8a5a0483567c3e4a227dc"
+      "sha256": "2a49a78f560f54f32f3195fab4b8194225ae9f1be2a8f502dfa720267021fc16"
     },
     {
       "owner": "index.html",
@@ -192,9 +192,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/edge-paint-select.js?v=0.36.18.1145",
+      "url": "./src/edge-paint-select.js?v=0.36.18.1358",
       "target": "src/edge-paint-select.js",
-      "sha256": "447d0450095312a8a5ee22449e8f05b314fb58c6ec7b42bd944c3b9d082c5efb"
+      "sha256": "6ad03716904515f8ae8888af71dc02b6ae7e05031ebbbb35e3e8282e8318300b"
     },
     {
       "owner": "index.html",
@@ -297,9 +297,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/main.js?v=0.36.18.1342",
+      "url": "./src/main.js?v=0.36.18.1358",
       "target": "src/main.js",
-      "sha256": "a91ff4ca2c5045a6f7b426c8dcc03920341423782e43c3f558d470deca14b601",
+      "sha256": "bd917963010406eb8e1e8f2982a8e1367dafecfd953b9cacfc0130e441202d76",
       "sourceVersion": "0.35.1"
     },
     {
@@ -378,15 +378,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1357",
+      "url": "./src/release-version.js?v=0.36.18.1358",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
     {
       "owner": "index.html",
-      "url": "./src/render-modes.js?v=0.36.18.1340",
+      "url": "./src/render-modes.js?v=0.36.18.1358",
       "target": "src/render-modes.js",
-      "sha256": "041858352156c027bb12a5f73bdfe62bd5e8a675f7c076fdd6e96e7c382b6f53"
+      "sha256": "52e13a2a3c4c31728f3403aa99099419bcccd097ce407e1fc60a5b99464b945a"
     },
     {
       "owner": "index.html",
@@ -707,9 +707,9 @@
     },
     {
       "owner": "src/direct-bevel.js",
-      "url": "./component-tap-toggle.js?v=0.36.18.1129",
+      "url": "./component-tap-toggle.js?v=0.36.18.1358",
       "target": "src/component-tap-toggle.js",
-      "sha256": "e5321fb9d7600f521442d03dc43c1ea84ee96916ce9f106d6b3140d5b7822299"
+      "sha256": "3e747912b453530a045d87a1ab30cd776ab8217e6b6e63884f30c7e4d036d0e6"
     },
     {
       "owner": "src/direct-bevel.js",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1357",
+      "url": "./face-workflow-layout.js?v=0.36.18.1358",
       "target": "src/face-workflow-layout.js",
-      "sha256": "015219dae26930f3cdfbe7122892b4901d8e23569c7372216d899d1a3b5dd8b3"
+      "sha256": "48e35608adf84ff167fc3bf9075ccf19e1514c8ff7f8600fc165d3766851e07d"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1357",
+      "url": "./release-version.js?v=0.36.18.1358",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3194,9 +3194,9 @@
     },
     {
       "owner": "src/render-modes.js",
-      "url": "./facegroup-stroke.js?v=0.36.18.995",
+      "url": "./facegroup-stroke.js?v=0.36.18.1358",
       "target": "src/facegroup-stroke.js",
-      "sha256": "3dc715ff5f0e5898bbc050df3087136e532b35b0a56f0def5814042d6f51ab3b"
+      "sha256": "97e7cc5a8d12145ddec41e7d40c68f879efff81b8b12f3406fba078d89d758c0"
     },
     {
       "owner": "src/facegroup-stroke.js",
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1357",
+      "url": "./src/shell-comparison.js?v=0.36.18.1358",
       "target": "src/shell-comparison.js",
-      "sha256": "a5079ed6d601b2471ccf7a641dae932d71019c66ef4578f11ab0d214148597e6"
+      "sha256": "9cf450f7efa3865b341ca9cb50d662cf54eb32801c08948cd0c6e6c5d4c68397"
     },
     {
       "owner": "src/main.js",
@@ -4397,6 +4397,12 @@
       "url": "./architectural-primitives.js?v=0.36.18.1356",
       "target": "src/architectural-primitives.js",
       "sha256": "b27530445a62a126deb59488a65953537b013fe5d6fd354107328b97f19449a6"
+    },
+    {
+      "owner": "src/facegroup-stroke.js",
+      "url": "./selection-facegroup.js?v=0.36.18.1302",
+      "target": "src/selection-facegroup.js",
+      "sha256": "ead0cf9ede660acf0312357d8e8bae606d5c24d7935f6cea86ff02062001771e"
     }
   ]
 }

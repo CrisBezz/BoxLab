@@ -22,6 +22,7 @@ function hitSelected(event){const s=state(),m=mode(),ids=selected();if(!s?.mesh|
 
 document.addEventListener('pointerdown',event=>{
   if(event.target!==canvas||!event.isPrimary||transformArmed()||directToolActive())return;
+  if(mode()==='face'&&globalThis.__boxlabFacegroupStroke?.selecting)return;
   const m=mode(),index=hitSelected(event);
   if(!Number.isInteger(index))return;
   const ids=selected();

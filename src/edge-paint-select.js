@@ -93,7 +93,7 @@ window.addEventListener('pointerdown',event=>{
  if(faceDrag){const secondary=event.pointerId!==faceDrag.id;finishFaceDrag(true);if(secondary)return;}
  if(!globalThis.__boxlabSelectionInput?.dragFaces?.()||mode()!=='face'||event.target!==canvas||!event.isPrimary||event.button>0||!['pen','mouse'].includes(event.pointerType))return;
  if(event.pointerType==='pen'&&!(event.buttons&1)&&!(event.pressure>0))return;
- if(globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabFaceDirect?.active?.()||globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabFacegroupStroke?.armed)return;
+ if(globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabFaceDirect?.active?.()||globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabFacegroupStroke?.armed||globalThis.__boxlabFacegroupStroke?.selecting)return;
  const first=hitIndices(event,'face');if(!first.length)return;
  finishFaceDrag(true);pendingPaint=null;paint=null;
  const controls=state()?.controls;faceDrag={id:event.pointerId,mesh:state()?.mesh,objectId:globalThis.__boxlabObjectManager?.activeId??null,seed:[...(selection()?.indices?.()||[])],controls,enabled:controls?.enabled,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,moved:false,remove:(selection()?.indices?.()||[]).includes(first[0])};
@@ -114,8 +114,17 @@ window.addEventListener('pagehide',()=>finishFaceDrag(true));
 window.addEventListener('visibilitychange',()=>{if(document.hidden)finishFaceDrag(true);},true);
 canvas?.addEventListener('lostpointercapture',event=>{if(faceDrag?.id===event.pointerId)finishFaceDrag(true);});
 
+function visibleGroupFace(event){
+  return selection()?.pickHits?.('face',event,{through:false,firstOnly:true})?.[0]?.index;
+}
 canvas?.addEventListener('pointerdown', event => {
   const groups=globalThis.__boxlabFacegroupStroke;
+  if(groups?.selecting){
+    // Observe the tap; leave ordinary drags, orbit and multi-touch to navigation.
+    if(event.pointerType==='pen'&&globalThis.__boxlabGeneralSettings?.get?.()?.pencilSelection===false)return;
+    groups.beginPick(event,event.isPrimary?visibleGroupFace(event):null);
+    return;
+  }
   if(groups?.pointerId!==null&&groups?.pointerId!==undefined&&groups.pointerId!==event.pointerId)groups.cancel();
   if(event.pointerType==='pen'&&event.button===0&&event.pressure>0&&groups?.armed&&!globalThis.__boxlabLasso?.isArmed?.()&&!globalThis.__boxlabFaceDirect?.active?.()&&!globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()&&!globalThis.__boxlabFaceSplit?.isArmed?.()&&!globalThis.__boxlabOffsetLoop?.isArmed?.()){
     const first=hitIndices(event,'face')[0];
@@ -137,6 +146,7 @@ canvas?.addEventListener('pointerdown', event => {
 
 canvas?.addEventListener('pointermove', event => {
   const groups=globalThis.__boxlabFacegroupStroke;
+  if(groups?.selecting){groups.trackPick(event);return;}
   if(groups?.pointerId===event.pointerId){
     event.preventDefault();event.stopImmediatePropagation();
     if(event.buttons&&event.pressure>0){for(const point of event.getCoalescedEvents?.().length?event.getCoalescedEvents():[event])groups.add(event.pointerId,hitIndices(point,'face')[0]);}
@@ -169,6 +179,10 @@ canvas?.addEventListener('pointermove', event => {
 
 function endPaint(event) {
   const groups=globalThis.__boxlabFacegroupStroke;
+  if(groups?.selecting&&groups.pickPointerId===event.pointerId){
+    if(event.type==='pointerup')groups.finishPick(event,visibleGroupFace(event));else groups.cancelPick(event.pointerId);
+    return;
+  }
   if(groups?.pointerId===event.pointerId){
     event.preventDefault();event.stopImmediatePropagation();
     if(event.type==='pointercancel')groups.cancel();else{groups.add(event.pointerId,hitIndices(event,'face')[0]);groups.finish(event.pointerId);}
@@ -197,6 +211,7 @@ window.addEventListener('pointercancel', event=>{
 
 window.addEventListener('boxlab-pencil-orbit-claim',event=>{
   const pointerId=event.detail?.pointerId;
+  globalThis.__boxlabFacegroupStroke?.cancelPick?.(pointerId);
   if(globalThis.__boxlabFacegroupStroke?.pointerId===pointerId)globalThis.__boxlabFacegroupStroke.cancel();
   if(pendingPaint?.pointerId===pointerId)pendingPaint=null;
   if(paint?.pointerId===pointerId){
@@ -215,5 +230,6 @@ globalThis.__boxlabPaintSelectDebug={
 };
 
 canvas?.addEventListener('lostpointercapture',event=>{if(globalThis.__boxlabFacegroupStroke?.pointerId===event.pointerId)globalThis.__boxlabFacegroupStroke.cancel();});
-window.addEventListener('pagehide',()=>globalThis.__boxlabFacegroupStroke?.cancel());
-window.addEventListener('visibilitychange',()=>{if(document.hidden)globalThis.__boxlabFacegroupStroke?.cancel();},true);
+window.addEventListener('blur',()=>globalThis.__boxlabFacegroupStroke?.cancelPick?.());
+window.addEventListener('pagehide',()=>{globalThis.__boxlabFacegroupStroke?.cancel();globalThis.__boxlabFacegroupStroke?.cancelPick?.();});
+window.addEventListener('visibilitychange',()=>{if(document.hidden){globalThis.__boxlabFacegroupStroke?.cancel();globalThis.__boxlabFacegroupStroke?.cancelPick?.();}},true);

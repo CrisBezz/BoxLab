@@ -2,7 +2,7 @@ import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1332';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
-import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.995';
+import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1358';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
 import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1340';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1099';
@@ -13,7 +13,7 @@ import {applyMirror} from './mirror.js';
 import {subdivide} from './subdivision.js?v=0.36.18.1340';
 
 const status=document.querySelector('#selectionStatus');
-const facegroupStroke=createFacegroupStroke({context:()=>({manager:manager(),selection:globalThis.__boxlabSelectionBridge,mesh:bridge()?.mesh,history:globalThis.__boxlabObjectHistory,session:globalThis.__boxlabToolSession,controls:bridge()?.controls,look:mode}),notify:text=>{if(status)status.textContent=text;}});
+const facegroupStroke=createFacegroupStroke({onPickState:()=>syncFacegroupStrokeControls(),context:()=>({manager:manager(),selection:globalThis.__boxlabSelectionBridge,mesh:bridge()?.mesh,history:globalThis.__boxlabObjectHistory,session:globalThis.__boxlabToolSession,controls:bridge()?.controls,look:mode}),notify:text=>{if(status)status.textContent=text;}});
 globalThis.__boxlabFacegroupStroke=facegroupStroke;
 let facegroupDock=null;
 let facegroupList=null;
@@ -333,8 +333,8 @@ function installFacegroupControls(host){
     <div id="facegroupAuthoringHome" hidden><div id="facegroupAuthoringControls">
       <label>Group name <input id="facegroupName" type="text" value="Group 1" maxlength="64" autocomplete="off" style="touch-action:auto"/></label>
       <div class="facegroup-list-heading"><span>Facegroups</span><button id="facegroupAdd" type="button">ADD+</button></div><div id="facegroupNames" role="group" aria-label="Facegroups, colour and group name"></div>
-      <div class="facegroup-dock-tools"><button id="facegroupStrokeToggle" type="button" aria-pressed="false">Paint</button><button id="facegroupEraseToggle" type="button" aria-pressed="false">Erase</button></div>
-      <small>New groups are saved when painted or assigned. Pencil paints on lift; fingers navigate.</small>
+      <div class="facegroup-dock-tools"><button id="facegroupStrokeToggle" type="button" aria-pressed="false">Paint</button><button id="facegroupEraseToggle" type="button" aria-pressed="false">Erase</button><button id="facegroupSelectGroup" type="button" aria-pressed="false">Select Facegroup</button></div>
+      <small>Pencil paints on lift. Use Select Facegroup, then tap a painted face to select the whole group.</small>
       <details><summary>Selected faces</summary>
         <div class="outliner-actions"><button id="facegroupAssign" type="button">Assign selected</button><button id="facegroupClear" type="button">Clear selected</button></div>
         <button id="facegroupUseSelected" type="button">Use selected group name</button>
@@ -371,6 +371,15 @@ function installFacegroupControls(host){
       return;
     }
 
+    if(event.target.closest('#facegroupSelectGroup')){
+      event.preventDefault();event.stopPropagation();
+      if(!facegroupStroke.selecting){
+        if(globalThis.__boxlabFaceDirect?.disarmForSelection?.()===false||globalThis.__boxlabMainDirectTool?.disarmForSelection?.()===false)return;
+        globalThis.__boxlabTransformArming?.disarm?.();
+        globalThis.__boxlabSelectionInput?.setDrag?.(false);globalThis.__boxlabLasso?.setArmed?.(false);
+      }
+      facegroupStroke.togglePick();syncFacegroupStrokeControls();return;
+    }
     const strokeButton=event.target.closest('#facegroupStrokeToggle,#facegroupEraseToggle');
     if(strokeButton){
       event.preventDefault();event.stopPropagation();
@@ -402,7 +411,7 @@ function installFacegroupControls(host){
   };
   panel.addEventListener('click',controlClick);facegroupDock.element.addEventListener('click',controlClick);
   document.querySelector('#facegroupName').addEventListener('input',()=>{
-    if(facegroupStroke.armed){facegroupStroke.stop();syncFacegroupStrokeControls();}
+    if(facegroupStroke.armed||facegroupStroke.selecting){facegroupStroke.stop();syncFacegroupStrokeControls();}
     syncFacegroupNamePicker();
   });
   document.querySelector('#facegroupName').addEventListener('change',()=>{
@@ -504,6 +513,7 @@ facegroupUiStyle.textContent+=`
 #facegroupPaintDock input,#facegroupPaintDock select{width:100%;min-width:0;min-height:36px;font:inherit;color:inherit;background:#202630;border:1px solid #ffffff30;border-radius:6px;padding:5px}
 #facegroupPaintDock button{min-height:36px;padding:6px 8px;font-size:12px}
 #facegroupPaintDock .facegroup-dock-tools,#facegroupPaintDock .outliner-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#facegroupPaintDock #facegroupSelectGroup{grid-column:1/-1}
 #facegroupPaintDock button[aria-pressed=true]{background:#eef1f7;color:#15171b}
 #facegroupPaintDock summary{cursor:pointer;min-height:32px;padding-top:8px}
 #facegroupPaintDock .facegroup-list-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -518,6 +528,7 @@ facegroupUiStyle.textContent+=`
 document.head.append(facegroupUiStyle);
 
 function syncFacegroupStrokeControls(){
+  document.querySelector('#facegroupSelectGroup')?.setAttribute('aria-pressed',String(facegroupStroke.selecting));
   for(const [id,erase,label] of [['facegroupStrokeToggle',false,'Paint'],['facegroupEraseToggle',true,'Erase']]){
     const button=document.querySelector('#'+id);if(!button)continue;
     const active=facegroupStroke.armed&&(facegroupStroke.group===null)===erase;
