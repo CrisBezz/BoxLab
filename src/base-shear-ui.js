@@ -3,6 +3,8 @@ import {baseShearBlock,shearBase,SHEAR_LIMIT} from './base-shear-core.js?v=0.36.
 
 import {taperBase,TAPER_MIN,TAPER_MAX} from './base-taper-core.js?v=0.36.18.1371';
 
+import {twistBase,TWIST_LIMIT} from './base-twist-core.js?v=0.36.18.1372';
+
 const ID='base-deform';
 const drawer=document.querySelector('#modifiersDrawer'),content=drawer?.querySelector('.drawer-content');
 const status=document.querySelector('#selectionStatus');
@@ -15,9 +17,9 @@ let preview=null,frame=0,queued=0,candidate=null,source=null;
 const card=document.createElement('section');
 card.id='baseShearCard';
 card.style.cssText='display:grid;gap:4px;margin-top:12px';
-card.innerHTML='<div class="drawer-subtitle">Deform Base</div><button type="button" id="baseShearLaunch" aria-describedby="baseShearNote" style="min-height:42px">Shear</button><button type="button" id="baseTaperLaunch" aria-describedby="baseShearNote" style="min-height:42px">Taper</button><small id="baseShearNote" class="drawer-hint" role="status"></small>';
+card.innerHTML='<div class="drawer-subtitle">Deform Base</div><button type="button" id="baseShearLaunch" aria-describedby="baseShearNote" style="min-height:42px">Shear</button><button type="button" id="baseTaperLaunch" aria-describedby="baseShearNote" style="min-height:42px">Taper</button><button type="button" id="baseTwistLaunch" aria-describedby="baseShearNote" style="min-height:42px">Twist</button><small id="baseShearNote" class="drawer-hint" role="status"></small>';
 content?.append(card);
-const launch=card.querySelector('#baseShearLaunch'),taperLaunch=card.querySelector('#baseTaperLaunch'),note=card.querySelector('small');
+const launch=card.querySelector('#baseShearLaunch'),taperLaunch=card.querySelector('#baseTaperLaunch'),twistLaunch=card.querySelector('#baseTwistLaunch'),note=card.querySelector('small');
 const panel=document.createElement('div');
 panel.id='baseShearSession';
 panel.className='boxlab-tool-session-shell';
@@ -42,7 +44,7 @@ const direction=panel.querySelector('#baseShearAxes'),axis=panel.querySelector('
  range=panel.querySelector('input[type=range]'),output=panel.querySelector('output'),
  feedback=panel.querySelector('small'),apply=panel.querySelector('#baseShearApply'),cancel=panel.querySelector('#baseShearCancel'),
  title=panel.querySelector('.boxlab-tool-session-title > span'),rangeLabel=panel.querySelector('#baseDeformRangeLabel');
-const toolTitle=()=>source?.taper?'Taper':'Shear';
+const toolTitle=()=>source?.tool||'Shear';
 
 function uiBlock(){
  if(currentMode()!=='object')return 'Switch to Object mode first.';
@@ -63,8 +65,8 @@ function protectedOperand(object){
 function refresh(){
  if(!drawer?.open)return;
  const reason=validity();
- launch.disabled=taperLaunch.disabled=!!reason||!!source;
- const label=reason||'Preview a lean or resize one end. Apply edits the Base once.';
+ launch.disabled=taperLaunch.disabled=twistLaunch.disabled=!!reason||!!source;
+ const label=reason||'Preview a lean, taper or twist. Apply edits the Base once.';
  if(note.textContent!==label)note.textContent=label;
 }
 function dispose(){
@@ -97,18 +99,21 @@ function watch(){
 function draw(){
  queued=0;
  if(!liveSource()||!unchanged())return close(toolTitle()+' cancelled because the active mesh changed.');
- const taper=source.taper,amount=Number(range.value),[move,drive]=direction.value;
+ const tool=toolTitle(),taper=tool==='Taper',twist=tool==='Twist',amount=Number(range.value),[move,drive]=direction.value;
  output.textContent=taper?amount+'%':(amount>0?'+':'')+amount+'°';
  dispose();candidate=null;apply.disabled=true;
  try{
    if(amount===(taper?100:0)){feedback.textContent=(taper?'100%':'0°')+' leaves the mesh unchanged.';return;}
-   const result=taper?taperBase(source.base,axis.value,amount,flip.checked):shearBase(source.base,move,drive,amount);
+   const result=twist?twistBase(source.base,axis.value,amount,flip.checked)
+     :taper?taperBase(source.base,axis.value,amount,flip.checked):shearBase(source.base,move,drive,amount);
    candidate=result.mesh;
-   feedback.textContent=taper
+   feedback.textContent=twist
+     ?`Cyan preview · ${flip.checked?'high':'low'} ${axis.value.toUpperCase()} end stays fixed · the other end turns ${output.textContent}.`
+     :taper
      ?`Cyan preview · ${flip.checked?'high':'low'} ${axis.value.toUpperCase()} end stays fixed · the other end is ${amount}% of its original size.`
      :`Cyan preview · low ${drive.toUpperCase()} side stays fixed · far side moves ${Number(result.offset.toPrecision(4))} units.`;
    preview=new THREE.Group();
-   preview.name=taper?'BoxLab taper preview':'BoxLab shear preview';
+   preview.name='BoxLab '+tool.toLowerCase()+' preview';
    const edges=[];
    for(const e of candidate.edges()){
      const a=candidate.vertices[e.a],b=candidate.vertices[e.b];
@@ -127,25 +132,28 @@ function draw(){
  }catch(error){feedback.textContent=error.message;dispose();}
 }
 function requestDraw(){if(!queued)queued=requestAnimationFrame(draw);}
-function open(taper){
+function open(tool){
+ const taper=tool==='Taper',twist=tool==='Twist',axial=taper||twist;
  if(source)return;
  const reason=validity();if(reason){announce(reason);return;}
  const object=manager().activeObject(),mesh=bridge().mesh;
  if(protectedOperand(object)){note.textContent='This mesh is a source for a live Boolean or Retopo.';return;}
- source={object,live:mesh,base:mesh.clone(),taper};
- const prefix=taper?'baseTaper':'baseShear',name=toolTitle();
+ source={object,live:mesh,base:mesh.clone(),tool};
+ const prefix='base'+tool,name=tool;
  panel.id=prefix+'Session';apply.id=prefix+'Apply';cancel.id=prefix+'Cancel';feedback.id=prefix+'Feedback';
  range.id=prefix+(taper?'Size':'Angle');output.id=range.id+'Out';rangeLabel.textContent=taper?'End size':'Angle';
  title.textContent=name;apply.textContent='Apply '+name;
- panel.querySelector('#baseShearDirection').hidden=taper;
- panel.querySelector('#baseTaperDirection').hidden=panel.querySelector('#baseTaperFixRow').hidden=!taper;
- range.min=String(taper?TAPER_MIN:-SHEAR_LIMIT);range.max=String(taper?TAPER_MAX:SHEAR_LIMIT);
+ panel.querySelector('#baseShearDirection').hidden=axial;
+ panel.querySelector('#baseTaperDirection').hidden=panel.querySelector('#baseTaperFixRow').hidden=!axial;
+ const limit=twist?TWIST_LIMIT:SHEAR_LIMIT;
+ range.min=String(taper?TAPER_MIN:-limit);range.max=String(taper?TAPER_MAX:limit);
  range.value=taper?'60':'20';direction.value='xy';axis.value='y';flip.checked=false;panel.hidden=false;
- if(!host().begin({id:ID,title:name,node:panel,subtitle:taper?'End size · Axis · Apply':'Angle · Direction · Apply'}))return close();
+ if(!host().begin({id:ID,title:name,node:panel,subtitle:taper?'End size · Axis · Apply':twist?'Angle · Axis · Apply':'Angle · Direction · Apply'}))return close();
  draw();frame=requestAnimationFrame(watch);refresh();
 }
-launch.addEventListener('click',()=>open(false));
-taperLaunch.addEventListener('click',()=>open(true));
+launch.addEventListener('click',()=>open('Shear'));
+taperLaunch.addEventListener('click',()=>open('Taper'));
+twistLaunch.addEventListener('click',()=>open('Twist'));
 cancel.addEventListener('click',()=>close(toolTitle()+' cancelled.'));
 for(const input of [direction,axis,flip])input.addEventListener('change',requestDraw);
 range.addEventListener('input',requestDraw);
