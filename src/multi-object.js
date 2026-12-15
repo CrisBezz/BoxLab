@@ -1,4 +1,4 @@
-import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement} from './whole-mesh-refine.js?v=0.36.18.1342';
+import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1361';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import * as THREE from 'three';
@@ -133,7 +133,7 @@ function restoreSettings(settings) {
   if (!settings) return;
   for(const [id,key] of [['wholeMeshRelax','meshRelax'],['wholeMeshSmooth','meshSmooth']]){
     const input=document.getElementById?.(id);
-    if(input)input.value=String(refinementSettings(settings)[key]||0);
+    if(input)writeRefinementRange(input,refinementSettings(settings)[key]||0);
   }
   document.querySelectorAll('[data-mirror-axis]').forEach(input => {
     const next = !!settings.mirror?.[input.dataset.mirrorAxis];

@@ -1,4 +1,4 @@
-import {hasMeshRefinement,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1342';
+import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1361';
 import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1348';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1339';
 import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1340';
@@ -137,16 +137,68 @@ function install(){
     if(globalThis.__boxlabObjectSelection?.ids?.size>1)return 'Select one object first.';
     return meshRefinementBlock(manager()?.activeObject?.(),globalThis.__boxlabBridgeState?.mesh);
   };
-  sliders.forEach(input=>input.addEventListener('input',()=>{
+  let scrub=null;
+  const sameTarget=g=>manager()?.activeId===g.id&&globalThis.__boxlabBridgeState?.mesh===g.mesh;
+  const refreshPreview=()=>{
     refresh();
     if(!frame)frame=requestAnimationFrame(()=>{frame=0;redraw();});
-  }));
+  };
+  const setAmount=(input,value)=>{
+    writeRefinementRange(input,value);refreshPreview();
+  };
+  function endScrub(event,cancel=false){
+    const g=scrub;
+    if(!g||event&&event.pointerId!==g.pointerId)return;
+    scrub=null;
+    if(sameTarget(g)){
+      if(cancel)setAmount(g.input,g.amount);
+      else if(!g.moved){
+        const fraction=Math.max(0,Math.min(1,(event.clientX-g.left)/g.width));
+        setAmount(g.input,fraction*g.trackMax);
+      }
+    }
+    try{g.input.releasePointerCapture?.(g.pointerId);}catch{}
+  }
+  for(const input of sliders){
+    input.style.touchAction='none';
+    // Range inputs have a separate native touch default in WebKit/Chromium.
+    // Suppress that owner so it cannot overwrite a relative PointerEvent drag.
+    for(const type of ['touchstart','touchmove'])input.addEventListener(type,event=>{
+      if(!input.disabled&&event.cancelable)event.preventDefault();
+    },{passive:false});
+    input.title='Drag left or right. Lift and drag again to keep going.';
+    input.addEventListener('input',()=>setAmount(input,input.value));
+    input.addEventListener('pointerdown',event=>{
+      if(scrub||input.disabled||!event.isPrimary||event.button!==0||refineBlock())return;
+      const r=input.getBoundingClientRect();
+      if(!r.width)return;
+      event.preventDefault();
+      input.focus({preventScroll:true});
+      scrub={input,id:manager()?.activeId,mesh:globalThis.__boxlabBridgeState?.mesh,pointerId:event.pointerId,
+        start:event.clientX,left:r.left,width:r.width,trackMax:Number(input.max),amount:Number(input.value),moved:false};
+      try{input.setPointerCapture(event.pointerId);}catch{scrub=null;}
+    });
+    input.addEventListener('pointermove',event=>{
+      const g=scrub;
+      if(!g||g.pointerId!==event.pointerId||g.input!==input)return;
+      if(!sameTarget(g)||!drawer.open||refineBlock()){endScrub(event,true);return;}
+      const dx=event.clientX-g.start;
+      if(!g.moved&&Math.abs(dx)<4)return;
+      g.moved=true;setAmount(input,g.amount+dx*100/g.width);
+    });
+    input.addEventListener('pointerup',event=>endScrub(event));
+    input.addEventListener('pointercancel',event=>endScrub(event,true));
+    input.addEventListener('lostpointercapture',event=>endScrub(event,true));
+  }
+  window.addEventListener('blur',()=>endScrub(null,true));
+  drawer.addEventListener('toggle',()=>{if(!drawer.open)endScrub(null,true);});
   refineReset.addEventListener('click',()=>{
     if(!manager()?.activeObject?.())return;
-    sliders.forEach(input=>input.value='0');redraw();refresh();
+    endScrub(null,true);
+    sliders.forEach(input=>writeRefinementRange(input,0));redraw();refresh();
   });
   refineBake.addEventListener('click',()=>{
-    if(refineBlock())return refresh();
+    if(scrub||refineBlock())return refresh();
     const result=manager()?.bakeMeshRefinement?.();
     refresh();
     if(status)status.textContent=result?.ok?'Relax / Smooth baked · Undo restores the live preview':result?.reason||'Refinement is not ready.';
@@ -159,7 +211,9 @@ function install(){
     for(const input of sliders){input.disabled=!!refinementReason;input.nextElementSibling.textContent=input.value+'%';}
     refineBake.disabled=!refining||!!refinementReason;
     refineReset.hidden=!refining;
-    refineHint.textContent=refinementReason||(refining?'Relax, then Smooth, before SubD and Mirror. Bake commits only Relax and Smooth.':'Relax evens spacing. Smooth softens the shape.');
+    refineHint.textContent=refinementReason||(
+      sliders.some(input=>Number(input.value)>=MAX_REFINEMENT_PERCENT)?'Live preview limit reached. Bake before adding more passes.':
+      'Lift and drag again to go past 100%. Each 100% adds one pass. Bake commits only Relax and Smooth.');
     const target=readTarget(),{subd,mirrored,reason,source,object,editMode}=target;
     sourceCard.hidden=!source;
     if(source){

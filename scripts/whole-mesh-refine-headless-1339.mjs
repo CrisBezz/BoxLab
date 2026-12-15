@@ -64,6 +64,37 @@ try{
  let preview=await state();
  assert(preview.verts[112][2]<first.verts[112][2]);assert.deepEqual(preview.base,base.base);
  assert.notDeepEqual(preview.edges.points,first.edges.points,'edges follow live Smooth');
+ // Relative scrub starts from the existing amount, not where contact began.
+ // Test both input devices, multiple strokes, backing off, and cancellation.
+ const cdp=await page.context().newCDPSession(page);
+ const scrub=async(input,{back=false,pen=false,cancel=false}={})=>{
+  await input.scrollIntoViewIfNeeded();
+  const b=await input.boundingBox(),y=b.y+b.height/2,x=b.x+b.width*.15,last=b.x+b.width*.89;
+  const start=back?last:x,end=back?x:last;
+  if(pen){
+   const button={button:'left',buttons:1,pointerType:'pen',force:.5};
+   await cdp.send('Input.dispatchMouseEvent',{...button,type:'mousePressed',x:start,y,clickCount:1});
+   await cdp.send('Input.dispatchMouseEvent',{...button,type:'mouseMoved',x:end,y});
+   await cdp.send('Input.dispatchMouseEvent',{...button,buttons:0,type:'mouseReleased',x:end,y,clickCount:1});
+  }else{
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:start,y}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:end,y}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
+  }
+  await afterFrame();
+ };
+ await scrub(relax);const moreRelax=await state();
+ assert(moreRelax.relax>100);assert.notDeepEqual(moreRelax.verts,preview.verts);
+ await scrub(smooth,{pen:true});const moreBoth=await state();
+ assert(moreBoth.smooth>100);assert.notDeepEqual(moreBoth.verts,moreRelax.verts);
+ await scrub(smooth,{pen:true});
+ const evenMore=await state();assert(evenMore.smooth>200);
+ await scrub(smooth,{back:true});const reduced=await state();
+ assert.equal(reduced.smooth,moreBoth.smooth,'finger drag decreases the Pencil-set amount without jumping');
+ assert.deepEqual(reduced,moreBoth);
+ await scrub(relax,{cancel:true});assert.deepEqual(await state(),moreBoth);
+ preview=moreBoth;
+ assert.deepEqual(preview.base,base.base);assert.equal(preview.u,base.u);
  const save=async()=>{
   if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
@@ -71,7 +102,7 @@ try{
   if(await page.locator('#fileMenu').evaluate(node=>node.open))await page.locator('#fileMenu > summary').tap();
   return bytes;
  };
- const saved=await save(),d=JSON.parse(saved);assert.equal(d.objects[0].settings.meshSmooth,80);assert.deepEqual(d.objects[0].mesh.vertices,base.base);
+ const saved=await save(),d=JSON.parse(saved);assert.equal(d.objects[0].settings.meshSmooth,preview.smooth);assert.equal(d.objects[0].settings.meshRelax,preview.relax);assert.deepEqual(d.objects[0].mesh.vertices,base.base);
  d.objects[0].name='Reopened live refinement';
  await open('Refine saved.boxlab',Buffer.from(JSON.stringify(d)));
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject().name==='Reopened live refinement');await show();
@@ -104,5 +135,5 @@ try{
  assert.deepEqual(inactive,preview.edges.points,'inactive modifier edges match the previously active evaluated mesh');
  console.log('Whole Mesh edges: live touch slider, exact native polygon edges, pixels with Show Cage off, zero/Bake removal, Undo and inactive display PASS');
  assert.deepEqual(errors,[]);
- console.log('Whole Mesh Relax/Smooth: loaded 225-vertex project, touch live preview beyond 128 vertices, exact zero/restore, native Save/Open, combined SubD preview/Bake parity, one Undo/Redo PASS');
+ console.log('Whole Mesh Relax/Smooth: loaded 225-vertex project, live 100%+ Touch/Pencil passes, exact zero/restore, native Save/Open, combined SubD preview/Bake parity, one Undo/Redo PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

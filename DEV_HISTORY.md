@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, after .1353. [Exact .1328–.1353 volume](docs/archive/2026-12-15-build-1353/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
+## 2026-12-15 — .1361 Whole Mesh Smooth and Relax beyond 100%
+Relative touch/Pencil drags let the live preview continue across repeated strokes; every 100% adds one guarded native pass and the remaining fraction is applied last. Live work is bounded at 1,200% per slider, with the same Base eligibility, preview and undoable Bake. Relax still runs before Smooth, then SubD and Mirror. Adjacent scrub amounts reuse completed passes; OBJ and NOM retain the same evaluated mesh path. All 3,870 local tests passed. Touch/Pencil browser verified repeated strokes beyond 100%, reducing and cancelling a stroke, live edges, native reopen, exact Bake/Undo/Redo and SubD parity. Hosted and iPad checks pending.
+
 ## 2026-12-15 — .1360 M10 modifier source shortcuts and Edge Brushes icon
 The Edge ring now reads the shared Brushes graphic through its own icon property; the tile, actions and hit target are unchanged. Modifiers points Live Array, Boolean and Curve/Balloon results to their existing editors. Edit Array exposes the native Edit Source and Convert to Mesh actions; Edit Boolean and Edit Curve keep their sources. Bake remains separate and guarded. All 3,868 local tests passed. Actual touch browser checks passed compact/tablet icon rendering and Edge menu access, source editor launch/Cancel, Array Convert/Undo, blocked Boolean and existing Modifier Bake/Undo/UV preservation. Hosted [Topology #2479](https://github.com/CrisBezz/BoxLab/actions/runs/49524060466) passed for `17a8e62`, including the source-shortcut browser test. Published Pages assets were verified byte-for-byte. Cris gave .1360 an iPad PASS.
 
