@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createEditableBooleanController,editableBooleanEligibility,recordBooleanRecipe,booleanMeshSignature} from './editable-boolean-core.js?v=0.36.18.803';
+import {createEditableBooleanController,editableBooleanEligibility,recordBooleanRecipe,booleanMeshSignature} from './editable-boolean-core.js?v=0.36.18.1368';
 import {createLiveBooleanPreview} from './live-boolean-preview.js?v=0.36.18.803';
 
 const VERSION='0.36.18.806';
@@ -67,7 +67,15 @@ function sync(){
 function queueSync(){if(!queued){queued=true;queueMicrotask(sync);}}
 const controller=createEditableBooleanController({manager,objectHistory:()=>globalThis.__boxlabObjectHistory,history:()=>globalThis.__boxlabHistory,
   solve:(a,b,op)=>globalThis.__boxlabBooleanPrototype.buildResult(a,b,op),busy,
-  changed:detail=>{if(detail?.applied!=null)globalThis.__boxlabObjectSelection?.single?.(detail.applied);queueSync();}});
+  changed:detail=>{
+    if(detail?.applied!=null)globalThis.__boxlabObjectSelection?.single?.(detail.applied);
+    if(detail?.frozen!=null){
+      manager()?.refreshOutliner?.();
+      globalThis.__boxlabObjectSelection?.refresh?.();
+      document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    queueSync();
+  }});
 function eligible(){
   const m=manager();if(!m||mode()!=='object')return{ok:false,reason:'Select an editable Boolean result in Object mode'};
   const objects=m.objects;return editableBooleanEligibility(objects,objects.find(o=>o.id===m.activeId));
@@ -102,6 +110,13 @@ function cancel(){
 }
 function update(){const result=controller.update();status(result.ok?'Preview updated · Apply keeps this result':`Preview refused · ${result.reason}`);return result;}
 function apply(){const result=controller.apply();if(result.ok){finish();status(result.unchanged?'Boolean unchanged':'Boolean updated · sources hidden');}else status(`Boolean update refused · ${result.reason}`);return result;}
+function freeze(revealSources=false){
+  if(mode()!=='object'||globalThis.__boxlabToolSession?.isActive?.()||
+    globalThis.__boxlabObjectSelection?.ids?.size>1||globalThis.__boxlabViewportPaint?.active||
+    globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active)
+    return{ok:false,reason:'Finish the current tool and select only the Boolean result'};
+  return controller.freeze({revealSources});
+}
 panel.querySelectorAll('[data-edit-source]').forEach(button=>button.addEventListener('click',()=>{if(controller.choose(controller.state()?.[button.dataset.editSource+'Id'])){globalThis.__boxlabObjectSelection?.single?.(manager().activeId);document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));}}));
 panel.querySelectorAll('[data-edit-operation]').forEach(button=>button.addEventListener('click',()=>controller.operation(button.dataset.editOperation)));
 panel.querySelectorAll('[data-edit-view]').forEach(button=>button.addEventListener('click',()=>{
@@ -127,5 +142,5 @@ document.addEventListener('click',event=>{
   }
 },true);
 window.addEventListener('keydown',event=>{if(controller.active()&&['Escape','Delete','Backspace'].includes(event.key)&&!event.target?.closest?.('input,textarea,[contenteditable="true"]')){if(cancel()){event.preventDefault();event.stopImmediatePropagation();}}},true);
-globalThis.__boxlabEditableBoolean={version:VERSION,record:recordBooleanRecipe,eligible,open,cancel,update,apply,active:controller.active,state:controller.state,view:()=>previewView};
+globalThis.__boxlabEditableBoolean={version:VERSION,record:recordBooleanRecipe,eligible,open,cancel,update,apply,freeze,active:controller.active,state:controller.state,view:()=>previewView};
 queueSync();

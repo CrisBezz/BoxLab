@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1367",
+      "url": "./src/drawer-ui.js?v=0.36.18.1368",
       "target": "src/drawer-ui.js",
-      "sha256": "762ed8fb1cdf6cd50d30025d2b792c0a7610861992b72c0182e8541423fc7650"
+      "sha256": "cd4ea609d27c8f1f4e22c9657f6d9690a9cc1da829aefdd9ce90fd65bb1e758b"
     },
     {
       "owner": "index.html",
@@ -323,9 +323,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-object.js?v=0.36.18.1367",
+      "url": "./src/multi-object.js?v=0.36.18.1368",
       "target": "src/multi-object.js",
-      "sha256": "2f77a453588f91ec78cab74ce8cca272c2d0bf9aa9416c1d8289a4209ac1c131"
+      "sha256": "af77df843a89e97c3813fd545a72a262355e4e16228e47fa84f07b9d15d3996a"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1367",
+      "url": "./src/release-version.js?v=0.36.18.1368",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1367",
+      "url": "./face-workflow-layout.js?v=0.36.18.1368",
       "target": "src/face-workflow-layout.js",
-      "sha256": "8995fa1bf068cc329fa3a668dd6d0a97ea14610dffb85912db704f9d07c4d3a2"
+      "sha256": "a32daf8147a2f228e64d65fdeba9b0d648894a333dde482e606c7dab0dbed1d3"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1367",
+      "url": "./release-version.js?v=0.36.18.1368",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2176,16 +2176,16 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/editable-boolean.js?v=0.36.18.806",
+      "url": "./src/editable-boolean.js?v=0.36.18.1368",
       "target": "src/editable-boolean.js",
-      "sha256": "544c254191c260308066ce0a22cd68bcb2a2f103ef0dae689501833b86117cbd",
+      "sha256": "02d0c8c047acec6cbdde5a3b259c7b06ede7e29cd232e15e80f1cfca55ff8e8a",
       "sourceVersion": "0.36.18.806"
     },
     {
       "owner": "src/editable-boolean.js",
-      "url": "./editable-boolean-core.js?v=0.36.18.803",
+      "url": "./editable-boolean-core.js?v=0.36.18.1368",
       "target": "src/editable-boolean-core.js",
-      "sha256": "052d86ab1973ede750cd2cfad237d1d12e545e80260e2970a0719f3c7ad5a96e",
+      "sha256": "dfd1c85b7373e73c1661f42718cbde55ff161beaeb1110b771ce9ed5cde87afd",
       "sourceVersion": "0.36.18.803"
     },
     {
@@ -2202,9 +2202,9 @@
     },
     {
       "owner": "src/multi-object.js",
-      "url": "./editable-boolean-core.js?v=0.36.18.803",
+      "url": "./editable-boolean-core.js?v=0.36.18.1368",
       "target": "src/editable-boolean-core.js",
-      "sha256": "052d86ab1973ede750cd2cfad237d1d12e545e80260e2970a0719f3c7ad5a96e",
+      "sha256": "dfd1c85b7373e73c1661f42718cbde55ff161beaeb1110b771ce9ed5cde87afd",
       "sourceVersion": "0.36.18.803"
     },
     {
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1367",
+      "url": "./src/shell-comparison.js?v=0.36.18.1368",
       "target": "src/shell-comparison.js",
-      "sha256": "68a51df6f4a0c2de5ea934b77fd185271a249b76ee9f9b0f7be1bd1afae84825"
+      "sha256": "1ec450822cda23644b395220388f92611109aa9c44419232a5e39e5654ac775e"
     },
     {
       "owner": "src/main.js",
@@ -4292,9 +4292,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/modifier-bake-ui.js?v=0.36.18.1367",
+      "url": "./src/modifier-bake-ui.js?v=0.36.18.1368",
       "target": "src/modifier-bake-ui.js",
-      "sha256": "44e2d7307ab13ce3e95de3d8669dfdcbe33a5bc49e930e7a9597fedf5b225547"
+      "sha256": "1a798ce48382206932de0520b5cff23414a165764b6883664fb60cf281b1cafc"
     },
     {
       "owner": "src/modifier-bake-ui.js",

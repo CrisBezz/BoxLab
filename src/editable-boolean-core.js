@@ -81,6 +81,27 @@ export function createEditableBooleanController({manager,objectHistory,history,s
     restoreTokens();objectHistory().restore(saved.scene);restoreTokens();
     session=null;changed();return true;
   }
+  function freeze({revealSources=false}={}){
+    if(session||busy())return fail('Finish the current edit first');
+    const m=manager(),owner=objectHistory();
+    if(!m||!owner?.capture||!owner?.checkpointSnapshot)return fail('Scene history is not ready');
+    const objects=getObjects();
+    const e=editableBooleanEligibility(objects,objects.find(o=>o.id===m.activeId));
+    if(!e.ok)return e;
+    if(!e.result.mesh?.faces?.length||e.result.visible===false)return fail('Select a visible Boolean result with faces');
+    const mesh=e.result.mesh;
+    if(mesh.uvs||mesh.faceUVs||mesh.uvLayers||mesh.materialSlots||e.result.glbPassthrough||
+      [e.result,e.a,e.b].some(o=>o.normalPaint||o.materials||o.textures))
+      return fail('Conversion does not support these UV or material channels');
+    // Snapshot before changing metadata. Keep the existing result, origin and
+    // modifier settings; never invoke the solver or delete either source.
+    const before=owner.capture(),base=before?.objects.find(o=>o.id===e.result.id);
+    if(!base||!owner.checkpointSnapshot(before,base.mesh))return fail('Scene history is not ready');
+    delete e.result.booleanRecipe;
+    if(revealSources)e.a.visible=e.b.visible=true;
+    changed({frozen:e.result.id});
+    return {ok:true};
+  }
   function apply(){
     if(busy())return fail('Finish the transform first');
     let e=context();if(!e.ok)return e;
@@ -99,5 +120,5 @@ export function createEditableBooleanController({manager,objectHistory,history,s
     objectHistory().checkpointSnapshot(saved.scene,saved.scene.objects.find(o=>o.id===saved.resultId).mesh);
     changed({applied:result.id});return{ok:true};
   }
-  return{open,choose,operation,update,cancel,apply,context,inputSignature:()=>{const e=context();return e.ok?signature(e):null;},active:()=>!!session,state:()=>session};
+  return{open,choose,operation,update,cancel,apply,freeze,context,inputSignature:()=>{const e=context();return e.ok?signature(e):null;},active:()=>!!session,state:()=>session};
 }

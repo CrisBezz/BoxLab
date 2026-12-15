@@ -2,7 +2,7 @@ import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefi
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import * as THREE from 'three';
-import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.803';
+import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.1368';
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror } from './mirror.js';
@@ -1246,6 +1246,7 @@ function initialize() {
     resetAll,
     saveActive,
     getObject(id) { return objects.find(item=>item.id===id); },
+    refreshOutliner() { renderOutliner(); },
     activeObject, // Stored identity for display readers; does not save mesh/history.
     get activeId() { return activeId; },
     groupMetadata,

@@ -66,3 +66,30 @@ test('800 actual visibility owner shows both edit operands despite Solo and rest
  r.controller.choose(2);assert.equal(r.c.activeShouldShow(),true);assert.equal(r.c.shouldShow(r.objects[0]),true);
  r.controller.cancel();assert.equal(r.c.soloId,4);assert.equal(r.c.activeShouldShow(),true);assert.equal(r.c.shouldShow(r.objects[0]),false);assert.equal(r.c.shouldShow(r.objects[1]),false);
 });
+
+for(const revealSources of [false,true])test(`1368 freeze Boolean result; reveal sources: ${revealSources}`,()=>{
+  const r=editableBooleanRuntime(),before=r.snapshot(),result=r.objects.find(o=>o.id===4);
+  const recipe=result.booleanRecipe;
+  r.drag(true);assert.equal(r.controller.freeze({revealSources}).ok,false);r.drag(false);
+  assert.deepEqual(r.snapshot(),before);
+  assert.equal(r.controller.freeze({revealSources}).ok,true);
+  const after=r.snapshot(),expected=structuredClone(before);
+  expected.objects.find(o=>o.id===4).booleanRecipe=null;
+  if(revealSources)for(const o of expected.objects)if([recipe.aId,recipe.bId].includes(o.id))o.visible=true;
+  assert.deepEqual(after,expected);
+  assert.equal(r.h.undoStack.length,2);
+  assert.equal(r.controller.freeze({revealSources}).ok,false);
+  r.manager.replaceActiveMesh(r.h.undo(r.live));assert.deepEqual(r.snapshot(),before);
+  r.manager.replaceActiveMesh(r.h.redo(r.live));assert.deepEqual(r.snapshot(),after);
+});
+test('1368 stale or blocked sources never convert or consume history',()=>{
+  const r=editableBooleanRuntime();
+  r.objects[1].locked=true;
+  const blocked=r.snapshot(),undo=[...r.h.undoStack];
+  assert.equal(r.controller.freeze({revealSources:true}).ok,false);
+  assert.deepEqual(r.snapshot(),blocked);assert.deepEqual([...r.h.undoStack],undo);
+  r.objects[1].locked=false;r.live.vertices[0].x+=.01;r.manager.saveActive();
+  const stale=r.snapshot();
+  assert.equal(r.controller.freeze().ok,false);assert.deepEqual(r.snapshot(),stale);
+  assert.deepEqual([...r.h.undoStack],undo);
+});

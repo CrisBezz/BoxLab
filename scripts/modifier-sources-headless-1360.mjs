@@ -101,7 +101,43 @@ try{
  await page.locator('label:has(input[data-mirror-axis="x"])').tap();
  await page.waitForFunction(()=>document.querySelector('#bakeModifiersHint').textContent.includes('Boolean still'));
  assert(await bake.isDisabled());assert.equal((await snap()).boolean.aId,11);
+ assert(await page.locator('#modifierBooleanConvert').isDisabled());
 
+ // Verify both conversion routes with the same downloadable practice project.
+ const booleanFile='boolean-to-mesh-1368.boxlab';
+ const booleanFixture=await page.request.get(origin+'/tests/fixtures/'+booleanFile);assert(booleanFixture.ok());
+ await open(booleanFile,await booleanFixture.body());
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Notched block');
+ await showModifiers();
+ const freeze=page.locator('#modifierBooleanConvert'),reveal=page.locator('#modifierBooleanReveal');
+ await freeze.waitFor();
+ assert.match(await page.locator('#modifierBooleanSources').textContent(),/Base block \(hidden\).*Notch cutter \(hidden\)/);
+ const readBoolean=()=>page.evaluate(()=>{
+  const s=__boxlabObjectHistory.capture();
+  return {active:s.activeId,undo:__boxlabHistory.undoStack.length,objects:s.objects.map(o=>({
+    id:o.id,mesh:o.mesh.vertices.map(v=>v.toArray()),faces:o.mesh.faces,visible:o.visible,settings:o.settings,recipe:o.booleanRecipe}))};
+ });
+ await page.locator('label:has(#subdToggle)').tap();const liveBoolean=await readBoolean();
+ assert(liveBoolean.objects[2].settings.subd);assert(await bake.isDisabled());
+ dismissConfirm=true;await freeze.tap();assert.deepEqual(await readBoolean(),liveBoolean);
+ dismissConfirm=false;await freeze.tap();const frozen=await readBoolean();
+ const expected=structuredClone(liveBoolean);expected.undo++;expected.objects[2].recipe=null;
+ assert.deepEqual(frozen,expected);assert(!await bake.isDisabled());
+ await bake.tap();assert((await readBoolean()).objects[2].faces.length>frozen.objects[2].faces.length);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await readBoolean(),frozen);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await readBoolean(),liveBoolean);
+ await reveal.tap();const revealed=await readBoolean();
+ expected.objects[0].visible=expected.objects[1].visible=true;
+ assert.deepEqual(revealed,expected);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await readBoolean(),liveBoolean);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await readBoolean(),revealed);
+ if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
+ const [boolDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
+ const boolSaved=await fs.readFile(await boolDownload.path());
+ if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+ await open('Converted Boolean.boxlab',boolSaved);
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Notched block'&&__boxlabHistory.undoStack.length===0);
+ assert.deepEqual(await readBoolean(),{...revealed,undo:0});
  // Start a clean scene and exercise the native linked transaction without
  // relying on the live Array or Boolean result as a linked source.
  const grid=await page.request.get(origin+'/tests/fixtures/whole-mesh-refine-1339.boxlab');assert(grid.ok());

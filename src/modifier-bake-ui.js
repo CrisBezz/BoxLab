@@ -18,7 +18,7 @@ function sourceControls(object){
   if(object?.booleanRecipe)return {
     name:'Editable Boolean',action:'Edit Boolean',
     hint:'Edit the Base and Cutter. Apply updates the result and keeps its sources.',
-    bake:'The Boolean still has editable sources. Edit Boolean changes those sources; it does not bake them.',
+    bake:'The Boolean still has editable sources. Convert the result to a mesh first. Bake stays separate.',
     unavailable:()=>{const result=globalThis.__boxlabEditableBoolean?.eligible?.();return result?.ok?'':result?.reason||'Boolean editor is not ready.';},
     open:()=>globalThis.__boxlabEditableBoolean?.open?.()
   };
@@ -132,6 +132,11 @@ function install(){
   conversion.innerHTML='<button type="button" id="modifierBalloonConvert" style="width:100%;min-height:42px" aria-describedby="modifierBalloonHint">Convert to Mesh</button><button type="button" id="modifierBalloonCopy" style="width:100%;min-height:42px" aria-describedby="modifierBalloonHint">Keep Outline + Mesh Copy</button><small id="modifierBalloonHint" class="drawer-hint"></small>';
   sourceCard.append(conversion);
   const convert=conversion.querySelector('#modifierBalloonConvert'),copy=conversion.querySelector('#modifierBalloonCopy'),conversionHint=conversion.querySelector('small');
+  const boolActions=document.createElement('div');
+  boolActions.id='modifierBooleanConversion';boolActions.hidden=true;
+  boolActions.innerHTML='<small id="modifierBooleanSources" class="drawer-hint"></small><button type="button" id="modifierBooleanConvert" style="width:100%;min-height:42px" aria-describedby="modifierBooleanSources">Convert Result to Mesh</button><button type="button" id="modifierBooleanReveal" style="width:100%;min-height:42px" aria-describedby="modifierBooleanSources">Convert + Show Sources</button>';
+  sourceCard.append(boolActions);
+  const boolSources=boolActions.querySelector('small'),boolConvert=boolActions.querySelector('#modifierBooleanConvert'),boolReveal=boolActions.querySelector('#modifierBooleanReveal');
   const block=document.createElement('section');
   block.className='boxlab-bake-modifier';
   block.style.cssText='display:grid;gap:5px;margin-top:12px;';
@@ -289,12 +294,23 @@ function install(){
     }
     sourceCard.hidden=!source;
     if(source){
-      const blocked=sourceControlBlock(object,editMode)||source.unavailable();
+      const isBoolean=!!object.booleanRecipe;
+      const gate=sourceControlBlock(object,editMode);
+      const eligibility=isBoolean&&!gate?globalThis.__boxlabEditableBoolean?.eligible?.():null;
+      const blocked=gate||(isBoolean?(eligibility?.ok?'':eligibility?.reason||'Boolean editor is not ready.'):source.unavailable());
       sourceTitle.textContent=source.name;
       sourceButton.textContent=source.action;
       sourceButton.disabled=!!blocked;
       sourceHint.textContent=blocked||source.hint;
+      if(isBoolean){
+        const describe=o=>o?(o.name||'Unnamed object')+(o.visible===false?' (hidden)':''):'Missing';
+        const a=manager()?.getObject?.(object.booleanRecipe.aId),b=manager()?.getObject?.(object.booleanRecipe.bId);
+        boolSources.textContent='Base: '+describe(a)+' · Cutter: '+describe(b);
+        boolConvert.disabled=boolReveal.disabled=!!blocked||object.visible===false;
+        boolReveal.hidden=!(a?.visible===false||b?.visible===false);
+      }
     }
+    boolActions.hidden=!object?.booleanRecipe;
     conversion.hidden=object?.curveProfile?.output!=='balloon';
     if(!conversion.hidden){
       const blocked=manager()?.balloonMeshBlock?.()??'Conversion is not ready.';
@@ -343,6 +359,18 @@ function install(){
   }
   convert.addEventListener('click',()=>convertBalloon(false));
   copy.addEventListener('click',()=>convertBalloon(true));
+  function freezeBoolean(revealSources){
+    const m=manager(),object=m?.activeObject?.(),api=globalThis.__boxlabEditableBoolean;
+    if(!object?.booleanRecipe||sourceControlBlock(object,mode())||!api?.eligible?.().ok)return refresh();
+    const warning=revealSources?'Convert the result to a mesh and show both source objects? They may overlap the result. Undo restores the live Boolean.':
+      'Convert the current result to a mesh? Source objects stay as they are. Undo restores the live Boolean.';
+    if(!confirm(warning)||object!==m.activeObject())return;
+    if(sourceControlBlock(object,mode()))return refresh();
+    const result=api.freeze(revealSources);refresh();
+    if(status)status.textContent=result.ok?'Boolean result converted · Undo restores source editing':result.reason;
+  }
+  boolConvert.addEventListener('click',()=>freezeBoolean(false));
+  boolReveal.addEventListener('click',()=>freezeBoolean(true));
   sourceButton.addEventListener('click',()=>{
     const m=manager(),object=m?.activeObject?.(),source=sourceControls(object);
     if(!source||sourceControlBlock(object,mode())||source.unavailable())return refresh();
