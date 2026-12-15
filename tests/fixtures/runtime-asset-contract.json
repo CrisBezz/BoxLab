@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1369",
+      "url": "./src/drawer-ui.js?v=0.36.18.1370",
       "target": "src/drawer-ui.js",
-      "sha256": "c86e623d454f2d5f50bd9743f4bfe2a095285308452b5fb0edcbca68f3196376"
+      "sha256": "64776ba05f2b134b5b3a05e36ec519d02a9490060d1cb18ccd34a11b178175d5"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1369",
+      "url": "./src/release-version.js?v=0.36.18.1370",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1369",
+      "url": "./face-workflow-layout.js?v=0.36.18.1370",
       "target": "src/face-workflow-layout.js",
-      "sha256": "6d94898dff5d01db93cb11d6031bf373a06ef101851081a241fdfbbde9398d20"
+      "sha256": "20ae08d9fad0a5c7239515b979c128d437159b8c1373e087c987273b67e921c5"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1369",
+      "url": "./release-version.js?v=0.36.18.1370",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1369",
+      "url": "./src/shell-comparison.js?v=0.36.18.1370",
       "target": "src/shell-comparison.js",
-      "sha256": "944137b2ac9a64bb6a8f133b5c90e49bce185cda681c58bf586653ac95453371"
+      "sha256": "8c28ebc78fc9acd9563122c397e48ef826e5fa279fc377e664fe9f5f0d285969"
     },
     {
       "owner": "src/main.js",
@@ -4403,6 +4403,36 @@
       "url": "./selection-facegroup.js?v=0.36.18.1302",
       "target": "src/selection-facegroup.js",
       "sha256": "ead0cf9ede660acf0312357d8e8bae606d5c24d7935f6cea86ff02062001771e"
+    },
+    {
+      "owner": "index.html",
+      "url": "./src/base-shear-ui.js?v=0.36.18.1370",
+      "target": "src/base-shear-ui.js",
+      "sha256": "a1164e19442720c5b557c35bd657803952748f19d291828ca4dd427df2d1b4ec"
+    },
+    {
+      "owner": "src/base-shear-ui.js",
+      "url": "./base-shear-core.js?v=0.36.18.1370",
+      "target": "src/base-shear-core.js",
+      "sha256": "655449e00c0ed7391608c38ef38237d09424ee127eb10651099d6ab0c60e0b77"
+    },
+    {
+      "owner": "src/base-shear-core.js",
+      "url": "./instance-core.js?v=0.36.18.343",
+      "target": "src/instance-core.js",
+      "sha256": "ab05cf3c145b4a3694318d41329391f84aaf5c83520019e9b3988f8a202994d8"
+    },
+    {
+      "owner": "src/base-shear-core.js",
+      "url": "./whole-mesh-refine.js?v=0.36.18.1361",
+      "target": "src/whole-mesh-refine.js",
+      "sha256": "19038730008325d590e099f509a03447d8a47a84a243cbe8e717191c720ec9ae"
+    },
+    {
+      "owner": "src/base-shear-core.js",
+      "url": "./mesh-topology-signature.js?v=0.36.18.939",
+      "target": "src/mesh-topology-signature.js",
+      "sha256": "eb5661253bc7c4874251267e81af20c544ae188dda69c402948858ab6c9e23c2"
     }
   ]
 }
