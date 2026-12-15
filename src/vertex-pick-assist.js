@@ -101,4 +101,4 @@ document.addEventListener('pointerup',event=>{
 document.addEventListener('pointercancel',event=>{if(!press||press.id===event.pointerId)press=null;},true);
 document.addEventListener('pointerleave',event=>{if(event.pointerType==='pen'&&event.pressure===0)press=null;},true);
 
-globalThis.__boxlabVertexPickAssist={version:'0.36.18.1196',nearestVertexAt,pick:assistedPick};
+globalThis.__boxlabVertexPickAssist={version:'0.36.18.1196',nearestVertexAt,pick:assistedPick,cancel:(id)=>{if(press?.id===id)press=null;}};

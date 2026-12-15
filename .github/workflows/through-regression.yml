@@ -53,6 +53,8 @@ jobs:
         run: node scripts/vertex-relax-headless-1319.mjs
       - name: Test whole Facegroup selection from a painted face
         run: node scripts/facegroup-pick-headless-1358.mjs
+      - name: Test live Facegroup strokes and touch/Pencil hold-to-paint selection
+        run: node scripts/selection-brushes-headless-1359.mjs
       - name: Test connected Vertex, Edge and Face Falloff through touch Gizmo
         run: node scripts/gizmo-falloff-headless-1325.mjs
       - name: Test Follow Reference on a downloaded retopo project

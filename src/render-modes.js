@@ -2,7 +2,7 @@ import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1332';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
-import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1358';
+import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
 import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1340';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1099';
@@ -13,7 +13,7 @@ import {applyMirror} from './mirror.js';
 import {subdivide} from './subdivision.js?v=0.36.18.1340';
 
 const status=document.querySelector('#selectionStatus');
-const facegroupStroke=createFacegroupStroke({onPickState:()=>syncFacegroupStrokeControls(),context:()=>({manager:manager(),selection:globalThis.__boxlabSelectionBridge,mesh:bridge()?.mesh,history:globalThis.__boxlabObjectHistory,session:globalThis.__boxlabToolSession,controls:bridge()?.controls,look:mode}),notify:text=>{if(status)status.textContent=text;}});
+const facegroupStroke=createFacegroupStroke({onPreview:queueFacegroupPreview,onPickState:()=>syncFacegroupStrokeControls(),context:()=>({manager:manager(),selection:globalThis.__boxlabSelectionBridge,mesh:bridge()?.mesh,history:globalThis.__boxlabObjectHistory,session:globalThis.__boxlabToolSession,controls:bridge()?.controls,look:mode}),notify:text=>{if(status)status.textContent=text;}});
 globalThis.__boxlabFacegroupStroke=facegroupStroke;
 let facegroupDock=null;
 let facegroupList=null;
@@ -94,12 +94,14 @@ function evaluatedFacegroupMesh(mesh,settings={}){
 }
 function sourceMeshForBody(body){
   const m=manager();
-  if(body?.userData?.boxlabRefinedDisplay)return body.userData.boxlabRefinedDisplay;
+  const refined=body?.userData?.boxlabRefinedDisplay;
+  const painting=globalThis.__boxlabFacegroupStroke;
+  if(refined&&!(body?.userData?.kind==='body'&&painting?.pointerId!=null))return refined;
   if(body?.userData?.kind==='body'){
     const source=bridge()?.mesh||null;
     const perf=globalThis.__boxlabPerformance,lookupStart=perf?.start();let active;
     try{active=m?.objects?.find(item=>item.id===m.activeId);}finally{perf?.stage?.('object-sync',lookupStart);}
-    return evaluatedFacegroupMesh(source,active?.settings||{});
+    return evaluatedFacegroupMesh(painting?.previewMesh?.(source,active?.id)??source,active?.settings||{});
   }
   if(body?.userData?.kind==='boxlab-inactive-body'){
     const id=body.userData.objectId,object=m?.objects?.find(item=>item.id===id);
@@ -175,6 +177,17 @@ function syncStudio(){
   }else scene.background.copy(originalBackground||new THREE.Color(0x111318));
   if(enabled)refreshStudio();
   if(studioFloor)studioFloor.visible=(globalThis.__boxlabGroundPolish?.ground??'plane')==='plane';
+}
+
+let facegroupPreviewFrame=null;
+function queueFacegroupPreview(){
+ if(facegroupPreviewFrame!==null)return;
+ facegroupPreviewFrame=requestAnimationFrame(()=>{
+  facegroupPreviewFrame=null;
+  if(mode!=='facegroups'||!lastBody?.parent)return;
+  const source=sourceMeshForBody(lastBody);
+  if(source)applyFaceGroupColours(lastBody.geometry,source,facegroupView);
+ });
 }
 
 function applyMode(body){
@@ -334,7 +347,7 @@ function installFacegroupControls(host){
       <label>Group name <input id="facegroupName" type="text" value="Group 1" maxlength="64" autocomplete="off" style="touch-action:auto"/></label>
       <div class="facegroup-list-heading"><span>Facegroups</span><button id="facegroupAdd" type="button">ADD+</button></div><div id="facegroupNames" role="group" aria-label="Facegroups, colour and group name"></div>
       <div class="facegroup-dock-tools"><button id="facegroupStrokeToggle" type="button" aria-pressed="false">Paint</button><button id="facegroupEraseToggle" type="button" aria-pressed="false">Erase</button><button id="facegroupSelectGroup" type="button" aria-pressed="false">Select Facegroup</button></div>
-      <small>Pencil paints on lift. Use Select Facegroup, then tap a painted face to select the whole group.</small>
+      <small>Pencil paints live; lift to keep the stroke. Use Select Facegroup, then tap a painted face to select the whole group.</small>
       <details><summary>Selected faces</summary>
         <div class="outliner-actions"><button id="facegroupAssign" type="button">Assign selected</button><button id="facegroupClear" type="button">Clear selected</button></div>
         <button id="facegroupUseSelected" type="button">Use selected group name</button>

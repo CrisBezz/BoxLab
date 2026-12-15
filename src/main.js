@@ -325,6 +325,11 @@ function armEdgeHold(event,edgeIndex){
 }
 function selectionCount(){return selection?.type==='object'?1:selectionIndices().length;}
 globalThis.__boxlabModelessSelection={
+  yieldToPaint:(pointerId)=>{
+    if(drag?.pointerId===pointerId||globalThis.__boxlabModelessSelection.browsing(pointerId))return false;
+    cancelVertexHold(pointerId);cancelFaceHold(pointerId);cancelEdgeHold(pointerId);
+    return true;
+  },
   ownsPointer:(pointerId)=>vertexHold?.pointerId===pointerId||faceHold?.pointerId===pointerId||edgeHold?.pointerId===pointerId,
   browsing:(pointerId)=>(vertexHold?.pointerId===pointerId&&!!vertexHold.fired)||(faceHold?.pointerId===pointerId&&!!faceHold.fired)||(edgeHold?.pointerId===pointerId&&!!edgeHold.fired)
 };

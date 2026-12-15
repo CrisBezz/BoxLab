@@ -114,6 +114,7 @@ window.addEventListener('pagehide',()=>finishFaceDrag(true));
 window.addEventListener('visibilitychange',()=>{if(document.hidden)finishFaceDrag(true);},true);
 canvas?.addEventListener('lostpointercapture',event=>{if(faceDrag?.id===event.pointerId)finishFaceDrag(true);});
 
+let groupPoint=null;
 function visibleGroupFace(event){
   return selection()?.pickHits?.('face',event,{through:false,firstOnly:true})?.[0]?.index;
 }
@@ -128,7 +129,7 @@ canvas?.addEventListener('pointerdown', event => {
   if(groups?.pointerId!==null&&groups?.pointerId!==undefined&&groups.pointerId!==event.pointerId)groups.cancel();
   if(event.pointerType==='pen'&&event.button===0&&event.pressure>0&&groups?.armed&&!globalThis.__boxlabLasso?.isArmed?.()&&!globalThis.__boxlabFaceDirect?.active?.()&&!globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()&&!globalThis.__boxlabFaceSplit?.isArmed?.()&&!globalThis.__boxlabOffsetLoop?.isArmed?.()){
     const first=hitIndices(event,'face')[0];
-    if(groups.begin(event.pointerId,first)){pendingPaint=null;paint=null;try{canvas.setPointerCapture?.(event.pointerId);}catch{groups.cancel();}event.preventDefault();event.stopImmediatePropagation();return;}
+    if(groups.begin(event.pointerId,first)){groupPoint={x:event.clientX,y:event.clientY};pendingPaint=null;paint=null;try{canvas.setPointerCapture?.(event.pointerId);}catch{groups.cancel();}event.preventDefault();event.stopImmediatePropagation();return;}
   }
 
   if(globalThis.__boxlabLasso?.isArmed?.()){pendingPaint=null;return;}
@@ -149,7 +150,7 @@ canvas?.addEventListener('pointermove', event => {
   if(groups?.selecting){groups.trackPick(event);return;}
   if(groups?.pointerId===event.pointerId){
     event.preventDefault();event.stopImmediatePropagation();
-    if(event.buttons&&event.pressure>0){for(const point of event.getCoalescedEvents?.().length?event.getCoalescedEvents():[event])groups.add(event.pointerId,hitIndices(point,'face')[0]);}
+    if(event.buttons&&event.pressure>0&&groupPoint)for(const id of strokeSamples(groupPoint,event,p=>hitIndices(p,'face').slice(0,1)))groups.add(event.pointerId,id);
     return;
   }
 
@@ -185,7 +186,7 @@ function endPaint(event) {
   }
   if(groups?.pointerId===event.pointerId){
     event.preventDefault();event.stopImmediatePropagation();
-    if(event.type==='pointercancel')groups.cancel();else{groups.add(event.pointerId,hitIndices(event,'face')[0]);groups.finish(event.pointerId);}
+    if(event.type==='pointercancel')groups.cancel();else{if(groupPoint)for(const id of strokeSamples(groupPoint,event,p=>hitIndices(p,'face').slice(0,1)))groups.add(event.pointerId,id);groups.finish(event.pointerId);}groupPoint=null;
     try{canvas.releasePointerCapture?.(event.pointerId);}catch{}return;
   }
 
@@ -211,6 +212,7 @@ window.addEventListener('pointercancel', event=>{
 
 window.addEventListener('boxlab-pencil-orbit-claim',event=>{
   const pointerId=event.detail?.pointerId;
+  if(holdPaint?.id===pointerId)finishHoldPaint(true);
   globalThis.__boxlabFacegroupStroke?.cancelPick?.(pointerId);
   if(globalThis.__boxlabFacegroupStroke?.pointerId===pointerId)globalThis.__boxlabFacegroupStroke.cancel();
   if(pendingPaint?.pointerId===pointerId)pendingPaint=null;
@@ -224,12 +226,102 @@ window.addEventListener('boxlab-pencil-orbit-claim',event=>{
 
 globalThis.__boxlabPaintSelectDebug={
   pending:()=>pendingPaint?{pointerId:pendingPaint.pointerId,type:pendingPaint.type}:null,
-  active:()=>faceDrag?{pointerId:faceDrag.id,type:'face'}:paint?{pointerId:paint.pointerId,type:paint.type}:null,
+  active:()=>holdPaint?.active?{pointerId:holdPaint.id,type:holdPaint.type}:faceDrag?{pointerId:faceDrag.id,type:'face'}:paint?{pointerId:paint.pointerId,type:paint.type}:null,
   depth:()=>paintDepth,
   multiEnabled:()=>!!multiToggle?.checked
 };
 
 canvas?.addEventListener('lostpointercapture',event=>{if(globalThis.__boxlabFacegroupStroke?.pointerId===event.pointerId)globalThis.__boxlabFacegroupStroke.cancel();});
-window.addEventListener('blur',()=>globalThis.__boxlabFacegroupStroke?.cancelPick?.());
+window.addEventListener('blur',()=>{globalThis.__boxlabFacegroupStroke?.cancel();globalThis.__boxlabFacegroupStroke?.cancelPick?.();});
 window.addEventListener('pagehide',()=>{globalThis.__boxlabFacegroupStroke?.cancel();globalThis.__boxlabFacegroupStroke?.cancelPick?.();});
 window.addEventListener('visibilitychange',()=>{if(document.hidden){globalThis.__boxlabFacegroupStroke?.cancel();globalThis.__boxlabFacegroupStroke?.cancelPick?.();}},true);
+
+// Second press on a new component: a quick tap stays a normal tap. Moving
+// before the dwell does not claim the contact from navigation or other tools.
+let holdPaint=null;
+const HOLD_PAINT_MS=275,HOLD_PAINT_SLOP=6;
+function componentPaintBlocked(){
+ const g=globalThis;
+ return g.__boxlabRetopo?.active||g.__boxlabUVWorkspace?.active||g.__boxlabViewportPaint?.active||
+  g.__boxlabVertexTweak?.active||g.__boxlabLasso?.isArmed?.()||g.__boxlabSelectionInput?.dragFaces?.()&&mode()==='face'||
+  g.__boxlabToolSession?.isActive?.()||g.__boxlabFaceDirect?.active?.()||g.__boxlabMainDirectTool?.ownsModellingGesture?.()||
+  g.__boxlabTransformArming?.active?.()||g.__boxlabActiveGizmoDrag||g.__boxlabFaceSplit?.isArmed?.()||
+  g.__boxlabKnifeTool?.armed?.()||g.__boxlabOffsetLoop?.isArmed?.()||g.__boxlabFacegroupStroke?.armed||g.__boxlabFacegroupStroke?.selecting;
+}
+function holdPaintSame(g){
+ return mode()===g.type&&state()?.mesh===g.mesh&&(globalThis.__boxlabObjectManager?.activeId??null)===g.objectId;
+}
+function finishHoldPaint(cancel=false){
+ const g=holdPaint;if(!g)return;
+ holdPaint=null;globalThis.clearTimeout?.(g.timer);
+ if(!g.active)return;
+ if(g.controls)g.controls.enabled=g.enabled;
+ if(cancel&&holdPaintSame(g))selection()?.set?.(g.type,g.seed);
+}
+function strokeSamples(g,event,read,step=6){
+ const hits=new Set();
+ const points=[...(event.getCoalescedEvents?.()||[]),event];
+ for(const point of points){
+  const dx=point.clientX-g.x,dy=point.clientY-g.y;
+  if(!Number.isFinite(dx)||!Number.isFinite(dy))continue;
+  const steps=Math.min(96,Math.max(1,Math.ceil(Math.hypot(dx,dy)/step)));
+  for(let i=1;i<=steps;i++)for(const index of read({clientX:g.x+dx*i/steps,clientY:g.y+dy*i/steps}))if(Number.isInteger(index))hits.add(index);
+  g.x=point.clientX;g.y=point.clientY;
+ }
+ return hits;
+}
+function holdPaintHits(event,type){
+ if(type==='vertex'){
+  const index=globalThis.__boxlabVertexPickAssist?.nearestVertexAt?.(event.clientX,event.clientY)?.i;
+  if(Number.isInteger(index))return [index];
+ }
+ return hitIndices(event,type);
+}
+function addHoldHits(g,hits){
+ const b=selection(),old=b?.indices?.()||[],next=new Set(old);
+ let last=null;
+ for(const index of hits)if(!next.has(index)){next.add(index);last=index;}
+ if(last!==null)b?.set?.(g.type,[...next],last);
+}
+window.addEventListener('pointerdown',event=>{
+ if(holdPaint){const wasOther=holdPaint.id!==event.pointerId;finishHoldPaint(true);if(wasOther)return;}
+ const type=mode(),s=state(),b=selection(),seed=[...(b?.indices?.()||[])];
+ if(event.target!==canvas||!event.isPrimary||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+    !['vertex','edge','face'].includes(type)||!seed.length||!s?.mesh||s.controls?.enabled===false||componentPaintBlocked())return;
+ if(event.pointerType==='pen'&&(!(event.buttons&1)&&!(event.pressure>0)||globalThis.__boxlabGeneralSettings?.get?.()?.pencilSelection===false))return;
+ const first=holdPaintHits(event,type)[0];
+ if(!Number.isInteger(first)||seed.includes(first))return;
+ const g={id:event.pointerId,type,mesh:s.mesh,objectId:globalThis.__boxlabObjectManager?.activeId??null,
+  seed,controls:s.controls,x:event.clientX,y:event.clientY,first,active:false};
+ holdPaint=g;
+ g.timer=setTimeout(()=>{
+  if(holdPaint!==g)return;
+  if(!holdPaintSame(g)||componentPaintBlocked()||globalThis.__boxlabModelessSelection?.yieldToPaint?.(g.id)===false){finishHoldPaint();return;}
+  const current=b.indices?.()||[];
+  if(seed.some(index=>!current.includes(index))||current.some(index=>index!==first&&!seed.includes(index))){finishHoldPaint();return;}
+  globalThis.__boxlabVertexPickAssist?.cancel?.(g.id);
+  pendingPaint=null;
+  g.active=true;g.enabled=g.controls?.enabled;
+  if(g.controls)g.controls.enabled=false;
+  addHoldHits(g,[first]);
+  const status=document.querySelector('#selectionStatus');
+  if(status)status.textContent='Paint selection · drag over more to add';
+ },HOLD_PAINT_MS);
+},true);
+window.addEventListener('pointermove',event=>{
+ const g=holdPaint;if(g?.id!==event.pointerId)return;
+ if(!g.active){if(Math.hypot(event.clientX-g.x,event.clientY-g.y)>=HOLD_PAINT_SLOP)finishHoldPaint();return;}
+ event.preventDefault();event.stopImmediatePropagation();
+ if(!holdPaintSame(g)||componentPaintBlocked()){finishHoldPaint(true);return;}
+ addHoldHits(g,strokeSamples(g,event,point=>holdPaintHits(point,g.type)));
+},true);
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{
+ const g=holdPaint;if(g?.id!==event.pointerId)return;
+ const cancel=type==='pointercancel'||!holdPaintSame(g)||componentPaintBlocked();
+ if(g.active&&!cancel)addHoldHits(g,strokeSamples(g,event,point=>holdPaintHits(point,g.type)));
+ // Leave release available to the existing pointer/OrbitControls cleanup.
+ finishHoldPaint(cancel);
+},true);
+for(const type of ['boxlab-selection-input-change','boxlab-tool-session-change','blur','pagehide'])window.addEventListener(type,()=>finishHoldPaint(true));
+window.addEventListener('visibilitychange',()=>{if(document.hidden)finishHoldPaint(true);},true);
+canvas?.addEventListener('lostpointercapture',event=>{if(holdPaint?.id===event.pointerId)finishHoldPaint(true);});
