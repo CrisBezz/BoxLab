@@ -58,7 +58,17 @@ try{
  });
  assert(visiblePixels>30,'evaluated edges are visible on the canvas with Show Cage off');
  await cage.tap();
- await set(relax,0);await afterFrame();assert.deepEqual(await state(),base);
+ const amountButton=name=>page.getByRole('button',{name,exact:true});
+ await amountButton('Add one Relax pass').tap();await afterFrame();
+ let stepped=await state();assert.equal(stepped.relax,first.relax+100);assert.equal(stepped.smooth,0);
+ assert.deepEqual(stepped.base,base.base);assert.equal(stepped.u,base.u);
+ assert.notDeepEqual(stepped.verts,first.verts);
+ await amountButton('Remove one Relax pass').tap();await afterFrame();assert.deepEqual(await state(),first);
+ await amountButton('Add one Smooth pass').tap();await afterFrame();
+ assert.equal((await state()).smooth,100);
+ await amountButton('Reset Relax').tap();await afterFrame();
+ assert.equal((await state()).relax,0);assert.equal((await state()).smooth,100);
+ await amountButton('Reset Smooth').tap();await afterFrame();assert.deepEqual(await state(),base);
  await set(relax,first.relax);await afterFrame();assert.deepEqual(await state(),first);
  await set(smooth,80);await afterFrame();
  let preview=await state();
@@ -111,6 +121,7 @@ try{
  // just the two whole-mesh modifiers. The separate SubD switch stays on.
  await page.locator('label:has(#subdToggle)').tap();await afterFrame();
  const withSubD=await state();assert(withSubD.display.length>preview.display.length);
+ assert.equal(await page.locator('#modifierStackStages').textContent(),`Relax ${preview.relax}% → Smooth ${preview.smooth}% → Subdivision L1`);
  assert(withSubD.edges?.points.length>preview.edges.points.length,'lines follow evaluated SubD with refinement active');
  await bake.tap();
  const baked=await state();assert.equal(baked.u,preview.u+1);assert.equal(baked.relax,0);assert.equal(baked.smooth,0);

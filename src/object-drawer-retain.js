@@ -9,6 +9,8 @@ function currentMode() {
 function ensureObjectsDrawerOpen() {
   if (currentMode() !== 'object' || !objectDrawer) return;
   if (globalThis.__boxlabToolSession?.isActive?.()) return;
+  if(objectDrawer.closest('#objectBrowserPanel:not([hidden])')
+    ?.querySelector('#modifiersDrawer[open]'))return;
   objectDrawer.open = true;
 }
 

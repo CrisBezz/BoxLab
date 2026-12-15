@@ -29,7 +29,7 @@ try{
   await modal.locator('#componentBrushClose').tap();
  }
  await page.setViewportSize({width:1366,height:900});
- page.on("dialog",dialog=>dialog.accept());
+ let dismissUnique=false;page.on("dialog",dialog=>dismissUnique&&dialog.message().includes("unique?")?dialog.dismiss():dialog.accept());
  const open=async(name,buffer)=>{
   await page.locator('#projectOpenBasicInput').setInputFiles({name,mimeType:'application/octet-stream',buffer});
   await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')).catch(async e=>{throw Error(await page.locator("#projectAuditResult").textContent(),{cause:e});});
@@ -51,6 +51,7 @@ try{
  });
  const baseline=await snap();assert.equal(baseline.array.count,3);
  await showModifiers();await page.getByRole('button',{name:'Edit Array',exact:true}).waitFor();
+ assert.equal(await page.locator('#modifierStackStages').textContent(),'Live Array');
  await edit.tap();await page.locator('#linearArraySession').waitFor();
  assert(await page.locator('#linearArraySourceBtn').isVisible());
  assert(await page.locator('#linearArrayConvertBtn').isVisible());
@@ -62,8 +63,15 @@ try{
  await showModifiers();await card.waitFor({state:'hidden'});
  await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),baseline);
  const activate=async id=>page.evaluate(id=>__boxlabObjectManager.activate(id),id);
+ await showModifiers();
  await activate(2);const curve=await snap();assert(curve.curve);
- await showModifiers();await page.getByRole('button',{name:'Edit Curve',exact:true}).waitFor();
+ // Activation/selection cleanup can dispatch deferred drawer changes. The
+ // open Modifiers tab must stay available without another tap to reopen it.
+ const curveShortcut=page.getByRole('button',{name:'Edit Curve',exact:true});
+ await curveShortcut.waitFor();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert(await curveShortcut.isVisible(),'Object activation must keep the open Modifiers tab');
+ await page.getByRole('button',{name:'Edit Curve',exact:true}).waitFor();
  await edit.tap();assert.equal(await page.locator('#curveProfilePanel .boxlab-tool-session-title').textContent(),'Edit Curve');
  await page.locator('#curveProfilePanel [data-curve-action="cancel"]').tap();
  assert.deepEqual(await snap(),curve);
@@ -94,6 +102,33 @@ try{
  await page.waitForFunction(()=>document.querySelector('#bakeModifiersHint').textContent.includes('Boolean still'));
  assert(await bake.isDisabled());assert.equal((await snap()).boolean.aId,11);
 
+ // Start a clean scene and exercise the native linked transaction without
+ // relying on the live Array or Boolean result as a linked source.
+ const grid=await page.request.get(origin+'/tests/fixtures/whole-mesh-refine-1339.boxlab');assert(grid.ok());
+ await open('plain-grid.boxlab',await grid.body());
+ await page.waitForFunction(()=>__boxlabBridgeState.mesh.vertices.length===225&&!__boxlabObjectManager.activeObject().booleanRecipe);
+ const links=()=>page.evaluate(()=>{
+  const m=__boxlabObjectManager;
+  return {id:m.activeId,links:m.objects.map(o=>[o.id,o.sourceId??null]),geometry:__boxlabBridgeState.mesh.vertices.map(v=>v.toArray()),history:__boxlabHistory.undoStack.length};
+ });
+ assert(await page.evaluate(()=>!!__boxlabObjectManager.linkedDuplicate()));
+ assert(await page.evaluate(()=>!!__boxlabObjectManager.linkedDuplicate()));
+ const linked=await links();assert.equal(linked.links.length,3);assert(linked.links.every(([,s])=>s&&s===linked.links[0][1]));
+ await showModifiers();
+ const unique=page.locator('#modifierMakeUnique');
+ dismissUnique=true;await unique.tap();assert.deepEqual(await links(),linked);
+ dismissUnique=false;await unique.tap();
+ const independent=await links();assert.equal(independent.history,linked.history+1);
+ // The native evaluator reapplies the existing instance matrix; allow only
+ // the same roundoff tolerance as the converted Array check earlier.
+ const samePlacement=(a,b)=>assert(a.length===b.length&&a.every((v,i)=>v.every((x,j)=>Math.abs(x-b[i][j])<1e-9)));
+ samePlacement(independent.geometry,linked.geometry);
+ assert.deepEqual(independent.links,linked.links.map(([id,key])=>[id,id===linked.id?null:key]));
+ assert(!await unique.isVisible());
+ await page.locator('#undoBtn').tap();const restoredLinks=await links();
+ samePlacement(restoredLinks.geometry,linked.geometry);
+ assert.deepEqual({...restoredLinks,geometry:linked.geometry},linked);
+ await unique.waitFor();
  assert.deepEqual(errors,[]);
- console.log('Compact and tablet Brushes icons render; Modifiers launches existing Array, Curve and Boolean editors, with cancel, Convert/Undo, and guarded Bake.');
+ console.log('Compact and tablet Brushes icons render; Modifiers launches existing Array, Curve and Boolean editors, with cancel, Convert/Undo, and guarded Bake. Linked Make Unique preserves placement and peer links; Cancel and Undo pass.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

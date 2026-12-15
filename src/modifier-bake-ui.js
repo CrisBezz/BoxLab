@@ -114,7 +114,17 @@ function install(){
   sourceCard.id='modifierSourceCard';
   sourceCard.hidden=true;
   sourceCard.innerHTML='<div class="drawer-subtitle" id="modifierSourceTitle"></div><button type="button" id="modifierEditSourceBtn" aria-describedby="modifierSourceHint" style="min-height:42px;width:100%;margin:4px 0"></button><small id="modifierSourceHint" class="drawer-hint" role="status"></small>';
-  content.prepend(sourceCard);
+  const stack=document.createElement('section');
+  stack.id='modifierStackOverview';
+  stack.style.cssText='display:grid;gap:4px;margin:2px 0 10px;';
+  stack.innerHTML='<div class="drawer-subtitle">Modifier Order</div><strong id="modifierStackObject" style="overflow-wrap:anywhere"></strong><small id="modifierStackStages" aria-label="Live modifier order"></small>';
+  const uniqueCard=document.createElement('section');
+  uniqueCard.id='modifierLinkedCard';
+  uniqueCard.hidden=true;
+  uniqueCard.innerHTML='<div class="drawer-subtitle">Linked geometry</div><button type="button" id="modifierMakeUnique" aria-describedby="modifierUniqueHint" style="min-height:42px;width:100%;margin:4px 0">Make Unique</button><small id="modifierUniqueHint" class="drawer-hint"></small>';
+  content.prepend(stack,sourceCard,uniqueCard);
+  const uniqueButton=uniqueCard.querySelector('button'),uniqueHint=uniqueCard.querySelector('small');
+  const stackObject=stack.querySelector('strong'),stackStages=stack.querySelector('small');
   const sourceTitle=sourceCard.querySelector('#modifierSourceTitle'),sourceButton=sourceCard.querySelector('button'),sourceHint=sourceCard.querySelector('small');
   const block=document.createElement('section');
   block.className='boxlab-bake-modifier';
@@ -128,6 +138,32 @@ function install(){
   content.append(refine);
   const sliders=[...refine.querySelectorAll('input')],refineBake=refine.querySelector('#bakeWholeMeshRefine'),
     refineReset=refine.querySelector('#zeroWholeMeshRefine'),refineHint=refine.querySelector('#wholeMeshRefineHint');
+  const passControls=new Map();
+  for(const input of sliders){
+    const controls=document.createElement('div');
+    controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;';
+    input.closest('label').after(controls);
+    const label=input.id==='wholeMeshRelax'?'Relax':'Smooth';
+    const reset=document.createElement('button');
+    reset.type='button';reset.textContent='Reset '+label;reset.style.minHeight='42px';
+    controls.append(reset);
+    const step=(amount,text,label)=>{
+      const button=document.createElement('button');
+      button.type='button';button.textContent=text;button.setAttribute('aria-label',label);
+      button.style.minHeight='42px';
+      button.addEventListener('click',()=>{
+        if(!scrub&&!refineBlock())setAmount(input,Number(input.value)+amount);
+      });
+      return button;
+    };
+    const minus=step(-100,'−1 pass','Remove one '+label+' pass');
+    const plus=step(100,'+1 pass','Add one '+label+' pass');
+    controls.prepend(minus,plus);
+    passControls.set(input,{reset,minus,plus});
+    reset.addEventListener('click',()=>{
+      if(!scrub&&!refineBlock())setAmount(input,0);
+    });
+  }
   let frame=0;
   const redraw=()=>document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
   const refineBlock=()=>{
@@ -208,13 +244,43 @@ function install(){
   function refresh(){
     if(!drawer.open)return;
     const refinementReason=refineBlock(),refining=hasMeshRefinement(refineValues());
-    for(const input of sliders){input.disabled=!!refinementReason;input.nextElementSibling.textContent=input.value+'%';}
+    for(const input of sliders){
+      input.disabled=!!refinementReason;input.nextElementSibling.textContent=input.value+'%';
+      const {reset,minus,plus}=passControls.get(input),amount=Number(input.value);
+      reset.disabled=minus.disabled=input.disabled||amount===0;
+      plus.disabled=input.disabled||amount>=MAX_REFINEMENT_PERCENT;
+    }
     refineBake.disabled=!refining||!!refinementReason;
     refineReset.hidden=!refining;
     refineHint.textContent=refinementReason||(
       sliders.some(input=>Number(input.value)>=MAX_REFINEMENT_PERCENT)?'Live preview limit reached. Bake before adding more passes.':
       'Lift and drag again to go past 100%. Each 100% adds one pass. Bake commits only Relax and Smooth.');
     const target=readTarget(),{subd,mirrored,reason,source,object,editMode}=target;
+    const {meshRelax,meshSmooth}=refineValues();
+    const stages=[];
+    if(source)stages.push(source.name);
+    if(meshRelax)stages.push('Relax '+meshRelax+'%');
+    if(meshSmooth)stages.push('Smooth '+meshSmooth+'%');
+    if(subd){
+      const keep=!!document.querySelector('#subdFlatToggle')?.checked;
+      const separate=keep&&document.querySelector('#subdSeparateAxes')?.checked;
+      const levels=[...document.querySelectorAll('[data-subd-axis]')].map(i=>i.dataset.subdAxis.toUpperCase()+i.value);
+      stages.push(separate?'Keep Shape ('+levels.join(' / ')+')':
+        (keep?'Keep Shape':'Subdivision')+' L'+(document.querySelector('#subdLevel')?.value||1));
+    }
+    if(mirrored)stages.push('Mirror '+[...document.querySelectorAll('[data-mirror-axis]:checked')].map(i=>i.dataset.mirrorAxis.toUpperCase()).join('/'));
+    const objectLabel=object?.name||'No active object';
+    const stagesLabel=stages.join(' → ')||'No live modifiers';
+    if(stackObject.textContent!==objectLabel)stackObject.textContent=objectLabel;
+    if(stackStages.textContent!==stagesLabel)stackStages.textContent=stagesLabel;
+    uniqueCard.hidden=!object?.sourceId;
+    if(object?.sourceId){
+      // The existing source gate treats linked objects as blocked by design;
+      // the shortcut only checks whether this one can be made independent.
+      const blocked=uniqueBlock(object,editMode);
+      uniqueButton.disabled=!!blocked;
+      uniqueHint.textContent=blocked||'Detach only this object. Other linked copies stay linked. Bake is a separate step.';
+    }
     sourceCard.hidden=!source;
     if(source){
       const blocked=sourceControlBlock(object,editMode)||source.unavailable();
@@ -239,6 +305,19 @@ function install(){
     if(queued||!drawer.open)return;queued=true;
     queueMicrotask(()=>{queued=false;refresh();});
   }
+  function uniqueBlock(object,editMode){
+    if(!object?.sourceId)return 'Select a linked object first.';
+    return sourceControlBlock({locked:object.locked,kind:object.kind},editMode)||
+      (typeof manager()?.makeUnique==='function'&&history()?.checkpoint?'':'Make Unique is not ready.');
+  }
+  uniqueButton.addEventListener('click',()=>{
+    const m=manager(),object=m?.activeObject?.();
+    if(uniqueBlock(object,mode()))return refresh();
+    if(!confirm(`Make “${object.name||'this object'}” unique? Other linked copies stay linked. Undo restores this link.`))return;
+    if(m.activeObject()!==object||uniqueBlock(object,mode()))return refresh();
+    m.makeUnique();
+    refresh();
+  });
   sourceButton.addEventListener('click',()=>{
     const m=manager(),object=m?.activeObject?.(),source=sourceControls(object);
     if(!source||sourceControlBlock(object,mode())||source.unavailable())return refresh();
@@ -279,7 +358,7 @@ function install(){
       `Nothing removed · ${result.reason}`;
   });
   drawer.addEventListener('toggle',queue);
-  document.addEventListener('change',e=>{if(e.target.closest?.('[data-mirror-axis],#subdToggle,#subdLevel,#subdFlatToggle,#directionalSubd'))queue();});
+  document.addEventListener('change',e=>{if(e.target.closest?.('[data-mirror-axis],#subdToggle,#subdLevel,#subdFlatToggle,#subdSeparateAxes,#directionalSubd'))queue();});
   document.addEventListener('input',e=>{if(e.target.id==='subdLevel'||e.target.matches('[data-subd-axis]'))queue();});
   document.addEventListener('click',e=>{if(e.target.closest?.('#selectionModes,#objectBrowserBtn,#undoBtn,#redoBtn'))queue();});
   const outliner=document.querySelector('#outlinerList');

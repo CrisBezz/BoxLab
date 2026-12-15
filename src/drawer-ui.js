@@ -2,12 +2,20 @@ const drawers = [...document.querySelectorAll('.drawer-section')];
 const editDrawer = document.querySelector('#editDrawer');
 const objectDrawer = document.querySelector('#objectsDrawer');
 
+function rightModifiersAreOpen(){
+  return !!objectDrawer?.closest('#objectBrowserPanel:not([hidden])')
+    ?.querySelector('#modifiersDrawer[open]');
+}
+
 function openDrawer(drawer) {
   if (!drawer) return;
   drawer.open = true;
 }
 
 function syncDrawerToMode(mode = document.querySelector('#selectionModes button.active')?.dataset?.mode) {
+  // Object activation re-clicks the current mode to clear components. That
+  // housekeeping click must not switch the right browser away from Modifiers.
+  if(mode === 'object' && rightModifiersAreOpen())return;
   const target = mode === 'object' ? objectDrawer : editDrawer;
   const other = mode === 'object' ? editDrawer : objectDrawer;
   if (target) target.open = true;
@@ -61,7 +69,7 @@ function installGroupUiPolish() {
 syncDrawerToMode();
 
 import('./object-management.js?v=0.36.18.1340').catch(error => console.warn('BoxLab object management failed to load', error));
-import('./object-drawer-retain.js?v=0.36.18.517').catch(error => console.warn('BoxLab object drawer retain failed to load', error));
+import('./object-drawer-retain.js?v=0.36.18.1366').catch(error => console.warn('BoxLab object drawer retain failed to load', error));
 import('./studio-scene-fix.js?v=0.36.18.1028').catch(error => console.warn('BoxLab Studio scene fix failed to load', error));
 import('./lasso-select.js?v=0.36.18.1126').catch(error => console.warn('BoxLab Lasso Select failed to load', error));
 import('./cross-object-snap.js?v=0.36.18.1101').catch(error => console.warn('BoxLab cross-object snap failed to load', error));
@@ -108,7 +116,7 @@ import('./select-coplanar-region.js?v=0.36.18.1004').catch(error => console.warn
 import('./join-selected-coplanar-faces.js?v=0.36.18.342').catch(error => console.warn('BoxLab Join Selected Coplanar Faces failed to load', error));
 import('./select-face-islands.js?v=0.36.18.72').catch(error => console.warn('BoxLab Select Face Islands failed to load', error));
 import('./select-connected-shell.js?v=0.36.18.73').catch(error => console.warn('BoxLab Select Connected Shell failed to load', error));
-import('./face-workflow-layout.js?v=0.36.18.1361').catch(error => console.warn('BoxLab Face workflow layout failed to load', error));
+import('./face-workflow-layout.js?v=0.36.18.1366').catch(error => console.warn('BoxLab Face workflow layout failed to load', error));
 import('./component-inspect-repair-drawers.js?v=0.36.18.627').catch(error => console.warn('BoxLab component Inspect/Repair drawers failed to load', error));
 import('./selection-workflow-polish.js?v=0.36.18.31').catch(error => console.warn('BoxLab selection workflow polish failed to load', error));
 import('./component-align.js?v=0.36.18.705').catch(error => console.warn('BoxLab component Align failed to load', error));
