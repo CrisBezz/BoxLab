@@ -18,8 +18,8 @@ try{
  };
  const original=await scene();await openAdd();
  const cards=page.locator('#primitiveAddPanel [data-primitive] canvas');
- assert.equal(await cards.count(),10);
- assert(await cards.evaluateAll(nodes=>new Set(nodes.map(n=>n.toDataURL())).size===10));
+ assert.equal(await cards.count(),14);
+ assert(await cards.evaluateAll(nodes=>new Set(nodes.map(n=>n.toDataURL())).size===14));
  assert.deepEqual(await scene(),original);
  await page.locator('[data-primitive="sphere"]').tap();
  const preview=page.locator('[data-add-preview="mesh"]'),img=await preview.evaluate(c=>c.toDataURL());
@@ -86,9 +86,35 @@ try{
   assert(await page.evaluate(()=>{const o=__boxlabObjectManager.activeObject();return o.glbPassthrough?.uvCorners?.length===o.mesh.faces.length;}));
   await page.locator('#undoBtn').tap();assert.deepEqual(await scene(),original);
  }
+ const tapSetting=async(name,fraction)=>{
+  const input=page.locator(`[data-add-setting="${name}"]`);await input.scrollIntoViewIfNeeded();const box=await input.boundingBox();
+  await page.touchscreen.tap(box.x+box.width*fraction,box.y+box.height/2);return Number(await input.inputValue());
+ };
+ for(const [id,slider] of [['wedge','landing'],['stairs','steps'],['arch','span']]){
+  await openAdd();await page.locator(`[data-primitive="${id}"]`).tap();
+  const image=await preview.evaluate(c=>c.toDataURL());
+  await tapSetting(slider,.74);assert.notEqual(await preview.evaluate(c=>c.toDataURL()),image);
+  assert.deepEqual(await scene(),original);await page.locator('[data-add-action="apply"]').tap();
+  assert.equal((await scene()).name,id[0].toUpperCase()+id.slice(1));
+  await page.locator('#undoBtn').tap();assert.deepEqual(await scene(),original);
+ }
+ await openAdd();await page.locator('[data-primitive="frame"]').tap();
+ await view('front').tap();
+ const target=[await tapSetting('width',.32),await tapSetting('height',.54),await tapSetting('depth',.62)];
+ const thickness=await tapSetting('thickness',.55);assert(thickness>.15);
+ const opening=await preview.evaluate(c=>c.toDataURL());
+ await page.locator('[data-add-setting="infill"]').tap();
+ assert.notEqual(await preview.evaluate(c=>c.toDataURL()),opening);assert.deepEqual(await scene(),original);
+ await page.locator('[data-add-action="apply"]').tap();
+ const frameCheck=await page.evaluate(()=>{const o=__boxlabObjectManager.activeObject(),m=o.mesh;
+  const span=['x','y','z'].map(k=>Math.max(...m.vertices.map(v=>v[k]))-Math.min(...m.vertices.map(v=>v[k])));
+  return {span,groups:m.faceGroups.filter(g=>g==='Infill').length,name:o.name};
+ });
+ assert.deepEqual(frameCheck,{span:target,groups:2,name:'Frame'});
+ await page.locator('#undoBtn').tap();assert.deepEqual(await scene(),original);
  const file=await page.request.get(origin+'/tests/fixtures/add-workshop-1351.boxlab',{maxRetries:2});assert(file.ok());
  await page.locator('#projectOpenBasicInput').setInputFiles({name:'BoxLab Workshop.boxlab',mimeType:'application/octet-stream',buffer:await file.body()});
  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')&&__boxlabObjectManager.objects.length===6);
  assert.equal((await scene()).name,'Column');assert.deepEqual(errors,[]);
- console.log('Add gallery: ten distinct cards, Pencil orbit, touch proportions, view/edge preview, compact Back, all three new primitives, Apply/Undo and legacy project Open passed.');
+ console.log('Add gallery: fourteen distinct cards, Pencil orbit, touch proportions, view/edge preview, compact Back, all four architectural shapes, frame dimensions and infill, Apply/Undo and legacy project Open passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

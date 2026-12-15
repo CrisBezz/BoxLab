@@ -1,7 +1,7 @@
 import {createNativeUVCandidate} from '../../src/imported-uv-edit.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {makePrimitive,primitiveDensity} from '../../src/primitive-factory.js';
+import {makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit} from '../../src/primitive-factory.js';
 import {fitAddObjectToUnitCube,scaleAddObject} from '../../src/add-object-fit.js';
 import {makeTextObject} from '../../src/text-object-core.js';
 import {booleanSceneRuntime} from './boolean-scene-runtime.mjs';
@@ -24,7 +24,7 @@ export function addObjectRuntime({deferred=false,fontOK=true}={}){
  const body=element(),wrap=element(),add=element('button'),status=element();body.append(wrap,add,status);
  const doc=element(),win=element();doc.body=body;doc.createElement=element;doc.querySelector=s=>({'#viewportWrap':wrap,'#outlinerAddBtn':add,'#selectionStatus':status}[s]||null);
  let resolve;const pending=new Promise(r=>resolve=r),response={ok:fontOK,json:async()=>font};
- Object.assign(c,{document:doc,window:win,createNativeUVCandidate,makePrimitive,primitiveDensity,makeTextObject,fitAddObjectToUnitCube,scaleAddObject,
+ Object.assign(c,{document:doc,window:win,createNativeUVCandidate,makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit,makeTextObject,fitAddObjectToUnitCube,scaleAddObject,
   placeToolSessionPanel:p=>{p.style.left='50%';p.style.top='12px';},
   fetch:()=>deferred?pending:Promise.resolve(response),Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type){this.type=type;}},
   __boxlabObjectSelection:{single(id){c.selectedIds=new Set([id]);}}

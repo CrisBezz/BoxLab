@@ -6,15 +6,15 @@ function drawAddShape(ctx,mesh,w,h,yaw,pitch,outline='#b9d9f0',showEdges=true){
     const points=mesh.vertices.map(v=>{const x=v.x-centre[0],y=v.y-centre[1],z=v.z-centre[2],u=cy*x+sy*z,t=-sy*x+cy*z;return [u,cp*y-sp*t,sp*y+cp*t];});
     let radius=1e-6;for(const p of points)radius=Math.max(radius,Math.hypot(...p));
     const scale=Math.min(w,h)*.42/radius;
-    const faces=mesh.faces.map(face=>({face,depth:face.reduce((sum,id)=>sum+points[id][2],0)/face.length})).sort((a,b)=>a.depth-b.depth);
+    const faces=mesh.faces.map((face,index)=>({face,index,depth:face.reduce((sum,id)=>sum+points[id][2],0)/face.length})).sort((a,b)=>a.depth-b.depth);
     ctx.lineWidth=1;ctx.lineJoin='round';
-    for(const {face} of faces){
+    for(const {face,index} of faces){
       const a=points[face[0]],b=points[face[1]],c=points[face[2]];
       if(!a||!b||!c)continue;
       const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz)||1;
       const light=.55+.35*Math.abs((nx*.3+ny*.5+nz*.8)/len),value=Math.round(140*light);
-      ctx.fillStyle=`rgb(${Math.round(value*.65)},${value},${Math.min(255,value+55)})`;ctx.strokeStyle=outline;
+      ctx.fillStyle=`rgb(${Math.round(value*.65)},${value},${Math.min(255,value+55)})`;if(mesh.faceGroups?.[index]==='Infill')ctx.fillStyle='#527488';ctx.strokeStyle=outline;
       ctx.beginPath();face.forEach((id,i)=>{const p=points[id],x=w/2+p[0]*scale,y=h/2-p[1]*scale;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();if(!showEdges)ctx.strokeStyle=ctx.fillStyle;ctx.fill();ctx.stroke();
     }
 }

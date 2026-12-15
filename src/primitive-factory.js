@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { EditableMesh } from './mesh.js';
+import { architectureControls,makeArchitecturalPrimitive } from './architectural-primitives.js?v=0.36.18.1355';
+export { architectureControls,archFrameThicknessLimit } from './architectural-primitives.js?v=0.36.18.1355';
 
 function ringVertices(vertices, y, radius, segments, phase = 0) {
   const ring = [];
@@ -152,6 +154,7 @@ export function makePrimitive(type, detail = 'medium') {
   const presets={low:{x:8,y:4},medium:{x:12,y:6},high:{x:16,y:8}},p=presets[detail]||presets.medium;
   const defaults=primitiveDensity[type]||primitiveDensity.cube;
   const options=typeof detail==='object'&&detail!==null?detail:{};
+  if(Object.hasOwn(architectureControls,type))return makeArchitecturalPrimitive(type,options);
   const x=segments(options.x??(['cube','plane'].includes(type)?1:p.x),defaults.minX);
   const y=segments(options.y??(['sphere','torus'].includes(type)?p.y:1),defaults.minY);
   const param=defaults.parameter;
