@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1372",
+      "url": "./src/drawer-ui.js?v=0.36.18.1373",
       "target": "src/drawer-ui.js",
-      "sha256": "5475261c982aaa95bba25ed50ccaf92782bf0596b6b64cb3c76c613d0284c670"
+      "sha256": "8f405197ff13748d3ba52c50a7aa06700627914aece7587c6677f8cc81f4a749"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1372",
+      "url": "./src/release-version.js?v=0.36.18.1373",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1372",
+      "url": "./face-workflow-layout.js?v=0.36.18.1373",
       "target": "src/face-workflow-layout.js",
-      "sha256": "32b6caa075b6f9c57972841623dcb399842af57be72f8fa8921496739293bbcd"
+      "sha256": "27072528eb89d0bbdfad88f788607bd44eb675465c94c041f77524cb3c8b4b5d"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1372",
+      "url": "./release-version.js?v=0.36.18.1373",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3332,9 +3332,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1372",
+      "url": "./src/shell-comparison.js?v=0.36.18.1373",
       "target": "src/shell-comparison.js",
-      "sha256": "80e907cce42b519ef36ac76d71c1844ff59737f1281478b862d1a53f0b19afd6"
+      "sha256": "fae9bfe025f57240e03e02fce5bff1daad57adf4b75dd16e4fced8c7da5b4705"
     },
     {
       "owner": "src/main.js",
@@ -4406,9 +4406,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/base-shear-ui.js?v=0.36.18.1372",
+      "url": "./src/base-shear-ui.js?v=0.36.18.1373",
       "target": "src/base-shear-ui.js",
-      "sha256": "7cb6915773fdbd9ac364b3b20245dd6768b83cd6a56e162fe9e01c9870714606"
+      "sha256": "a7f6e22315f01508b2c1e41a7c812901136ffbe214eda79254a02451d8b6fb78"
     },
     {
       "owner": "src/base-shear-ui.js",
@@ -4445,6 +4445,12 @@
       "url": "./base-twist-core.js?v=0.36.18.1372",
       "target": "src/base-twist-core.js",
       "sha256": "489f3629fa4fd79f4cba76deb65c2a5dc1cddc16456a84221f422dd01da9d969"
+    },
+    {
+      "owner": "src/base-shear-ui.js",
+      "url": "./base-bend-core.js?v=0.36.18.1373",
+      "target": "src/base-bend-core.js",
+      "sha256": "172ee031c515a12f7405e040bf82a54edda99d2b72e85be99b54d862e7a0382a"
     }
   ]
 }
