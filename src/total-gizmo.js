@@ -868,7 +868,7 @@ function showMeasureOnly(){
   floatPalette.dataset.measureOnly='true';
   floatPalette.hidden=false;
 }
-function showFloatInput(spec){
+function showFloatInput(spec,{focus=false}={}){
   if(!spec)return;
   if(hud){clearTimeout(hudHideTimer);hud.hidden=true;}
   clearTimeout(floatHideTimer);
@@ -884,6 +884,10 @@ function showFloatInput(spec){
   floatInput.value='';
   floatInput.removeAttribute('aria-invalid');
   floatPalette.hidden=false;
+  if(focus)focusFloatInput();
+}
+function focusFloatInput(){
+  try{floatInput.focus({preventScroll:true});}catch{floatInput.focus();}
 }
 function hideFloatInput(){
   floatPalette.hidden=true;
@@ -937,10 +941,7 @@ floatSize.addEventListener('click',event=>{
   floatInput.value='';
   floatInput.removeAttribute('aria-invalid');
 });
-floatInput?.addEventListener('click',event=>{
-  event.stopPropagation();
-  try{floatInput.focus({preventScroll:true});}catch{floatInput.focus();}
-});
+floatInput?.addEventListener('click',event=>{event.stopPropagation();focusFloatInput();});
 floatInput?.addEventListener('input',()=>floatInput.removeAttribute('aria-invalid'));
 floatInput?.addEventListener('keydown',event=>{
   if(event.key==='Enter'){event.preventDefault();event.stopPropagation();commitFloatInput();}
@@ -1347,7 +1348,10 @@ globalThis.__boxlabTotalGizmo={
   refresh:()=>{},
   resetTransient:(options={})=>{resetTransientState(options);sync();return true;},
   completeExactEntry:(detail={})=>{
-    if(detail.tool!=='rotate'||lastSpec?.tool!=='rotate')return false;
+    const tap=detail.tap===true&&detail.owner==='transform-upgrade';
+    if(!lastSpec||detail.tool!==lastSpec.tool||(!tap&&detail.tool!=='rotate'))return false;
+    if(tap&&(!['x','y','z'].includes(detail.constraint)||detail.constraint!==lastSpec.constraint||
+       !selectionAvailable(state()?.mesh)||multiObjectTransformActive()))return false;
     awaitingTransformEnd=false;
     clearTransientHandleState();
     root.dataset.dragging='false';
@@ -1355,7 +1359,7 @@ globalThis.__boxlabTotalGizmo={
     if(hud){clearTimeout(hudHideTimer);hud.hidden=true;}
     const spec={...lastSpec,constraint:detail.constraint||lastSpec.constraint||'free'};
     lastSpec=spec;
-    showFloatInput(spec);
+    showFloatInput(spec,{focus:tap});
     return true;
   },
   expanded:()=>expanded,
