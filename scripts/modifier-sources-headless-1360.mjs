@@ -29,7 +29,7 @@ try{
   await modal.locator('#componentBrushClose').tap();
  }
  await page.setViewportSize({width:1366,height:900});
- let dismissUnique=false;page.on("dialog",dialog=>dismissUnique&&dialog.message().includes("unique?")?dialog.dismiss():dialog.accept());
+ let dismissConfirm=false;page.on("dialog",dialog=>dismissConfirm?dialog.dismiss():dialog.accept());
  const open=async(name,buffer)=>{
   await page.locator('#projectOpenBasicInput').setInputFiles({name,mimeType:'application/octet-stream',buffer});
   await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab')).catch(async e=>{throw Error(await page.locator("#projectAuditResult").textContent(),{cause:e});});
@@ -116,8 +116,8 @@ try{
  const linked=await links();assert.equal(linked.links.length,3);assert(linked.links.every(([,s])=>s&&s===linked.links[0][1]));
  await showModifiers();
  const unique=page.locator('#modifierMakeUnique');
- dismissUnique=true;await unique.tap();assert.deepEqual(await links(),linked);
- dismissUnique=false;await unique.tap();
+ dismissConfirm=true;await unique.tap();assert.deepEqual(await links(),linked);
+ dismissConfirm=false;await unique.tap();
  const independent=await links();assert.equal(independent.history,linked.history+1);
  // The native evaluator reapplies the existing instance matrix; allow only
  // the same roundoff tolerance as the converted Array check earlier.
@@ -129,6 +129,57 @@ try{
  samePlacement(restoredLinks.geometry,linked.geometry);
  assert.deepEqual({...restoredLinks,geometry:linked.geometry},linked);
  await unique.waitFor();
+ const balloonFile='balloon-to-mesh-1367.boxlab';
+ const balloonFixture=await page.request.get(origin+'/tests/fixtures/'+balloonFile);assert(balloonFixture.ok());
+ await open(balloonFile,await balloonFixture.body());
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.curveProfile?.output==='balloon');
+ const balloonState=()=>page.evaluate(()=>{
+  const s=__boxlabObjectHistory.capture();
+  return {active:s.activeId,selected:s.selected,undo:__boxlabHistory.undoStack.length,
+   objects:s.objects.map(o=>({id:o.id,visible:o.visible,profile:o.curveProfile,settings:o.settings,
+     vertices:o.mesh.vertices.map(v=>v.toArray()),faces:o.mesh.faces,faceGroups:o.mesh.faceGroups,creases:[...o.mesh.creases]}))};
+ });
+ await showModifiers();
+ const convert=page.locator('#modifierBalloonConvert'),copy=page.locator('#modifierBalloonCopy');
+ await convert.waitFor();
+ const initialBalloon=await balloonState();
+ await page.locator('label:has(#subdToggle)').tap();
+ await page.waitForFunction(()=>document.querySelector('#bakeModifiersHint').textContent.includes('Convert the Balloon'));
+ assert(await bake.isDisabled());
+ const liveBalloon=await balloonState();assert(liveBalloon.objects[0].settings.subd);
+ dismissConfirm=true;await convert.tap();assert.deepEqual(await balloonState(),liveBalloon);
+ dismissConfirm=false;await convert.tap();
+ const converted=await balloonState();
+ assert.equal(converted.undo,liveBalloon.undo+1);
+ assert.deepEqual(converted.objects,[{...liveBalloon.objects[0],profile:null},liveBalloon.objects[1]]);
+ assert(await page.locator('#subdToggle').isChecked());assert(!await bake.isDisabled());
+ await bake.tap();assert((await balloonState()).objects[0].faces.length>converted.objects[0].faces.length);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await balloonState(),converted);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await balloonState(),liveBalloon);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await balloonState(),converted);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await balloonState(),liveBalloon);
+ await showModifiers();
+ await copy.tap();const kept=await balloonState(),source=kept.objects[0],meshCopy=kept.objects.at(-1);
+ assert.equal(kept.undo,liveBalloon.undo+1);assert.equal(kept.active,meshCopy.id);assert.deepEqual(kept.selected,[meshCopy.id]);
+ assert.deepEqual(source,{...liveBalloon.objects[0],visible:false});
+ assert.deepEqual(meshCopy,{...liveBalloon.objects[0],profile:null,id:meshCopy.id});
+ await page.locator('#undoBtn').tap();assert.deepEqual(await balloonState(),liveBalloon);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await balloonState(),kept);
+ if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
+ const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
+ const saved=await fs.readFile(await download.path());
+ if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+ await open('Balloon mesh copy.boxlab',saved);
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Leaf Balloon Mesh'&&__boxlabHistory.undoStack.length===0);
+ assert.deepEqual(await balloonState(),{...kept,undo:0});
+ await showModifiers();
+ await page.evaluate(()=>__boxlabObjectManager.activate(2));
+ assert(!await convert.isVisible());
+ assert.equal(await page.locator('#modifierSourceTitle').textContent(),'Curve Profile');
+ await page.evaluate(()=>{const m=__boxlabObjectManager;m.getObject(1).visible=true;m.activate(1);__boxlabObjectSelection.select([1,2]);});
+ await page.waitForFunction(()=>document.querySelector('#modifierBalloonConvert').disabled);
+ assert.match(await page.locator('#modifierBalloonHint').textContent(),/select just one/);
  assert.deepEqual(errors,[]);
+ assert(initialBalloon.objects[0].profile);
  console.log('Compact and tablet Brushes icons render; Modifiers launches existing Array, Curve and Boolean editors, with cancel, Convert/Undo, and guarded Bake. Linked Make Unique preserves placement and peer links; Cancel and Undo pass.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -33,7 +33,8 @@ function sourceControls(object){
     const kind=object.curveProfile.output==='balloon'?'Balloon':'Curve';
     return {name:kind+' Profile',action:'Edit '+kind,
       hint:'Edit the original outline. Apply keeps the profile.',
-      bake:'This object still has an editable '+kind.toLowerCase()+' profile. Edit the outline separately.',
+      bake:kind==='Balloon'?'Convert the Balloon to a mesh first. Bake is a separate step.':
+        'A Curve is an outline with no faces. Use it as a profile or rail rather than baking it.',
       unavailable:()=>globalThis.__boxlabCurveProfile?.eligible?.()?'':'This outline can no longer be reopened in its current state.',
       open:()=>globalThis.__boxlabCurveProfile?.open?.(true)};
   }
@@ -126,6 +127,11 @@ function install(){
   const uniqueButton=uniqueCard.querySelector('button'),uniqueHint=uniqueCard.querySelector('small');
   const stackObject=stack.querySelector('strong'),stackStages=stack.querySelector('small');
   const sourceTitle=sourceCard.querySelector('#modifierSourceTitle'),sourceButton=sourceCard.querySelector('button'),sourceHint=sourceCard.querySelector('small');
+  const conversion=document.createElement('div');
+  conversion.id='modifierBalloonConversion';conversion.hidden=true;
+  conversion.innerHTML='<button type="button" id="modifierBalloonConvert" style="width:100%;min-height:42px" aria-describedby="modifierBalloonHint">Convert to Mesh</button><button type="button" id="modifierBalloonCopy" style="width:100%;min-height:42px" aria-describedby="modifierBalloonHint">Keep Outline + Mesh Copy</button><small id="modifierBalloonHint" class="drawer-hint"></small>';
+  sourceCard.append(conversion);
+  const convert=conversion.querySelector('#modifierBalloonConvert'),copy=conversion.querySelector('#modifierBalloonCopy'),conversionHint=conversion.querySelector('small');
   const block=document.createElement('section');
   block.className='boxlab-bake-modifier';
   block.style.cssText='display:grid;gap:5px;margin-top:12px;';
@@ -289,6 +295,12 @@ function install(){
       sourceButton.disabled=!!blocked;
       sourceHint.textContent=blocked||source.hint;
     }
+    conversion.hidden=object?.curveProfile?.output!=='balloon';
+    if(!conversion.hidden){
+      const blocked=manager()?.balloonMeshBlock?.()??'Conversion is not ready.';
+      convert.disabled=copy.disabled=!!blocked;
+      conversionHint.textContent=blocked||'Both keep this shape and the live modifiers. A mesh copy hides the original outline-editable Balloon.';
+    }
     const reset=resetTarget(target);
     remove.hidden=!reset.shown;remove.disabled=!!reset.reason;
     removeHint.hidden=!reset.shown;
@@ -318,6 +330,19 @@ function install(){
     m.makeUnique();
     refresh();
   });
+  function convertBalloon(keepOutline){
+    const m=manager(),target=m?.activeObject?.();
+    if(m?.balloonMeshBlock?.()!=='')return refresh();
+    const prompt=keepOutline?'Make a mesh copy and hide the outline-editable original? Undo restores the original visibility.':
+      'Keep this shape as a mesh and remove its editable outline? Undo restores the outline.';
+    if(!confirm(prompt)||target!==m.activeObject())return;
+    const result=m.convertBalloonToMesh(keepOutline);
+    refresh();
+    if(status)status.textContent=result.ok?(keepOutline?'Mesh copy ready. Find the hidden Balloon in Objects.':
+      'Balloon converted to mesh. Undo restores the outline.'):result.reason;
+  }
+  convert.addEventListener('click',()=>convertBalloon(false));
+  copy.addEventListener('click',()=>convertBalloon(true));
   sourceButton.addEventListener('click',()=>{
     const m=manager(),object=m?.activeObject?.(),source=sourceControls(object);
     if(!source||sourceControlBlock(object,mode())||source.unavailable())return refresh();

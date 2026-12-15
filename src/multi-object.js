@@ -625,6 +625,49 @@ function addObject(mesh, name = 'Cube', options = {}) {
   return object;
 }
 
+// Keep the current Base geometry. Balloon recipes are only outline-editor
+// metadata; Mirror/SubD stay live, and no profile is regenerated here.
+function balloonMeshBlock(object,mesh){
+  if(object!==activeObject()||currentMode()!=='object')return 'Select the Balloon in Object mode.';
+  if(object?.curveProfile?.output!=='balloon'||object.curveProfile.version!==1||!mesh?.faces?.length)
+    return 'Convert needs a Balloon with faces.';
+  if(object.locked||object.kind==='reference'||object.sourceId||object.visible===false)
+    return 'Select one visible, unlocked, independent Balloon.';
+  if(globalThis.__boxlabObjectSelection?.ids?.size>1||globalThis.__boxlabToolSession?.isActive?.()||
+    globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabViewportPaint?.active||
+    globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||
+    globalThis.__boxlabFaceDirect?.active?.()||globalThis.__boxlabMeshHealth?.active||globalThis.__boxlabVertexTweak?.active)
+    return 'Finish the current tool and select just one Balloon.';
+  if(object.booleanRecipe||object.arrayRecipe||object.retopoReferenceId||
+    objects.some(o=>o.booleanRecipe?.aId===object.id||o.booleanRecipe?.bId===object.id))
+    return 'This Balloon is part of another live workflow.';
+  if(mesh.looseEdges?.size||mesh.looseVertices?.size||mesh.uvs||mesh.faceUVs||mesh.uvLayers||
+    ['glbPassthrough','materials','textures','colourPaint','roughnessPaint','metalnessPaint','opacityPaint','normalPaint'].some(key=>object[key]))
+    return 'Convert supports a plain Balloon without UVs, paint or loose geometry.';
+  const history=globalThis.__boxlabObjectHistory;
+  if(!history?.capture||!history?.checkpointSnapshot||!globalThis.__boxlabHistory)return 'History is not ready.';
+  return '';
+}
+
+function convertBalloonToMesh(keepOutline=false){
+  const object=activeObject(),mesh=state()?.mesh,h=globalThis.__boxlabHistory,sceneHistory=globalThis.__boxlabObjectHistory;
+  const reason=balloonMeshBlock(object,mesh);if(reason)return {ok:false,reason};
+  const before=sceneHistory.capture();
+  if(!before||!sceneHistory.checkpointSnapshot(before,mesh))return {ok:false,reason:'History is not ready.'};
+  if(keepOutline){
+    // Native add switches per-object histories; carry the single scene step
+    // to the new active object just as native profile creation does.
+    const undo=[...h.undoStack],redo=[...h.redoStack];
+    const copy=addObject(mesh,object.name+' Mesh',{settings:object.settings,origin:object.origin,enterObjectMode:false});
+    if(object.groupId!=null)copy.groupId=object.groupId;
+    object.visible=false;
+    h.undoStack.splice(0,h.undoStack.length,...undo);h.redoStack.splice(0,h.redoStack.length,...redo);
+    globalThis.__boxlabObjectSelection?.single?.(copy.id);
+  }else delete object.curveProfile;
+  forceRender();renderOutliner();
+  return {ok:true};
+}
+
 function duplicateActive() {
   const source = activeObject();
   if (!source) return;
@@ -1158,6 +1201,8 @@ function initialize() {
     linkedDuplicateObject(id, options={}) { return linkedDuplicateObject(objects.find(item=>item.id===id),options); },
     nextDuplicateName(name) { return nextDuplicateName(name); },
     makeUnique() { return makeActiveUnique(); },
+    balloonMeshBlock() { return balloonMeshBlock(activeObject(),state()?.mesh); },
+    convertBalloonToMesh,
     bakeMeshRefinement() {
       const object=activeObject(),live=state()?.mesh,settings=captureSettings();
       const blocked=meshRefinementBlock(object,live);
