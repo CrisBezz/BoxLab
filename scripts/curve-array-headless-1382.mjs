@@ -318,5 +318,74 @@ try{
  await open('Spatial Curve Array.boxlab',await fs.readFile(await spatialDownload.path()));
  assert.deepEqual(await layout(),{...spatialApplied,undo:0});
  console.log('3D Curve Array: independent copies, tangent orientation, reverse, preview/apply parity, Undo/Redo, Save/Open PASS');
+
+ // The same guide can now use the native linked-instance pool on request.
+ const fixture3D=await spatialFixture.body();
+ await open('array-along-3d-1385.boxlab',fixture3D);
+ await page.evaluate(()=>{const m=__boxlabObjectManager,o=m.getObject(1);o.origin={...o.mesh.vertices[2]};});
+ const initialLink=await layout();
+ const link=page.locator('#linearArrayLinkGuide'),linkToggle=page.locator('label:has(#linearArrayLinkGuide)');
+ const chooseLinked=async()=>{
+  await chooseGuide();assert(!await link.isChecked(),'linked output is opt-in');
+  await followCurve.tap();await linkToggle.tap();
+  assert(await link.isChecked());
+  await guideReverse.tap();assert(await link.isChecked());await guideReverse.tap();
+ };
+ await chooseLinked();await page.locator('#linearArrayCancelBtn').tap();assert.deepEqual(await layout(),initialLink);
+ await chooseLinked();
+ const linkedPreview=await readTurns();
+ await page.locator('#linearArrayApplyBtn').tap();
+ const linked=await layout(),sourceId=linked.objects[0].source;
+ assert(await page.evaluate(()=>{
+  const m=__boxlabObjectManager;
+  return m.objects.filter(o=>o.sourceId).every(o=>o.mesh.vertices[2].distanceTo(o.origin)<1e-7);
+ }),'custom source origin follows each instance placement');
+ assert.match(sourceId,/^source-/,'original shares the native source');
+ assert.equal(linked.undo,initialLink.undo+1);
+ assert.deepEqual(linked.objects[1],initialLink.objects[1],'guide stays independent');
+ linked.objects.slice(2).forEach((o,i)=>{
+  assert.equal(o.source,sourceId);o.xyz.forEach((pt,j)=>pt.forEach((x,d)=>near(x,linkedPreview[i].xyz[j][d])));
+ });
+ await page.locator('#undoBtn').tap();assert.deepEqual(await layout(),initialLink);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await layout(),linked);
+ const nativeRoundtrip=async name=>{
+  if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
+  if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+  await open(name,await fs.readFile(await download.path()));
+ };
+ // Activate and save a rotated peer to exercise recovered placement before export.
+ const firstLinkedCopy=linked.objects[2].id;
+ await page.evaluate(id=>{const m=__boxlabObjectManager;m.activate(id);m.saveActive();m.activate(1);},firstLinkedCopy);
+ await nativeRoundtrip('Linked Curve Array.boxlab');
+ assert.deepEqual(await layout(),{...linked,undo:0});
+ await page.locator('#selectionModes [data-mode="vertex"]').tap();
+ assert.equal(await page.evaluate(()=>__boxlabSelectionBridge.mode()),'vertex');
+ const editPeers=await page.evaluate(()=>{
+  const m=__boxlabObjectManager,live=__boxlabBridgeState.mesh;
+  const before=m.objects.map(o=>o.mesh.vertices[0].clone());
+  live.vertices[0].addScalar(.13);m.saveActive();
+  const current=m.objects;
+  return {changed:current.map((o,i)=>o.mesh.vertices[0].distanceTo(before[i])),
+   matrices:current.filter(o=>o.sourceId).map(o=>[o.instanceMatrix[3],o.instanceMatrix[7],o.instanceMatrix[11],o.instanceMatrix[15]]),
+   poolValid:m.validateBasicProjectLinks(current)};
+ });
+ assert(editPeers.poolValid);
+ assert.deepEqual(editPeers.matrices,Array.from({length:4},()=>[0,0,0,1]));
+ assert(editPeers.changed[0]>.1&&editPeers.changed.slice(2).every(n=>n>.1),'one component edit propagates to every instance');
+ assert.equal(editPeers.changed[1],0,'the guide never changes');
+ const editedLinked=await layout();
+ await nativeRoundtrip('Edited Linked Curve Array.boxlab');
+ assert.deepEqual(await layout(),{...editedLinked,undo:0});
+ // Make Unique remains the native way to detach just one peer.
+ const detached=await page.evaluate(id=>{
+  const m=__boxlabObjectManager;m.activate(id);
+  const before=m.getObject(id).mesh.vertices.map(v=>v.toArray());
+  const ok=m.makeUnique(),after=m.getObject(id);
+  return {ok,keptPlacement:after.mesh.vertices.every((v,i)=>v.toArray().every((n,d)=>Math.abs(n-before[i][d])<1e-8)),
+   detached:!after.sourceId,remaining:m.objects.filter(o=>o.sourceId).length};
+ },firstLinkedCopy);
+ assert.deepEqual(detached,{ok:true,keptPlacement:true,detached:true,remaining:3});
+ console.log('Linked Curve Array: opt-in, cancel, rotated instances, one Undo/Redo, shared edit and Save/Open, Make Unique PASS');
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

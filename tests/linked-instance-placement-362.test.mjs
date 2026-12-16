@@ -7,7 +7,8 @@ test('362 object-mode linked save falls back to shared-geometry update when plac
   const src=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');
   const block=src.slice(src.indexOf('function saveActive()'),src.indexOf('function activeShouldShow'));
   assert.match(block,/const placement=deriveInstancePlacement\(source\.mesh,live\)/);
-  assert.match(block,/if\(placement\)\{\s*setInstanceMatrix\(object,placement\)/s);
+  assert.match(block,/const persistedPlacement=canonicalLinkedPlacement\(placement\)/);
+  assert.match(block,/if\(persistedPlacement\)\{\s*setInstanceMatrix\(object,persistedPlacement\)/s);
   assert.match(block,/else\{\s*const local=localMeshFromWorld\(live,matrixForInstance\(object\)\)/s);
   assert.match(block,/source\.mesh=local\.clone\(\)/);
   assert.match(block,/syncLinkedPeers\(object\.sourceId,object\.id\)/);

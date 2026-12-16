@@ -34,6 +34,8 @@ controls.innerHTML=`
     </label>
     <label id="linearArrayFollowRow" class="toggle-row"><input id="linearArrayFollow" type="checkbox"/><span>Turn With Curve</span></label>
     <small id="linearArrayFollowHint" class="drawer-hint"></small>
+    <label class="toggle-row" style="min-height:44px"><input id="linearArrayLinkGuide" type="checkbox"/><span>Linked Instances</span></label>
+    <small id="linearArrayLinkHint" class="drawer-hint">Off: each copy is independent.</small>
     <button id="linearArrayFitGuide" type="button" style="min-height:40px">Fit Count to Ends</button>
   </div>
   <label id="linearArrayLiveLabel" class="toggle-row"><input id="linearArrayLive" type="checkbox"/><span>Live · keep one editable object</span></label>
@@ -109,6 +111,8 @@ const reverseGuide=controls.querySelector('#linearArrayReverseGuide');
 const guidePitchInput=controls.querySelector('#linearArrayGuidePitch');
 const fitGuide=controls.querySelector('#linearArrayFitGuide');
 const guideFollow=controls.querySelector('#linearArrayFollow');
+const linkGuide=controls.querySelector('#linearArrayLinkGuide');
+const linkHint=controls.querySelector('#linearArrayLinkHint');
 const followHint=controls.querySelector('#linearArrayFollowHint');
 let guidePlan=null,guidePitch=null,guideReversed=false;
 const applyButton=controls.querySelector('#linearArrayApplyBtn');
@@ -198,7 +202,7 @@ function guideSourceAllowed(o){
     !o.colourPaint&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean));
 }
 function initializeGuides(object){
-  guidePlan=null;guidePitch=null;guideReversed=false;guideFollow.checked=false;
+  guidePlan=null;guidePitch=null;guideReversed=false;guideFollow.checked=false;linkGuide.checked=false;
   const option=(text,value)=>{const el=document.createElement('option');el.textContent=text;el.value=value;return el;};
   const options=[option('Straight (no guide)','')];
   if(guideSourceAllowed(object)){
@@ -322,6 +326,8 @@ function syncEndTools(){
   fitGuide.textContent=guidePlan?.closed?'Fit Count Around Loop':'Fit Count to Ends';
   if(document.activeElement!==guidePitchInput)guidePitchInput.value=pitch===null?'':displayLength(pitch);
   guideFollow.disabled=!guidePlan?.turns;
+  linkGuide.disabled=!guidePlan||!manager()?.linkedDuplicateObject||!manager()?.validateBasicProjectLinks;
+  linkHint.textContent=linkGuide.checked?'Mesh edits update all linked blocks. Their curve placement stays put.':'Off: each copy is independent.';
   followHint.textContent=guidePlan?.turns?'The first block keeps its heading. Copies rotate with the direction of the guide.':'Turning cannot follow a near-180° reversal. Round that bend or leave turning off.';
   reverseGuide.disabled=!guidePlan;guidePitchInput.disabled=!guidePlan;fitGuide.disabled=!guidePlan||guidePitch===null;
   reverseGuide.setAttribute('aria-pressed',String(guideReversed));
@@ -610,13 +616,22 @@ function applyArray({convert=false,guide=null}={}){
   }
   if(guide){
     const owner=globalThis.__boxlabObjectHistory;
-    const before=owner?.capture?.();
-    if(!before||!owner?.restore||!owner?.checkpointSnapshot||!m.addMesh||!guideSourceAllowed(source))return false;
+    const before=owner?.capture?.(),linked=linkGuide.checked;
+    if(!before||!owner?.restore||!owner?.checkpointSnapshot||!m.addMesh||!guideSourceAllowed(source)||
+      (linked&&(!m.linkedDuplicateObject||!m.validateBasicProjectLinks)))return false;
     try{
       m.saveActive?.();
       const anchor=new THREE.Box3().setFromPoints(source.mesh.vertices).getCenter(new THREE.Vector3());
       for(let i=1;i<guide.offsets.length;i++){
-        const copy=source.mesh.clone(),offset=guide.offsets[i];
+        const offset=guide.offsets[i];
+        if(linked){
+          const q=guide.orient?guide.turns[i]:new THREE.Quaternion();
+          const transform=new THREE.Matrix4().makeRotationFromQuaternion(q);
+          transform.setPosition(anchor.clone().add(offset).sub(anchor.clone().applyQuaternion(q)));
+          if(!m.linkedDuplicateObject(source.id,{enterObjectMode:false,worldTransform:transform}))throw Error('Linked instance could not be created');
+          continue;
+        }
+        const copy=source.mesh.clone();
         for(const vertex of copy.vertices){
           if(guide.orient)vertex.sub(anchor).applyQuaternion(guide.turns[i]).add(anchor);
           vertex.add(offset);
@@ -625,9 +640,10 @@ function applyArray({convert=false,guide=null}={}){
         if(!m.addMesh(copy,m.nextDuplicateName?.(source.name),{settings:source.settings,enterObjectMode:false}))throw Error('Copy could not be created');
       }
       m.activate?.(source.id);
+      if(linked&&!m.validateBasicProjectLinks(m.objects))throw Error('Linked placements could not be saved');
       if(!owner.checkpointSnapshot(before))throw Error('Could not record Array history');
       globalThis.__boxlabObjectSelection?.refresh?.();
-      setStatus('Array along Curve · '+(guide.offsets.length-1)+' editable copies');
+      setStatus('Array along Curve · '+(guide.offsets.length-1)+(linked?' linked instances':' editable copies'));
       return true;
     }catch(error){owner.restore(before);setStatus('Array refused · '+error.message);return false;}
   }
@@ -762,6 +778,7 @@ reverseGuide.addEventListener('click',()=>{
   if(!previewArmed||!guidePlan)return;
   guideReversed=!guideReversed;updateGuidePlan();buildPreview();
 });
+linkGuide.addEventListener('change',syncEndTools);
 guideFollow.addEventListener('change',()=>{if(previewArmed&&guidePlan){updateGuidePlan();buildPreview();}});
 fitGuide.addEventListener('click',()=>{
   if(!previewArmed||!guidePlan)return;

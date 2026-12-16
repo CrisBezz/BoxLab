@@ -249,14 +249,20 @@ function detachLinkedObject(object) {
   delete object.instanceMatrix;
   return true;
 }
-function linkedDuplicateObject(sourceObject,{name=null,enterObjectMode=true}={}) {
+function linkedDuplicateObject(sourceObject,{name=null,enterObjectMode=true,worldTransform=null}={}) {
   if(sourceObject?.metalnessPaint||sourceObject?.opacityPaint||sourceObject?.roughnessPaint||sourceObject?.colourPaint||sourceObject?.glbPassthrough?.source==='boxlab'){if(status)status.textContent='Native UVs / colour paint currently support ordinary Duplicate only';return null;}
   if(!sourceObject||sourceObject.kind==='reference')return null;
+  const relative=worldTransform===null?null:canonicalLinkedPlacement(worldTransform);
+  if(worldTransform!==null&&!relative)return null;
   if(sourceObject.id===activeId)saveActive();
   const source=ensureLinkedSource(sourceObject);
   if(!source)return null;
-  const placement=matrixForInstance(sourceObject);
-  const evaluated=transformEditableMesh(source.mesh,placement)||sourceObject.mesh.clone();
+  const base=matrixForInstance(sourceObject);
+  const placement=canonicalLinkedPlacement(relative?relative.clone().multiply(base):base);
+  if(!placement)return null;
+  const evaluated=transformEditableMesh(source.mesh,placement);
+  if(!evaluated||evaluated.vertices.some(v=>![v.x,v.y,v.z].every(Number.isFinite)))return null;
+  const origin=relative&&sourceObject.origin?new THREE.Vector3().copy(sourceObject.origin).applyMatrix4(relative):sourceObject.origin;
   const copy=addObject(evaluated,name||nextDuplicateName(sourceObject.name),{
     settings:sourceObject.settings,
     visible:sourceObject.visible!==false,
@@ -264,7 +270,7 @@ function linkedDuplicateObject(sourceObject,{name=null,enterObjectMode=true}={})
     enterObjectMode,
     sourceId:sourceObject.sourceId,
     instanceMatrix:placement.elements,
-    origin:sourceObject.origin||null
+    origin:origin||null
   });
   return copy||null;
 }
@@ -280,8 +286,9 @@ function saveActive() {
     const source=linkedSources.get(object.sourceId);
     if(currentMode()==='object'){
       const placement=deriveInstancePlacement(source.mesh,live);
-      if(placement){
-        setInstanceMatrix(object,placement);
+      const persistedPlacement=canonicalLinkedPlacement(placement);
+      if(persistedPlacement){
+        setInstanceMatrix(object,persistedPlacement);
       }else{
         const local=localMeshFromWorld(live,matrixForInstance(object));
         if(local&&!meshesNear(local,source.mesh)){
@@ -307,6 +314,17 @@ function saveActive() {
   }
   object.settings = captureSettings();
   object.history = captureHistory();
+}
+
+// Affine frame inversion can leave a uniform homogeneous factor (e.g.
+// 1 + machine epsilon). Normalize before storing; keep the file validator strict.
+function canonicalLinkedPlacement(matrix) {
+  const a=matrix?.elements,w=a?.[15];
+  if(!a||a.length!==16||!a.every(Number.isFinite)||a[3]!==0||a[7]!==0||a[11]!==0||w===0)return null;
+  const out=matrix.clone();
+  if(w!==1){out.multiplyScalar(1/w);out.elements[15]=1;}
+  const det=out.determinant();
+  return out.elements.every(Number.isFinite)&&Number.isFinite(det)&&det!==0?out:null;
 }
 
 function activeShouldShow() {

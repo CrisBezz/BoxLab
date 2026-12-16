@@ -14,7 +14,8 @@ test('363 addObject can receive linked metadata before activation',()=>{
 test('363 linked duplicate is born linked before addObject activates it',()=>{
   const src=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');
   const block=src.slice(src.indexOf('function linkedDuplicateObject'),src.indexOf('function saveActive'));
-  assert.match(block,/const placement=matrixForInstance\(sourceObject\)/);
+  assert.match(block,/const base=matrixForInstance\(sourceObject\)/);
+  assert.match(block,/const placement=canonicalLinkedPlacement\(relative\?relative\.clone\(\)\.multiply\(base\):base\)/);
   assert.match(block,/transformEditableMesh\(source\.mesh,placement\)/);
   assert.match(block,/sourceId:sourceObject\.sourceId/);
   assert.match(block,/instanceMatrix:placement\.elements/);
