@@ -82,6 +82,7 @@ const xrayVisibleWireMaterial=new THREE.MeshBasicMaterial({color:0xf1f6fb,wirefr
 function clearRenderChildren(body){body?.userData?.boxlabRetopoCleanup?.();if(body?.userData)delete body.userData.boxlabRetopoCleanup;[...body.children].forEach(child=>{if(child?.userData?.boxlabColourPaintDispose){child.userData.boxlabColourPaintDispose();}else if(child?.userData?.boxlabUVImageDispose){child.userData.boxlabUVImageDispose();}else if(child?.userData?.boxlabUVCheckerDispose){child.userData.boxlabUVCheckerDispose();}else if(child?.userData?.boxlabRenderOverlay){body.remove(child);child.material?.dispose?.();if(child.userData.kind==='boxlab-curve-outline')child.geometry.dispose();}});}
 // A Curve outline has no triangles. Its stroke is part of the object
 // display, not a cage overlay, so Object mode and cage visibility don't erase it.
+let editedCurveId=null;
 function addCurveOutline(body,object,mesh,active){
   if(object?.curveProfile?.version!==1||object.curveProfile.output==='balloon'||object.visible===false||
     !mesh?.looseEdges?.size||mesh.faces?.length)return;
@@ -97,6 +98,7 @@ function addCurveOutline(body,object,mesh,active){
     toneMapped:false,depthWrite:false,depthTest:!active
   }));
   stroke.name='BoxLab Curve outline';
+  stroke.visible=object.id!==editedCurveId;
   stroke.userData={kind:'boxlab-curve-outline',boxlabRenderOverlay:true,objectId:object.id,active};
   stroke.renderOrder=active?24:3;
   stroke.raycast=()=>{};
@@ -282,6 +284,13 @@ function applyMode(body){
 Object.assign(globalThis.__boxlabRenderModes ||= {},{
   apply:applyMode,
   clear:clearRenderChildren,
+  showCurveEdit(id=null){
+    const previous=editedCurveId;editedCurveId=id;
+    bridge()?.scene?.traverse(stroke=>{
+      const data=stroke.userData;
+      if(data?.kind==='boxlab-curve-outline'&&(data.objectId===previous||data.objectId===id))stroke.visible=data.objectId!==id;
+    });
+  },
   paintVisible:()=>['studio','solid','uvimage'].includes(mode),
   refreshStudio,
   facegroupView:()=>({...facegroupView}),

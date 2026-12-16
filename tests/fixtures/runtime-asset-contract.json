@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1383",
+      "url": "./src/drawer-ui.js?v=0.36.18.1384",
       "target": "src/drawer-ui.js",
-      "sha256": "d7d0fb20640d76b4a4dceab59b980165ec0d3f3a14e872d33f98068edb532cec"
+      "sha256": "5d9cb7f96b2d0abab2abf5e58fa3dad22776055a3fa91b642c639c4c9d5a3965"
     },
     {
       "owner": "index.html",
@@ -354,9 +354,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/primitive-ui.js?v=0.36.18.1356",
+      "url": "./src/primitive-ui.js?v=0.36.18.1384",
       "target": "src/primitive-ui.js",
-      "sha256": "c64c01cc003611eb7cc41ef418e0c2648dc923f5d0d5c20ff2c42eece9b1ae5b"
+      "sha256": "664c1a9bdf57557d2e3c3f0e69346ea7e21d814f8fa9fbd8591a37c0761e7fb8"
     },
     {
       "owner": "index.html",
@@ -378,15 +378,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1383",
+      "url": "./src/release-version.js?v=0.36.18.1384",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
     {
       "owner": "index.html",
-      "url": "./src/render-modes.js?v=0.36.18.1383",
+      "url": "./src/render-modes.js?v=0.36.18.1384",
       "target": "src/render-modes.js",
-      "sha256": "9ce6ed3428cec9df4bc8029a260571e3e216e7cffc808baf67861391a670f684"
+      "sha256": "749ed81557dec35fc03504e631d977cc9041e1832750f61a0168e0c2a7a9f798"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1383",
+      "url": "./face-workflow-layout.js?v=0.36.18.1384",
       "target": "src/face-workflow-layout.js",
-      "sha256": "5f8714ceb4e04deee0b9de50c193d11a4c6212951e791f0db95ff033f4666bf3"
+      "sha256": "87158951e1c612270528aa0612bdced6ee930d888970497bd523dbf2dc7c0d4d"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1383",
+      "url": "./release-version.js?v=0.36.18.1384",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2221,9 +2221,15 @@
     },
     {
       "owner": "src/curve-profile-ui.js",
-      "url": "./curve-profile-core.js?v=0.36.18.830",
+      "url": "./curve-profile-core.js?v=0.36.18.1384",
       "target": "src/curve-profile-core.js",
-      "sha256": "d19f8223947815693d6f2eaa3900ccc5669e6fcd7e3f26eaeb7267bc9ff87d5a"
+      "sha256": "467889a38a229c41ce75be769bd19041e2a1c44081317d41b0395297d4e19e27"
+    },
+    {
+      "owner": "src/curve-profile-ui.js",
+      "url": "./curve-viewport-edit.js?v=0.36.18.1384",
+      "target": "src/curve-viewport-edit.js",
+      "sha256": "0123a1ef59df5e23c5efde92d6dde9326ebef03a4fb1870b8e151ebebb52c9ee"
     },
     {
       "owner": "src/curve-profile-ui.js",
@@ -2239,10 +2245,10 @@
     },
     {
       "owner": "src/primitive-ui.js",
-      "url": "./curve-profile-ui.js?v=0.36.18.830",
+      "url": "./curve-profile-ui.js?v=0.36.18.1384",
       "target": "src/curve-profile-ui.js",
-      "sha256": "9c18b302117cce37551db5383c2adb77e3c7a3bf46c16a3865d339c1b86de47b",
-      "sourceVersion": "0.36.18.815"
+      "sha256": "abecab53b887ac3a31bdbcd352c81aff4aa730b21b7e8b7ada58da851a125578",
+      "sourceVersion": "0.36.18.1384"
     },
     {
       "owner": "index.html",
@@ -3332,9 +3338,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1383",
+      "url": "./src/shell-comparison.js?v=0.36.18.1384",
       "target": "src/shell-comparison.js",
-      "sha256": "c5e85e26c611599ad9829181f5bc73a89df3ac5fc187d8e86b8d2abf6a3316a4"
+      "sha256": "00dd698f3ae2bffa5b4bbc0f1da8749c7250eb4a7abe42c1f23e33c85b0bd463"
     },
     {
       "owner": "src/main.js",

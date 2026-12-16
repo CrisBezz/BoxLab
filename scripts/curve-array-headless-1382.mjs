@@ -189,5 +189,86 @@ try{
  await page.waitForFunction(()=>__boxlabObjectManager.objects.length===5&&__boxlabHistory.undoStack.length===0);
  assert.deepEqual(await layout(),{...loopApplied,undo:0});
  console.log('Closed Curve Array: even lap, reverse, exact step and closing step, no seam duplicate, turning, Undo/Redo and Save/Open PASS');
+ // The new editor must work on the 3D viewport, not in the drawing pad.
+ await open('array-along-curve-1379.boxlab',file);
+ const showCurveModifiers=async()=>{
+  if(!await page.locator('#objectBrowserPanel').isVisible())await page.locator('#objectBrowserBtn').tap();
+  if(!await page.locator('#modifiersDrawer').evaluate(el=>el.open))await page.locator('#modifiersDrawer > summary').tap();
+ };
+ if(!await page.locator('#objectBrowserPanel').isVisible())await page.locator('#objectBrowserBtn').tap();
+ await curveRow.locator('.outliner-name').tap();
+ await showCurveModifiers();
+ const editCurve=page.getByRole('button',{name:'Edit Curve',exact:true});
+ const panel=page.locator('#curveProfilePanel'),handles=page.locator('#curveWorldHandles');
+ const action=name=>panel.locator('[data-curve-action="'+name+'"]');
+ const curveState=()=>page.evaluate(()=>({curve:__boxlabObjectManager.getObject(2).curveProfile,mesh:__boxlabObjectManager.getObject(2).mesh.vertices.map(v=>v.toArray()),undo:__boxlabHistory.undoStack.length}));
+ const originalCurve=await curveState();
+ await editCurve.tap();await handles.waitFor();
+ assert(await page.locator('#totalGizmo').isHidden(),'object gizmo cannot cover curve handles');
+ assert.equal(await page.locator('#curveProfilePad').count(),0);
+ const preview=()=>page.evaluate(()=>{
+  const view=__boxlabBridgeState.scene.getObjectByName('BoxLab Curve edit preview');
+  return [...view.geometry.getAttribute('instanceStart').data.array];
+ });
+ const start=await preview();
+ near(start[0],originalCurve.mesh[0][0]);near(start[1],originalCurve.mesh[0][1]);
+ const hit=handles.locator('[data-curve-world-point="1"] .curve-hit');
+ const centre=async()=>{
+  await hit.waitFor();
+  await hit.evaluate(el=>{if(!el.parentElement.hasAttribute('transform'))throw Error('Unprojected curve handle');});
+  const b=await hit.boundingBox();assert(b&&b.width>=32&&b.height>=32);
+  return {x:b.x+b.width/2,y:b.y+b.height/2};
+ };
+ const input=await page.context().newCDPSession(page);
+ const coords=await centre();
+ assert(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.classList.contains('curve-hit'),coords),'curve handle is the actual viewport hit target');
+ const touch=(type,x,y)=>input.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x,y}]});
+ const pen=(type,x,y)=>input.send('Input.dispatchMouseEvent',{type,x,y,pointerType:'pen',button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1,force:type==='mouseReleased'?0:.5});
+ await touch('touchStart',coords.x,coords.y);
+ await touch('touchMove',coords.x+38,coords.y-35);
+ await page.waitForFunction(()=>document.querySelector('#curveWorldHandles [data-dragging]')&&document.querySelector('#curveProfilePanel [data-curve-action="apply"]').disabled);
+ assert.notDeepEqual(await preview(),start,'touch shows the reshape before lift');
+ assert.deepEqual(await curveState(),originalCurve,'the live viewport edit does not write the scene');
+ await touch('touchEnd');
+ const moved=await centre();assert(Math.hypot(moved.x-coords.x,moved.y-coords.y)>30);
+ await action('undo').tap();assert.deepEqual(await preview(),start);
+ const cancelled=await centre();
+ await touch('touchStart',cancelled.x,cancelled.y);
+ await touch('touchMove',cancelled.x+25,cancelled.y-20);
+ await touch('touchCancel');
+ await page.waitForFunction(()=>!document.querySelector('#curveWorldHandles [data-dragging]'));
+ assert.deepEqual(await preview(),start,'pointer cancellation restores the private curve');
+ await action('cancel').tap();await handles.waitFor({state:'detached'});
+ assert.deepEqual(await curveState(),originalCurve);
+ await display({id:2,active:true,segments:16,weight:3.6,depthTest:false});
+ await showCurveModifiers();
+ await editCurve.tap();await handles.waitFor();
+ const angle=await page.evaluate(()=>__boxlabBridgeState.camera.position.toArray());
+ // Orbit empty viewport while the editing session stays open.
+ await touch('touchStart',850,620);
+ for(let i=1;i<=5;i++)await touch('touchMove',850+i*22,620+i*5);
+ await touch('touchEnd');
+ await page.waitForFunction(angle=>__boxlabBridgeState.camera.position.toArray().some((v,i)=>Math.abs(v-angle[i])>.001),angle);
+ const pt=await centre();
+ await pen('mousePressed',pt.x,pt.y);
+ await pen('mouseMoved',pt.x+26,pt.y-51);
+ await pen('mouseReleased',pt.x+26,pt.y-51);
+ await action('apply').tap();await handles.waitFor({state:'detached'});
+ const changed=await curveState();
+ assert.equal(changed.undo,originalCurve.undo+1);
+ assert(changed.curve.spatial);
+ assert(changed.mesh.some(p=>Math.abs(p[2]-originalCurve.mesh[0][2])>.01),'Pencil moves the curve out of its original plane');
+ for(const axis of [0,1,2]){
+  near(changed.mesh[0][axis],originalCurve.mesh[0][axis]);near(changed.mesh.at(-1)[axis],originalCurve.mesh.at(-1)[axis]);
+ }
+ await page.locator('#undoBtn').tap();assert.deepEqual(await curveState(),originalCurve);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await curveState(),changed);
+ if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
+ const [editedDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
+ if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+ await open('Spatial Curve result.boxlab',await fs.readFile(await editedDownload.path()));
+ assert.deepEqual(await curveState(),{...changed,undo:0});
+ assert(await page.evaluate(()=>__boxlabCurveProfile.eligible()),'reopened curve remains editable');
+ console.log('Viewport Curve: touch/Pencil, live private preview, orbit for depth, Cancel and stroke cancellation, Apply, Undo/Redo, Save/Open PASS');
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
