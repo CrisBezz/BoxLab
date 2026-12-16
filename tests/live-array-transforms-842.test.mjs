@@ -120,3 +120,16 @@ test('1379 Curve guide samples equal path lengths without smoothing twice or mov
  mesh.looseEdges=new Set([mesh.edgeKey(0,1),mesh.edgeKey(0,2)]);
  assert.equal(c.traceCurveGuide(object),null);
 });
+test('1382 closed guide fits around the loop without duplicating the start',()=>{
+ const c={THREE};vm.createContext(c);
+ vm.runInContext(ui.slice(ui.indexOf('function traceCurveGuide('),ui.indexOf('function guideSourceAllowed(')),c);
+ const mesh=new EditableMesh([[2,3,0],[6,3,0],[6,5,0],[2,5,0]],[]);
+ mesh.looseEdges=new Set([mesh.edgeKey(0,1),mesh.edgeKey(1,2),mesh.edgeKey(2,3),mesh.edgeKey(3,0)]);
+ const rail={curveProfile:{version:1,closed:true},mesh},trace=c.traceCurveGuide(rail);
+ assert.equal(trace.length,12);assert.equal(c.fittedGuideStep(trace,4),3);
+ assert.deepEqual(Array.from(c.distributeAlongGuide(trace,4),p=>p.toArray()),[[0,0,0],[3,0,0],[4,2,0],[1,2,0]]);
+ assert.equal(c.exactGuideCount(12,3,true),4);assert.equal(c.exactGuideCount(12,5,true),3);assert.equal(c.exactGuideCount(12,12,true),null);
+ assert.deepEqual(Array.from(c.distributeAlongGuide(trace,3,5),p=>p.toArray()),[[0,0,0],[4,1,0],[0,2,0]]);
+ assert.deepEqual(Array.from(c.distributeAlongGuide(c.reverseGuideTrace(trace),4),p=>p.toArray()),[[0,0,0],[1,2,0],[4,2,0],[3,0,0]]);
+ mesh.looseEdges.delete(mesh.edgeKey(3,0));assert.equal(c.traceCurveGuide(rail),null);
+});

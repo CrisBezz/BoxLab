@@ -141,24 +141,25 @@ let endpoint=new THREE.Vector3(2.5,0,0);
 let preview=null,previewArmed=false,previewObjectId=null,endpointDrag=null;
 
 function traceCurveGuide(object){
-  const profile=object?.curveProfile,mesh=object?.mesh,points=mesh?.vertices;
-  if(profile?.version!==1||profile.closed||profile.output==='balloon'||object.visible===false||
+  const profile=object?.curveProfile,mesh=object?.mesh,points=mesh?.vertices,closed=!!profile?.closed;
+  if(profile?.version!==1||profile.output==='balloon'||object.visible===false||
      object.sourceId||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||
-     !points||points.length<2||points.length>129||mesh.faces?.length||mesh.looseEdges?.size!==points.length-1)return null;
-  const lengths=[0],origin=points[0];
-  for(let i=1;i<points.length;i++){
-    if(!mesh.looseEdges.has(mesh.edgeKey(i-1,i)))return null;
-    const length=points[i].distanceTo(points[i-1]),total=lengths[i-1]+length;
+     !points||points.length<(closed?3:2)||points.length>129||mesh.faces?.length||mesh.looseEdges?.size!==points.length-(closed?0:1))return null;
+  const lengths=[0],origin=points[0],path=closed?[...points,origin]:points;
+  for(let i=1;i<path.length;i++){
+    if(!mesh.looseEdges.has(mesh.edgeKey(i-1,i%points.length)))return null;
+    const length=path[i].distanceTo(path[i-1]),total=lengths[i-1]+length;
     if(!Number.isFinite(total)||length<1e-8||total>1e6)return null;
     lengths.push(total);
   }
-  return {lengths,points:points.map(p=>p.clone().sub(origin)),length:lengths.at(-1)};
+  return {closed,lengths,points:path.map(p=>p.clone().sub(origin)),length:lengths.at(-1)};
 }
+function fittedGuideStep(trace,total){return trace.length/(trace.closed?total:total-1);}
 function distributeAlongGuide(trace,total,pitch=null,tangents=null){
   const {points,lengths,length}=trace;
   let segment=1;
   return Array.from({length:total},(_,i)=>{
-    const distance=pitch===null?length*i/(total-1):Math.min(length,pitch*i);
+    const distance=Math.min(length,(pitch??fittedGuideStep(trace,total))*i);
     while(segment<lengths.length-1&&lengths[segment]<distance)segment++;
     const vertexTolerance=Math.min(1e-8,(lengths[segment]-lengths[segment-1])*.1);
     const forward=segment<lengths.length-1&&Math.abs(distance-lengths[segment])<=vertexTolerance?segment+1:segment;
@@ -181,11 +182,12 @@ function planarGuideTurns(points,tangents){
 }
 function reverseGuideTrace(trace){
   const end=trace.points.at(-1),length=trace.length;
-  return {length,points:trace.points.slice().reverse().map(p=>p.clone().sub(end)),lengths:trace.lengths.slice().reverse().map(s=>length-s)};
+  return {closed:trace.closed,length,points:trace.points.slice().reverse().map(p=>p.clone().sub(end)),lengths:trace.lengths.slice().reverse().map(s=>length-s)};
 }
-function exactGuideCount(length,step){
+function exactGuideCount(length,step,closed=false){
   if(!Number.isFinite(step)||step<1e-5||step>length)return null;
-  const count=Math.floor(length/step+1e-9)+1;
+  const ratio=length/step;
+  const count=closed?Math.ceil(ratio-1e-9):Math.floor(ratio+1e-9)+1;
   return count>=2&&count<=12?count:null;
 }
 function guideSourceAllowed(o){
@@ -199,7 +201,7 @@ function initializeGuides(object){
   const options=[option('Straight (no guide)','')];
   if(guideSourceAllowed(object)){
     for(const guide of manager()?.objects||[]){
-      if(guide.id!==object.id&&traceCurveGuide(guide))options.push(option(guide.name||'Open Curve',String(guide.id)));
+      if(guide.id!==object.id&&traceCurveGuide(guide))options.push(option(guide.name||(guide.curveProfile.closed?'Closed Curve':'Open Curve'),String(guide.id)));
     }
   }
   guideSelect.replaceChildren(...options);guideSelect.value='';
@@ -213,7 +215,7 @@ function updateGuidePlan(){
   if(!trace)return;
   if(guideReversed)trace=reverseGuideTrace(trace);
   if(guidePitch!==null){
-    const total=exactGuideCount(trace.length,guidePitch);
+    const total=exactGuideCount(trace.length,guidePitch,trace.closed);
     if(!total)return;
     countInput.value=String(total);previousCount=total;syncCount();
   }
@@ -311,9 +313,11 @@ function syncEndTools(){
   directionPanel.hidden=dimensions.hidden=along;
   controls.querySelector('#linearArrayLiveLabel').style.display=along?'none':'';
   alongHint.hidden=alongControls.hidden=!along;
-  const pitch=guidePlan?(guidePitch??guidePlan.length/(count()-1)):null;
+  const pitch=guidePlan?(guidePitch??fittedGuideStep(guidePlan,count())):null;
   const unused=guidePlan?Math.max(0,guidePlan.length-(count()-1)*pitch):0;
-  alongHint.textContent=guidePlan?'Path: '+displayLength(guidePlan.length)+' units · '+displayLength(pitch)+' between copies along the curve'+(unused>1e-6?' · '+displayLength(unused)+' unused at end':'')+(guidePlan.orient?' · copies turn along the curve.':' · copies keep their orientation.'):'The selected open Curve is no longer available.';
+  const tail=guidePlan?.closed?' · closing step '+displayLength(unused):unused>1e-6?' · '+displayLength(unused)+' unused at end':'';
+  alongHint.textContent=guidePlan?(guidePlan.closed?'Loop: ':'Path: ')+displayLength(guidePlan.length)+' units · '+displayLength(pitch)+' between copies along the curve'+tail+(guidePlan.orient?' · copies turn along the curve.':' · copies keep their orientation.'):'The selected Curve is no longer available.';
+  fitGuide.textContent=guidePlan?.closed?'Fit Count Around Loop':'Fit Count to Ends';
   if(document.activeElement!==guidePitchInput)guidePitchInput.value=pitch===null?'':displayLength(pitch);
   guideFollow.disabled=!guidePlan?.turns;
   followHint.textContent=guidePlan?.turns?'The first block keeps its heading. Copies rotate with the direction of the guide.':'Turning needs a planar Curve without an ambiguous straight reversal.';
@@ -764,8 +768,8 @@ fitGuide.addEventListener('click',()=>{
 guidePitchInput.addEventListener('change',()=>{
   if(!previewArmed||!guidePlan)return;
   const input=guidePitchInput.value.trim(),value=Number(input);
-  if(!input||!exactGuideCount(guidePlan.length,value)){
-    guidePitchInput.value=displayLength(guidePitch??guidePlan.length/(count()-1));
+  if(!input||!exactGuideCount(guidePlan.length,value,guidePlan.closed)){
+    guidePitchInput.value=displayLength(guidePitch??fittedGuideStep(guidePlan,count()));
     setStatus('Enter a Curve step that fits 2 to 12 placements.');return;
   }
   guidePitch=value;guidePitchInput.value=displayLength(value);updateGuidePlan();buildPreview();

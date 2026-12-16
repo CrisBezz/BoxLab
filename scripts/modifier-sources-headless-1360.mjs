@@ -205,6 +205,8 @@ try{
  assert.deepEqual(await readBoolean(),{...revealed,undo:0});
  // Start a clean scene and exercise the native linked transaction without
  // relying on the live Array or Boolean result as a linked source.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabSelectionBridge&&document.querySelector('#projectOpenBasicInput'));
  const grid=await page.request.get(origin+'/tests/fixtures/whole-mesh-refine-1339.boxlab');assert(grid.ok());
  await open('plain-grid.boxlab',await grid.body());
  await page.waitForFunction(()=>__boxlabBridgeState.mesh.vertices.length===225&&!__boxlabObjectManager.activeObject().booleanRecipe);
@@ -215,6 +217,7 @@ try{
  assert(await page.evaluate(()=>!!__boxlabObjectManager.linkedDuplicate()));
  assert(await page.evaluate(()=>!!__boxlabObjectManager.linkedDuplicate()));
  const linked=await links();assert.equal(linked.links.length,3);assert(linked.links.every(([,s])=>s&&s===linked.links[0][1]));
+ await page.evaluate(()=>__boxlabObjectSelection.select([__boxlabObjectManager.activeId]));
  await showModifiers();
  const unique=page.locator('#modifierMakeUnique');
  dismissConfirm=true;await unique.tap();assert.deepEqual(await links(),linked);
@@ -280,90 +283,6 @@ try{
  await page.evaluate(()=>{const m=__boxlabObjectManager;m.getObject(1).visible=true;m.activate(1);__boxlabObjectSelection.select([1,2]);});
  await page.waitForFunction(()=>document.querySelector('#modifierBalloonConvert').disabled);
  assert.match(await page.locator('#modifierBalloonHint').textContent(),/select just one/);
- const guideFixture=await page.request.get(origin+'/tests/fixtures/array-along-curve-1379.boxlab');assert(guideFixture.ok());
- const file=await guideFixture.body();await open('array-along-curve-1379.boxlab',file);
- await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Block · array source');
- const layout=()=>page.evaluate(()=>{
-  const m=__boxlabObjectManager;
-  return {objects:m.objects.map(o=>({id:o.id,source:o.sourceId??null,xyz:o.mesh.vertices.map(v=>v.toArray().map(n=>Math.round(n*1e10)/1e10||0))})),undo:__boxlabHistory.undoStack.length};
- });
- const original=await layout();
- const launchArray=()=>page.evaluate(()=>__boxlabObjectRadialSession.launch('Array'));
- const guide=page.locator('#linearArrayGuide');
- async function chooseGuide(){
-  assert(await launchArray());await guide.waitFor();
-  await guide.selectOption('2');
-  assert(await page.locator('#linearArraySpacing').isHidden());
-  await page.locator('#linearArrayCountMore').tap();await page.locator('#linearArrayCountMore').tap();
-  assert.match(await page.locator('#linearArrayAlongHint').textContent(),/between copies along the curve/);
- }
- await chooseGuide();
- const positions=await page.evaluate(()=>{
-  const scene=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
-  return scene.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe).map(o=>o.position.toArray());
- });
- assert.equal(positions.length,3);assert(positions[0][1]>positions.at(-1)[1]+.3,'preview visibly bends');
- const guideStep=page.locator('#linearArrayGuidePitch'),guideReverse=page.locator('#linearArrayReverseGuide');
- const guideFit=page.locator('#linearArrayFitGuide');
- const vertices=original.objects[1].xyz;
- const length=vertices.reduce((n,p,i)=>i?n+Math.hypot(...p.map((v,d)=>v-vertices[i-1][d])):0,0);
- const endX=()=>page.evaluate(()=>{
-  const scene=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
-  return scene.children.find(o=>o.userData.arrayEndpoint&&!o.material.wireframe).position.x;
- });
- assert(await guideFit.isDisabled());
- await guideReverse.tap();near(await endX(),-positions.at(-1)[0]);
- const step=length*.31;
- await set(guideStep,step);assert.equal(await page.locator('#linearArrayCount').inputValue(),'4');
- near(Number(await guideStep.inputValue()),step);
- assert.match(await page.locator('#linearArrayAlongHint').textContent(),/unused at end/);
- const fixedEnd=await endX();assert(fixedEnd> -positions.at(-1)[0]);
- await set(guideStep,length/30);near(Number(await guideStep.inputValue()),step);near(await endX(),fixedEnd);
- await guideFit.tap();near(await endX(),-positions.at(-1)[0]);
- await guideReverse.tap();near(await endX(),positions.at(-1)[0]);
- await set(guideStep,step);await page.locator('#linearArrayCountMore').tap();assert(await guideFit.isDisabled());
- near(Number(await guideStep.inputValue()),length/4);
- await page.locator('#linearArrayCountLess').tap();near(await endX(),positions.at(-1)[0]);
- assert.deepEqual(await layout(),original,'guide preview is private');
- await page.locator('#linearArrayCancelBtn').tap();assert.deepEqual(await layout(),original);
- await chooseGuide();
- const followCurve=page.locator('label:has(#linearArrayFollow)');
- await followCurve.tap();assert(await page.locator('#linearArrayFollow').isChecked());
- const oriented=await page.evaluate(()=>{
-  const scene=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
-  const fills=scene.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe);
-  return fills.map(o=>{o.updateMatrix();return {angle:o.quaternion.angleTo(new o.quaternion.constructor()),xyz:__boxlabBridgeState.mesh.vertices.map(v=>v.clone().applyMatrix4(o.matrix).toArray())};});
- });
- assert(oriented.some(p=>p.angle>.2));
- for(const [i,obj] of oriented.entries()){
-  for(let axis=0;axis<3;axis++){
-   const mid=(Math.min(...obj.xyz.map(p=>p[axis]))+Math.max(...obj.xyz.map(p=>p[axis])))/2;
-   const srcMid=(Math.min(...original.objects[0].xyz.map(p=>p[axis]))+Math.max(...original.objects[0].xyz.map(p=>p[axis])))/2;
-   near(mid,srcMid+positions[i][axis]);
-  }
- }
- await page.locator('#linearArrayApplyBtn').tap();const committed=await layout();
- assert.equal(committed.objects.length,5);assert.equal(committed.undo,original.undo+1);
- committed.objects[0].xyz.forEach((p,v)=>p.forEach((n,d)=>near(n,original.objects[0].xyz[v][d])));
- assert.deepEqual(committed.objects[1],original.objects[1]);
- for(const [i,copy] of committed.objects.slice(2).entries()){
-  assert.equal(copy.source,null);
-  copy.xyz.forEach((p,v)=>p.forEach((n,d)=>near(n,oriented[i].xyz[v][d])));
- }
- await page.locator('#undoBtn').tap();assert.deepEqual(await layout(),original);
- await page.locator('#redoBtn').tap();assert.deepEqual(await layout(),committed);
- if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
- const pendingGuideDownload=page.waitForEvent('download').catch(()=>null);
- await page.locator('#projectSaveBasicBtn').tap();
- const audit=await page.locator('#projectAuditResult').textContent();
- assert.match(audit,/download requested/,audit);
- const guideDownload=await pendingGuideDownload;assert(guideDownload,audit);
- const guideSaved=await fs.readFile(await guideDownload.path());
- if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
- await open('Array along Curve result.boxlab',guideSaved);
- await page.waitForFunction(()=>__boxlabObjectManager.objects.length===5&&__boxlabHistory.undoStack.length===0);
- assert.deepEqual(await layout(),{...committed,undo:0});
- console.log('Array along open Curve: reverse, exact step, fit-to-ends and orientation match editable copy preview and preserve source/guide, Cancel, Undo/Redo and Save/Open PASS');
  assert.deepEqual(errors,[]);
  assert(initialBalloon.objects[0].profile);
  console.log('Compact and tablet Brushes icons render; Modifiers launches existing Array, Curve and Boolean editors, with cancel, Convert/Undo, and guarded Bake. Linked Make Unique preserves placement and peer links; Cancel and Undo pass.');

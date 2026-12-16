@@ -55,6 +55,8 @@ jobs:
         run: node scripts/facegroup-pick-headless-1358.mjs
       - name: Test live Facegroup strokes and touch/Pencil hold-to-paint selection
         run: node scripts/selection-brushes-headless-1359.mjs
+      - name: Test Curve Array open and closed guides through real browser
+        run: node scripts/curve-array-headless-1382.mjs
       - name: Test Brushes graphics and live modifier source shortcuts
         run: node scripts/modifier-sources-headless-1360.mjs
       - name: Test Base Shear preview and Undo through touch and Pencil
