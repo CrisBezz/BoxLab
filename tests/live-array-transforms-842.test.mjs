@@ -104,6 +104,12 @@ test('1379 Curve guide samples equal path lengths without smoothing twice or mov
  const t=c.traceCurveGuide(object);assert.equal(t.length,6);
  const actual=c.distributeAlongGuide(t,4);assert.deepEqual(Array.from(actual,p=>p.toArray()),[[0,0,0],[2,0,0],[2,2,0],[2,4,0]]);
  assert.deepEqual(mesh.vertices.map(p=>p.toArray()),xyz);
+ const r=c.reverseGuideTrace(t);
+ assert.deepEqual(Array.from(c.distributeAlongGuide(r,3,2.5),p=>p.toArray()),[[0,0,0],[0,-2.5,0],[-1,-4,0]]);
+ assert.equal(c.exactGuideCount(6,2.5),3);
+ assert.equal(c.exactGuideCount(6,6),2);
+ assert.equal(c.exactGuideCount(6,6.1),null);
+ assert.equal(c.exactGuideCount(6,.1),null);
  assert.equal(c.traceCurveGuide({...object,curveProfile:{version:1,closed:true}}),null);
  mesh.looseEdges=new Set([mesh.edgeKey(0,1),mesh.edgeKey(0,2)]);
  assert.equal(c.traceCurveGuide(object),null);

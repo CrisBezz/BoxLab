@@ -24,6 +24,15 @@ controls.innerHTML=`
   <div class="boxlab-tool-session-title"><span>Array</span><span class="boxlab-tool-session-subtitle">END transforms</span></div>
   <label id="linearArrayGuideRow" class="toggle-row" hidden><span>Guide</span><select id="linearArrayGuide" style="min-height:40px;max-width:100%"></select></label>
   <div id="linearArrayAlongHint" class="drawer-hint" hidden></div>
+  <div id="linearArrayAlongControls" hidden>
+    <button id="linearArrayReverseGuide" type="button" aria-pressed="false" style="min-height:40px">Reverse Curve</button>
+    <label class="range-row">
+      <span>Step along Curve</span>
+      <input id="linearArrayGuidePitch" type="number" min="0.00001" step="any" inputmode="decimal" style="width:100%;min-height:40px;box-sizing:border-box"/>
+      <span>units</span>
+    </label>
+    <button id="linearArrayFitGuide" type="button" style="min-height:40px">Fit Count to Ends</button>
+  </div>
   <label id="linearArrayLiveLabel" class="toggle-row"><input id="linearArrayLive" type="checkbox"/><span>Live · keep one editable object</span></label>
   <div id="linearArrayEndTools" class="outliner-actions" style="grid-template-columns:repeat(3,1fr)" hidden>
     <button type="button" data-array-transform="move" class="active">Move END</button>
@@ -92,7 +101,11 @@ const guideRow=controls.querySelector('#linearArrayGuideRow');
 const alongHint=controls.querySelector('#linearArrayAlongHint');
 const directionPanel=controls.querySelector('#linearArrayDirection');
 const dimensions=controls.querySelector('#linearArrayDimensions');
-let guidePlan=null;
+const alongControls=controls.querySelector('#linearArrayAlongControls');
+const reverseGuide=controls.querySelector('#linearArrayReverseGuide');
+const guidePitchInput=controls.querySelector('#linearArrayGuidePitch');
+const fitGuide=controls.querySelector('#linearArrayFitGuide');
+let guidePlan=null,guidePitch=null,guideReversed=false;
 const applyButton=controls.querySelector('#linearArrayApplyBtn');
 const cancelButton=controls.querySelector('#linearArrayCancelBtn');
 const convertButton=controls.querySelector('#linearArrayConvertBtn');
@@ -137,14 +150,23 @@ function traceCurveGuide(object){
   }
   return {lengths,points:points.map(p=>p.clone().sub(origin)),length:lengths.at(-1)};
 }
-function distributeAlongGuide(trace,total){
+function distributeAlongGuide(trace,total,pitch=null){
   const {points,lengths,length}=trace;
   let segment=1;
   return Array.from({length:total},(_,i)=>{
-    const distance=length*i/(total-1);
+    const distance=pitch===null?length*i/(total-1):Math.min(length,pitch*i);
     while(segment<lengths.length-1&&lengths[segment]<distance)segment++;
     return points[segment-1].clone().lerp(points[segment],(distance-lengths[segment-1])/(lengths[segment]-lengths[segment-1]));
   });
+}
+function reverseGuideTrace(trace){
+  const end=trace.points.at(-1),length=trace.length;
+  return {length,points:trace.points.slice().reverse().map(p=>p.clone().sub(end)),lengths:trace.lengths.slice().reverse().map(s=>length-s)};
+}
+function exactGuideCount(length,step){
+  if(!Number.isFinite(step)||step<1e-5||step>length)return null;
+  const count=Math.floor(length/step+1e-9)+1;
+  return count>=2&&count<=12?count:null;
 }
 function guideSourceAllowed(o){
   return !!(o?.mesh?.faces?.length&&!o.sourceId&&!o.locked&&o.kind!=='reference'&&!o.arrayRecipe&&!o.booleanRecipe&&!o.curveProfile&&
@@ -152,7 +174,7 @@ function guideSourceAllowed(o){
     !o.colourPaint&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean));
 }
 function initializeGuides(object){
-  guidePlan=null;
+  guidePlan=null;guidePitch=null;guideReversed=false;
   const option=(text,value)=>{const el=document.createElement('option');el.textContent=text;el.value=value;return el;};
   const options=[option('Straight (no guide)','')];
   if(guideSourceAllowed(object)){
@@ -166,8 +188,17 @@ function initializeGuides(object){
 function updateGuidePlan(){
   guidePlan=null;
   if(!guideSelect.value||!guideSourceAllowed(activeObject()))return;
-  const guide=manager()?.objects?.find(o=>String(o.id)===guideSelect.value),trace=traceCurveGuide(guide);
-  if(trace)guidePlan={...trace,offsets:distributeAlongGuide(trace,count())};
+  const guide=manager()?.objects?.find(o=>String(o.id)===guideSelect.value);
+  let trace=traceCurveGuide(guide);
+  if(!trace)return;
+  if(guideReversed)trace=reverseGuideTrace(trace);
+  if(guidePitch!==null){
+    const total=exactGuideCount(trace.length,guidePitch);
+    if(!total)return;
+    countInput.value=String(total);previousCount=total;syncCount();
+  }
+  guidePlan={...trace,offsets:distributeAlongGuide(trace,count(),guidePitch)};
+
 }
 function manager(){return globalThis.__boxlabObjectManager;}
 function state(){return globalThis.__boxlabBridgeState;}
@@ -205,6 +236,7 @@ function changeCount(){
       return;
     }
   }
+  if(guideSelect.value&&total!==previousCount)guidePitch=null;
   previousCount=total;syncCount();updateGuidePlan();buildPreview();
 }
 function endpointLength(){return endpoint.length();}
@@ -255,8 +287,14 @@ function syncEndTools(){
   const along=!!guideSelect.value;
   directionPanel.hidden=dimensions.hidden=along;
   controls.querySelector('#linearArrayLiveLabel').style.display=along?'none':'';
-  alongHint.hidden=!along;
-  alongHint.textContent=guidePlan?'Path: '+displayLength(guidePlan.length)+' units · '+displayLength(guidePlan.length/(count()-1))+' between copies along the curve · copies keep their orientation.':'The selected open Curve is no longer available.';
+  alongHint.hidden=alongControls.hidden=!along;
+  const pitch=guidePlan?(guidePitch??guidePlan.length/(count()-1)):null;
+  const unused=guidePlan?Math.max(0,guidePlan.length-(count()-1)*pitch):0;
+  alongHint.textContent=guidePlan?'Path: '+displayLength(guidePlan.length)+' units · '+displayLength(pitch)+' between copies along the curve'+(unused>1e-6?' · '+displayLength(unused)+' unused at end':'')+' · copies keep their orientation.':'The selected open Curve is no longer available.';
+  if(document.activeElement!==guidePitchInput)guidePitchInput.value=pitch===null?'':displayLength(pitch);
+  reverseGuide.disabled=!guidePlan;guidePitchInput.disabled=!guidePlan;fitGuide.disabled=!guidePlan||guidePitch===null;
+  reverseGuide.setAttribute('aria-pressed',String(guideReversed));
+  reverseGuide.textContent=guideReversed?'Restore Curve Direction':'Reverse Curve';
   applyButton.disabled=along&&!guidePlan;
   if(endpointHint)endpointHint.hidden=along;
   reverseButton.disabled=endpoint.lengthSq()<1e-16;
@@ -676,9 +714,28 @@ for(const [input,isSpacing] of [[spacingInput,true],[spanInput,false]]){
 guideSelect.addEventListener('change',()=>{
   if(!previewArmed)return;
   endEndpointDrag();
+  guidePitch=null;guideReversed=false;
   if(guideSelect.value){liveInput.checked=false;endTransform='move';endRotation=[0,0,0];endScale=[1,1,1];}
   updateGuidePlan();buildPreview();
 });
+reverseGuide.addEventListener('click',()=>{
+  if(!previewArmed||!guidePlan)return;
+  guideReversed=!guideReversed;updateGuidePlan();buildPreview();
+});
+fitGuide.addEventListener('click',()=>{
+  if(!previewArmed||!guidePlan)return;
+  guidePitch=null;updateGuidePlan();buildPreview();
+});
+guidePitchInput.addEventListener('change',()=>{
+  if(!previewArmed||!guidePlan)return;
+  const input=guidePitchInput.value.trim(),value=Number(input);
+  if(!input||!exactGuideCount(guidePlan.length,value)){
+    guidePitchInput.value=displayLength(guidePitch??guidePlan.length/(count()-1));
+    setStatus('Enter a Curve step that fits 2 to 12 placements.');return;
+  }
+  guidePitch=value;guidePitchInput.value=displayLength(value);updateGuidePlan();buildPreview();
+});
+guidePitchInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();guidePitchInput.blur();}});
 function setArrayGap(gap){
   if(!previewArmed)return;
   endEndpointDrag();

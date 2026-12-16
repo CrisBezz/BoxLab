@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, after .1353. [Exact .1328–.1353 volume](docs/archive/2026-12-15-build-1353/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
+## 2026-12-16 — .1380 M11 Curve Array direction and step
+Reverse Curve uses the opposite traversal with the first object still fixed. Step along Curve places up to 12 objects at exact arc-length intervals; unused tail is shown. Fit Count to Ends or changing Count returns to full-span spacing. Existing native editable copies and Undo/Save remain unchanged. All 3,895 local tests and the full touch/Pencil browser regression passed, including reverse direction, invalid step, fit, native Save/Open and Undo/Redo. Hosted and iPad checks pending.
+
 ## 2026-12-16 — .1379 M11 Array along Curve
 The native Array panel uses the sampled edges of a visible, open Curve as a guide, spaces editable copies evenly along its length, and preserves their orientation. Original mesh remains at the first position, guide is unchanged, and Apply uses existing Add and scene Undo. No new project fields or ongoing guide linkage. All 3,895 local tests, 23 protected topology checks and the full touch/Pencil browser regression passed. The editable-copy route replaced a linked prototype that could not pass the native Save/Open validation. Hosted and iPad checks pending.
 
