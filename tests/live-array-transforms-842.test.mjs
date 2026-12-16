@@ -45,11 +45,11 @@ function pointerFixture(transform='rotate',axis='z'){
  const control={enabled:true},canvas={getBoundingClientRect:()=>({left:0,top:0,width:1000,height:700}),setPointerCapture(){},hasPointerCapture:()=>true,releasePointerCapture(){}};
  const c={THREE,preview:null,previewArmed:true,previewObjectId:1,endpointDrag:null,sessionSource:null,hiddenResult:null,sessionPlacement:new THREE.Matrix4(),endpoint:new THREE.Vector3(4,0,0),endRotation:[0,0,0],endScale:[1,1,1],endTransform:transform,moveMode:axis,liveInput:{checked:true},canvas,
  raycaster:new THREE.Raycaster(),pointer:new THREE.Vector2(),arrayItemMatrix,sourceMesh:()=>source,activeObject:()=>({id:1,mesh:source}),state:()=>({scene,camera}),camera:()=>camera,orbitControls:()=>control,count:()=>4,localEndpoint:()=>c.endpoint.clone(),transformOptions:()=>({rotation:c.endRotation,scale:c.endScale,placement:c.sessionPlacement.elements}),endpointCentre:()=>c.endpoint.clone(),axisVector:axis=>new THREE.Vector3(...({x:[1,0,0],y:[0,1,0],z:[0,0,1]}[axis])),syncEndTools(){},setStatus(){},endpointText:()=>'',cancelPreview(){throw Error('unexpected cancel');}};
- c.endAxis=c.axisVector;c.document={activeElement:null};c.spacingInput={value:''};c.spanOut={textContent:''};vm.createContext(c);
+ c.endAxis=c.axisVector;c.document={activeElement:null};c.spacingInput={value:''};c.spanInput={value:''};vm.createContext(c);
  vm.runInContext(ui.slice(ui.indexOf('const displayLength='),ui.indexOf('function resizeEndpoint(')),c);
  vm.runInContext(ui.slice(ui.indexOf('function disposePreview(){'),ui.indexOf('function toolSession(){'))+ui.slice(ui.indexOf('function endEndpointDrag(){'),ui.indexOf('function restoreResult(){'))+ui.slice(ui.indexOf('function buildPreview(){'),ui.indexOf('function sync(){')),c);
  c.buildPreview();scene.updateMatrixWorld(true);
- assert.equal(c.spacingInput.value,'1.3333333');assert.equal(c.spanOut.textContent,'First to last: 4 units');
+ assert.equal(c.spacingInput.value,'1.3333333');assert.equal(c.spanInput.value,'4');
  const event=(point,id=10)=>{const p=point.clone().project(camera);return{target:canvas,pointerId:id,pointerType:'pen',isPrimary:true,button:0,clientX:(p.x+1)*500,clientY:(1-p.y)*350,preventDefault(){},stopPropagation(){},stopImmediatePropagation(){}};};
  return{c,scene,camera,source,control,event};
 }

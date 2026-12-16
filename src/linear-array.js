@@ -35,6 +35,7 @@ controls.innerHTML=`
     <button type="button" data-array-move="y">Y</button>
     <button type="button" data-array-move="z">Z</button>
   </div>
+  <button id="linearArrayReverseBtn" type="button" style="min-height:40px">Reverse Direction</button>
   <div class="boxlab-tool-session-section">Copies</div>
   <label class="range-row">
     <span>Count</span>
@@ -51,11 +52,16 @@ controls.innerHTML=`
     <span>units</span>
   </label>
   <label class="toggle-row"><input id="linearArrayKeepSpacing" type="checkbox"/><span>Keep spacing when Count changes</span></label>
-  <small id="linearArraySpan" class="drawer-hint">First to last</small>
+  <label class="range-row">
+    <span>First to last</span>
+    <input id="linearArraySpan" type="number" min="0.00001" max="1000000" step="any" inputmode="decimal" style="width:100%;min-height:40px;box-sizing:border-box"/>
+    <span>units</span>
+  </label>
   <div id="linearArrayTransformValues" hidden style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
     ${['x','y','z'].map(axis=>`<label style="font-size:10px">${axis.toUpperCase()} <input data-array-value="${axis}" type="number" step="1" style="width:64px;font-size:11px"/></label>`).join('')}
   </div>
   <div class="drawer-hint">Drag the END copy. X/Y/Z places it on that axis; Free allows a free endpoint or arrow-constrained movement.</div>
+  <button id="linearArrayResetEndBtn" type="button" hidden style="min-height:40px">Reset END Rotation &amp; Scale</button>
   <button id="linearArraySourceBtn" type="button" hidden title="Edit the original mesh while retaining this preview’s count and END transforms.">Edit Source</button>
   <button id="linearArrayConvertBtn" type="button" hidden title="Keep this preview as one ordinary mesh. Undo restores the Live Array.">Convert to Mesh</button>
   <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
@@ -75,7 +81,9 @@ const liveInput=controls.querySelector('#linearArrayLive');
 const countOut=controls.querySelector('#linearArrayCountOut');
 const spacingInput=controls.querySelector('#linearArraySpacing');
 const keepSpacing=controls.querySelector('#linearArrayKeepSpacing');
-const spanOut=controls.querySelector('#linearArraySpan');
+const spanInput=controls.querySelector('#linearArraySpan');
+const reverseButton=controls.querySelector('#linearArrayReverseBtn');
+const resetEndButton=controls.querySelector('#linearArrayResetEndBtn');
 const countLess=controls.querySelector('#linearArrayCountLess'),countMore=controls.querySelector('#linearArrayCountMore');
 let previousCount=2;
 const endpointHint=controls.querySelector('.drawer-hint');
@@ -108,7 +116,7 @@ const displayLength=value=>String(Number(value.toPrecision(8)));
 function syncSpacing(force=false){
   const length=endpoint.length();
   if(force||document.activeElement!==spacingInput)spacingInput.value=displayLength(length/(count()-1));
-  spanOut.textContent='First to last: '+displayLength(length)+' units';
+  if(force||document.activeElement!==spanInput)spanInput.value=displayLength(length);
 }
 function resizeEndpoint(length){
   if(!Number.isFinite(length)||length<1e-5||length>1e6)return false;
@@ -145,6 +153,9 @@ function syncEndTools(){
   if(sourceButton)sourceButton.hidden=!live||!activeObject()?.arrayRecipe;
   if(endpointHint)endpointHint.textContent=endTransform==='rotate'?'Drag the END rotation ring · XYZ values are degrees · rotation grows from original to END.':endTransform==='scale'?'Drag END for uniform scale in Free, or an axis cube · XYZ values are scale factors · size grows from original to END.':'Drag the END copy. X/Y/Z places it on that axis; Free allows a free endpoint or arrow-constrained movement.';
   if(endTools)endTools.hidden=!live;
+  reverseButton.disabled=endpoint.lengthSq()<1e-16;
+  resetEndButton.hidden=!live;
+  resetEndButton.disabled=endRotation.every(v=>v===0)&&endScale.every(v=>v===1);
   if(transformValues)transformValues.hidden=!live||endTransform==='move';
   transformButtons.forEach(b=>b.classList.toggle('active',b.dataset.arrayTransform===endTransform));
   moveButtons.forEach(b=>{b.hidden=endTransform==='rotate'&&b.dataset.arrayMove==='free';b.classList.toggle('active',b.dataset.arrayMove===moveMode);});
@@ -519,15 +530,30 @@ for(const [button,delta] of [[countLess,-1],[countMore,1]])button.addEventListen
   endEndpointDrag();
   countInput.value=String(count()+delta);changeCount();
 });
-spacingInput.addEventListener('change',()=>{
-  if(!previewArmed)return;
+for(const [input,isSpacing] of [[spacingInput,true],[spanInput,false]]){
+  input.addEventListener('change',()=>{
+    if(!previewArmed)return;
+    endEndpointDrag();
+    if(!input.value.trim()||!resizeEndpoint(Number(input.value)*(isSpacing?count()-1:1))){
+      syncSpacing(true);setStatus(isSpacing?'Enter a positive spacing within the supported range.':'Enter a positive first-to-last span within the supported range.');
+      return;
+    }
+    syncSpacing(true);buildPreview();
+  });
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}});
+}
+reverseButton.addEventListener('click',()=>{
+  if(!previewArmed||reverseButton.disabled)return;
   endEndpointDrag();
-  if(!spacingInput.value.trim()||!resizeEndpoint(Number(spacingInput.value)*(count()-1))){
-    syncSpacing(true);setStatus('Enter a positive spacing within the supported range.');return;
-  }
-  syncSpacing(true);buildPreview();
+  endpoint.negate();
+  buildPreview();
 });
-spacingInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();spacingInput.blur();}});
+resetEndButton.addEventListener('click',()=>{
+  if(!previewArmed||!liveInput.checked||resetEndButton.disabled)return;
+  endEndpointDrag();
+  endRotation=[0,0,0];endScale=[1,1,1];
+  buildPreview();
+});
 document.addEventListener('pointerdown',beginEndpointDrag,true);
 canvas?.addEventListener('pointermove',moveEndpointDrag,true);
 canvas?.addEventListener('pointerup',finishEndpointDrag,true);
