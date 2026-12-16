@@ -22,6 +22,61 @@ try{
   const m=__boxlabObjectManager;
   return {objects:m.objects.map(o=>({id:o.id,source:o.sourceId??null,xyz:o.mesh.vertices.map(v=>v.toArray().map(n=>Math.round(n*1e10)/1e10||0))})),undo:__boxlabHistory.undoStack.length};
  });
+ const outline=()=>page.evaluate(()=>{
+  const records=[];
+  __boxlabBridgeState.scene.traverseVisible(o=>{
+   if(o.userData?.kind!=='boxlab-curve-outline')return;
+   records.push({id:o.userData.objectId,active:o.userData.active,segments:o.geometry.getAttribute('instanceStart').count,weight:o.material.linewidth,depthTest:o.material.depthTest});
+  });
+  return records;
+ });
+ const display=async expectations=>{
+  await page.waitForFunction(expected=>{
+   const active=[];
+   __boxlabBridgeState.scene.traverseVisible(o=>{if(o.userData?.kind==='boxlab-curve-outline')active.push(o.userData.active);});
+   return expected===null?active.length===0:active.length===1&&active[0]===expected;
+  },expectations?.active??null,{timeout:5000});
+  const records=await outline();assert.deepEqual(records,expectations?[expectations]:[]);
+ };
+ const rasterGuide=active=>page.evaluate(active=>{
+  const {renderer,scene,camera}=__boxlabBridgeState,points=__boxlabObjectManager.getObject(2).mesh.vertices;
+  renderer.render(scene,camera);
+  const source=renderer.domElement,probe=document.createElement('canvas');
+  probe.width=source.width;probe.height=source.height;
+  const ctx=probe.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0);
+  for(let i=1;i<points.length;i++){
+   const p=points[i-1].clone().lerp(points[i],.5).project(camera);
+   if(Math.abs(p.x)>.98||Math.abs(p.y)>.98)continue;
+   const at=ctx.getImageData(Math.round((p.x*.5+.5)*probe.width)-3,Math.round((.5-p.y*.5)*probe.height)-3,7,7).data;
+   for(let j=0;j<at.length;j+=4){
+    const [r,g,b]=[at[j],at[j+1],at[j+2]];
+    if(active?r>210&&g>150&&g<237&&b<170:b>175&&g>145&&r<150)return true;
+   }
+  }
+  return false;
+ },active);
+ await display({id:2,active:false,segments:16,weight:2.6,depthTest:true});
+ assert(await rasterGuide(false),'inactive curve paints cyan pixels in the viewport');
+ await page.locator('#objectBrowserBtn').tap();
+ const curveRow=page.locator('#outlinerList [data-object-id="2"]');
+ const blockRow=page.locator('#outlinerList [data-object-id="1"]');
+ await curveRow.locator('.outliner-name').tap();
+ await page.waitForFunction(()=>__boxlabObjectManager.activeId===2);
+ await display({id:2,active:true,segments:16,weight:3.6,depthTest:false});
+ assert(await rasterGuide(true),'selected curve paints gold pixels in the viewport');
+ await page.locator('#cageToggle').evaluate(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await display({id:2,active:true,segments:16,weight:3.6,depthTest:false});
+ await curveRow.locator('.outliner-visibility').evaluate(button=>button.click());
+ await page.waitForFunction(()=>__boxlabObjectManager.getObject(2).visible===false);
+ await display(null);
+ await curveRow.locator('.outliner-visibility').evaluate(button=>button.click());
+ await page.waitForFunction(()=>__boxlabObjectManager.getObject(2).visible===true);
+ await display({id:2,active:true,segments:16,weight:3.6,depthTest:false});
+ await page.locator('#cageToggle').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await blockRow.locator('.outliner-name').tap();
+ await display({id:2,active:false,segments:16,weight:2.6,depthTest:true});
+ await page.locator('#objectBrowserBtn').tap();
+ console.log('Open Curve displays while inactive or selected, independent of cage, and follows object visibility PASS');
  const original=await layout();
  const launchArray=()=>page.evaluate(()=>__boxlabObjectRadialSession.launch('Array'));
  const guide=page.locator('#linearArrayGuide');
@@ -103,6 +158,7 @@ try{
  const loopFile=await page.request.get(origin+'/tests/fixtures/array-around-loop-1382.boxlab');assert(loopFile.ok());
  await open('array-around-loop-1382.boxlab',await loopFile.body());
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Block · array source'&&__boxlabObjectManager.objects.length===2);
+ await display({id:2,active:false,segments:4,weight:2.6,depthTest:true});
  const loopOriginal=await layout();
  await chooseGuide();
  assert.match(await page.locator('#linearArrayAlongHint').textContent(),/^Loop: 12 units.*3 between.*closing step 3/);

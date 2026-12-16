@@ -8,6 +8,9 @@ import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1340';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1099';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
+import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
+import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
+import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {applyFaceGroupColours,DEFAULT_FACEGROUP_VIEW,normaliseFacegroupView} from './facegroup-colours-core.js?v=0.36.18.992';
 import {applyMirror} from './mirror.js';
 import {subdivide} from './subdivision.js?v=0.36.18.1340';
@@ -76,7 +79,29 @@ const xrayMaterial=new THREE.MeshStandardMaterial({color:0x9eb4cc,roughness:.78,
 const xrayHiddenWireMaterial=new THREE.MeshBasicMaterial({color:0xaec3d9,wireframe:true,transparent:true,opacity:.22,depthTest:false,depthWrite:false});
 const xrayVisibleWireMaterial=new THREE.MeshBasicMaterial({color:0xf1f6fb,wireframe:true,transparent:true,opacity:.88,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 
-function clearRenderChildren(body){body?.userData?.boxlabRetopoCleanup?.();if(body?.userData)delete body.userData.boxlabRetopoCleanup;[...body.children].forEach(child=>{if(child?.userData?.boxlabColourPaintDispose){child.userData.boxlabColourPaintDispose();}else if(child?.userData?.boxlabUVImageDispose){child.userData.boxlabUVImageDispose();}else if(child?.userData?.boxlabUVCheckerDispose){child.userData.boxlabUVCheckerDispose();}else if(child?.userData?.boxlabRenderOverlay){body.remove(child);child.material?.dispose?.();}});}
+function clearRenderChildren(body){body?.userData?.boxlabRetopoCleanup?.();if(body?.userData)delete body.userData.boxlabRetopoCleanup;[...body.children].forEach(child=>{if(child?.userData?.boxlabColourPaintDispose){child.userData.boxlabColourPaintDispose();}else if(child?.userData?.boxlabUVImageDispose){child.userData.boxlabUVImageDispose();}else if(child?.userData?.boxlabUVCheckerDispose){child.userData.boxlabUVCheckerDispose();}else if(child?.userData?.boxlabRenderOverlay){body.remove(child);child.material?.dispose?.();if(child.userData.kind==='boxlab-curve-outline')child.geometry.dispose();}});}
+// A Curve outline has no triangles. Its stroke is part of the object
+// display, not a cage overlay, so Object mode and cage visibility don't erase it.
+function addCurveOutline(body,object,mesh,active){
+  if(object?.curveProfile?.version!==1||object.curveProfile.output==='balloon'||object.visible===false||
+    !mesh?.looseEdges?.size||mesh.faces?.length)return;
+  const positions=[];
+  for(const edge of mesh.edges()){
+    if(!mesh.looseEdges.has(mesh.edgeKey(edge.a,edge.b)))continue;
+    const a=mesh.vertices[edge.a],b=mesh.vertices[edge.b];
+    if(a&&b)positions.push(a.x,a.y,a.z,b.x,b.y,b.z);
+  }
+  if(!positions.length)return;
+  const stroke=new LineSegments2(new LineSegmentsGeometry().setPositions(positions),new LineMaterial({
+    color:active?0xffc468:0x5ed6f4,linewidth:active?3.6:2.6,
+    toneMapped:false,depthWrite:false,depthTest:!active
+  }));
+  stroke.name='BoxLab Curve outline';
+  stroke.userData={kind:'boxlab-curve-outline',boxlabRenderOverlay:true,objectId:object.id,active};
+  stroke.renderOrder=active?24:3;
+  stroke.raycast=()=>{};
+  body.add(stroke);
+}
 function addWire(body,material,order=12){const overlay=new THREE.Mesh(body.geometry,material.clone());overlay.userData.boxlabRenderOverlay=true;overlay.renderOrder=order;body.add(overlay);}
 function addBackface(body){const overlay=new THREE.Mesh(body.geometry,backfaceMaterial.clone());overlay.userData.boxlabRenderOverlay=true;overlay.userData.boxlabBackfaceCue=true;overlay.renderOrder=1;body.add(overlay);}
 function frontOnly(material){
@@ -202,6 +227,10 @@ function applyMode(body){
   if(retopo?.active){
     const id=inactive?body.userData.objectId:manager()?.activeId;
     if(applyRetopoDisplay(body,id,inactive?objectFor(id)?.mesh:bridge()?.mesh,retopo))return;
+  }
+  if(body.geometry?.getAttribute?.('position')?.count===0){
+    const object=objectFor(inactive?body.userData.objectId:manager()?.activeId);
+    addCurveOutline(body,object,inactive?object?.mesh:bridge()?.mesh,!inactive);
   }
   // Set before async paint display creation, not only in the queued rig refresh.
   // The replacement surface inherits these flags even when its digest wins the race.
