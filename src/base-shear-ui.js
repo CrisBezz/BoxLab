@@ -7,6 +7,8 @@ import {twistBase,TWIST_LIMIT} from './base-twist-core.js?v=0.36.18.1372';
 
 import {bendBase,BEND_LIMIT} from './base-bend-core.js?v=0.36.18.1373';
 
+import {inflateBase,INFLATE_LIMIT} from './base-inflate-core.js?v=0.36.18.1374';
+
 const ID='base-deform';
 const drawer=document.querySelector('#modifiersDrawer'),content=drawer?.querySelector('.drawer-content');
 const status=document.querySelector('#selectionStatus');
@@ -19,9 +21,9 @@ let preview=null,frame=0,queued=0,candidate=null,source=null;
 const card=document.createElement('section');
 card.id='baseShearCard';
 card.style.cssText='display:grid;gap:4px;margin-top:12px';
-card.innerHTML='<div class="drawer-subtitle">Deform Base</div><button type="button" id="baseShearLaunch" aria-describedby="baseShearNote" style="min-height:42px">Shear</button><button type="button" id="baseTaperLaunch" aria-describedby="baseShearNote" style="min-height:42px">Taper</button><button type="button" id="baseTwistLaunch" aria-describedby="baseShearNote" style="min-height:42px">Twist</button><button type="button" id="baseBendLaunch" aria-describedby="baseShearNote" style="min-height:42px">Bend</button><small id="baseShearNote" class="drawer-hint" role="status"></small>';
+card.innerHTML='<div class="drawer-subtitle">Deform Base</div><button type="button" id="baseShearLaunch" aria-describedby="baseShearNote" style="min-height:42px">Shear</button><button type="button" id="baseTaperLaunch" aria-describedby="baseShearNote" style="min-height:42px">Taper</button><button type="button" id="baseTwistLaunch" aria-describedby="baseShearNote" style="min-height:42px">Twist</button><button type="button" id="baseBendLaunch" aria-describedby="baseShearNote" style="min-height:42px">Bend</button><button type="button" id="baseInflateLaunch" aria-describedby="baseShearNote" style="min-height:42px">Inflate</button><small id="baseShearNote" class="drawer-hint" role="status"></small>';
 content?.append(card);
-const launch=card.querySelector('#baseShearLaunch'),taperLaunch=card.querySelector('#baseTaperLaunch'),twistLaunch=card.querySelector('#baseTwistLaunch'),bendLaunch=card.querySelector('#baseBendLaunch'),note=card.querySelector('small');
+const launch=card.querySelector('#baseShearLaunch'),taperLaunch=card.querySelector('#baseTaperLaunch'),twistLaunch=card.querySelector('#baseTwistLaunch'),bendLaunch=card.querySelector('#baseBendLaunch'),inflateLaunch=card.querySelector('#baseInflateLaunch'),note=card.querySelector('small');
 const panel=document.createElement('div');
 panel.id='baseShearSession';
 panel.className='boxlab-tool-session-shell';
@@ -68,7 +70,7 @@ function protectedOperand(object){
 function refresh(){
  if(!drawer?.open)return;
  const reason=validity();
- launch.disabled=taperLaunch.disabled=twistLaunch.disabled=bendLaunch.disabled=!!reason||!!source;
+ launch.disabled=taperLaunch.disabled=twistLaunch.disabled=bendLaunch.disabled=inflateLaunch.disabled=!!reason||!!source;
  const label=reason||'Preview a mesh deformation. Apply edits the Base once.';
  if(note.textContent!==label)note.textContent=label;
 }
@@ -102,16 +104,19 @@ function watch(){
 function draw(){
  queued=0;
  if(!liveSource()||!unchanged())return close(toolTitle()+' cancelled because the active mesh changed.');
- const tool=toolTitle(),taper=tool==='Taper',twist=tool==='Twist',bend=tool==='Bend',amount=Number(range.value),[move,drive]=direction.value;
- output.textContent=taper?amount+'%':(amount>0?'+':'')+amount+'°';
+ const tool=toolTitle(),taper=tool==='Taper',twist=tool==='Twist',bend=tool==='Bend',inflate=tool==='Inflate',amount=Number(range.value),[move,drive]=direction.value;
+ output.textContent=(taper?'':amount>0?'+':'')+amount+(taper||inflate?'%':'°');
  dispose();candidate=null;apply.disabled=true;
  try{
-   if(amount===(taper?100:0)){feedback.textContent=(taper?'100%':'0°')+' leaves the mesh unchanged.';return;}
-   const result=bend?bendBase(source.base,move,drive,amount,flip.checked)
+   if(amount===(taper?100:0)){feedback.textContent=(taper?'100%':inflate?'0%':'0°')+' leaves the mesh unchanged.';return;}
+   const result=inflate?inflateBase(source.base,amount)
+     :bend?bendBase(source.base,move,drive,amount,flip.checked)
      :twist?twistBase(source.base,axis.value,amount,flip.checked)
      :taper?taperBase(source.base,axis.value,amount,flip.checked):shearBase(source.base,move,drive,amount);
    candidate=result.mesh;
-   feedback.textContent=bend
+   feedback.textContent=inflate
+     ?`Cyan preview · each face moves ${Number(Math.abs(result.distance).toPrecision(4))} units ${amount<0?'inward':'outward'}. Percentage is of the shortest overall dimension.`
+     :bend
      ?`Cyan preview · ${flip.checked?'high':'low'} ${drive.toUpperCase()} end stays fixed · bend ${output.textContent} toward ${amount<0?'−':'+'}${move.toUpperCase()}.`
      :twist
      ?`Cyan preview · ${flip.checked?'high':'low'} ${axis.value.toUpperCase()} end stays fixed · the other end turns ${output.textContent}.`
@@ -139,7 +144,7 @@ function draw(){
 }
 function requestDraw(){if(!queued)queued=requestAnimationFrame(draw);}
 function open(tool){
- const taper=tool==='Taper',twist=tool==='Twist',axial=taper||twist,bend=tool==='Bend';
+ const taper=tool==='Taper',twist=tool==='Twist',axial=taper||twist,bend=tool==='Bend',inflate=tool==='Inflate';
  if(source)return;
  const reason=validity();if(reason){announce(reason);return;}
  const object=manager().activeObject(),mesh=bridge().mesh;
@@ -147,22 +152,23 @@ function open(tool){
  source={object,live:mesh,base:mesh.clone(),tool};
  const prefix='base'+tool,name=tool;
  panel.id=prefix+'Session';apply.id=prefix+'Apply';cancel.id=prefix+'Cancel';feedback.id=prefix+'Feedback';
- range.id=prefix+(taper?'Size':'Angle');output.id=range.id+'Out';rangeLabel.textContent=taper?'End size':'Angle';
+ range.id=prefix+(taper?'Size':'Angle');output.id=range.id+'Out';rangeLabel.textContent=taper?'End size':inflate?'Face offset':'Angle';
  title.textContent=name;apply.textContent='Apply '+name;
- panel.querySelector('#baseShearDirection').hidden=axial;
+ panel.querySelector('#baseShearDirection').hidden=axial||inflate;
  panel.querySelector('#baseTaperDirection').hidden=!axial;
  panel.querySelector('#baseTaperFixRow').hidden=!(axial||bend);
  Array.from(direction.options).forEach((o,i)=>{o.textContent=bend?`${o.value[1].toUpperCase()} toward ${o.value[0].toUpperCase()}`:shearLabels[i];});
- const limit=bend?BEND_LIMIT:twist?TWIST_LIMIT:SHEAR_LIMIT;
+ const limit=inflate?INFLATE_LIMIT:bend?BEND_LIMIT:twist?TWIST_LIMIT:SHEAR_LIMIT;
  range.min=String(taper?TAPER_MIN:-limit);range.max=String(taper?TAPER_MAX:limit);
- range.value=taper?'60':'20';direction.value='xy';axis.value='y';flip.checked=false;panel.hidden=false;
- if(!host().begin({id:ID,title:name,node:panel,subtitle:taper?'End size · Axis · Apply':twist?'Angle · Axis · Apply':'Angle · Direction · Apply'}))return close();
+ range.value=taper?'60':inflate?'8':'20';direction.value='xy';axis.value='y';flip.checked=false;panel.hidden=false;
+ if(!host().begin({id:ID,title:name,node:panel,subtitle:inflate?'Inward · Outward · Apply':taper?'End size · Axis · Apply':twist?'Angle · Axis · Apply':'Angle · Direction · Apply'}))return close();
  draw();frame=requestAnimationFrame(watch);refresh();
 }
 launch.addEventListener('click',()=>open('Shear'));
 taperLaunch.addEventListener('click',()=>open('Taper'));
 twistLaunch.addEventListener('click',()=>open('Twist'));
 bendLaunch.addEventListener('click',()=>open('Bend'));
+inflateLaunch.addEventListener('click',()=>open('Inflate'));
 cancel.addEventListener('click',()=>close(toolTitle()+' cancelled.'));
 for(const input of [direction,axis,flip])input.addEventListener('change',requestDraw);
 range.addEventListener('input',requestDraw);

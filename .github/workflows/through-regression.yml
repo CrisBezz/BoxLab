@@ -65,6 +65,8 @@ jobs:
         run: node scripts/base-twist-headless-1372.mjs
       - name: Test Base Bend with touch and Pencil
         run: node scripts/base-bend-headless-1373.mjs
+      - name: Test Base Inflate with touch and Pencil
+        run: node scripts/base-inflate-headless-1374.mjs
       - name: Test source-scale GLB and GLTF import from File menu
         run: node scripts/gltf-import-scale-headless-1369.mjs
       - name: Test connected Vertex, Edge and Face Falloff through touch Gizmo
