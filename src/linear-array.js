@@ -31,6 +31,8 @@ controls.innerHTML=`
       <input id="linearArrayGuidePitch" type="number" min="0.00001" step="any" inputmode="decimal" style="width:100%;min-height:40px;box-sizing:border-box"/>
       <span>units</span>
     </label>
+    <label id="linearArrayFollowRow" class="toggle-row"><input id="linearArrayFollow" type="checkbox"/><span>Turn With Curve</span></label>
+    <small id="linearArrayFollowHint" class="drawer-hint"></small>
     <button id="linearArrayFitGuide" type="button" style="min-height:40px">Fit Count to Ends</button>
   </div>
   <label id="linearArrayLiveLabel" class="toggle-row"><input id="linearArrayLive" type="checkbox"/><span>Live · keep one editable object</span></label>
@@ -105,6 +107,8 @@ const alongControls=controls.querySelector('#linearArrayAlongControls');
 const reverseGuide=controls.querySelector('#linearArrayReverseGuide');
 const guidePitchInput=controls.querySelector('#linearArrayGuidePitch');
 const fitGuide=controls.querySelector('#linearArrayFitGuide');
+const guideFollow=controls.querySelector('#linearArrayFollow');
+const followHint=controls.querySelector('#linearArrayFollowHint');
 let guidePlan=null,guidePitch=null,guideReversed=false;
 const applyButton=controls.querySelector('#linearArrayApplyBtn');
 const cancelButton=controls.querySelector('#linearArrayCancelBtn');
@@ -150,14 +154,30 @@ function traceCurveGuide(object){
   }
   return {lengths,points:points.map(p=>p.clone().sub(origin)),length:lengths.at(-1)};
 }
-function distributeAlongGuide(trace,total,pitch=null){
+function distributeAlongGuide(trace,total,pitch=null,tangents=null){
   const {points,lengths,length}=trace;
   let segment=1;
   return Array.from({length:total},(_,i)=>{
     const distance=pitch===null?length*i/(total-1):Math.min(length,pitch*i);
     while(segment<lengths.length-1&&lengths[segment]<distance)segment++;
+    const vertexTolerance=Math.min(1e-8,(lengths[segment]-lengths[segment-1])*.1);
+    const forward=segment<lengths.length-1&&Math.abs(distance-lengths[segment])<=vertexTolerance?segment+1:segment;
+    tangents?.push(points[forward].clone().sub(points[forward-1]).normalize());
     return points[segment-1].clone().lerp(points[segment],(distance-lengths[segment-1])/(lengths[segment]-lengths[segment-1]));
   });
+}
+function planarGuideTurns(points,tangents){
+  const first=points[1].clone().sub(points[0]).normalize();
+  const directions=points.slice(1).map((p,i)=>p.clone().sub(points[i]).normalize());
+  let normal=null;
+  for(const heading of directions){
+    const cross=first.clone().cross(heading);
+    if(cross.lengthSq()>1e-12){normal=cross.normalize();break;}
+  }
+  if(!normal)return directions.every(d=>d.dot(first)>.999999)?tangents.map(()=>new THREE.Quaternion()):null;
+  if(directions.some(d=>Math.abs(d.dot(normal))>1e-6))return null;
+  return tangents.map(heading=>new THREE.Quaternion().setFromAxisAngle(normal,
+    Math.atan2(normal.dot(first.clone().cross(heading)),first.dot(heading))));
 }
 function reverseGuideTrace(trace){
   const end=trace.points.at(-1),length=trace.length;
@@ -174,7 +194,7 @@ function guideSourceAllowed(o){
     !o.colourPaint&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean));
 }
 function initializeGuides(object){
-  guidePlan=null;guidePitch=null;guideReversed=false;
+  guidePlan=null;guidePitch=null;guideReversed=false;guideFollow.checked=false;
   const option=(text,value)=>{const el=document.createElement('option');el.textContent=text;el.value=value;return el;};
   const options=[option('Straight (no guide)','')];
   if(guideSourceAllowed(object)){
@@ -197,7 +217,10 @@ function updateGuidePlan(){
     if(!total)return;
     countInput.value=String(total);previousCount=total;syncCount();
   }
-  guidePlan={...trace,offsets:distributeAlongGuide(trace,count(),guidePitch)};
+  const tangents=[],offsets=distributeAlongGuide(trace,count(),guidePitch,tangents);
+  const turns=planarGuideTurns(trace.points,tangents);
+  if(!turns)guideFollow.checked=false;
+  guidePlan={...trace,offsets,turns,orient:guideFollow.checked&&!!turns};
 
 }
 function manager(){return globalThis.__boxlabObjectManager;}
@@ -290,8 +313,10 @@ function syncEndTools(){
   alongHint.hidden=alongControls.hidden=!along;
   const pitch=guidePlan?(guidePitch??guidePlan.length/(count()-1)):null;
   const unused=guidePlan?Math.max(0,guidePlan.length-(count()-1)*pitch):0;
-  alongHint.textContent=guidePlan?'Path: '+displayLength(guidePlan.length)+' units · '+displayLength(pitch)+' between copies along the curve'+(unused>1e-6?' · '+displayLength(unused)+' unused at end':'')+' · copies keep their orientation.':'The selected open Curve is no longer available.';
+  alongHint.textContent=guidePlan?'Path: '+displayLength(guidePlan.length)+' units · '+displayLength(pitch)+' between copies along the curve'+(unused>1e-6?' · '+displayLength(unused)+' unused at end':'')+(guidePlan.orient?' · copies turn along the curve.':' · copies keep their orientation.'):'The selected open Curve is no longer available.';
   if(document.activeElement!==guidePitchInput)guidePitchInput.value=pitch===null?'':displayLength(pitch);
+  guideFollow.disabled=!guidePlan?.turns;
+  followHint.textContent=guidePlan?.turns?'The first block keeps its heading. Copies rotate with the direction of the guide.':'Turning needs a planar Curve without an ambiguous straight reversal.';
   reverseGuide.disabled=!guidePlan;guidePitchInput.disabled=!guidePlan;fitGuide.disabled=!guidePlan||guidePitch===null;
   reverseGuide.setAttribute('aria-pressed',String(guideReversed));
   reverseGuide.textContent=guideReversed?'Restore Curve Direction':'Reverse Curve';
@@ -360,8 +385,8 @@ function buildPreview(){
 
   const group=new THREE.Group();
   const total=count();
+  const anchor=guidePlan?endpointCentre().sub(endpoint):null;
   if(guidePlan){
-    const anchor=endpointCentre().sub(endpoint);
     const path=new THREE.BufferGeometry().setFromPoints(guidePlan.points.map(p=>p.clone().add(anchor)));
     const line=new THREE.Line(path,new THREE.LineBasicMaterial({color:0x62d8ff,transparent:true,opacity:.7,depthWrite:false}));
     line.name='BoxLab Array guide';group.add(line);
@@ -380,6 +405,11 @@ function buildPreview(){
     if(liveInput?.checked){
       const matrix=arrayItemMatrix(sourceMesh(),t,localEndpoint().toArray(),transformOptions());
       fill.matrixAutoUpdate=wire.matrixAutoUpdate=false;fill.matrix.copy(matrix);wire.matrix.copy(matrix);
+    }else if(guidePlan?.orient){
+      const q=guidePlan.turns[i];
+      fill.quaternion.copy(q);wire.quaternion.copy(q);
+      const placed=anchor.clone().add(offset).sub(anchor.clone().applyQuaternion(q));
+      fill.position.copy(placed);wire.position.copy(placed);
     }else{fill.position.copy(offset);wire.position.copy(offset);}
     fill.userData.arrayIndex=i;wire.userData.arrayIndex=i;
     fill.userData.arrayEndpoint=isEndpoint;wire.userData.arrayEndpoint=isEndpoint;
@@ -578,9 +608,13 @@ function applyArray({convert=false,guide=null}={}){
     if(!before||!owner?.restore||!owner?.checkpointSnapshot||!m.addMesh||!guideSourceAllowed(source))return false;
     try{
       m.saveActive?.();
-      for(const offset of guide.offsets.slice(1)){
-        const copy=source.mesh.clone();
-        for(const vertex of copy.vertices)vertex.add(offset);
+      const anchor=new THREE.Box3().setFromPoints(source.mesh.vertices).getCenter(new THREE.Vector3());
+      for(let i=1;i<guide.offsets.length;i++){
+        const copy=source.mesh.clone(),offset=guide.offsets[i];
+        for(const vertex of copy.vertices){
+          if(guide.orient)vertex.sub(anchor).applyQuaternion(guide.turns[i]).add(anchor);
+          vertex.add(offset);
+        }
         copy.edges?.();
         if(!m.addMesh(copy,m.nextDuplicateName?.(source.name),{settings:source.settings,enterObjectMode:false}))throw Error('Copy could not be created');
       }
@@ -714,7 +748,7 @@ for(const [input,isSpacing] of [[spacingInput,true],[spanInput,false]]){
 guideSelect.addEventListener('change',()=>{
   if(!previewArmed)return;
   endEndpointDrag();
-  guidePitch=null;guideReversed=false;
+  guidePitch=null;guideReversed=false;guideFollow.checked=false;
   if(guideSelect.value){liveInput.checked=false;endTransform='move';endRotation=[0,0,0];endScale=[1,1,1];}
   updateGuidePlan();buildPreview();
 });
@@ -722,6 +756,7 @@ reverseGuide.addEventListener('click',()=>{
   if(!previewArmed||!guidePlan)return;
   guideReversed=!guideReversed;updateGuidePlan();buildPreview();
 });
+guideFollow.addEventListener('change',()=>{if(previewArmed&&guidePlan){updateGuidePlan();buildPreview();}});
 fitGuide.addEventListener('click',()=>{
   if(!previewArmed||!guidePlan)return;
   guidePitch=null;updateGuidePlan();buildPreview();

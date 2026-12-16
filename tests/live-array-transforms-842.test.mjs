@@ -96,13 +96,19 @@ test('1378 projected gap uses actual corners, world frame and signed direction',
 });
 
 test('1379 Curve guide samples equal path lengths without smoothing twice or moving either source',()=>{
- const c={};vm.createContext(c);
+ const c={THREE};vm.createContext(c);
  vm.runInContext(ui.slice(ui.indexOf('function traceCurveGuide('),ui.indexOf('function guideSourceAllowed(')),c);
  const xyz=[[5,2,0],[7,2,0],[7,6,0]], mesh=new EditableMesh(xyz,[]);
  mesh.looseEdges=new Set([mesh.edgeKey(0,1),mesh.edgeKey(1,2)]);
  const object={curveProfile:{version:1,closed:false,smooth:true},mesh};
  const t=c.traceCurveGuide(object);assert.equal(t.length,6);
  const actual=c.distributeAlongGuide(t,4);assert.deepEqual(Array.from(actual,p=>p.toArray()),[[0,0,0],[2,0,0],[2,2,0],[2,4,0]]);
+ const tangents=[];c.distributeAlongGuide(t,4,null,tangents);
+ const turns=c.planarGuideTurns(t.points,tangents);
+ near(new THREE.Vector3(1,0,0).applyQuaternion(turns[0]),new THREE.Vector3(1,0,0));
+ near(new THREE.Vector3(1,0,0).applyQuaternion(turns[1]),new THREE.Vector3(0,1,0));
+ const crooked=[[0,0,0],[1,0,0],[1,1,0],[1,1,1]].map(v=>new THREE.Vector3(...v));
+ assert.equal(c.planarGuideTurns(crooked,tangents),null);
  assert.deepEqual(mesh.vertices.map(p=>p.toArray()),xyz);
  const r=c.reverseGuideTrace(t);
  assert.deepEqual(Array.from(c.distributeAlongGuide(r,3,2.5),p=>p.toArray()),[[0,0,0],[0,-2.5,0],[-1,-4,0]]);

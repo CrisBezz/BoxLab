@@ -327,13 +327,28 @@ try{
  assert.deepEqual(await layout(),original,'guide preview is private');
  await page.locator('#linearArrayCancelBtn').tap();assert.deepEqual(await layout(),original);
  await chooseGuide();
+ const followCurve=page.locator('label:has(#linearArrayFollow)');
+ await followCurve.tap();assert(await page.locator('#linearArrayFollow').isChecked());
+ const oriented=await page.evaluate(()=>{
+  const scene=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
+  const fills=scene.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe);
+  return fills.map(o=>{o.updateMatrix();return {angle:o.quaternion.angleTo(new o.quaternion.constructor()),xyz:__boxlabBridgeState.mesh.vertices.map(v=>v.clone().applyMatrix4(o.matrix).toArray())};});
+ });
+ assert(oriented.some(p=>p.angle>.2));
+ for(const [i,obj] of oriented.entries()){
+  for(let axis=0;axis<3;axis++){
+   const mid=(Math.min(...obj.xyz.map(p=>p[axis]))+Math.max(...obj.xyz.map(p=>p[axis])))/2;
+   const srcMid=(Math.min(...original.objects[0].xyz.map(p=>p[axis]))+Math.max(...original.objects[0].xyz.map(p=>p[axis])))/2;
+   near(mid,srcMid+positions[i][axis]);
+  }
+ }
  await page.locator('#linearArrayApplyBtn').tap();const committed=await layout();
  assert.equal(committed.objects.length,5);assert.equal(committed.undo,original.undo+1);
  committed.objects[0].xyz.forEach((p,v)=>p.forEach((n,d)=>near(n,original.objects[0].xyz[v][d])));
  assert.deepEqual(committed.objects[1],original.objects[1]);
  for(const [i,copy] of committed.objects.slice(2).entries()){
   assert.equal(copy.source,null);
-  copy.xyz.forEach((p,v)=>p.forEach((n,d)=>near(n,original.objects[0].xyz[v][d]+positions[i][d])));
+  copy.xyz.forEach((p,v)=>p.forEach((n,d)=>near(n,oriented[i].xyz[v][d])));
  }
  await page.locator('#undoBtn').tap();assert.deepEqual(await layout(),original);
  await page.locator('#redoBtn').tap();assert.deepEqual(await layout(),committed);
@@ -348,7 +363,7 @@ try{
  await open('Array along Curve result.boxlab',guideSaved);
  await page.waitForFunction(()=>__boxlabObjectManager.objects.length===5&&__boxlabHistory.undoStack.length===0);
  assert.deepEqual(await layout(),{...committed,undo:0});
- console.log('Array along open Curve: reverse, exact step, fit-to-ends and editable copies match preview and preserve source/guide, Cancel, Undo/Redo and Save/Open PASS');
+ console.log('Array along open Curve: reverse, exact step, fit-to-ends and orientation match editable copy preview and preserve source/guide, Cancel, Undo/Redo and Save/Open PASS');
  assert.deepEqual(errors,[]);
  assert(initialBalloon.objects[0].profile);
  console.log('Compact and tablet Brushes icons render; Modifiers launches existing Array, Curve and Boolean editors, with cancel, Convert/Undo, and guarded Bake. Linked Make Unique preserves placement and peer links; Cancel and Undo pass.');

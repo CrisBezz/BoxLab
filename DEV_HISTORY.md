@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, after .1353. [Exact .1328–.1353 volume](docs/archive/2026-12-15-build-1353/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
+## 2026-12-16 — .1381 M11 Curve Array orientation
+Optional Turn With Curve rotates each copy around its own centre by the change in tangent on a planar guide. The first object keeps its heading, default fixed orientation is unchanged, and nonplanar/ambiguous guides cannot enable turning. Preview and committed editable copies share placements and rotations. All 3,895 local tests and the full touch/Pencil browser regression passed, including unchanged copy centres, preview parity, Undo/Redo and Save/Open. Hosted and iPad checks pending.
+
 ## 2026-12-16 — .1380 M11 Curve Array direction and step
 Reverse Curve uses the opposite traversal with the first object still fixed. Step along Curve places up to 12 objects at exact arc-length intervals; unused tail is shown. Fit Count to Ends or changing Count returns to full-span spacing. Existing native editable copies and Undo/Save remain unchanged. All 3,895 local tests and the full touch/Pencil browser regression passed, including reverse direction, invalid step, fit, native Save/Open and Undo/Redo. Hosted and iPad checks pending.
 
