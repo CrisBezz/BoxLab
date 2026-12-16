@@ -43,7 +43,7 @@ test('842 malformed endpoint transforms refuse without changing the source; lega
 function pointerFixture(transform='rotate',axis='z'){
  const source=EditableMesh.cube(1),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,1000/700,.01,1000);camera.position.set(2,0,12);camera.lookAt(2,0,0);camera.updateMatrixWorld(true);
  const control={enabled:true},canvas={getBoundingClientRect:()=>({left:0,top:0,width:1000,height:700}),setPointerCapture(){},hasPointerCapture:()=>true,releasePointerCapture(){}};
- const c={THREE,preview:null,previewArmed:true,previewObjectId:1,endpointDrag:null,sessionSource:null,hiddenResult:null,sessionPlacement:new THREE.Matrix4(),endpoint:new THREE.Vector3(4,0,0),endRotation:[0,0,0],endScale:[1,1,1],endTransform:transform,moveMode:axis,liveInput:{checked:true},canvas,
+ const c={THREE,guidePlan:null,preview:null,previewArmed:true,previewObjectId:1,endpointDrag:null,sessionSource:null,hiddenResult:null,sessionPlacement:new THREE.Matrix4(),endpoint:new THREE.Vector3(4,0,0),endRotation:[0,0,0],endScale:[1,1,1],endTransform:transform,moveMode:axis,liveInput:{checked:true},canvas,
  raycaster:new THREE.Raycaster(),pointer:new THREE.Vector2(),arrayItemMatrix,sourceMesh:()=>source,activeObject:()=>({id:1,mesh:source}),state:()=>({scene,camera}),camera:()=>camera,orbitControls:()=>control,count:()=>4,localEndpoint:()=>c.endpoint.clone(),transformOptions:()=>({rotation:c.endRotation,scale:c.endScale,placement:c.sessionPlacement.elements}),endpointCentre:()=>c.endpoint.clone(),axisVector:axis=>new THREE.Vector3(...({x:[1,0,0],y:[0,1,0],z:[0,0,1]}[axis])),syncEndTools(){},setStatus(){},endpointText:()=>'',cancelPreview(){throw Error('unexpected cancel');}};
  c.endAxis=c.axisVector;c.document={activeElement:null};c.spacingInput={value:''};c.spanInput={value:''};c.syncGap=()=>{};vm.createContext(c);
  vm.runInContext(ui.slice(ui.indexOf('const displayLength='),ui.indexOf('function resizeEndpoint(')),c);
@@ -93,4 +93,18 @@ test('1378 projected gap uses actual corners, world frame and signed direction',
  assert(Math.abs(fn(mesh.vertices,direction.clone().negate(),transform)-6)<1e-9);
  assert(Number.isNaN(fn(mesh.vertices,new THREE.Vector3(),transform)));
  assert(Number.isNaN(fn([],direction,transform)));
+});
+
+test('1379 Curve guide samples equal path lengths without smoothing twice or moving either source',()=>{
+ const c={};vm.createContext(c);
+ vm.runInContext(ui.slice(ui.indexOf('function traceCurveGuide('),ui.indexOf('function guideSourceAllowed(')),c);
+ const xyz=[[5,2,0],[7,2,0],[7,6,0]], mesh=new EditableMesh(xyz,[]);
+ mesh.looseEdges=new Set([mesh.edgeKey(0,1),mesh.edgeKey(1,2)]);
+ const object={curveProfile:{version:1,closed:false,smooth:true},mesh};
+ const t=c.traceCurveGuide(object);assert.equal(t.length,6);
+ const actual=c.distributeAlongGuide(t,4);assert.deepEqual(Array.from(actual,p=>p.toArray()),[[0,0,0],[2,0,0],[2,2,0],[2,4,0]]);
+ assert.deepEqual(mesh.vertices.map(p=>p.toArray()),xyz);
+ assert.equal(c.traceCurveGuide({...object,curveProfile:{version:1,closed:true}}),null);
+ mesh.looseEdges=new Set([mesh.edgeKey(0,1),mesh.edgeKey(0,2)]);
+ assert.equal(c.traceCurveGuide(object),null);
 });

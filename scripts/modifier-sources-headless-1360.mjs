@@ -280,6 +280,54 @@ try{
  await page.evaluate(()=>{const m=__boxlabObjectManager;m.getObject(1).visible=true;m.activate(1);__boxlabObjectSelection.select([1,2]);});
  await page.waitForFunction(()=>document.querySelector('#modifierBalloonConvert').disabled);
  assert.match(await page.locator('#modifierBalloonHint').textContent(),/select just one/);
+ const guideFixture=await page.request.get(origin+'/tests/fixtures/array-along-curve-1379.boxlab');assert(guideFixture.ok());
+ const file=await guideFixture.body();await open('array-along-curve-1379.boxlab',file);
+ await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Block · array source');
+ const layout=()=>page.evaluate(()=>{
+  const m=__boxlabObjectManager;
+  return {objects:m.objects.map(o=>({id:o.id,source:o.sourceId??null,xyz:o.mesh.vertices.map(v=>v.toArray().map(n=>Math.round(n*1e10)/1e10||0))})),undo:__boxlabHistory.undoStack.length};
+ });
+ const original=await layout();
+ const launchArray=()=>page.evaluate(()=>__boxlabObjectRadialSession.launch('Array'));
+ const guide=page.locator('#linearArrayGuide');
+ async function chooseGuide(){
+  assert(await launchArray());await guide.waitFor();
+  await guide.selectOption('2');
+  assert(await page.locator('#linearArraySpacing').isHidden());
+  await page.locator('#linearArrayCountMore').tap();await page.locator('#linearArrayCountMore').tap();
+  assert.match(await page.locator('#linearArrayAlongHint').textContent(),/between copies along the curve/);
+ }
+ await chooseGuide();
+ const positions=await page.evaluate(()=>{
+  const scene=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
+  return scene.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe).map(o=>o.position.toArray());
+ });
+ assert.equal(positions.length,3);assert(positions[0][1]>positions.at(-1)[1]+.3,'preview visibly bends');
+ assert.deepEqual(await layout(),original,'guide preview is private');
+ await page.locator('#linearArrayCancelBtn').tap();assert.deepEqual(await layout(),original);
+ await chooseGuide();
+ await page.locator('#linearArrayApplyBtn').tap();const committed=await layout();
+ assert.equal(committed.objects.length,5);assert.equal(committed.undo,original.undo+1);
+ committed.objects[0].xyz.forEach((p,v)=>p.forEach((n,d)=>near(n,original.objects[0].xyz[v][d])));
+ assert.deepEqual(committed.objects[1],original.objects[1]);
+ for(const [i,copy] of committed.objects.slice(2).entries()){
+  assert.equal(copy.source,null);
+  copy.xyz.forEach((p,v)=>p.forEach((n,d)=>near(n,original.objects[0].xyz[v][d]+positions[i][d])));
+ }
+ await page.locator('#undoBtn').tap();assert.deepEqual(await layout(),original);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await layout(),committed);
+ if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
+ const pendingGuideDownload=page.waitForEvent('download').catch(()=>null);
+ await page.locator('#projectSaveBasicBtn').tap();
+ const audit=await page.locator('#projectAuditResult').textContent();
+ assert.match(audit,/download requested/,audit);
+ const guideDownload=await pendingGuideDownload;assert(guideDownload,audit);
+ const guideSaved=await fs.readFile(await guideDownload.path());
+ if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+ await open('Array along Curve result.boxlab',guideSaved);
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===5&&__boxlabHistory.undoStack.length===0);
+ assert.deepEqual(await layout(),{...committed,undo:0});
+ console.log('Array along open Curve: editable copies match preview and preserve source/guide, Cancel, Undo/Redo and Save/Open PASS');
  assert.deepEqual(errors,[]);
  assert(initialBalloon.objects[0].profile);
  console.log('Compact and tablet Brushes icons render; Modifiers launches existing Array, Curve and Boolean editors, with cancel, Convert/Undo, and guarded Bake. Linked Make Unique preserves placement and peer links; Cancel and Undo pass.');

@@ -22,12 +22,15 @@ controls.className='boxlab-tool-session-shell linear-array-controls';
 controls.hidden=true;
 controls.innerHTML=`
   <div class="boxlab-tool-session-title"><span>Array</span><span class="boxlab-tool-session-subtitle">END transforms</span></div>
-  <label class="toggle-row"><input id="linearArrayLive" type="checkbox"/><span>Live · keep one editable object</span></label>
+  <label id="linearArrayGuideRow" class="toggle-row" hidden><span>Guide</span><select id="linearArrayGuide" style="min-height:40px;max-width:100%"></select></label>
+  <div id="linearArrayAlongHint" class="drawer-hint" hidden></div>
+  <label id="linearArrayLiveLabel" class="toggle-row"><input id="linearArrayLive" type="checkbox"/><span>Live · keep one editable object</span></label>
   <div id="linearArrayEndTools" class="outliner-actions" style="grid-template-columns:repeat(3,1fr)" hidden>
     <button type="button" data-array-transform="move" class="active">Move END</button>
     <button type="button" data-array-transform="rotate">Rotate END</button>
     <button type="button" data-array-transform="scale">Scale END</button>
   </div>
+  <div id="linearArrayDirection">
   <div class="boxlab-tool-session-section">Direction</div>
   <div class="outliner-actions" style="grid-template-columns:repeat(4,1fr)">
     <button type="button" data-array-move="free" class="active">Free</button>
@@ -36,6 +39,7 @@ controls.innerHTML=`
     <button type="button" data-array-move="z">Z</button>
   </div>
   <button id="linearArrayReverseBtn" type="button" style="min-height:40px">Reverse Direction</button>
+  </div>
   <div class="boxlab-tool-session-section">Copies</div>
   <label class="range-row">
     <span>Count</span>
@@ -46,6 +50,7 @@ controls.innerHTML=`
     <button id="linearArrayCountLess" type="button" aria-label="One fewer copy" style="min-height:40px">−1</button>
     <button id="linearArrayCountMore" type="button" aria-label="One more copy" style="min-height:40px">+1</button>
   </div>
+  <div id="linearArrayDimensions">
   <label class="range-row">
     <span>Spacing</span>
     <input id="linearArraySpacing" type="number" min="0.00001" step="any" inputmode="decimal" style="width:100%;min-height:40px;box-sizing:border-box"/>
@@ -66,10 +71,11 @@ controls.innerHTML=`
     <button id="linearArrayZeroGap" type="button" style="min-height:40px">Zero Gap</button>
     <small id="linearArrayGapHint" class="drawer-hint">Measured along the row, between the projected ends of each copy.</small>
   </div>
+  </div>
   <div id="linearArrayTransformValues" hidden style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
     ${['x','y','z'].map(axis=>`<label style="font-size:10px">${axis.toUpperCase()} <input data-array-value="${axis}" type="number" step="1" style="width:64px;font-size:11px"/></label>`).join('')}
   </div>
-  <div class="drawer-hint">Drag the END copy. X/Y/Z places it on that axis; Free allows a free endpoint or arrow-constrained movement.</div>
+  <div id="linearArrayEndpointHint" class="drawer-hint">Drag the END copy. X/Y/Z places it on that axis; Free allows a free endpoint or arrow-constrained movement.</div>
   <button id="linearArrayResetEndBtn" type="button" hidden style="min-height:40px">Reset END Rotation &amp; Scale</button>
   <button id="linearArraySourceBtn" type="button" hidden title="Edit the original mesh while retaining this preview’s count and END transforms.">Edit Source</button>
   <button id="linearArrayConvertBtn" type="button" hidden title="Keep this preview as one ordinary mesh. Undo restores the Live Array.">Convert to Mesh</button>
@@ -81,6 +87,12 @@ controls.innerHTML=`
 objectTools?.appendChild(controls);
 
 const launchButton=launchRow.querySelector('#linearArrayLaunchBtn');
+const guideSelect=controls.querySelector('#linearArrayGuide');
+const guideRow=controls.querySelector('#linearArrayGuideRow');
+const alongHint=controls.querySelector('#linearArrayAlongHint');
+const directionPanel=controls.querySelector('#linearArrayDirection');
+const dimensions=controls.querySelector('#linearArrayDimensions');
+let guidePlan=null;
 const applyButton=controls.querySelector('#linearArrayApplyBtn');
 const cancelButton=controls.querySelector('#linearArrayCancelBtn');
 const convertButton=controls.querySelector('#linearArrayConvertBtn');
@@ -98,7 +110,7 @@ const reverseButton=controls.querySelector('#linearArrayReverseBtn');
 const resetEndButton=controls.querySelector('#linearArrayResetEndBtn');
 const countLess=controls.querySelector('#linearArrayCountLess'),countMore=controls.querySelector('#linearArrayCountMore');
 let previousCount=2;
-const endpointHint=controls.querySelector('.drawer-hint');
+const endpointHint=controls.querySelector('#linearArrayEndpointHint');
 const endTools=controls.querySelector('#linearArrayEndTools');
 const transformValues=controls.querySelector('#linearArrayTransformValues');
 const transformButtons=[...controls.querySelectorAll('[data-array-transform]')];
@@ -111,6 +123,52 @@ let endRotation=[0,0,0],endScale=[1,1,1],sessionPlacement=new THREE.Matrix4();
 let endpoint=new THREE.Vector3(2.5,0,0);
 let preview=null,previewArmed=false,previewObjectId=null,endpointDrag=null;
 
+function traceCurveGuide(object){
+  const profile=object?.curveProfile,mesh=object?.mesh,points=mesh?.vertices;
+  if(profile?.version!==1||profile.closed||profile.output==='balloon'||object.visible===false||
+     object.sourceId||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||
+     !points||points.length<2||points.length>129||mesh.faces?.length||mesh.looseEdges?.size!==points.length-1)return null;
+  const lengths=[0],origin=points[0];
+  for(let i=1;i<points.length;i++){
+    if(!mesh.looseEdges.has(mesh.edgeKey(i-1,i)))return null;
+    const length=points[i].distanceTo(points[i-1]),total=lengths[i-1]+length;
+    if(!Number.isFinite(total)||length<1e-8||total>1e6)return null;
+    lengths.push(total);
+  }
+  return {lengths,points:points.map(p=>p.clone().sub(origin)),length:lengths.at(-1)};
+}
+function distributeAlongGuide(trace,total){
+  const {points,lengths,length}=trace;
+  let segment=1;
+  return Array.from({length:total},(_,i)=>{
+    const distance=length*i/(total-1);
+    while(segment<lengths.length-1&&lengths[segment]<distance)segment++;
+    return points[segment-1].clone().lerp(points[segment],(distance-lengths[segment-1])/(lengths[segment]-lengths[segment-1]));
+  });
+}
+function guideSourceAllowed(o){
+  return !!(o?.mesh?.faces?.length&&!o.sourceId&&!o.locked&&o.kind!=='reference'&&!o.arrayRecipe&&!o.booleanRecipe&&!o.curveProfile&&
+    !o.glbPassthrough&&!o.mesh.uvs&&!o.mesh.faceUVs&&!o.mesh.uvLayers&&!o.mesh.materialSlots&&!o.materials&&!o.textures&&
+    !o.colourPaint&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint&&!o.settings?.subd&&!Object.values(o.settings?.mirror||{}).some(Boolean));
+}
+function initializeGuides(object){
+  guidePlan=null;
+  const option=(text,value)=>{const el=document.createElement('option');el.textContent=text;el.value=value;return el;};
+  const options=[option('Straight (no guide)','')];
+  if(guideSourceAllowed(object)){
+    for(const guide of manager()?.objects||[]){
+      if(guide.id!==object.id&&traceCurveGuide(guide))options.push(option(guide.name||'Open Curve',String(guide.id)));
+    }
+  }
+  guideSelect.replaceChildren(...options);guideSelect.value='';
+  guideRow.hidden=options.length<2;guideRow.style.display=guideRow.hidden?'none':'';
+}
+function updateGuidePlan(){
+  guidePlan=null;
+  if(!guideSelect.value||!guideSourceAllowed(activeObject()))return;
+  const guide=manager()?.objects?.find(o=>String(o.id)===guideSelect.value),trace=traceCurveGuide(guide);
+  if(trace)guidePlan={...trace,offsets:distributeAlongGuide(trace,count())};
+}
 function manager(){return globalThis.__boxlabObjectManager;}
 function state(){return globalThis.__boxlabBridgeState;}
 function camera(){return state()?.camera||null;}
@@ -139,7 +197,7 @@ function resizeEndpoint(length){
 function changeCount(){
   if(!previewArmed)return;
   const total=count();
-  if(total!==previousCount&&keepSpacing.checked){
+  if(total!==previousCount&&keepSpacing.checked&&!guideSelect.value){
     const length=endpoint.length()*(total-1)/(previousCount-1);
     if(!resizeEndpoint(length)){
       countInput.value=String(previousCount);syncCount();syncSpacing();
@@ -147,7 +205,7 @@ function changeCount(){
       return;
     }
   }
-  previousCount=total;syncCount();buildPreview();
+  previousCount=total;syncCount();updateGuidePlan();buildPreview();
 }
 function endpointLength(){return endpoint.length();}
 function sourceMesh(){return sessionSource||activeObject()?.mesh;}
@@ -194,6 +252,13 @@ function syncEndTools(){
   if(sourceButton)sourceButton.hidden=!live||!activeObject()?.arrayRecipe;
   if(endpointHint)endpointHint.textContent=endTransform==='rotate'?'Drag the END rotation ring · XYZ values are degrees · rotation grows from original to END.':endTransform==='scale'?'Drag END for uniform scale in Free, or an axis cube · XYZ values are scale factors · size grows from original to END.':'Drag the END copy. X/Y/Z places it on that axis; Free allows a free endpoint or arrow-constrained movement.';
   if(endTools)endTools.hidden=!live;
+  const along=!!guideSelect.value;
+  directionPanel.hidden=dimensions.hidden=along;
+  controls.querySelector('#linearArrayLiveLabel').style.display=along?'none':'';
+  alongHint.hidden=!along;
+  alongHint.textContent=guidePlan?'Path: '+displayLength(guidePlan.length)+' units · '+displayLength(guidePlan.length/(count()-1))+' between copies along the curve · copies keep their orientation.':'The selected open Curve is no longer available.';
+  applyButton.disabled=along&&!guidePlan;
+  if(endpointHint)endpointHint.hidden=along;
   reverseButton.disabled=endpoint.lengthSq()<1e-16;
   resetEndButton.hidden=!live;
   resetEndButton.disabled=endRotation.every(v=>v===0)&&endScale.every(v=>v===1);
@@ -257,6 +322,12 @@ function buildPreview(){
 
   const group=new THREE.Group();
   const total=count();
+  if(guidePlan){
+    const anchor=endpointCentre().sub(endpoint);
+    const path=new THREE.BufferGeometry().setFromPoints(guidePlan.points.map(p=>p.clone().add(anchor)));
+    const line=new THREE.Line(path,new THREE.LineBasicMaterial({color:0x62d8ff,transparent:true,opacity:.7,depthWrite:false}));
+    line.name='BoxLab Array guide';group.add(line);
+  }
   for(let i=hiddenResult?0:1;i<total;i++){
     const isEndpoint=i===total-1;
     const fillMaterial=new THREE.MeshBasicMaterial({
@@ -267,7 +338,7 @@ function buildPreview(){
     });
     const fill=new THREE.Mesh(geometry,fillMaterial),wire=new THREE.Mesh(geometry,wireMaterial);
     const t=i/(total-1);
-    const offset=endpoint.clone().multiplyScalar(t);
+    const offset=guidePlan?guidePlan.offsets[i]:endpoint.clone().multiplyScalar(t);
     if(liveInput?.checked){
       const matrix=arrayItemMatrix(sourceMesh(),t,localEndpoint().toArray(),transformOptions());
       fill.matrixAutoUpdate=wire.matrixAutoUpdate=false;fill.matrix.copy(matrix);wire.matrix.copy(matrix);
@@ -279,13 +350,13 @@ function buildPreview(){
   }
   const center=endpointCentre();
   const length=Math.max(.2,(camera()?.position.distanceTo(center)||5)*.12);
-  if(liveInput?.checked&&endTransform==='rotate'){
+  if(!guidePlan&&liveInput?.checked&&endTransform==='rotate'){
     for(const [axis,color] of [['x',0xef6b72],['y',0x71d984],['z',0x719eef]]){
       if(moveMode!==axis)continue;
       const ring=new THREE.Mesh(new THREE.TorusGeometry(length*.8,length*.045,8,64),new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false}));
       ring.position.copy(center);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),endAxis(axis));ring.userData.arrayAxis=axis;ring.renderOrder=15;group.add(ring);
     }
-  }else for(const [axis,color] of [['x',0xef6b72],['y',0x71d984],['z',0x719eef]]){
+  }else if(!guidePlan) for(const [axis,color] of [['x',0xef6b72],['y',0x71d984],['z',0x719eef]]){
     if(moveMode!=='free'&&moveMode!==axis)continue;
     const direction=endTransform==='scale'?endAxis(axis):axisVector(axis);
     if(liveInput?.checked&&endTransform==='scale'){
@@ -301,7 +372,7 @@ function buildPreview(){
   preview.name='BoxLab Linear Array Endpoint Preview';
   preview.userData.boxlabLinearArrayPreview=true;
   scene.add(preview);
-  setStatus(`Array preview • ${count()} total • ${endpointText()} • move END copy (${moveMode.toUpperCase()}) • Apply Array`);
+  setStatus(guidePlan?'Array along Curve · Source stays first · Apply Array':`Array preview • ${count()} total • ${endpointText()} • move END copy (${moveMode.toUpperCase()}) • Apply Array`);
   return true;
 }
 function pointerNdc(event){
@@ -332,7 +403,7 @@ function worldPointOnViewPlane(event,plane){
   return raycaster.ray.intersectPlane(plane,new THREE.Vector3());
 }
 function hitPreview(event){
-  if(!previewArmed||!preview||!camera()||!pointerNdc(event))return null;
+  if(!previewArmed||guidePlan||!preview||!camera()||!pointerNdc(event))return null;
   raycaster.setFromCamera(pointer,camera());
   raycaster.params.Line.threshold=Math.max(.015,(camera().position.distanceTo(new THREE.Box3().setFromPoints((sessionSource||activeObject().mesh).vertices).getCenter(new THREE.Vector3()).add(endpoint)))*.006);
   preview.updateMatrixWorld(true);
@@ -438,11 +509,11 @@ function nudgeLive(offset){
   live.edges?.();
   return true;
 }
-function applyArray({convert=false}={}){
+function applyArray({convert=false,guide=null}={}){
   const m=manager(),source=activeObject();
   if(!m||!source||source.id!==previewObjectId||source.locked||source.kind==='reference')return false;
   if(convert&&(!liveInput?.checked||!source.arrayRecipe))return false;
-  if(endpointLength()<1e-6){setStatus('Array refused • end copy must be moved away from source');return false;}
+  if(!guide&&endpointLength()<1e-6){setStatus('Array refused • end copy must be moved away from source');return false;}
   if(liveInput?.checked){
     if(source.sourceId||source.booleanRecipe||(source.glbPassthrough&&source.glbPassthrough.source!=='boxlab')||source.colourPaint||source.roughnessPaint||source.metalnessPaint||source.opacityPaint||source.materials||source.textures||source.mesh?.uvs||source.mesh?.faceUVs||source.mesh?.uvLayers||source.mesh?.materialSlots||(source.settings?.subd&&!source.arrayRecipe)||Object.values(source.settings?.mirror||{}).some(Boolean)){setStatus('Live Array requires an independent geometry object');return false;}
     try{
@@ -462,6 +533,25 @@ function applyArray({convert=false}={}){
       setStatus(convert?'Array converted · one editable mesh · Undo restores Live Array':'Live Array · one object · reopen Array to edit count and END placement');
       return true;
     }catch(error){setStatus('Live Array refused · '+error.message);return false;}
+  }
+  if(guide){
+    const owner=globalThis.__boxlabObjectHistory;
+    const before=owner?.capture?.();
+    if(!before||!owner?.restore||!owner?.checkpointSnapshot||!m.addMesh||!guideSourceAllowed(source))return false;
+    try{
+      m.saveActive?.();
+      for(const offset of guide.offsets.slice(1)){
+        const copy=source.mesh.clone();
+        for(const vertex of copy.vertices)vertex.add(offset);
+        copy.edges?.();
+        if(!m.addMesh(copy,m.nextDuplicateName?.(source.name),{settings:source.settings,enterObjectMode:false}))throw Error('Copy could not be created');
+      }
+      m.activate?.(source.id);
+      if(!owner.checkpointSnapshot(before))throw Error('Could not record Array history');
+      globalThis.__boxlabObjectSelection?.refresh?.();
+      setStatus('Array along Curve · '+(guide.offsets.length-1)+' editable copies');
+      return true;
+    }catch(error){owner.restore(before);setStatus('Array refused · '+error.message);return false;}
   }
   // Linked instances cannot own native UV resources. Reuse ordinary Add/Duplicate
   // metadata for independent UV copies; retain the linked path for geometry-only.
@@ -583,6 +673,12 @@ for(const [input,isSpacing] of [[spacingInput,true],[spanInput,false]]){
   });
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}});
 }
+guideSelect.addEventListener('change',()=>{
+  if(!previewArmed)return;
+  endEndpointDrag();
+  if(guideSelect.value){liveInput.checked=false;endTransform='move';endRotation=[0,0,0];endScale=[1,1,1];}
+  updateGuidePlan();buildPreview();
+});
 function setArrayGap(gap){
   if(!previewArmed)return;
   endEndpointDrag();
@@ -626,6 +722,7 @@ launchButton?.addEventListener('click',()=>{
     hiddenResult={object};
     document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
   }
+  initializeGuides(object);
   keepSpacing.checked=false;previousCount=count();syncCount();syncSpacing(true);
   previewArmed=true;previewObjectId=object.id;
   beginArraySession();
@@ -633,7 +730,9 @@ launchButton?.addEventListener('click',()=>{
 });
 applyButton?.addEventListener('click',()=>{
   if(!previewArmed)return;
-  if(applyArray()){
+  updateGuidePlan();
+  if(guideSelect.value&&!guidePlan){buildPreview();return;}
+  if(applyArray({guide:guidePlan})){
     disposePreview();previewArmed=false;previewObjectId=null;sessionSource=null;restoreResult();endArraySession();
   }
 });
