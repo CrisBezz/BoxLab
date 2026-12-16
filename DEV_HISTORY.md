@@ -1,6 +1,9 @@
 # BoxLab development history
 Current volume: December 2026, after .1353. [Exact .1328–.1353 volume](docs/archive/2026-12-15-build-1353/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
+## 2026-12-16 — .1376 M11 Array spacing bundle
+The existing Array panel adds exact centre-to-centre Spacing, a live first-to-last readout, touch −1/+1 Count and opt-in Keep spacing when Count changes. Default still keeps END in place; locking spacing moves END along the existing direction. The lock is session-only, while the native endpoint and Count persist with the original Live Array recipe. No extra geometry or history owner. All 3,893 local tests passed. Browser checks covered fixed END, kept spacing, touch steps, Pencil Count, invalid input, live reopen and Undo. Hosted and iPad checks pending.
+
 ## 2026-12-16 — .1375 Component Brushes navigation
 Done Smooth / Done Relax disarms the brush and returns to its parent Brushes menu in Vertex, Edge and Face. Close dismisses it. Escape, mode changes and Soft Tweak remain unchanged; no geometry or history changes on Done. All 3,893 local tests passed. Touch and Pencil browser verified menu return, Close, Escape and brush history in all component modes. Hosted [Topology #2490](https://github.com/CrisBezz/BoxLab/actions/runs/49707735324) passed Brushes touch/Pencil checks and npm test. [Pages #6135](https://github.com/CrisBezz/BoxLab/actions/runs/49707732869) deployed the exact runtime; live marker matched. Cris gave .1375 an iPad PASS.
 

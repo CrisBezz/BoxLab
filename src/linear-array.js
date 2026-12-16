@@ -41,6 +41,17 @@ controls.innerHTML=`
     <input id="linearArrayCount" type="range" min="2" max="12" value="2" step="1"/>
     <output id="linearArrayCountOut">2</output>
   </label>
+  <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)">
+    <button id="linearArrayCountLess" type="button" aria-label="One fewer copy" style="min-height:40px">−1</button>
+    <button id="linearArrayCountMore" type="button" aria-label="One more copy" style="min-height:40px">+1</button>
+  </div>
+  <label class="range-row">
+    <span>Spacing</span>
+    <input id="linearArraySpacing" type="number" min="0.00001" step="any" inputmode="decimal" style="width:100%;min-height:40px;box-sizing:border-box"/>
+    <span>units</span>
+  </label>
+  <label class="toggle-row"><input id="linearArrayKeepSpacing" type="checkbox"/><span>Keep spacing when Count changes</span></label>
+  <small id="linearArraySpan" class="drawer-hint">First to last</small>
   <div id="linearArrayTransformValues" hidden style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
     ${['x','y','z'].map(axis=>`<label style="font-size:10px">${axis.toUpperCase()} <input data-array-value="${axis}" type="number" step="1" style="width:64px;font-size:11px"/></label>`).join('')}
   </div>
@@ -62,6 +73,11 @@ const sourceButton=controls.querySelector('#linearArraySourceBtn');
 const countInput=controls.querySelector('#linearArrayCount');
 const liveInput=controls.querySelector('#linearArrayLive');
 const countOut=controls.querySelector('#linearArrayCountOut');
+const spacingInput=controls.querySelector('#linearArraySpacing');
+const keepSpacing=controls.querySelector('#linearArrayKeepSpacing');
+const spanOut=controls.querySelector('#linearArraySpan');
+const countLess=controls.querySelector('#linearArrayCountLess'),countMore=controls.querySelector('#linearArrayCountMore');
+let previousCount=2;
 const endpointHint=controls.querySelector('.drawer-hint');
 const endTools=controls.querySelector('#linearArrayEndTools');
 const transformValues=controls.querySelector('#linearArrayTransformValues');
@@ -83,7 +99,36 @@ function activeObject(){const m=manager();return m?.objects?.find(o=>o.id===m.ac
 function mode(){return globalThis.__boxlabSelectionBridge?.mode?.()||document.querySelector('#selectionModes button.active')?.dataset?.mode||'face';}
 function count(){return Math.max(2,Math.min(12,Math.round(Number(countInput?.value)||2)));}
 function setStatus(text){if(status)status.textContent=text;}
-function syncCount(){if(countOut)countOut.textContent=String(count());}
+function syncCount(){
+  const total=count();
+  countOut.textContent=String(total);
+  countLess.disabled=total<=2;countMore.disabled=total>=12;
+}
+const displayLength=value=>String(Number(value.toPrecision(8)));
+function syncSpacing(force=false){
+  const length=endpoint.length();
+  if(force||document.activeElement!==spacingInput)spacingInput.value=displayLength(length/(count()-1));
+  spanOut.textContent='First to last: '+displayLength(length)+' units';
+}
+function resizeEndpoint(length){
+  if(!Number.isFinite(length)||length<1e-5||length>1e6)return false;
+  if(endpoint.length()>=1e-8)endpoint.setLength(length);
+  else endpoint.copy(axisVector(moveMode==='free'?'x':moveMode)).multiplyScalar(length);
+  return true;
+}
+function changeCount(){
+  if(!previewArmed)return;
+  const total=count();
+  if(total!==previousCount&&keepSpacing.checked){
+    const length=endpoint.length()*(total-1)/(previousCount-1);
+    if(!resizeEndpoint(length)){
+      countInput.value=String(previousCount);syncCount();syncSpacing();
+      setStatus('Keep spacing would place the END outside the supported range.');
+      return;
+    }
+  }
+  previousCount=total;syncCount();buildPreview();
+}
 function endpointLength(){return endpoint.length();}
 function sourceMesh(){return sessionSource||activeObject()?.mesh;}
 function localEndpoint(){
@@ -153,6 +198,7 @@ function buildPreview(){
   if(!previewArmed)return false;
   const object=activeObject(),scene=state()?.scene;
   if(!object||object.id!==previewObjectId||!scene){cancelPreview({silent:true});return false;}
+  syncSpacing();
   disposePreview();
   const geometry=(sessionSource||object.mesh)?.triangulatedGeometry?.();
   if(!geometry)return false;
@@ -467,7 +513,21 @@ valueInputs.forEach((input,index)=>input.addEventListener('change',()=>{
 liveInput?.addEventListener('change',()=>{
   endEndpointDrag();endTransform='move';endRotation=[0,0,0];endScale=[1,1,1];syncEndTools();if(previewArmed)buildPreview();
 });
-installPenRange(countInput,()=>{syncCount();if(previewArmed)buildPreview();});
+installPenRange(countInput,changeCount);
+for(const [button,delta] of [[countLess,-1],[countMore,1]])button.addEventListener('click',()=>{
+  if(!previewArmed)return;
+  endEndpointDrag();
+  countInput.value=String(count()+delta);changeCount();
+});
+spacingInput.addEventListener('change',()=>{
+  if(!previewArmed)return;
+  endEndpointDrag();
+  if(!spacingInput.value.trim()||!resizeEndpoint(Number(spacingInput.value)*(count()-1))){
+    syncSpacing(true);setStatus('Enter a positive spacing within the supported range.');return;
+  }
+  syncSpacing(true);buildPreview();
+});
+spacingInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();spacingInput.blur();}});
 document.addEventListener('pointerdown',beginEndpointDrag,true);
 canvas?.addEventListener('pointermove',moveEndpointDrag,true);
 canvas?.addEventListener('pointerup',finishEndpointDrag,true);
@@ -487,7 +547,7 @@ launchButton?.addEventListener('click',()=>{
     hiddenResult={object};
     document.querySelector('#cageToggle')?.dispatchEvent(new Event('change',{bubbles:true}));
   }
-  syncCount();
+  keepSpacing.checked=false;previousCount=count();syncCount();syncSpacing(true);
   previewArmed=true;previewObjectId=object.id;
   beginArraySession();
   buildPreview();

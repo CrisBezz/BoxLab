@@ -14,7 +14,8 @@ test('Endpoint-vector Array runtime follows current app build',()=>{
 
 test('384 starts with source plus one END copy and no spacing slider',()=>{
   assert.match(ui,/linearArrayCount[^]*value="2"/);
-  assert.doesNotMatch(ui,/linearArraySpacing/);
+  assert.doesNotMatch(ui,/id="linearArraySpacing"[^>]*type="range"/);
+  assert.match(ui,/id="linearArrayKeepSpacing" type="checkbox"\//);
   assert.match(ui,/arrayEndpoint=isEndpoint/);
 });
 
