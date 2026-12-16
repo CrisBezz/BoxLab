@@ -270,5 +270,53 @@ try{
  assert.deepEqual(await curveState(),{...changed,undo:0});
  assert(await page.evaluate(()=>__boxlabCurveProfile.eligible()),'reopened curve remains editable');
  console.log('Viewport Curve: touch/Pencil, live private preview, orbit for depth, Cancel and stroke cancellation, Apply, Undo/Redo, Save/Open PASS');
+
+ // A guide with depth must enable Turn With Curve, not flatten or move it.
+ const spatialFixture=await page.request.get(origin+'/tests/fixtures/array-along-3d-1385.boxlab');assert(spatialFixture.ok());
+ await open('array-along-3d-1385.boxlab',await spatialFixture.body());
+ await page.waitForFunction(()=>__boxlabObjectManager.activeId===1&&__boxlabObjectManager.getObject(2)?.name==='Open Curve · 3D guide');
+ const spatialOriginal=await layout();
+ await chooseGuide();
+ const readTurns=()=>page.evaluate(()=>{
+  const scene=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
+  const vs=__boxlabObjectManager.getObject(2).mesh.vertices;
+  const p=vs.map(v=>v.clone());
+  return scene.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe).map(o=>{
+   o.updateMatrix();return {q:o.quaternion.toArray(),heading:p[1].clone().sub(p[0]).normalize().applyQuaternion(o.quaternion).toArray(),xyz:__boxlabBridgeState.mesh.vertices.map(v=>v.clone().applyMatrix4(o.matrix).toArray())};
+  });
+ });
+ assert((await readTurns()).every(x=>x.q[3]===1));
+ assert(await page.locator('#linearArrayFollow').isEnabled(),'nonplanar guide enables turning');
+ await followCurve.tap();
+ const oriented3D=await readTurns();
+ assert(oriented3D.some(x=>Math.abs(x.q[0])>.05||Math.abs(x.q[1])>.05),'out-of-plane rotation');
+ const path3D=spatialOriginal.objects[1].xyz;
+ const spans=path3D.slice(1).map((p,i)=>Math.hypot(...p.map((x,d)=>x-path3D[i][d])));
+ const guideLength=spans.reduce((a,b)=>a+b,0);
+ oriented3D.forEach((entry,i)=>{
+  let distance=(i+1)*guideLength/3,segment=0;
+  while(segment<spans.length-1&&distance>spans[segment])distance-=spans[segment++];
+  const want=path3D[segment+1].map((x,d)=>(x-path3D[segment][d])/spans[segment]);
+  entry.heading.forEach((x,d)=>near(x,want[d]));
+ });
+ await guideReverse.tap();assert(await page.locator('#linearArrayFollow').isChecked());
+ assert.notDeepEqual(await readTurns(),oriented3D);
+ await guideReverse.tap();assert.deepEqual(await readTurns(),oriented3D);
+ assert.deepEqual(await layout(),spatialOriginal);
+ await page.locator('#linearArrayApplyBtn').tap();
+ const spatialApplied=await layout();
+ assert.equal(spatialApplied.undo,spatialOriginal.undo+1);
+ assert.deepEqual(spatialApplied.objects.slice(0,2),spatialOriginal.objects);
+ for(const [i,item] of spatialApplied.objects.slice(2).entries()){
+  item.xyz.forEach((p,v)=>p.forEach((x,d)=>near(x,oriented3D[i].xyz[v][d])));
+ }
+ await page.locator('#undoBtn').tap();assert.deepEqual(await layout(),spatialOriginal);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await layout(),spatialApplied);
+ if(!await page.locator('#projectSaveBasicBtn').isVisible())await page.locator('#fileMenu > summary').tap();
+ const [spatialDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
+ if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+ await open('Spatial Curve Array.boxlab',await fs.readFile(await spatialDownload.path()));
+ assert.deepEqual(await layout(),{...spatialApplied,undo:0});
+ console.log('3D Curve Array: independent copies, tangent orientation, reverse, preview/apply parity, Undo/Redo, Save/Open PASS');
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

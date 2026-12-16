@@ -1,5 +1,6 @@
 import {arrayNativeUVSource,arrayNativeUVResult} from './array-native-uv.js?v=0.36.18.1075';
 import * as THREE from 'three';
+import {spatialGuideTurns} from './array-spatial-turns.js?v=0.36.18.1385';
 import './live-array-source-editor.js?v=0.36.18.1340';
 import {createArrayRecipe,evaluateArray,reopenArray,arrayItemMatrix} from './live-array-core.js?v=0.36.18.1340';
 
@@ -155,7 +156,7 @@ function traceCurveGuide(object){
   return {closed,lengths,points:path.map(p=>p.clone().sub(origin)),length:lengths.at(-1)};
 }
 function fittedGuideStep(trace,total){return trace.length/(trace.closed?total:total-1);}
-function distributeAlongGuide(trace,total,pitch=null,tangents=null){
+function distributeAlongGuide(trace,total,pitch=null,tangents=null,samples=null){
   const {points,lengths,length}=trace;
   let segment=1;
   return Array.from({length:total},(_,i)=>{
@@ -163,6 +164,7 @@ function distributeAlongGuide(trace,total,pitch=null,tangents=null){
     while(segment<lengths.length-1&&lengths[segment]<distance)segment++;
     const vertexTolerance=Math.min(1e-8,(lengths[segment]-lengths[segment-1])*.1);
     const forward=segment<lengths.length-1&&Math.abs(distance-lengths[segment])<=vertexTolerance?segment+1:segment;
+    samples?.push({segment:forward-1,distance});
     tangents?.push(points[forward].clone().sub(points[forward-1]).normalize());
     return points[segment-1].clone().lerp(points[segment],(distance-lengths[segment-1])/(lengths[segment]-lengths[segment-1]));
   });
@@ -219,8 +221,8 @@ function updateGuidePlan(){
     if(!total)return;
     countInput.value=String(total);previousCount=total;syncCount();
   }
-  const tangents=[],offsets=distributeAlongGuide(trace,count(),guidePitch,tangents);
-  const turns=planarGuideTurns(trace.points,tangents);
+  const tangents=[],samples=[],offsets=distributeAlongGuide(trace,count(),guidePitch,tangents,samples);
+  const turns=planarGuideTurns(trace.points,tangents)??spatialGuideTurns(trace,samples);
   if(!turns)guideFollow.checked=false;
   guidePlan={...trace,offsets,turns,orient:guideFollow.checked&&!!turns};
 
@@ -320,7 +322,7 @@ function syncEndTools(){
   fitGuide.textContent=guidePlan?.closed?'Fit Count Around Loop':'Fit Count to Ends';
   if(document.activeElement!==guidePitchInput)guidePitchInput.value=pitch===null?'':displayLength(pitch);
   guideFollow.disabled=!guidePlan?.turns;
-  followHint.textContent=guidePlan?.turns?'The first block keeps its heading. Copies rotate with the direction of the guide.':'Turning needs a planar Curve without an ambiguous straight reversal.';
+  followHint.textContent=guidePlan?.turns?'The first block keeps its heading. Copies rotate with the direction of the guide.':'Turning cannot follow a near-180° reversal. Round that bend or leave turning off.';
   reverseGuide.disabled=!guidePlan;guidePitchInput.disabled=!guidePlan;fitGuide.disabled=!guidePlan||guidePitch===null;
   reverseGuide.setAttribute('aria-pressed',String(guideReversed));
   reverseGuide.textContent=guideReversed?'Restore Curve Direction':'Reverse Curve';
