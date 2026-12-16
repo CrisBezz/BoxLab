@@ -134,7 +134,14 @@ function surface(e){const s=state(),r=canvas.getBoundingClientRect();pointer.set
 function onPlane(e){const s=state(),r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,s.camera);return ray.ray.intersectPlane(plane,new THREE.Vector3());}
 function stop(cancel=false){if(!stroke)return;const d=stroke;stroke=null;dragGuide.hidden=true;if(cancel&&d.changed){if(state()?.mesh===d.m&&manager()?.activeId===d.object)for(let i=0;i<d.m.vertices.length;i++)d.m.vertices[i].copy(d.before.vertices[i]);}if(d.changed){if(previewFrame)flushPreview();else if(cancel)render();if(!cancel)globalThis.__boxlabHistory?.push(d.before);}clearHeat();state().controls.enabled=d.controls;try{canvas.releasePointerCapture(d.id);}catch{}if(!cancel&&d.changed)document.querySelector('#selectionStatus').textContent=(d.refine?d.kind==='relax'?'Relax':'Smooth':'Soft Tweak')+' committed · Undo restores the stroke';}
 function disarm(){stop(true);armed=false;dragGuide.hidden=true;syncEdgeControl();button.setAttribute('aria-pressed','false');button.textContent='Soft Tweak';brushHelp.textContent='Drag surface to tweak · three-finger vertical drag resizes';row.removeAttribute('data-floating');tools?.appendChild(row);ring.hidden=true;clearHeat();}
-button.addEventListener('click',()=>{if(armed){disarm();return;}arm('tweak');});
+button.addEventListener('click',()=>{
+ if(!armed){arm('tweak');return;}
+ const returnToBrushes=kind!=='tweak'&&valid();
+ disarm();
+ // Only the explicit Done action returns to the menu. Mode switches,
+ // Escape and other tools still disarm without opening a panel.
+ if(returnToBrushes&&component()&&quiet())menuOpen(true);
+});
 slider.addEventListener('input',()=>{readout.textContent=radius()+' px';if(lastPoint&&armed)ringAt(lastPoint.x,lastPoint.y);});
 strength.addEventListener('input',()=>{strengthOut.textContent=strength.value+'%';});
 falloff.addEventListener('input',()=>{falloffOut.textContent=falloff.value;if(lastPoint&&armed&&!stroke)ringAt(lastPoint.x,lastPoint.y);});

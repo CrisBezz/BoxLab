@@ -26,6 +26,19 @@ try{
   buttons:type==='pointerup'?0:1,pressure:type==='pointerup'?0:.85,clientX:p.x,clientY:p.y
  })),{type,p,pointerType});
  const finger=await page.context().newCDPSession(page);
+ const menu=page.locator('#componentBrushMenu'),brushButton=page.locator('#vertexTweakBtn');
+ const doneBrush=async(tool)=>{
+  await brushButton.filter({hasText:'Done '+tool}).tap();
+  await menu.waitFor({state:'visible'});
+  assert.equal(await page.locator('#componentBrushesBtn').getAttribute('aria-expanded'),'true');
+  assert(await page.evaluate(()=>!__boxlabVertexTweak.active));
+  assert(await page.locator('#vertexTweakRing').isHidden());
+ };
+ const closeBrushes=async()=>{
+  await page.locator('#componentBrushClose').tap();
+  await menu.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#componentBrushesBtn').getAttribute('aria-expanded'),'false');
+ };
  const base=await snap();assert.equal(base.verts[12][2],.22);
  for(const [mode,tool] of [['vertex','Relax'],['edge','Smooth'],['face','Smooth']]){
   await page.locator('#selectionModes [data-mode="'+mode+'"]').tap();
@@ -48,7 +61,7 @@ try{
   assert(out.verts[12][0]<base.verts[12][0]);
   if(tool==='Smooth')assert(out.verts[12][2]<base.verts[12][2]-.015);
   for(const id of [0,4,20,24])assert.deepEqual(out.verts[id],base.verts[id]);
-  await page.locator('#vertexTweakBtn').tap();
+  await doneBrush(tool);assert.deepEqual(await snap(),out);await closeBrushes();
   await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),base);
   await page.locator('#redoBtn').tap();assert.deepEqual(await snap(),out);
   if(mode!=='face')await page.locator('#undoBtn').tap();
@@ -84,14 +97,14 @@ try{
  const afterPins=await snap();
  assert(pinned.every(i=>JSON.stringify(afterPins.verts[i])===JSON.stringify(beforePins.verts[i])),'pinned face corners are exact');
  assert.notDeepEqual(afterPins.verts,beforePins.verts,'neighbouring vertices can still move');
- await page.locator('#vertexTweakBtn').tap();
- await openBrushes('face',[face]);await page.locator('#componentClearPins').tap();
+ await doneBrush('Smooth');
+ await page.locator('#componentClearPins').tap();
  assert.equal(await page.locator('#componentPinCount').textContent(),'No pins');
  await page.locator('#componentSmoothBrush').tap();
  await pen('pointerdown',p);await pen('pointerup',p);
  assert.notDeepEqual((await snap()).verts[12],afterPins.verts[12],'cleared centre can move again');
  assert.deepEqual(errors,[]);
- await page.locator('#vertexTweakBtn').tap();
+ await doneBrush('Smooth');await closeBrushes();
  const cubeName='flat-subdivide-1338.boxlab',cube=await page.request.get(origin+'/tests/fixtures/'+cubeName);assert(cube.ok());
  await open(cubeName,await cube.body(),8);
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name.startsWith('Sharp cube'));
@@ -115,9 +128,12 @@ try{
  await pen('pointerdown',point);await pen('pointerup',point);
  const angleResult=await snap();assert.notDeepEqual(angleResult.verts[6],beforeAngle.verts[6]);assert.equal(angleResult.steps,beforeAngle.steps+1);
  await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),beforeAngle);
- await page.locator('#vertexTweakBtn').tap();
- await openBrushes('vertex',[6]);await page.locator('#componentRelaxBrush').tap();
+ await doneBrush('Smooth');await page.locator('#componentRelaxBrush').tap();
  assert(await protect.isHidden());assert(await limit.isHidden());
+ await page.keyboard.press('Escape');
+ await menu.waitFor({state:'hidden'});
+ assert(await page.evaluate(()=>!__boxlabVertexTweak.active));
+ console.log('Done Relax and Done Smooth return to Brushes; Close dismisses, and Escape never reopens it PASS');
  assert.deepEqual(errors,[]);
  console.log('Smooth Bend Limit: native cube, default rounds, touch angle protects and unlocks 90° corners, one Undo, controls hidden in Relax PASS');
  console.log('Radial Brushes and additive Vertex/Edge/Face pins; neighbours move, Clear Pins restores movement PASS');
