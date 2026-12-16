@@ -45,7 +45,7 @@ function pointerFixture(transform='rotate',axis='z'){
  const control={enabled:true},canvas={getBoundingClientRect:()=>({left:0,top:0,width:1000,height:700}),setPointerCapture(){},hasPointerCapture:()=>true,releasePointerCapture(){}};
  const c={THREE,preview:null,previewArmed:true,previewObjectId:1,endpointDrag:null,sessionSource:null,hiddenResult:null,sessionPlacement:new THREE.Matrix4(),endpoint:new THREE.Vector3(4,0,0),endRotation:[0,0,0],endScale:[1,1,1],endTransform:transform,moveMode:axis,liveInput:{checked:true},canvas,
  raycaster:new THREE.Raycaster(),pointer:new THREE.Vector2(),arrayItemMatrix,sourceMesh:()=>source,activeObject:()=>({id:1,mesh:source}),state:()=>({scene,camera}),camera:()=>camera,orbitControls:()=>control,count:()=>4,localEndpoint:()=>c.endpoint.clone(),transformOptions:()=>({rotation:c.endRotation,scale:c.endScale,placement:c.sessionPlacement.elements}),endpointCentre:()=>c.endpoint.clone(),axisVector:axis=>new THREE.Vector3(...({x:[1,0,0],y:[0,1,0],z:[0,0,1]}[axis])),syncEndTools(){},setStatus(){},endpointText:()=>'',cancelPreview(){throw Error('unexpected cancel');}};
- c.endAxis=c.axisVector;c.document={activeElement:null};c.spacingInput={value:''};c.spanInput={value:''};vm.createContext(c);
+ c.endAxis=c.axisVector;c.document={activeElement:null};c.spacingInput={value:''};c.spanInput={value:''};c.syncGap=()=>{};vm.createContext(c);
  vm.runInContext(ui.slice(ui.indexOf('const displayLength='),ui.indexOf('function resizeEndpoint(')),c);
  vm.runInContext(ui.slice(ui.indexOf('function disposePreview(){'),ui.indexOf('function toolSession(){'))+ui.slice(ui.indexOf('function endEndpointDrag(){'),ui.indexOf('function restoreResult(){'))+ui.slice(ui.indexOf('function buildPreview(){'),ui.indexOf('function sync(){')),c);
  c.buildPreview();scene.updateMatrixWorld(true);
@@ -82,4 +82,15 @@ test('842 actual Live Apply records endpoint transforms in one scene history ste
  const applied=manager.objects.find(o=>o.id===3),result=applied.mesh.clone();assert.deepEqual(Array.from(applied.arrayRecipe.rotation),[0,90,0]);
  manager.replaceActiveMesh(h.undo(r.live));assert.equal(manager.objects.find(o=>o.id===3).arrayRecipe,undefined);
  manager.replaceActiveMesh(h.redo(r.live));assert(meshesNear(manager.objects.find(o=>o.id===3).mesh,result));assert.deepEqual(Array.from(manager.objects.find(o=>o.id===3).arrayRecipe.scale),[3,3,3]);
+});
+
+test('1378 projected gap uses actual corners, world frame and signed direction',()=>{
+ const fn=vm.runInNewContext('('+ui.slice(ui.indexOf('function projectedSourceWidth('),ui.indexOf('function gapWidth(')).trim()+')');
+ const mesh=EditableMesh.cube(1);mesh.vertices.forEach(p=>p.multiply(new THREE.Vector3(2,1,.5)));
+ const transform=new THREE.Matrix4().makeRotationZ(Math.PI/4).scale(new THREE.Vector3(3,2,1)).setPosition(2e12,-1e12,4);
+ const direction=new THREE.Vector3(1,1,0);
+ assert(Math.abs(fn(mesh.vertices,direction,transform)-6)<1e-9);
+ assert(Math.abs(fn(mesh.vertices,direction.clone().negate(),transform)-6)<1e-9);
+ assert(Number.isNaN(fn(mesh.vertices,new THREE.Vector3(),transform)));
+ assert(Number.isNaN(fn([],direction,transform)));
 });

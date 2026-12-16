@@ -57,6 +57,15 @@ controls.innerHTML=`
     <input id="linearArraySpan" type="number" min="0.00001" max="1000000" step="any" inputmode="decimal" style="width:100%;min-height:40px;box-sizing:border-box"/>
     <span>units</span>
   </label>
+  <div id="linearArrayGapControls">
+    <label class="range-row">
+      <span>Gap</span>
+      <input id="linearArrayGap" type="number" step="any" inputmode="decimal" style="width:100%;min-height:40px;box-sizing:border-box"/>
+      <span>units</span>
+    </label>
+    <button id="linearArrayZeroGap" type="button" style="min-height:40px">Zero Gap</button>
+    <small id="linearArrayGapHint" class="drawer-hint">Measured along the row, between the projected ends of each copy.</small>
+  </div>
   <div id="linearArrayTransformValues" hidden style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
     ${['x','y','z'].map(axis=>`<label style="font-size:10px">${axis.toUpperCase()} <input data-array-value="${axis}" type="number" step="1" style="width:64px;font-size:11px"/></label>`).join('')}
   </div>
@@ -82,6 +91,9 @@ const countOut=controls.querySelector('#linearArrayCountOut');
 const spacingInput=controls.querySelector('#linearArraySpacing');
 const keepSpacing=controls.querySelector('#linearArrayKeepSpacing');
 const spanInput=controls.querySelector('#linearArraySpan');
+const gapInput=controls.querySelector('#linearArrayGap');
+const gapHint=controls.querySelector('#linearArrayGapHint');
+const zeroGap=controls.querySelector('#linearArrayZeroGap');
 const reverseButton=controls.querySelector('#linearArrayReverseBtn');
 const resetEndButton=controls.querySelector('#linearArrayResetEndBtn');
 const countLess=controls.querySelector('#linearArrayCountLess'),countMore=controls.querySelector('#linearArrayCountMore');
@@ -142,6 +154,35 @@ function sourceMesh(){return sessionSource||activeObject()?.mesh;}
 function localEndpoint(){
   const inverse=sessionPlacement.clone().invert();
   return endpoint.clone().applyMatrix4(inverse).sub(new THREE.Vector3().applyMatrix4(inverse));
+}
+function projectedSourceWidth(vertices,endpoint,matrix){
+  const length=endpoint.length();
+  if(length<1e-8||!Number.isFinite(length)||!vertices?.length)return NaN;
+  const {x,y,z}=endpoint;
+  const m=matrix.elements;
+  const a=(m[0]*x+m[1]*y+m[2]*z)/length;
+  const b=(m[4]*x+m[5]*y+m[6]*z)/length;
+  const c=(m[8]*x+m[9]*y+m[10]*z)/length;
+  let min=Infinity,max=-Infinity;
+  for(const p of vertices){
+    const q=a*p.x+b*p.y+c*p.z;
+    min=Math.min(min,q);max=Math.max(max,q);
+  }
+  return max-min;
+}
+function gapWidth(){
+  if(liveInput.checked&&(endRotation.some(v=>v!==0)||endScale.some(v=>v!==1)))return NaN;
+  return projectedSourceWidth(sourceMesh()?.vertices,endpoint,sessionPlacement);
+}
+function syncGap(force=false){
+  const width=gapWidth(),usable=Number.isFinite(width)&&width>=1e-5;
+  gapInput.disabled=!usable;
+  zeroGap.disabled=!usable||width*(count()-1)>1e6;
+  if(force||document.activeElement!==gapInput){
+    const gap=endpoint.length()/(count()-1)-width;
+    gapInput.value=usable?displayLength(Math.abs(gap)<1e-9?0:gap):'';
+  }
+  gapHint.textContent=usable?'Measured along the row. Negative values indicate overlap along that direction.':'Gap needs a direction, a nonzero width and matching copy rotation and scale.';
 }
 function transformOptions(){return{rotation:endRotation,scale:endScale,placement:sessionPlacement.elements};}
 function endpointCentre(){return new THREE.Box3().setFromPoints(sourceMesh().vertices).getCenter(new THREE.Vector3()).applyMatrix4(sessionPlacement).add(endpoint);}
@@ -209,7 +250,7 @@ function buildPreview(){
   if(!previewArmed)return false;
   const object=activeObject(),scene=state()?.scene;
   if(!object||object.id!==previewObjectId||!scene){cancelPreview({silent:true});return false;}
-  syncSpacing();
+  syncSpacing();syncGap();
   disposePreview();
   const geometry=(sessionSource||object.mesh)?.triangulatedGeometry?.();
   if(!geometry)return false;
@@ -542,6 +583,18 @@ for(const [input,isSpacing] of [[spacingInput,true],[spanInput,false]]){
   });
   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}});
 }
+function setArrayGap(gap){
+  if(!previewArmed)return;
+  endEndpointDrag();
+  const width=gapWidth();
+  if(!(width>=1e-5)||gap==null||!Number.isFinite(gap)||!resizeEndpoint((width+gap)*(count()-1))){
+    syncGap(true);setStatus('Enter a gap that keeps the first-to-last distance within range.');return;
+  }
+  syncGap(true);buildPreview();
+}
+gapInput.addEventListener('change',()=>setArrayGap(gapInput.value.trim()?Number(gapInput.value):null));
+gapInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();gapInput.blur();}});
+zeroGap.addEventListener('click',()=>setArrayGap(0));
 reverseButton.addEventListener('click',()=>{
   if(!previewArmed||reverseButton.disabled)return;
   endEndpointDrag();
@@ -576,7 +629,7 @@ launchButton?.addEventListener('click',()=>{
   keepSpacing.checked=false;previousCount=count();syncCount();syncSpacing(true);
   previewArmed=true;previewObjectId=object.id;
   beginArraySession();
-  buildPreview();
+  buildPreview();syncGap(true);
 });
 applyButton?.addEventListener('click',()=>{
   if(!previewArmed)return;

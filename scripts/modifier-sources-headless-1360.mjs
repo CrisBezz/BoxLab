@@ -93,22 +93,33 @@ try{
   const p=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
   return p.children.find(x=>x.userData.arrayEndpoint).matrix.elements.slice();
  });
+ assert(await page.locator('#linearArrayGap').isDisabled());
  const transformed=await signature();
  await reset.tap();assert(await reset.isDisabled());assert.notDeepEqual(await signature(),transformed);
  near(Number(await xForm.inputValue()),1);near(await endpointX(),-12.5);
  await page.locator('[data-array-transform="rotate"]').tap();near(Number(await xForm.inputValue()),0);
+ const gap=page.locator('#linearArrayGap'),zeroGap=page.locator('#linearArrayZeroGap');
+ assert(!(await gap.isDisabled()));
+ const width=await page.evaluate(()=>{
+  const recipe=__boxlabObjectManager.activeObject().arrayRecipe;
+  const points=recipe.source.vertices;
+  return Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0]));
+ });
+ await zeroGap.tap();near(Number(await gap.inputValue()),0);near(await endpointX(),-5*width);
+ await set(gap,.35);near(Number(await spacing.inputValue()),width+.35);near(await endpointX(),-5*(width+.35));
+ await set(gap,-width-1);near(Number(await gap.inputValue()),.35);near(await endpointX(),-5*(width+.35));
  assert.deepEqual(await snap(),baseline,'spacing controls do not edit the live object before Apply');
  await page.locator('#linearArrayApplyBtn').tap();
  const spaced=await snap();
  assert.equal(spaced.array.count,6);
- near(spaced.array.endpoint[0],-12.5);
+ near(spaced.array.endpoint[0],-5*(width+.35));
  assert.deepEqual(spaced.array.rotation,[0,0,0]);assert.deepEqual(spaced.array.scale,[1,1,1]);
  assert.equal(spaced.undo,baseline.undo+1);
  await showModifiers();await edit.tap();
- near(Number(await spacing.inputValue()),2.5);near(await readSpan(),12.5);near(await endpointX(),-12.5);assert.equal(await keep.isChecked(),false);
+ near(Number(await spacing.inputValue()),width+.35);near(Number(await gap.inputValue()),.35);near(await endpointX(),-5*(width+.35));assert.equal(await keep.isChecked(),false);
  await page.locator('#linearArrayCancelBtn').tap();assert.deepEqual(await snap(),spaced);
  await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),baseline);
- console.log('Array spacing, fixed END, keep spacing, touch ±1, Pencil Count, exact span, reverse, reset END, invalid input, native reopen and one Undo PASS');
+ console.log('Array spacing, fixed END, keep spacing, touch ±1, Pencil Count, exact span, reverse, reset END, exact gap, zero gap, invalid input, native reopen and one Undo PASS');
 
  await showModifiers();await edit.tap();await page.locator('#linearArrayConvertBtn').tap();
  const baked=await snap();assert.deepEqual({...baked,xyz:baseline.xyz,array:baseline.array,undo:baseline.undo},baseline);assert.equal(baked.array,null);
