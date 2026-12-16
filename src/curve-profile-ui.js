@@ -1,11 +1,11 @@
 import {appendStrokePoint,simplifyStroke} from './stroke-sampling.js?v=0.36.18.808';
-import {curvePoints,makeCurveProfile,editableCurveProfile,spatialCurveProfile} from './curve-profile-core.js?v=0.36.18.1384';
+import {curvePoints,makeCurveProfile,editableCurveProfile,spatialCurveProfile,editSpatialCurvePoint} from './curve-profile-core.js?v=0.36.18.1387';
 import {createAddObjectPreview} from './add-object-preview.js?v=0.36.18.814';
-import {createCurveViewportEdit} from './curve-viewport-edit.js?v=0.36.18.1384';
-const VERSION='0.36.18.1384',W=320,H=180,NS='http://www.w3.org/2000/svg';
+import {createCurveViewportEdit} from './curve-viewport-edit.js?v=0.36.18.1387';
+const VERSION='0.36.18.1387',W=320,H=180,NS='http://www.w3.org/2000/svg';
 const manager=()=>globalThis.__boxlabObjectManager,session=()=>globalThis.__boxlabToolSession;
 const activeObject=()=>{const m=manager();return m?.objects.find(o=>o.id===m.activeId);};
-let panel=null,pad=null,path=null,handles=null,note=null,applyButton=null,profile=null,objectId=null,drag=null,edit=false,undos=[],committing=false,preview=null,viewportEdit=null,worldBefore=null;
+let panel=null,pad=null,path=null,handles=null,note=null,applyButton=null,profile=null,objectId=null,drag=null,edit=false,undos=[],committing=false,preview=null,viewportEdit=null,worldBefore=null,selectedKnot=null,dragPlane='view',ghostOriginal=false,insertButton=null,removeButton=null;
 const node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
 const svgNode=tag=>document.createElementNS(NS,tag);
 const style=node('style');style.textContent='#curveProfilePanel{font-size:12px}#curveProfilePanel button{font-size:11px;min-height:34px;padding:5px 7px}#curveProfilePad{width:320px;max-width:100%;height:180px;display:block;background:#10141b;border:1px solid #ffffff30;border-radius:7px;touch-action:none}#curveProfilePad circle{fill:#f3b34a;stroke:#15171b;stroke-width:1}#curveProfilePanel label{display:grid;grid-template-columns:60px 1fr 32px;gap:5px;align-items:center;font-size:11px}';document.head.appendChild(style);
@@ -17,10 +17,23 @@ function release(){if(drag){const g=drag;drag=null;if(g.controls)g.controls.owne
 function clearPreviews(){viewportEdit?.close();viewportEdit=null;worldBefore=null;preview?.dispose();preview=null;}
 function finish(){release();panel?.releaseStrokeListeners?.();clearPreviews();const old=panel;panel=null;profile=null;session()?.end?.('curve-profile');old?.remove();window.dispatchEvent(new CustomEvent('boxlab-selection-hub-session-complete',{detail:{mode:'object',tool:'Curve'}}));}
 function cancel(){if(!panel)return false;finish();return true;}
+function syncKnotControls(){
+ if(!viewportEdit)return;
+ if(selectedKnot>=profile.points.length)selectedKnot=profile.points.length-1;
+ const available=selectedKnot!==null&&selectedKnot>=0;
+ insertButton.disabled=!available||!!worldBefore||profile.points.length>=128;
+ removeButton.disabled=!available||!!worldBefore||profile.points.length<=(profile.closed?3:2);
+ viewportEdit.setSelected(selectedKnot);
+}
+function editKnot(action){
+ const result=editSpatialCurvePoint(profile,selectedKnot,action);
+ if(!result){status('That point can’t be changed without making the curve invalid.');return false;}
+ remember();profile=result.profile;selectedKnot=result.index;return true;
+}
 function draw(){
  if(!panel)return;handles.replaceChildren();let points=[],mesh=null;
  try{points=curvePoints(profile);mesh=drag&&profile.output==='balloon'?null:makeCurveProfile(profile);preview?.setMesh(mesh,drag?'Release Pencil to preview':'');applyButton.disabled=!!drag||!!worldBefore;status(mesh&&profile.output==='balloon'?`${mesh.vertices.length} vertices · ${mesh.faces.length} faces`:`${profile.points.length} control points · ${points.length} curve vertices`);}catch(e){preview?.setMesh(null,e.message);applyButton.disabled=true;status(e.message);}
- if(viewportEdit)viewportEdit.render(profile,mesh);
+ if(viewportEdit){viewportEdit.render(profile,mesh);syncKnotControls();}
  path.setAttribute('points',points.map(screen).map(p=>`${p.x},${p.y}`).join(' ')+(profile.closed&&points.length?' '+Object.values(screen(points[0])).join(','):''));
  if(edit&&!viewportEdit)profile.points.forEach((p,i)=>{const dot=svgNode('circle'),q=screen(p);dot.setAttribute('cx',q.x);dot.setAttribute('cy',q.y);dot.setAttribute('r',drag?.mergeTarget===i?7:4);if(drag?.mergeTarget===i){dot.style.fill='#e34b4b';dot.style.stroke='#ffbbbb';}dot.dataset.curvePoint=String(i);handles.append(dot);});
  const modeButton=panel.querySelector('[data-curve-action="mode"]');if(modeButton)modeButton.textContent=edit?'Edit points':'Draw';
@@ -29,7 +42,7 @@ function draw(){
  panel.querySelector('[data-curve-action="undo"]').disabled=!undos.length;
 }
 function apply(){
- if(!panel||drag||worldBefore)return false;
+ if(!panel||drag||worldBefore||viewportEdit?.dragging)return false;
  const m=manager(),history=globalThis.__boxlabObjectHistory,before=history?.capture?.();
  if(!m?.addMesh||!m?.replaceActiveMesh||!before){status('Object history is not ready');return false;}
  if(objectId!==null&&(m.activeId!==objectId||!editableCurveProfile(activeObject()))){status('Select the original editable curve first');return false;}
@@ -47,11 +60,11 @@ function open(existing=false,balloon=false){
  const wrap=document.querySelector('#viewportWrap'),view=globalThis.__boxlabBridgeState;
  const spatial=!!(existing&&record.output!=='balloon'&&source.visible!==false&&wrap&&view?.scene&&view?.camera&&view?.renderer);
  try{profile=spatial?spatialCurveProfile(record):record;}catch{return false;}
- objectId=source?.id??null;edit=existing;undos=[];panel=node('div');panel.id='curveProfilePanel';panel.className='boxlab-tool-session-shell';
+ objectId=source?.id??null;edit=existing;undos=[];selectedKnot=null;dragPlane='view';ghostOriginal=false;panel=node('div');panel.id='curveProfilePanel';panel.className='boxlab-tool-session-shell';
  panel.append(node('div',profile.output==='balloon'?(existing?'Edit Balloon':'Draw Balloon'):(existing?'Edit Curve':'Draw Curve')));panel.firstChild.className='boxlab-tool-session-title';
  pad=svgNode('svg');pad.id='curveProfilePad';pad.setAttribute('viewBox',`0 0 ${W} ${H}`);pad.setAttribute('aria-label','Draw curve with Pencil; Edit points to reshape');
  path=svgNode('polyline');path.setAttribute('fill','none');path.setAttribute('stroke','#65dbc7');path.setAttribute('stroke-width','2');handles=svgNode('g');pad.append(path,handles);if(!spatial)panel.append(pad);
- function button(row,text,action,fn){const b=node('button',text);b.type='button';b.dataset.curveAction=action;b.addEventListener('click',()=>{if(drag||worldBefore)return;fn();draw();});row.append(b);return b;}
+ function button(row,text,action,fn){const b=node('button',text);b.type='button';b.dataset.curveAction=action;b.addEventListener('click',()=>{if(drag||worldBefore||viewportEdit?.dragging)return;if(fn()!==false)draw();});row.append(b);return b;}
  const tools=node('div');tools.className='outliner-actions';tools.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';panel.append(tools);
  if(!spatial)button(tools,'Draw','mode',()=>{edit=!edit;});button(tools,'Closed','closed',()=>{remember();profile.closed=!profile.closed;});button(tools,'Smooth','smooth',()=>{remember();profile.smooth=!profile.smooth;});
  const row=node('label'),slider=node('input'),out=node('output',String(profile.detail));row.append(node('span','Detail'),slider,out);slider.type='range';slider.min='8';slider.max='128';slider.step='8';slider.value=String(profile.detail);slider.addEventListener('change',()=>{remember();profile.detail=Number(slider.value);out.textContent=slider.value;draw();});panel.append(row);
@@ -62,8 +75,22 @@ function open(existing=false,balloon=false){
   density.addEventListener('change',()=>{remember();profile.balloonResolution=Number(density.value);densityOut.textContent=density.value;draw();});panel.append(densityRow);
   const topologyRow=node('div');topologyRow.className='outliner-actions';const topo=node('button');topo.type='button';topo.dataset.curveAction='topology';const showTopo=()=>{topo.textContent='Topology: '+(profile.balloonTopology==='quads'?'Quads':'Triangles');};showTopo();topo.addEventListener('click',()=>{if(drag)return;remember();profile.balloonTopology=profile.balloonTopology==='quads'?'triangles':'quads';showTopo();draw();});topologyRow.append(topo);panel.append(topologyRow);
   preview=createAddObjectPreview(panel);}
+ if(spatial){
+  const edits=node('div');edits.className='outliner-actions';panel.append(edits);
+  insertButton=button(edits,'Add Point','insert',()=>editKnot('insert'));
+  removeButton=button(edits,'Remove Point','remove',()=>editKnot('remove'));
+  const planeRow=node('label'),plane=node('select');planeRow.style.gridTemplateColumns='auto 1fr';plane.style.minHeight='34px';plane.dataset.curveAction='drag-plane';
+  for(const [key,label] of [['view','View'],['xy','XY (lock Z)'],['xz','XZ (lock Y)'],['yz','YZ (lock X)']]){
+   const option=node('option',label);option.value=key;plane.append(option);
+  }
+  plane.addEventListener('change',()=>{dragPlane=plane.value;});
+  planeRow.append(node('span','Drag plane'),plane);panel.append(planeRow);
+  const compare=node('div');compare.className='outliner-actions';panel.append(compare);
+  const ghost=button(compare,'Ghost Original','ghost',()=>{ghostOriginal=!ghostOriginal;ghost.setAttribute('aria-pressed',String(ghostOriginal));viewportEdit?.showOriginal(ghostOriginal);});
+  ghost.setAttribute('aria-pressed','false');
+ }
  const helpers=node('div');helpers.className='outliner-actions';panel.append(helpers);button(helpers,'Undo','undo',()=>{profile=undos.pop()||profile;slider.value=String(profile.detail);out.textContent=slider.value;if(profile.output==='balloon'){const input=panel.querySelector('[data-curve-action="depth"]');input.value=String(profile.depth);input.parentElement.children[2].textContent=input.value;const density=panel.querySelector('[data-curve-action="balloon-density"]');density.value=String(profile.balloonResolution??12);density.parentElement.children[2].textContent=String(profile.balloonResolution??'Legacy');panel.querySelector('[data-curve-action="topology"]').textContent='Topology: '+(profile.balloonTopology==='quads'?'Quads':'Triangles');}});if(!spatial)button(helpers,'Clear','clear',()=>{remember();profile.points=[];});
- panel.append(node('small',spatial?'Drag the gold points in the viewport. Orbit between drags to shape depth.':profile.output==='balloon'?'Draw a closed outline · Shallow concave dents OK · Relative depth · Fits 1 × 1 × 1 · Editable triangle/quad solid':'Pencil: draw or drag points · New curve fits 1 × 1 · Curves become solids in later tools.'));
+ panel.append(node('small',spatial?'Tap a point to add or remove one. Drag to reshape; cyan dashes show the original.':profile.output==='balloon'?'Draw a closed outline · Shallow concave dents OK · Relative depth · Fits 1 × 1 × 1 · Editable triangle/quad solid':'Pencil: draw or drag points · New curve fits 1 × 1 · Curves become solids in later tools.'));
  note=node('div');note.setAttribute('role','status');panel.append(note);const actions=node('div');actions.className='outliner-actions';panel.append(actions);button(actions,'Cancel','cancel',cancel);applyButton=button(actions,'Apply','apply',apply);
  function beginStroke(e){
   if(!panel||!pad.contains(e.target))return;
@@ -85,7 +112,9 @@ function open(existing=false,balloon=false){
  panel.releaseStrokeListeners=()=>{window.removeEventListener('pointerdown',down,true);window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',cancelled,true);};
  pad.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId){profile=drag.before;release();draw();}});
  wrap?.append(panel);session().begin({id:'curve-profile',title:'Curve',node:panel});
- if(spatial)viewportEdit=createCurveViewportEdit({wrap,id:objectId,
+ if(spatial)viewportEdit=createCurveViewportEdit({wrap,id:objectId,original:{vertices:source.mesh.vertices,closed:record.closed},
+  getPlane:()=>dragPlane,onSelect(index){selectedKnot=index;syncKnotControls();},
+  onEdgeOn(kind){status(kind==='view'?'Orbit to see the point.':'Orbit to face the '+kind.toUpperCase()+' plane, or choose View.');},
   isValid:()=>{const object=activeObject();return object?.id===objectId&&object.visible!==false&&!object.locked;},
   onInvalid:cancel,
   onDrag(index,point){if(!worldBefore)worldBefore=clone();profile.points[index]=point;draw();},

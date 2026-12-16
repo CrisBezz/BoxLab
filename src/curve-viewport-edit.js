@@ -10,16 +10,20 @@ const style=document.createElement('style');
 style.textContent=`
 #curveWorldHandles {position:absolute;inset:0;width:100%;height:100%;z-index:8;overflow:hidden;pointer-events:none;touch-action:none}
 #viewportWrap:has(>#curveWorldHandles) #totalGizmo {display:none!important}
+@media(min-width:760px){
+ #viewportWrap:has(>#curveWorldHandles) > #boxlabToolSessionHost[data-viewport-dock="true"] {left:12px!important;transform:none!important;max-width:min(310px,40vw)!important}
+}
 #curveWorldHandles g {pointer-events:none}
 #curveWorldHandles .curve-hit {pointer-events:fill;fill:transparent;touch-action:none;cursor:grab}
 #curveWorldHandles .curve-dot {fill:#ffc063;stroke:#1b2633;stroke-width:2.5;pointer-events:none}
+#curveWorldHandles [data-selected] .curve-dot {fill:#9dfff6;stroke:#186778;stroke-width:3}
 #curveWorldHandles [data-dragging] .curve-dot {fill:#fff2cd;stroke:#6a3b0c}
 `;
 document.head.append(style);
 
 // A private 3D preview plus constant-size hit targets. Empty space is not
 // intercepted, so the existing viewport can orbit to a second working angle.
-export function createCurveViewportEdit({wrap,id,onDrag,onEnd,onInvalid,isValid}){
+export function createCurveViewportEdit({wrap,id,original,onSelect,onDrag,onEnd,onInvalid,isValid,getPlane,onEdgeOn}){
  const {scene,renderer}=state();
  const svg=document.createElementNS(NS,'svg');
  svg.id='curveWorldHandles';svg.setAttribute('aria-label','Curve control points');
@@ -29,6 +33,24 @@ export function createCurveViewportEdit({wrap,id,onDrag,onEnd,onInvalid,isValid}
  const stroke=new LineSegments2(new LineSegmentsGeometry(),material);
  stroke.name='BoxLab Curve edit preview';stroke.renderOrder=30;stroke.frustumCulled=false;stroke.raycast=()=>{};
  stroke.visible=false;scene.add(stroke);globalThis.__boxlabRenderModes?.showCurveEdit(id);
+ function segmentPositions(vs,closed){
+  const xyz=[];
+  for(let i=1;i<vs.length;i++)xyz.push(...vs[i-1].toArray(),...vs[i].toArray());
+  if(closed&&vs.length>2)xyz.push(...vs.at(-1).toArray(),...vs[0].toArray());
+  return xyz;
+ }
+ const ghostGeometry=new LineSegmentsGeometry().setPositions(segmentPositions(original.vertices,original.closed));
+ const ghostMaterial=new LineMaterial({color:0x66e4ff,linewidth:2.5,depthTest:false,depthWrite:false,toneMapped:false,dashed:true});
+ const ghost=new LineSegments2(ghostGeometry,ghostMaterial);
+ ghost.computeLineDistances();
+ const distances=ghostGeometry.getAttribute('instanceDistanceEnd');
+ const dash=(distances.getX(distances.count-1)||1)/48;
+ ghostMaterial.dashSize=dash;ghostMaterial.gapSize=dash*.65;
+ ghost.name='BoxLab Curve original ghost';ghost.renderOrder=29;ghost.raycast=()=>{};
+ ghost.visible=false;scene.add(ghost);
+ function setSelected(index){
+  dots.forEach((dot,i)=>dot.toggleAttribute('data-selected',i===index));
+ }
 
  function projectHandles(){
   if(disposed)return;
@@ -59,20 +81,19 @@ export function createCurveViewportEdit({wrap,id,onDrag,onEnd,onInvalid,isValid}
  function render(profile,mesh){
   curve=profile;placement.fromArray(profile.placement);inverse.copy(placement).invert();
   syncDots(profile.points.length);
-  const xyz=[],vs=mesh?.vertices||[];
-  for(let i=1;i<vs.length;i++)xyz.push(...vs[i-1].toArray(),...vs[i].toArray());
-  if(profile.closed&&vs.length>2)xyz.push(...vs.at(-1).toArray(),...vs[0].toArray());
+  const xyz=segmentPositions(mesh?.vertices||[],profile.closed);
   if(xyz.length){
    const g=new LineSegmentsGeometry().setPositions(xyz);
    stroke.geometry.dispose();stroke.geometry=g;
   }
   stroke.visible=xyz.length>0;
  }
- function hit(e,plane,camera){
+ function hit(e,plane,camera,minimumDot=0){
   const r=renderer.domElement.getBoundingClientRect();
   if(!r.width||!r.height)return null;
   const ray=new THREE.Raycaster();
   ray.setFromCamera({x:(e.clientX-r.left)*2/r.width-1,y:1-(e.clientY-r.top)*2/r.height},camera);
+  if(Math.abs(ray.ray.direction.dot(plane.normal))<minimumDot)return null;
   return ray.ray.intersectPlane(plane,new THREE.Vector3());
  }
  const claim=e=>{e.preventDefault();e.stopImmediatePropagation();};
@@ -80,12 +101,16 @@ export function createCurveViewportEdit({wrap,id,onDrag,onEnd,onInvalid,isValid}
   const handle=e.target?.closest?.('[data-curve-world-point]');
   if(!svg.contains(handle)||!curve||gesture||!e.isPrimary||e.button>0)return;
   const index=Number(handle.dataset.curveWorldPoint),{camera,controls}=state();
-  const start=world(curve.points[index],placement),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),start);
-  const anchor=hit(e,plane,camera);if(!anchor)return;
-  claim(e);
+  claim(e);onSelect(index);
+  const kind=getPlane(),axis={xy:[0,0,1],xz:[0,1,0],yz:[1,0,0]}[kind];
+  const normal=axis?new THREE.Vector3(...axis):camera.getWorldDirection(new THREE.Vector3());
+  const start=world(curve.points[index],placement),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(normal,start);
+  const minimumDot=axis ? .12 : 0;
+  const anchor=hit(e,plane,camera,minimumDot);
+  if(!anchor){onEdgeOn(kind);return;}
   const target=e.target;
   try{target.setPointerCapture(e.pointerId);}catch{return;}
-  gesture={id:e.pointerId,index,plane,camera,start,anchor,handle,target,controls,enabled:controls?.enabled,x:e.clientX,y:e.clientY,moved:false};
+  gesture={id:e.pointerId,index,plane,camera,start,anchor,handle,target,minimumDot,controls,enabled:controls?.enabled,x:e.clientX,y:e.clientY,moved:false};
   if(controls)controls.enabled=false;
   handle.setAttribute('data-dragging','');
  }
@@ -93,7 +118,7 @@ export function createCurveViewportEdit({wrap,id,onDrag,onEnd,onInvalid,isValid}
   const g=gesture;if(!g||e.pointerId!==g.id)return;
   claim(e);
   if(!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<3)return;
-  const p=hit(e,g.plane,g.camera);
+  const p=hit(e,g.plane,g.camera,g.minimumDot);
   if(!p)return;
   p.sub(g.anchor).add(g.start).applyMatrix4(inverse);
   if(p.toArray().every(n=>Number.isFinite(n)&&Math.abs(n)<1e7)){
@@ -118,10 +143,10 @@ export function createCurveViewportEdit({wrap,id,onDrag,onEnd,onInvalid,isValid}
  for(const [type,handler] of entries)window.addEventListener(type,handler,true);
  svg.addEventListener('lostpointercapture',e=>{if(e.target===gesture?.target)cancel(e);});
  frame=requestAnimationFrame(projectHandles);
- return {render,close(){
+ return {render,setSelected,get dragging(){return !!gesture;},showOriginal(value){ghost.visible=!!value;},close(){
   disposed=true;cancelAnimationFrame(frame);release();
   for(const [type,handler] of entries)window.removeEventListener(type,handler,true);
-  svg.remove();scene.remove(stroke);stroke.geometry.dispose();material.dispose();
+  svg.remove();scene.remove(stroke,ghost);stroke.geometry.dispose();material.dispose();ghostGeometry.dispose();ghostMaterial.dispose();
   globalThis.__boxlabRenderModes?.showCurveEdit();
  }};
 }

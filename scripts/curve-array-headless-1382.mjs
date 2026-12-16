@@ -387,5 +387,54 @@ try{
  },firstLinkedCopy);
  assert.deepEqual(detached,{ok:true,keptPlacement:true,detached:true,remaining:3});
  console.log('Linked Curve Array: opt-in, cancel, rotated instances, one Undo/Redo, shared edit and Save/Open, Make Unique PASS');
+
+ // Five direct Curve authoring controls share the same private candidate.
+ await open('array-along-curve-1379.boxlab',file);
+ if(!await page.locator('#objectBrowserPanel').isVisible())await page.locator('#objectBrowserBtn').tap();
+ await curveRow.locator('.outliner-name').tap();
+ await showCurveModifiers();
+ await editCurve.tap();await handles.waitFor();
+ const untouched=await curveState(),knotCount=()=>handles.locator('[data-curve-world-point]').count();
+ assert(await action('insert').isDisabled());assert(await action('remove').isDisabled());
+ const originCount=await knotCount();
+ await page.evaluate(()=>{
+  const {camera,controls}=__boxlabBridgeState;
+  camera.position.set(0,0,11);controls.target.set(0,0,0);controls.update();camera.updateMatrixWorld(true);
+ });
+ await action('ghost').tap();
+ const ghostState=()=>page.evaluate(()=>{
+  const g=__boxlabBridgeState.scene.getObjectByName('BoxLab Curve original ghost');
+  return g?{visible:g.visible,dashed:g.material.dashed,segments:g.geometry.getAttribute('instanceStart').count,
+   xyz:[...g.geometry.getAttribute('instanceStart').data.array]}:null;
+ });
+ const baselineGhost=await ghostState();assert(baselineGhost?.visible&&baselineGhost.dashed&&baselineGhost.segments===16);
+ assert.equal(await action('ghost').getAttribute('aria-pressed'),'true');
+ await hit.tap();assert.equal(await handles.locator('[data-selected]').getAttribute('data-curve-world-point'),'1');
+ assert(!await action('insert').isDisabled()&&!await action('remove').isDisabled());
+ assert.deepEqual(await curveState(),untouched,'tap to select cannot change the saved curve');
+ await action('drag-plane').selectOption('xy');
+ const xyStart=await preview(),xyPos=await centre();
+ await pen('mousePressed',xyPos.x,xyPos.y);
+ await pen('mouseMoved',xyPos.x+32,xyPos.y-26);
+ await pen('mouseReleased',xyPos.x+32,xyPos.y-26);
+ const xyMoved=await preview();assert.notDeepEqual(xyMoved,xyStart);
+ for(let i=2;i<xyMoved.length;i+=3)near(xyMoved[i],xyStart[i]);
+ assert.deepEqual(await ghostState(),baselineGhost,'ghost never reflects the edited result');
+ await action('insert').tap();
+ assert.equal(await knotCount(),originCount+1);
+ assert.equal(await handles.locator('[data-selected]').getAttribute('data-curve-world-point'),'2');
+ await action('remove').tap();assert.equal(await knotCount(),originCount);assert.deepEqual(await preview(),xyMoved);
+ await action('undo').tap();assert.equal(await knotCount(),originCount+1);
+ await action('ghost').tap();assert(!(await ghostState()).visible);
+ await action('apply').tap();await handles.waitFor({state:'detached'});
+ assert.equal(await ghostState(),null,'ghost is removed with the editor');
+ const five=await curveState();
+ assert.equal(five.undo,untouched.undo+1);assert.equal(five.curve.points.length,originCount+1);
+ assert(five.curve.points.every(p=>Math.abs(p.z)<1e-8));
+ await page.locator('#undoBtn').tap();assert.deepEqual(await curveState(),untouched);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await curveState(),five);
+ await nativeRoundtrip('Curve authoring bundle.boxlab');
+ assert.deepEqual(await curveState(),{...five,undo:0});
+ console.log('Five-part Curve editor: tap-select, add/remove, world plane drag, original ghost, Undo and Save/Open PASS');
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

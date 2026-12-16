@@ -1,5 +1,5 @@
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
-import './curve-profile-ui.js?v=0.36.18.1384';
+import './curve-profile-ui.js?v=0.36.18.1387';
 import { makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit } from './primitive-factory.js?v=0.36.18.1356';
 import { makeTextObject } from './text-object-core.js?v=0.36.18.771';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';

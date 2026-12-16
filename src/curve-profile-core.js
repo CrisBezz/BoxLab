@@ -14,6 +14,27 @@ export function curvePoints(profile){
  const sampled=new THREE.CatmullRomCurve3(v,closed,'centripetal').getPoints(count);
  if(closed)sampled.pop();return sampled;
 }
+// Authoring operations change only the selected draft knot list, never fit
+// the mesh again. Smooth insertion starts on the current interpolated path.
+export function editSpatialCurvePoint(profile,index,action){
+ const n=profile?.points?.length;
+ if(!profile?.spatial||profile.output==='balloon'||!Number.isInteger(index)||index<0||index>=n||
+   (action==='insert'?n>=128:action==='remove'?n<=(profile.closed?3:2):true))return null;
+ try{
+  const points=profile.points.map(p=>new THREE.Vector3(p.x,p.y,p.z));
+  const next={...profile,points:profile.points.slice()};
+  if(action==='remove')next.points.splice(index,1);
+  else{
+   const end=!profile.closed&&index===n-1;
+   const p=end?points[index].clone().addScaledVector(points[index].clone().sub(points[index-1]),.5):
+    profile.smooth?new THREE.CatmullRomCurve3(points,profile.closed,'centripetal').getPoint((index+.5)/(profile.closed?n:n-1)):
+    points[index].clone().lerp(points[(index+1)%n],.5);
+   next.points.splice(index+1,0,{x:p.x,y:p.y,z:p.z});
+  }
+  curvePoints(next);
+  return {profile:next,index:action==='insert'?index+1:Math.min(index,n-2)};
+ }catch{return null;}
+}
 export function makeCurveProfile(profile){
  const vertices=curvePoints(profile),mesh=profile.output==='balloon'?makeCurveBalloon(vertices,profile):new EditableMesh(vertices,[]);
  mesh.looseEdges=new Set();mesh.looseVertices=new Set();
