@@ -21,7 +21,21 @@ try{
   return {xyz:m.vertices.map(v=>v.toArray()),faces:m.faces,ids:globalThis.__boxlabSelectionBridge.indices(),undo:h.undoStack.length,redo:h.redoStack.length};});
  const before=await snap();assert.deepEqual(before.ids,[4]);
  const hub=page.locator('#totalGizmo'),opener=hub.getByRole('button',{name:'Activate transform gizmo'});
- const showHub=async()=>{if(await hub.getAttribute('data-hub-state')!=='transform')await opener.tap();};
+ const showHub=async()=>{
+  const mode=await page.evaluate(()=>__boxlabSelectionBridge.mode());
+  // Selection/mode events settle before the gizmo's next animation frame.
+  // Do not treat a transform flag retained from the prior component as ready.
+  await page.waitForFunction(m=>{
+   const g=document.querySelector('#totalGizmo');
+   return g&&!g.hidden&&g.dataset.mode===m;
+  },mode);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  if(await hub.getAttribute('data-hub-state')!=='transform')await opener.tap();
+  await page.waitForFunction(m=>{
+   const g=document.querySelector('#totalGizmo');
+   return g&&!g.hidden&&g.dataset.mode===m&&g.dataset.hubState==='transform';
+  },mode);
+ };
  const panel=page.locator('#gizmoFalloffPanel'),toggle=hub.getByRole('button',{name:'Vertex Falloff'});
  await showHub();await toggle.tap();await panel.waitFor();
  const enable=panel.getByRole('checkbox',{name:'Use Falloff'});

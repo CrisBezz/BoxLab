@@ -436,5 +436,64 @@ try{
  await nativeRoundtrip('Curve authoring bundle.boxlab');
  assert.deepEqual(await curveState(),{...five,undo:0});
  console.log('Five-part Curve editor: tap-select, add/remove, world plane drag, original ghost, Undo and Save/Open PASS');
+
+ // The 3D layout can ramp size/roll without moving a single placement.
+ await open('array-along-3d-1385.boxlab',fixture3D);
+ const shapeOriginal=await layout();
+ await chooseGuide();
+ const stylePanel=page.locator('#linearArrayGuideAppearance'),
+  size=page.locator('#linearArrayGuideSize'),sizeExact=page.locator('#linearArrayGuideSizeExact'),
+  twist=page.locator('#linearArrayGuideTwist'),twistExact=page.locator('#linearArrayGuideTwistExact'),
+  resetShape=page.locator('#linearArrayResetAppearance');
+ await stylePanel.locator('summary').tap();
+ assert(await twist.isDisabled());assert(await resetShape.isDisabled());
+ await followCurve.tap();assert(await twist.isEnabled());
+ const readPose=()=>page.evaluate(()=>{
+  const group=__boxlabBridgeState.scene.getObjectByName('BoxLab Linear Array Endpoint Preview'),mesh=__boxlabBridgeState.mesh;
+  const type=mesh.vertices[0].constructor,anchor=new type();
+  for(const axis of ['x','y','z']){const vv=mesh.vertices.map(v=>v[axis]);anchor[axis]=(Math.min(...vv)+Math.max(...vv))/2;}
+  const points=group.getObjectByName('BoxLab Array copy centres');
+  return {points:points?[...points.geometry.getAttribute('position').array]:null,
+   copies:group.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe).map(o=>{
+    o.updateMatrix();return {scale:o.scale.x,q:o.quaternion.toArray(),
+     centre:anchor.clone().applyMatrix4(o.matrix).toArray(),
+     xyz:mesh.vertices.map(v=>v.clone().applyMatrix4(o.matrix).toArray())};
+   })};
+ });
+ const basePose=await readPose();assert.equal(basePose.points,null);
+ await page.locator('label:has(#linearArrayGuideCentres)').tap();
+ const marked=await readPose();assert.equal(marked.points.length,12);
+ marked.copies.forEach((p,i)=>p.centre.forEach((v,d)=>near(v,marked.points[(i+1)*3+d])));
+ await size.fill('140');assert.equal(await sizeExact.inputValue(),'140');
+ await set(sizeExact,150);assert.equal(await size.inputValue(),'150');
+ await set(twistExact,90);assert.equal(await twist.inputValue(),'90');
+ await set(twistExact,181);assert.equal(await twistExact.inputValue(),'90');
+ const shaped=await readPose();
+ assert.deepEqual(shaped.copies.map(c=>c.scale),[1+1/6,1+1/3,1.5]);
+ shaped.copies.forEach((p,i)=>p.centre.forEach((v,d)=>near(v,basePose.copies[i].centre[d])));
+ assert.notDeepEqual(shaped.copies.map(c=>c.q),basePose.copies.map(c=>c.q));
+ await resetShape.tap();
+ assert.equal(await sizeExact.inputValue(),'100');assert.equal(await twistExact.inputValue(),'0');
+ assert.deepEqual((await readPose()).copies,basePose.copies);assert.deepEqual((await readPose()).points,marked.points);
+ await set(sizeExact,150);await set(twistExact,90);await linkToggle.tap();
+ await page.locator('#linearArrayApplyBtn').tap();
+ const shapeApplied=await layout();
+ const shapeId=shapeApplied.objects[0].source;assert.match(shapeId,/^source-/);
+ assert.equal(shapeApplied.undo,shapeOriginal.undo+1);
+ shapeApplied.objects.slice(2).forEach((obj,i)=>{
+  assert.equal(obj.source,shapeId);
+  obj.xyz.forEach((p,j)=>p.forEach((v,d)=>near(v,shaped.copies[i].xyz[j][d])));
+ });
+ await page.locator('#undoBtn').tap();assert.deepEqual(await layout(),shapeOriginal);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await layout(),shapeApplied);
+ await nativeRoundtrip('Shaped linked Curve Array.boxlab');
+ assert.deepEqual(await layout(),{...shapeApplied,undo:0});
+ await open('array-around-loop-1382.boxlab',await loopFile.body());
+ await chooseGuide();await stylePanel.locator('summary').tap();
+ assert(await sizeExact.isHidden()&&await twistExact.isHidden(),'loop never has a discontinuous size or twist ramp');
+ await page.locator('label:has(#linearArrayGuideCentres)').tap();
+ assert.equal((await readPose()).points.length,12);
+ await page.locator('#linearArrayCancelBtn').tap();
+ console.log('Curve Array appearance: live size, twist, exact validation, centres and Reset; linked Apply/Undo/Save and closed-loop guard PASS');
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

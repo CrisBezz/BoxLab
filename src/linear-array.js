@@ -1,6 +1,7 @@
 import {arrayNativeUVSource,arrayNativeUVResult} from './array-native-uv.js?v=0.36.18.1075';
 import * as THREE from 'three';
 import {spatialGuideTurns} from './array-spatial-turns.js?v=0.36.18.1385';
+import {GUIDE_SIZE,GUIDE_TWIST,exactGuideAppearance,guideItemPose} from './array-guide-pose.js?v=0.36.18.1388';
 import './live-array-source-editor.js?v=0.36.18.1340';
 import {createArrayRecipe,evaluateArray,reopenArray,arrayItemMatrix} from './live-array-core.js?v=0.36.18.1340';
 
@@ -37,6 +38,24 @@ controls.innerHTML=`
     <label class="toggle-row" style="min-height:44px"><input id="linearArrayLinkGuide" type="checkbox"/><span>Linked Instances</span></label>
     <small id="linearArrayLinkHint" class="drawer-hint">Off: each copy is independent.</small>
     <button id="linearArrayFitGuide" type="button" style="min-height:40px">Fit Count to Ends</button>
+    <details id="linearArrayGuideAppearance" style="padding:5px 0">
+      <summary style="min-height:34px;cursor:pointer">Curve Appearance</summary>
+      <div id="linearArrayGuideRamps">
+        <div class="range-row" style="grid-template-columns:65px minmax(60px,1fr) 68px">
+          <label for="linearArrayGuideSize">End Size</label>
+          <input id="linearArrayGuideSize" type="range" min="${GUIDE_SIZE.min}" max="${GUIDE_SIZE.max}" step="1" value="100"/>
+          <input id="linearArrayGuideSizeExact" aria-label="Exact End Size (%)" type="number" min="${GUIDE_SIZE.min}" max="${GUIDE_SIZE.max}" step="1" inputmode="numeric" value="100" style="width:100%;min-height:36px;box-sizing:border-box"/>
+        </div>
+        <div class="range-row" style="grid-template-columns:65px minmax(60px,1fr) 68px">
+          <label for="linearArrayGuideTwist">End Twist</label>
+          <input id="linearArrayGuideTwist" type="range" min="${GUIDE_TWIST.min}" max="${GUIDE_TWIST.max}" step="1" value="0"/>
+          <input id="linearArrayGuideTwistExact" aria-label="Exact End Twist (degrees)" type="number" min="${GUIDE_TWIST.min}" max="${GUIDE_TWIST.max}" step="1" inputmode="decimal" value="0" style="width:100%;min-height:36px;box-sizing:border-box"/>
+        </div>
+        <small id="linearArrayGuideAppearanceHint" class="drawer-hint"></small>
+        <button id="linearArrayResetAppearance" type="button" style="min-height:40px">Reset Size &amp; Twist</button>
+      </div>
+      <label class="toggle-row" style="min-height:42px"><input id="linearArrayGuideCentres" type="checkbox"/><span>Show Copy Centres</span></label>
+    </details>
   </div>
   <label id="linearArrayLiveLabel" class="toggle-row"><input id="linearArrayLive" type="checkbox"/><span>Live · keep one editable object</span></label>
   <div id="linearArrayEndTools" class="outliner-actions" style="grid-template-columns:repeat(3,1fr)" hidden>
@@ -113,6 +132,13 @@ const fitGuide=controls.querySelector('#linearArrayFitGuide');
 const guideFollow=controls.querySelector('#linearArrayFollow');
 const linkGuide=controls.querySelector('#linearArrayLinkGuide');
 const linkHint=controls.querySelector('#linearArrayLinkHint');
+const appearancePanel=controls.querySelector('#linearArrayGuideAppearance');
+const guideRamps=controls.querySelector('#linearArrayGuideRamps');
+const sizeRange=controls.querySelector('#linearArrayGuideSize'),sizeExact=controls.querySelector('#linearArrayGuideSizeExact');
+const twistRange=controls.querySelector('#linearArrayGuideTwist'),twistExact=controls.querySelector('#linearArrayGuideTwistExact');
+const resetAppearance=controls.querySelector('#linearArrayResetAppearance'),guideCentres=controls.querySelector('#linearArrayGuideCentres');
+const appearanceHint=controls.querySelector('#linearArrayGuideAppearanceHint');
+let guideEndSize=100,guideEndTwist=0;
 const followHint=controls.querySelector('#linearArrayFollowHint');
 let guidePlan=null,guidePitch=null,guideReversed=false;
 const applyButton=controls.querySelector('#linearArrayApplyBtn');
@@ -203,6 +229,7 @@ function guideSourceAllowed(o){
 }
 function initializeGuides(object){
   guidePlan=null;guidePitch=null;guideReversed=false;guideFollow.checked=false;linkGuide.checked=false;
+  guideEndSize=100;guideEndTwist=0;guideCentres.checked=false;appearancePanel.open=false;
   const option=(text,value)=>{const el=document.createElement('option');el.textContent=text;el.value=value;return el;};
   const options=[option('Straight (no guide)','')];
   if(guideSourceAllowed(object)){
@@ -228,7 +255,7 @@ function updateGuidePlan(){
   const tangents=[],samples=[],offsets=distributeAlongGuide(trace,count(),guidePitch,tangents,samples);
   const turns=planarGuideTurns(trace.points,tangents)??spatialGuideTurns(trace,samples);
   if(!turns)guideFollow.checked=false;
-  guidePlan={...trace,offsets,turns,orient:guideFollow.checked&&!!turns};
+  guidePlan={...trace,offsets,tangents,turns,orient:guideFollow.checked&&!!turns};
 
 }
 function manager(){return globalThis.__boxlabObjectManager;}
@@ -327,6 +354,13 @@ function syncEndTools(){
   if(document.activeElement!==guidePitchInput)guidePitchInput.value=pitch===null?'':displayLength(pitch);
   guideFollow.disabled=!guidePlan?.turns;
   linkGuide.disabled=!guidePlan||!manager()?.linkedDuplicateObject||!manager()?.validateBasicProjectLinks;
+  guideRamps.hidden=!guidePlan||guidePlan.closed;
+  sizeRange.value=String(guideEndSize);twistRange.value=String(guideEndTwist);
+  if(document.activeElement!==sizeExact)sizeExact.value=String(guideEndSize);
+  if(document.activeElement!==twistExact)twistExact.value=String(guideEndTwist);
+  twistExact.disabled=twistRange.disabled=!guidePlan?.orient;
+  resetAppearance.disabled=guideEndSize===100&&guideEndTwist===0;
+  appearanceHint.textContent=guidePlan?.orient?'Exact values are % and degrees. Changes build toward the last copy.':'End Size uses %. Turn With Curve enables twist in degrees.';
   linkHint.textContent=linkGuide.checked?'Mesh edits update all linked blocks. Their curve placement stays put.':'Off: each copy is independent.';
   followHint.textContent=guidePlan?.turns?'The first block keeps its heading. Copies rotate with the direction of the guide.':'Turning cannot follow a near-180° reversal. Round that bend or leave turning off.';
   reverseGuide.disabled=!guidePlan;guidePitchInput.disabled=!guidePlan;fitGuide.disabled=!guidePlan||guidePitch===null;
@@ -402,6 +436,11 @@ function buildPreview(){
     const path=new THREE.BufferGeometry().setFromPoints(guidePlan.points.map(p=>p.clone().add(anchor)));
     const line=new THREE.Line(path,new THREE.LineBasicMaterial({color:0x62d8ff,transparent:true,opacity:.7,depthWrite:false}));
     line.name='BoxLab Array guide';group.add(line);
+    if(guideCentres.checked){
+      const geometry=new THREE.BufferGeometry().setFromPoints(guidePlan.offsets.map(p=>p.clone().add(anchor)));
+      const dots=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffc56a,size:8,sizeAttenuation:false,depthTest:false,depthWrite:false,toneMapped:false}));
+      dots.name='BoxLab Array copy centres';dots.renderOrder=17;dots.raycast=()=>{};group.add(dots);
+    }
   }
   for(let i=hiddenResult?0:1;i<total;i++){
     const isEndpoint=i===total-1;
@@ -417,11 +456,9 @@ function buildPreview(){
     if(liveInput?.checked){
       const matrix=arrayItemMatrix(sourceMesh(),t,localEndpoint().toArray(),transformOptions());
       fill.matrixAutoUpdate=wire.matrixAutoUpdate=false;fill.matrix.copy(matrix);wire.matrix.copy(matrix);
-    }else if(guidePlan?.orient){
-      const q=guidePlan.turns[i];
-      fill.quaternion.copy(q);wire.quaternion.copy(q);
-      const placed=anchor.clone().add(offset).sub(anchor.clone().applyQuaternion(q));
-      fill.position.copy(placed);wire.position.copy(placed);
+    }else if(guidePlan){
+      const {position,rotation,scale}=guideItemPose(guidePlan,i,anchor,guideEndSize,guideEndTwist);
+      for(const object of [fill,wire]){object.position.copy(position);object.quaternion.copy(rotation);object.scale.copy(scale);}
     }else{fill.position.copy(offset);wire.position.copy(offset);}
     fill.userData.arrayIndex=i;wire.userData.arrayIndex=i;
     fill.userData.arrayEndpoint=isEndpoint;wire.userData.arrayEndpoint=isEndpoint;
@@ -623,19 +660,14 @@ function applyArray({convert=false,guide=null}={}){
       m.saveActive?.();
       const anchor=new THREE.Box3().setFromPoints(source.mesh.vertices).getCenter(new THREE.Vector3());
       for(let i=1;i<guide.offsets.length;i++){
-        const offset=guide.offsets[i];
+        const {position,rotation,scale}=guideItemPose(guide,i,anchor,guideEndSize,guideEndTwist);
+        const transform=new THREE.Matrix4().compose(position,rotation,scale);
         if(linked){
-          const q=guide.orient?guide.turns[i]:new THREE.Quaternion();
-          const transform=new THREE.Matrix4().makeRotationFromQuaternion(q);
-          transform.setPosition(anchor.clone().add(offset).sub(anchor.clone().applyQuaternion(q)));
           if(!m.linkedDuplicateObject(source.id,{enterObjectMode:false,worldTransform:transform}))throw Error('Linked instance could not be created');
           continue;
         }
         const copy=source.mesh.clone();
-        for(const vertex of copy.vertices){
-          if(guide.orient)vertex.sub(anchor).applyQuaternion(guide.turns[i]).add(anchor);
-          vertex.add(offset);
-        }
+        for(const vertex of copy.vertices)vertex.applyMatrix4(transform);
         copy.edges?.();
         if(!m.addMesh(copy,m.nextDuplicateName?.(source.name),{settings:source.settings,enterObjectMode:false}))throw Error('Copy could not be created');
       }
@@ -770,7 +802,7 @@ for(const [input,isSpacing] of [[spacingInput,true],[spanInput,false]]){
 guideSelect.addEventListener('change',()=>{
   if(!previewArmed)return;
   endEndpointDrag();
-  guidePitch=null;guideReversed=false;guideFollow.checked=false;
+  guidePitch=null;guideReversed=false;guideFollow.checked=false;guideEndSize=100;guideEndTwist=0;
   if(guideSelect.value){liveInput.checked=false;endTransform='move';endRotation=[0,0,0];endScale=[1,1,1];}
   updateGuidePlan();buildPreview();
 });
@@ -779,6 +811,22 @@ reverseGuide.addEventListener('click',()=>{
   guideReversed=!guideReversed;updateGuidePlan();buildPreview();
 });
 linkGuide.addEventListener('change',syncEndTools);
+for(const [range,exact,limits,read,write] of [
+  [sizeRange,sizeExact,GUIDE_SIZE,()=>guideEndSize,n=>{guideEndSize=n;}],
+  [twistRange,twistExact,GUIDE_TWIST,()=>guideEndTwist,n=>{guideEndTwist=n;}],
+]){
+  function change(input){
+    if(!previewArmed||!guidePlan||guidePlan.closed||input.disabled)return;
+    const value=exactGuideAppearance(input.value,limits);
+    if(value===null){input.value=String(read());setStatus('Enter a whole number from '+limits.min+' to '+limits.max+'.');return;}
+    write(value);range.value=exact.value=String(value);buildPreview();
+  }
+  range.addEventListener('input',()=>change(range));
+  exact.addEventListener('change',()=>change(exact));
+  exact.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();exact.blur();}});
+}
+resetAppearance.addEventListener('click',()=>{if(previewArmed&&guidePlan){guideEndSize=100;guideEndTwist=0;buildPreview();}});
+guideCentres.addEventListener('change',()=>{if(previewArmed&&guidePlan)buildPreview();});
 guideFollow.addEventListener('change',()=>{if(previewArmed&&guidePlan){updateGuidePlan();buildPreview();}});
 fitGuide.addEventListener('click',()=>{
   if(!previewArmed||!guidePlan)return;
