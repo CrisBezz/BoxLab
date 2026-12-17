@@ -1,9 +1,10 @@
 # BoxLab current handoff
-Updated 2026-12-18 | .1397 and .1398 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
+Updated 2026-12-18 | .1397–.1399 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
+- Export CI now checks the seven-part File → NOMAD download with the pinned Nomad Link reader as well as BoxLab’s own parser. No runtime change.
 - .1399: File → NOMAD names any imported mixed-solid object exported with one default finish and recommends GLB. Project and export bytes are unchanged by the notice.
-- .1398: a GLB/glTF object with both an authored material and default faces keeps both slots through editable import, Save/Open and GLB re-export. NOM still cannot keep mixed finishes on a single object; never apply the authored finish to default faces. The source-scale browser test now requires both locked pads and exact bounds.
+- .1398: a GLB/glTF object with both an authored material and default faces keeps both slots through editable import, Save/Open and GLB re-export. NOM still cannot keep mixed finishes on a single object; never apply the authored finish to default faces. Source-scale test requires both locked pads.
 - .1395–.1397 in one test bundle: distinguish actual glTF assembly nodes from primitives, bind the correct GLB/glTF mesh and node resources even with reordered or repeated nodes, and retain self-contained JSON glTF PNG/JPEG resources in the existing material owner. External sidecars are not retained by this path. Extended File test checks seven parts and three non-interchangeable colour maps.
 - .1394 includes .1393 opaque solid GLB materials in NOM. Under the existing stale-UV warning, keep supported unpainted solid GLB and native NOM materials, without changing the original project. A five-part File test covers painted, solid GLB and plain parts. .1392 saved NOM materials reopen, with one common assembly placement; user PASS.
 - .1369: File → Import adds opt-in Keep source scale for GLB/GLTF (1 m = 1 unit), and the last import shows source and BoxLab X/Y/Z. Size and spacing are preserved together, but world origin is recentered. Default Fit is unchanged; OBJ/NOM unaffected. Editable/locked Reference supported; existing repair and export owners retained.

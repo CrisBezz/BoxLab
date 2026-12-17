@@ -1,0 +1,102 @@
+"""Check the public seven-part BoxLab File → NOMAD fixture with an independent reader."""
+import argparse
+import base64
+import hashlib
+import json
+from pathlib import Path
+import re
+import urllib.request
+
+COMMIT = "cdce6ec4d7439c0475902f4b0066351b5be1a660"
+URL = (f"https://raw.githubusercontent.com/stephomi/nomad-link/{COMMIT}/"
+       "blender/nomad_blender_link/nom_file.py")
+SHA256 = "f881909a20becbf5e87574c3e61e229acdb926aaf4a3b04508ccf2bf598979aa"
+INSERTS = Path(__file__).resolve().parents[1] / "tests/fixtures/nomad-mapped-inserts-1397.gltf"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def reference(path):
+    if path is None:
+        with urllib.request.urlopen(URL, timeout=25) as response:
+            source = response.read(64 * 1024)
+    else:
+        source = path.read_bytes()
+    require(hashlib.sha256(source).hexdigest() == SHA256,
+            "Nomad Link reader source does not match the reviewed revision")
+    scope = {"__name__": "nomad_link_reference", "__file__": URL}
+    exec(compile(source, URL, "exec"), scope)
+    return scope
+
+
+def check(ref, path):
+    nom = ref["NomFile"](path)
+    nodes = ref["scene"](nom)
+    require(nom.version == 7 and len(nom.json["meshes"]) == 7 and len(nodes) == 8,
+            "expected a v7 file with one group and seven meshes")
+    require(nodes[0].mesh is None and {n.mesh for n in nodes[1:]} == set(range(7)),
+            "seven distinct mesh nodes must share the assembly")
+    parts = {}
+    for node in nodes[1:]:
+        require(node.parent == 0 and node.visible, f"{node.name}: missing visible assembly child")
+        shape = ref["geometry"](nom, node.mesh)
+        require(shape is not None and shape.vertices.shape == (8, 3) and shape.faces.shape == (6, 4),
+                f"{node.name}: expected eight vertices and six quads")
+        require((shape.faces >= 0).all() and (shape.faces < 8).all(),
+                f"{node.name}: invalid quad indices")
+        require(shape.faces_group is not None and shape.faces_group.shape == (6, 1),
+                f"{node.name}: missing facegroups")
+        parts[re.sub(r"[^a-z0-9]", "", node.name.lower())] = (
+            shape, ref["material"](nom, shape.material))
+
+    def part(suffix):
+        matches = [pair for key, pair in parts.items() if key.endswith(suffix)]
+        require(len(matches) == 1, f"expected one part ending in {suffix}")
+        return matches[0]
+
+    indices, tex_names = set(), set()
+
+    def colour(suffix):
+        shape, material = part(suffix)
+        require(shape.uvs is not None and shape.faces_uv.shape == (6, 4) and
+                (shape.faces_uv >= 0).all() and (shape.faces_uv < len(shape.uvs)).all(),
+                f"{suffix}: invalid texture UV indices")
+        tex = material["textures"]["color"]
+        index = tex["index"]
+        require(index not in indices and tex["name"] not in tex_names,
+                f"{suffix}: colour resources were merged")
+        indices.add(index)
+        tex_names.add(tex["name"])
+        return ref["blob"](nom, ref["entry"](nom, "images", index))
+
+    housing = colour("equipmenthousing2")
+    require(housing.startswith(bytes.fromhex("89504e470d0a1a0a")), "missing housing PNG")
+    source = json.loads(INSERTS.read_text(encoding="utf-8"))
+    amber = base64.b64decode(source["images"][0]["uri"].split(",", 1)[1], validate=True)
+    view = source["bufferViews"][source["images"][1]["bufferView"]]
+    data = base64.b64decode(source["buffers"][view["buffer"]]["uri"].split(",", 1)[1], validate=True)
+    start = view.get("byteOffset", 0)
+    purple = data[start:start + view["byteLength"]]
+    require(colour("amberinsert") == amber and colour("purpleinsert") == purple,
+            "embedded insert PNG bytes or ownership changed")
+    for suffix, rgb, roughness, metalness in [
+        ("greenbracket", [0.08, 0.65, 0.17], 0.62, 0.08),
+        ("bluecap", [0.06, 0.18, 0.82], 0.28, 0.55),
+    ]:
+        _, material = part(suffix)
+        require((material.get("color"), material.get("roughness"), material.get("metalness"))
+                == (rgb, roughness, metalness), f"{suffix}: solid finish changed")
+    for side in ["leftmount", "rightmount"]:
+        require(not part(side)[1].get("textures"), f"{side}: plain mount gained a texture")
+    print("Nomad Link PASS: seven quad meshes, facegroups, UVs, two solid finishes and three distinct colour images.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("fixture", type=Path)
+    parser.add_argument("--reference", type=Path, help="Local copy of the same pinned reader")
+    args = parser.parse_args()
+    check(reference(args.reference), args.fixture)
