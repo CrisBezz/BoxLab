@@ -14,3 +14,6 @@ Reproduced a real split-frame export: a fitted NOM object was restored to source
 
 ## 2026-12-17 — .1393 Solid GLB materials in NOM
 Cris gave .1392 PASS at 21:15 AEST; individual subchecks were not separately reported. The native NOM writer previously assigned the donor default to GLB parts with solid colours. Single opaque untextured GLB materials now retain base colour, roughness, metalness and sidedness without requiring UVs. Mixed, translucent, textured and extended materials are not treated as solids. Covered by focused tests; .1393 rolls into .1394 for the shared release.
+
+## 2026-12-17 — .1394 Solid materials in warning-only NOM export
+Under the existing stale-UV warning, keep a validated texture-free GLB or opaque texture-free native NOM material on the export copy. UVs/textures requiring fallback still stay in the original project, and strict export behavior is unchanged. The File browser test now imports two different solid GLB parts into the existing painted three-part assembly, saves, reopens, then checks both solid colours/factors and the unchanged housing map in the downloaded NOM. Device verdict pending.

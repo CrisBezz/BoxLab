@@ -116,6 +116,15 @@ export function nativeMaterialMaps(payload){
  if(!Number.isFinite(normalScale)||!Number.isFinite(Math.fround(normalScale))||normalScale<0||!Array.isArray(emissiveFactor)||emissiveFactor.length!==3||emissiveFactor.some(v=>!Number.isFinite(v)||v<0||v>1))throw Error('NOMAD normal/emissive factors are invalid');
  return {...source,maps,normalScale,emissiveFactor};
 }
+// A validated constant surface is independent of face-corner UVs. Do not use
+// this path for textured, painted, transparent or unsupported GLB materials.
+export function canExportNomadSolidWithoutUVs(payload){
+ if(payload?.source!=='nomad')return !!solidGLBMaterial(payload);
+ const m=payload.nomadMaterial;
+ if(!m||(m.material_type??'opaque')!=='opaque'||(m.opacity??1)!==1||(m.factorOpacity??1)!==1||
+    !Array.isArray(payload.images)||payload.images.length||Object.keys(m.textures||{}).length)return false;
+ try{return !!nomadMaterialMaps(payload);}catch{return false;}
+}
 function nativeTexture(index,name){return {index,name,magFilter:'auto',minFilter:'auto',offset:[0,0],projection:'auto',rotation:0,scale:[1,1],triplanar_hardness:[.8999999761581421,.8999999761581421,.8999999761581421],triplanar_world:true,wrapS:'repeat',wrapT:'repeat'};}
 // Native texture names are export-local asset labels. Different embedded images
 // must not advertise the same name; equal images may keep their existing aliases.
@@ -156,7 +165,7 @@ export function nomadAssemblyPlacement(objects){
  }
  return {fit,mixedSourcePlacement:false};
 }
-export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),placement=nomadAssemblyPlacement(objects)}={}){
+export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),omitUVs=new Set(),placement=nomadAssemblyPlacement(objects)}={}){
  if(objects.some(o=>o?.opacityPaint))throw Error('Opacity map export is not available in this authoring build. Save .boxlab to preserve the opacity map.');
  const base=readNomadProject(templateBytes),donor=base.json.meshes?.[0];if(!donor?.vertices)throw Error('Nomad donor mesh is missing');
  const project=clone(base.json),parts=[],proto=findNode(base.json.scene)||{};project.meshes=[];
@@ -167,7 +176,7 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
   if(object?.kind==='reference'||object?.visible===false)continue;
   const editable=resolveExportMesh(paintExportGeometryObject(object),subd);if(!editable?.vertices?.length||!editable?.faces?.length)continue;
   const payload=object.glbPassthrough,stored=payload?.uvCorners;let cornerUVs=null;
-  if(Array.isArray(stored)&&stored.some(Boolean)){
+  if(!omitUVs.has(object)&&Array.isArray(stored)&&stored.some(Boolean)){
    if(subd||typeof topologySignature!=='function'||!payload.uvTopologySignature||payload.uvTopologySignature!==topologySignature(editable))throw Error('NOMAD UV export requires matching Base geometry; disable evaluated modifiers or undo topology edits');
    if(stored.length!==editable.faces.length||stored.some((uv,fi)=>!Array.isArray(uv)||uv.length!==editable.faces[fi].length||uv.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||!Number.isFinite(Math.fround(v))))))throw Error('NOMAD UV channel is incomplete or invalid');
    cornerUVs=stored;uvObjects++;

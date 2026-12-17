@@ -3,7 +3,7 @@ import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,p
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1393';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1394';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;
@@ -51,7 +51,7 @@ export async function splitNomadPackedImage(choice){
 }
 export async function buildNomadProjectWithMaps(objects,template,{subd=false,allowGeometryFallback=false,...options}={},split=splitNomadPackedImage){
  const placement=nomadAssemblyPlacement(objects);
- const warnings=[],signature=options.topologySignature||globalThis.__boxlabExportAs?.topologySignature;
+ const warnings=[],keepSolid=new WeakSet(),signature=options.topologySignature||globalThis.__boxlabExportAs?.topologySignature;
  // This fallback is explicit at the File NOMAD boundary. Strict native writers
  // retain their refusal contract; only export-local object copies lose maps.
  const candidates=(objects||[]).map(object=>{
@@ -65,11 +65,13 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   }else if(paint||Object.keys(nativeMaterialMaps(object.glbPassthrough)?.maps||{}).length)reason='texture maps have no matching UV channel';
   if(!reason)return object;
   warnings.push(`${object.name||'Object'}: ${reason}; exported without UVs and textures`);
+  if(!paint&&canExportNomadSolidWithoutUVs(object.glbPassthrough)){keepSolid.add(object);return object;}
   return {...object,glbPassthrough:null,colourPaint:null,roughnessPaint:null,metalnessPaint:null,opacityPaint:null};
  });
  // Snapshot before the first await: edits/Undo/scene replacement during conversion
  // cannot mix geometry, UVs or factors from different scene states in the download.
- const snapshot=capturePaintExportObjects(candidates.filter(o=>o?.kind!=='reference'&&o?.visible!==false&&o?.mesh?.vertices?.length&&o?.mesh?.faces?.length));
+ const included=candidates.filter(o=>o?.kind!=='reference'&&o?.visible!==false&&o?.mesh?.vertices?.length&&o?.mesh?.faces?.length);
+ const snapshot=capturePaintExportObjects(included),omitUVs=new Set(snapshot.filter((_object,i)=>keepSolid.has(included[i])));
  const exportOwner=globalThis.__boxlabExportAs;
  const [templateBytes]=await Promise.all([template,preparePaintExportObjects(snapshot,{subd,owner:{topologySignature:options.topologySignature||exportOwner?.topologySignature,buildUVPreviewGeometry:options.buildUVPreviewGeometry||exportOwner?.buildUVPreviewGeometry,padPaintEdges:options.padPaintEdges===true||!!exportOwner}})]);
  const packedMaps=new Map(),sources=new Set(),imageIdentity=createNomadImageIdentity(),packedIdentity=createNomadImageIdentity(),converted=new Map();let bytes=0,sourceBytes=0;
@@ -95,5 +97,5 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   }
   packedMaps.set(choice.data,maps);
  }
- return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,placement}),warnings};
+ return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,omitUVs,placement}),warnings};
 }

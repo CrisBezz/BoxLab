@@ -133,7 +133,36 @@ try{
  assert.deepEqual(assembled[0].glbPassthrough.images[0].data,bin.subarray(colour.offset,colour.offset+colour.length),'housing colour map stays byte-identical');
  await page.locator('#exportDestinationNote').filter({hasText:/3 objects.*1 with UVs.*1 with colour textures/}).waitFor();
  if(process.env.BOXLAB_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_ASSEMBLY_OUTPUT,project);
- if(process.env.BOXLAB_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_ASSEMBLY_OUTPUT,project);
+ // Deliver the source fixture as a real GLB: the current importer retains
+ // material provenance from the GLB container, not standalone glTF JSON.
+ const solidFixture=JSON.parse(await fs.readFile(path.join(root,'tests/fixtures/nomad-solid-parts-1394.gltf'),'utf8'));
+ const solidBin=Buffer.from(solidFixture.buffers[0].uri.split(',')[1],'base64');
+ delete solidFixture.buffers[0].uri;
+ const raw=JSON.stringify(solidFixture),solidJson=Buffer.from(raw+' '.repeat((4-raw.length%4)%4));
+ const solidHeader=Buffer.alloc(20),binHeader=Buffer.alloc(8);
+ [0x46546c67,2,28+solidJson.length+solidBin.length,solidJson.length,0x4e4f534a].forEach((n,i)=>solidHeader.writeUInt32LE(n,4*i));
+ binHeader.writeUInt32LE(solidBin.length,0);binHeader.writeUInt32LE(0x004e4942,4);
+ await importFile('Solid hardware.glb',Buffer.concat([solidHeader,solidJson,binHeader,solidBin]));
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===5);
+ const fivePartProject=await download('#projectSaveBasicBtn');
+ await open(fivePartProject,/Opened .boxlab.*5 objects/);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),fivePartProject,'mixed mapped, plain and solid parts survive Save/Open');
+ const all=readNomadProject(await download('#exportShareBtn'));
+ assert.equal(all.json.meshes.length,5);
+ const findMaterial=name=>{
+  const label=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const m=all.json.meshes.find(m=>label(m.name).endsWith(label(name)));
+  assert(m,'missing '+name+' among '+all.json.meshes.map(m=>m.name).join(', '));
+  return all.json.materials[m.material];
+ };
+ for(const [name,rgb,roughness,metalness] of [['Green bracket',[.08,.65,.17],.62,.08],['Blue cap',[.06,.18,.82],.28,.55]]){
+  const m=findMaterial(name);
+  assert.deepEqual(m.color,rgb);assert.equal(m.roughness,roughness);assert.equal(m.metalness,metalness);
+  assert.deepEqual(m.textures,{});
+ }
+ const image=all.json.images[findMaterial(assembly.parts[0].name).textures.color.index];
+ assert.deepEqual(all.bin.subarray(image.offset,image.offset+image.length),bin.subarray(colour.offset,colour.offset+colour.length));
+ if(process.env.BOXLAB_SOLID_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_SOLID_ASSEMBLY_OUTPUT,fivePartProject);
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Extended five-part assembly keeps the painted housing and two distinct solid GLB materials.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
