@@ -43,11 +43,57 @@ function attachGLTFPassthrough(entries,payload){
     entry.glbPassthrough={...mesh,...gltfNodeMetadata(node?.mesh===entry.sourceMeshIndex?node:null,mesh)};
   }
 }
-function parseGLBPassthrough(buffer){
+const GLTF_RESOURCE_LIMIT=24*1024*1024;
+function inlineGLTFBytes(uri,media){
+  if(typeof uri!=='string')return null;
+  const prefix='data:'+media+';base64,';
+  if(!uri.startsWith(prefix)||uri.length>prefix.length+4*Math.ceil(GLTF_RESOURCE_LIMIT/3))return null;
+  const encoded=uri.slice(prefix.length);
+  if(!encoded.length||encoded.length%4||/[^A-Za-z0-9+/=]/.test(encoded))return null;
   try{
+    const binary=atob(encoded);
+    return binary.length<=GLTF_RESOURCE_LIMIT?Uint8Array.from(binary,c=>c.charCodeAt(0)):null;
+  }catch{return null;}
+}
+function embeddedGLTFImages(json){
+  const buffers=json.buffers||[],defs=json.images||[];
+  if(!Array.isArray(buffers)||!Array.isArray(defs)||defs.length>256||
+     buffers.some(b=>typeof b?.uri!=='string'||!/^data:(?:application\/octet-stream|application\/gltf-buffer);base64,/.test(b.uri)))return null;
+  let imageBytes=0,bufferBytes=0;
+  const images=[],decoded=new Map();
+  for(const image of defs){
+    if(!image||typeof image!=='object')return null;
+    const media=image.mimeType||(image.uri?.startsWith('data:image/png;base64,')?'image/png':image.uri?.startsWith('data:image/jpeg;base64,')?'image/jpeg':'');
+    if(!['image/png','image/jpeg'].includes(media))return null;
+    let data;
+    if(typeof image.uri==='string')data=inlineGLTFBytes(image.uri,media);
+    else{
+      const view=json.bufferViews?.[image.bufferView],b=buffers[view?.buffer],start=view?.byteOffset??0,length=view?.byteLength??0;
+      if(!b||!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(length)||length<1||!Number.isSafeInteger(b.byteLength)||
+         start+length>b.byteLength||length>GLTF_RESOURCE_LIMIT-imageBytes)return null;
+      let bytes=decoded.get(view.buffer);
+      if(!bytes){
+        if(b.byteLength>GLTF_RESOURCE_LIMIT-bufferBytes)return null;
+        const kind=b.uri.startsWith('data:application/gltf-buffer;')?'application/gltf-buffer':'application/octet-stream';
+        bytes=inlineGLTFBytes(b.uri,kind);if(!bytes||bytes.length!==b.byteLength)return null;
+        decoded.set(view.buffer,bytes);bufferBytes+=bytes.length;
+      }
+      data=bytes.slice(start,start+length);
+    }
+    if(!data||!(media==='image/png'?[137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v):data[0]===255&&data[1]===216&&data[2]===255))return null;
+    imageBytes+=data.length;if(imageBytes>GLTF_RESOURCE_LIMIT)return null;
+    const {uri,bufferView,...metadata}=image;
+    images.push({definition:{...cloneJSON(metadata),mimeType:media},data});
+  }
+  return images;
+}
+function parseGLBPassthrough(buffer,standalone=null){
+  try{
+    let json=standalone,bin=null;
+    if(!standalone){
     const bytes=new Uint8Array(buffer),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
     if(bytes.byteLength<20||view.getUint32(0,true)!==0x46546c67)return null;
-    let offset=12,json=null,bin=null;
+    let offset=12;
     while(offset+8<=bytes.byteLength){
       const length=view.getUint32(offset,true),type=view.getUint32(offset+4,true);
       const data=bytes.slice(offset+8,offset+8+length);
@@ -55,8 +101,9 @@ function parseGLBPassthrough(buffer){
       else if(type===0x004e4942)bin=data;
       offset+=8+length;
     }
+    }
     if(!json)return null;
-    const images=(json.images||[]).map(image=>{
+    const images=standalone?embeddedGLTFImages(json):(json.images||[]).map(image=>{
       const copy=cloneJSON(image);
       let data=null;
       if(bin&&Number.isInteger(image?.bufferView)){
@@ -68,6 +115,7 @@ function parseGLBPassthrough(buffer){
       }
       return{definition:copy,data};
     });
+    if(!images)return null;
     const nodesByMesh=new Map();
     (json.nodes||[]).forEach((node,index)=>{
       if(Number.isInteger(node?.mesh)&&!nodesByMesh.has(node.mesh))nodesByMesh.set(node.mesh,{index,node});
@@ -550,7 +598,7 @@ function loadOBJ(file) {
 
 function loadGLTF(file,{keepSourceScale=false}={}) {
   const reader = new FileReader();
-  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const passthrough=parseGLBPassthrough(reader.result);if(passthrough&&!splitGroupsToggle?.checked)attachGLTFPassthrough(meshes,passthrough);addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
+  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const standalone=/\.gltf$/i.test(file.name),passthrough=splitGroupsToggle?.checked?null:parseGLBPassthrough(reader.result,standalone?gltf.parser?.json:null);if(passthrough)attachGLTFPassthrough(meshes,passthrough);addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});if(standalone&&!splitGroupsToggle?.checked&&!passthrough&&status)status.textContent+=' • Materials not retained; use a self-contained GLB or glTF with embedded PNG/JPEG images.';}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
   reader.onerror=()=>setStatus('Import failed • could not read GLB/GLTF');reader.readAsArrayBuffer(file);
 }
 

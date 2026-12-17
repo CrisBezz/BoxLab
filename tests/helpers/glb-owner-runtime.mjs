@@ -18,7 +18,7 @@ class BlobReader{
 globalThis.FileReader??=BlobReader;
 export function glbOwnerRuntime({importSource=glbSource('import-mesh.js'),exportSource=glbSource('export-as-panel.js')}={}){
  const added=[];let message='';
- const c={meshTopologySignature,capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject,THREE,EditableMesh,evaluateTrianglePair,resolveExportMesh,safeOBJName,GLTFExporter,GLTFLoader,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,console,
+ const c={meshTopologySignature,capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject,THREE,EditableMesh,evaluateTrianglePair,resolveExportMesh,safeOBJName,GLTFExporter,GLTFLoader,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,atob,console,
   IMPORT_TARGET_SIZE:2,EDITABLE_WELD_TOLERANCE:1e-6,importKind:'editable',splitGroupsToggle:{checked:false},keepScaleToggle:{checked:false},sizeReport:{hidden:true,textContent:''},FileReader:BlobReader,
   setStatus:text=>message=text,fileBaseName:file=>file.name.replace(/\.[^.]+$/,''),__boxlabObjectManager:{addMesh:(mesh,name,options)=>added.push({mesh,name,...options})}};
  vm.createContext(c);

@@ -136,6 +136,8 @@ try{
  // Deliver the source fixture as a real GLB: the current importer retains
  // material provenance from the GLB container, not standalone glTF JSON.
  const solidFixture=JSON.parse(await fs.readFile(path.join(root,'tests/fixtures/nomad-solid-parts-1394.gltf'),'utf8'));
+ solidFixture.nodes.push({name:'Solid assembly',children:[1,0]});
+ solidFixture.scenes[0].nodes=[2];
  const solidBin=Buffer.from(solidFixture.buffers[0].uri.split(',')[1],'base64');
  delete solidFixture.buffers[0].uri;
  const raw=JSON.stringify(solidFixture),solidJson=Buffer.from(raw+' '.repeat((4-raw.length%4)%4));
@@ -144,6 +146,15 @@ try{
  binHeader.writeUInt32LE(solidBin.length,0);binHeader.writeUInt32LE(0x004e4942,4);
  await importFile('Solid hardware.glb',Buffer.concat([solidHeader,solidJson,binHeader,solidBin]));
  await page.waitForFunction(()=>__boxlabObjectManager.objects.length===5);
+ const arrangePracticeParts=async(suffix,z)=>page.evaluate(({suffix,z})=>{
+  const manager=__boxlabObjectManager;manager.saveActive();
+  for(const object of manager.objects.filter(o=>suffix.some(end=>o.name.toLowerCase().endsWith(end)))){
+   manager.activate(object.id);
+   const mesh=object.mesh.clone();mesh.vertices.forEach(v=>v.z+=z);
+   if(!manager.replaceActiveMesh(mesh))throw Error('Could not position '+object.name);
+  }
+ },{suffix,z});
+ await arrangePracticeParts(['green_bracket','blue_cap'],1.18);
  const fivePartProject=await download('#projectSaveBasicBtn');
  await open(fivePartProject,/Opened .boxlab.*5 objects/);
  assert.deepEqual(await download('#projectSaveBasicBtn'),fivePartProject,'mixed mapped, plain and solid parts survive Save/Open');
@@ -163,6 +174,30 @@ try{
  const image=all.json.images[findMaterial(assembly.parts[0].name).textures.color.index];
  assert.deepEqual(all.bin.subarray(image.offset,image.offset+image.length),bin.subarray(colour.offset,colour.offset+colour.length));
  if(process.env.BOXLAB_SOLID_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_SOLID_ASSEMBLY_OUTPUT,fivePartProject);
+ const insertsFile=await fs.readFile(path.join(root,'tests/fixtures/nomad-mapped-inserts-1397.gltf'));
+ const inserts=JSON.parse(insertsFile);
+ await importFile('Mapped inserts.gltf',insertsFile);
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===7);
+ await arrangePracticeParts(['amber_insert','purple_insert'],-1.18);
+ const sevenPartProject=await download('#projectSaveBasicBtn');
+ await open(sevenPartProject,/Opened .boxlab.*7 objects/);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),sevenPartProject,'all three independent mapped parts survive Save/Open');
+ const seven=readNomadProject(await download('#exportShareBtn'));
+ assert.equal(seven.json.meshes.length,7);
+ const contents=(mesh,parsed)=>{
+  const slot=parsed.json.materials[mesh.material].textures.color;
+  const stored=parsed.json.images[slot.index];
+  return {name:slot.name,index:slot.index,data:parsed.bin.subarray(stored.offset,stored.offset+stored.length)};
+ };
+ const amber=contents(seven.json.meshes.find(m=>/Amber[_ ]insert$/i.test(m.name)),seven);
+ const purple=contents(seven.json.meshes.find(m=>/Purple[_ ]insert$/i.test(m.name)),seven);
+ assert.notEqual(amber.index,purple.index);assert.notEqual(amber.name,purple.name);
+ assert.deepEqual(Buffer.from(amber.data),Buffer.from(inserts.images[0].uri.split(',')[1],'base64'));
+ const embeddedView=inserts.bufferViews[inserts.images[1].bufferView],embedded=Buffer.from(inserts.buffers[embeddedView.buffer].uri.split(',')[1],'base64');
+ assert.deepEqual(Buffer.from(purple.data),embedded.subarray(embeddedView.byteOffset,embeddedView.byteOffset+embeddedView.byteLength));
+ assert.deepEqual(contents(seven.json.meshes[0],seven).data,bin.subarray(colour.offset,colour.offset+colour.length));
+ await page.locator('#exportDestinationNote').filter({hasText:/7 objects.*3 with UVs.*3 with colour textures/}).waitFor();
+ if(process.env.BOXLAB_MAPPED_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_MAPPED_ASSEMBLY_OUTPUT,sevenPartProject);
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Extended five-part assembly keeps the painted housing and two distinct solid GLB materials.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
