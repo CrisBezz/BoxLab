@@ -17,3 +17,5 @@ Cris gave .1392 PASS at 21:15 AEST; individual subchecks were not separately rep
 
 ## 2026-12-17 — .1394 Solid materials in warning-only NOM export
 Under the existing stale-UV warning, keep a validated texture-free GLB or opaque texture-free native NOM material on the export copy. UVs/textures requiring fallback still stay in the original project, and strict export behavior is unchanged. The File browser test now imports two different solid GLB parts into the existing painted three-part assembly, saves, reopens, then checks both solid colours/factors and the unchanged housing map in the downloaded NOM. Device verdict pending.
+
+All 3,915 local tests and the five-part browser round trip passed. [Hosted Topology #2508](https://github.com/CrisBezz/BoxLab/actions/runs/50041957058) passed the File Save/Open/NOM browser test and full npm suite; [Pages #6166](https://github.com/CrisBezz/BoxLab/actions/runs/50041955296) deployed exact runtime `284ad94`. Cris has not yet reported a .1394 device verdict.
