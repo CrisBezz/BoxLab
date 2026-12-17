@@ -13,7 +13,7 @@ const beta5=fs.readFileSync(new URL('../beta-5/index.html',import.meta.url),'utf
 test('549 import captures opaque Nomad GLB payload',()=>{
   assert.match(importer,/function parseGLBPassthrough\(/);
   assert.match(importer,/meshExtras:cloneJSON\(mesh\.extras\|\|null\)/);
-  assert.match(importer,/nodeExtras:cloneJSON\(nodeInfo\?\.node\?\.extras\|\|null\)/);
+  assert.match(importer,/nodeExtras:cloneJSON\(node\?\.extras\|\|null\)/);
   assert.match(importer,/materials:cloneJSON\(json\.materials\|\|\[\]\)/);
   assert.match(importer,/images,/);
   assert.match(importer,/topologyBoundPreserved:true/);

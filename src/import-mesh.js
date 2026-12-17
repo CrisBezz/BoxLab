@@ -26,6 +26,23 @@ function setStatus(text) { if (status) status.textContent = text; }
 function cloneJSON(value){
   return value==null?value:JSON.parse(JSON.stringify(value));
 }
+function gltfNodeMetadata(node,mesh){
+  return {
+    nodeName:String(node?.name||''),
+    nodeExtras:cloneJSON(node?.extras||null),
+    nodeMatrix:cloneJSON(node?.matrix||null),
+    nodeWeights:cloneJSON(node?.weights||null),
+    morphWeightSource:Array.isArray(node?.weights)?'node':Array.isArray(mesh?.meshWeights)?'mesh':'none'
+  };
+}
+function attachGLTFPassthrough(entries,payload){
+  for(const entry of entries){
+    const mesh=payload?.objects?.[entry.sourceMeshIndex],node=payload?.nodes?.[entry.sourceNodeIndex];
+    if(!mesh)continue;
+    // Loader traversal order need not match the JSON mesh or node arrays.
+    entry.glbPassthrough={...mesh,...gltfNodeMetadata(node?.mesh===entry.sourceMeshIndex?node:null,mesh)};
+  }
+}
 function parseGLBPassthrough(buffer){
   try{
     const bytes=new Uint8Array(buffer),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
@@ -65,11 +82,7 @@ function parseGLBPassthrough(buffer){
         meshName:String(mesh.name||''),
         meshExtras:cloneJSON(mesh.extras||null),
         meshWeights:cloneJSON(mesh.weights||null),
-        nodeName:String(nodeInfo?.node?.name||''),
-        nodeExtras:cloneJSON(nodeInfo?.node?.extras||null),
-        nodeMatrix:cloneJSON(nodeInfo?.node?.matrix||null),
-        nodeWeights:cloneJSON(nodeInfo?.node?.weights||null),
-        morphWeightSource:Array.isArray(nodeInfo?.node?.weights)?'node':Array.isArray(mesh.weights)?'mesh':'none',
+        ...gltfNodeMetadata(nodeInfo?.node,{meshWeights:mesh.weights}),
         materialIndices,
         materials:cloneJSON(json.materials||[]),
         samplers:cloneJSON(json.samplers||[]),
@@ -84,7 +97,7 @@ function parseGLBPassthrough(buffer){
         topologyBoundPreserved:true
       };
     });
-    return{asset:cloneJSON(json.asset||{}),objects};
+    return{asset:cloneJSON(json.asset||{}),objects,nodes:json.nodes||[]};
   }catch(error){
     console.warn('BoxLab GLB passthrough capture failed',error);
     return null;
@@ -276,9 +289,18 @@ function importedMeshes(root,{splitByGroups=false,associations=null}={}) {
     buckets.get(key).push(entry);
   }
   return [...buckets.entries()].map(([owner,entries])=>{
+    const meshIndex=associations?.get(entries[0].node)?.meshes;
+    const sameMesh=Number.isInteger(meshIndex)&&entries.every(entry=>associations?.get(entry.node)?.meshes===meshIndex);
+    let sourceNodeIndex;
+    if(sameMesh)for(let node=owner;node&&node!==root;node=node.parent){
+      const id=associations?.get(node)?.nodes;
+      if(Number.isInteger(id)){sourceNodeIndex=id;break;}
+    }
+    const source=sameMesh?{sourceMeshIndex:meshIndex,sourceNodeIndex}:{};
     if(entries.length===1){
       const entry=entries[0];
       return{
+        ...source,
         mesh:entry.mesh,
         faceMaterialIndices:entry.faceMaterialIndices,
         name:owner?.name||entry.name,
@@ -290,7 +312,7 @@ function importedMeshes(root,{splitByGroups=false,associations=null}={}) {
       morphWeights:entry.morphWeights||[]
       };
     }
-    return mergeEditableMeshes(entries,owner?.name||entries[0]?.name||'Mesh');
+    return {...mergeEditableMeshes(entries,owner?.name||entries[0]?.name||'Mesh'),...source};
   });
 }
 
@@ -528,7 +550,7 @@ function loadOBJ(file) {
 
 function loadGLTF(file,{keepSourceScale=false}={}) {
   const reader = new FileReader();
-  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const passthrough=parseGLBPassthrough(reader.result);if(passthrough&&!splitGroupsToggle?.checked)meshes.forEach((entry,index)=>{entry.glbPassthrough=passthrough.objects?.[index]||null;});addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
+  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const passthrough=parseGLBPassthrough(reader.result);if(passthrough&&!splitGroupsToggle?.checked)attachGLTFPassthrough(meshes,passthrough);addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
   reader.onerror=()=>setStatus('Import failed • could not read GLB/GLTF');reader.readAsArrayBuffer(file);
 }
 

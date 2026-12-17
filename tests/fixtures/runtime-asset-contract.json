@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1395",
+      "url": "./src/drawer-ui.js?v=0.36.18.1396",
       "target": "src/drawer-ui.js",
-      "sha256": "cc0ab667f13c7a7fa54050762a8a916f344c7ef425fb40df55b6db93377703e4"
+      "sha256": "119dfa506afbeabf797748b9444ab28d81583dd8be92e2d45bbe515eefcd48b9"
     },
     {
       "owner": "index.html",
@@ -259,9 +259,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/import-mesh.js?v=0.36.18.1395",
+      "url": "./src/import-mesh.js?v=0.36.18.1396",
       "target": "src/import-mesh.js",
-      "sha256": "0624d577015e3286bef4af06c2c5053826f3f781bf75623279ed0773dbaf1e22",
+      "sha256": "50f3c56a6eea33c02126e70969f876a1bdfb73cfdeeaaea4197a90bdee826273",
       "sourceVersion": "0.36.18.882"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1395",
+      "url": "./src/release-version.js?v=0.36.18.1396",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1395",
+      "url": "./face-workflow-layout.js?v=0.36.18.1396",
       "target": "src/face-workflow-layout.js",
-      "sha256": "d5a00df83884738634b26f1c70f9cb3bf439c258ad9b9d896474c7ea1fed394d"
+      "sha256": "e51710fc00ae58498026417e8582d2706320382a3740e8b3f5001951b1c17ec1"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1395",
+      "url": "./release-version.js?v=0.36.18.1396",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3350,9 +3350,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1395",
+      "url": "./src/shell-comparison.js?v=0.36.18.1396",
       "target": "src/shell-comparison.js",
-      "sha256": "6028a9f136637877a2be2f6a6503dc0e18088c7685ce7a67ebec3740cae176a8"
+      "sha256": "3522e0a7708dd1deec8d0dc3cb5900bc540a12eb05ed3a66bb7df815abd34a39"
     },
     {
       "owner": "src/main.js",

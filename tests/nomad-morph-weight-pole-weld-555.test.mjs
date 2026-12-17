@@ -2,13 +2,26 @@ import {assertAssetReference,assertShellRelease} from './helpers/release-contrac
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {glbOwnerRuntime} from './helpers/glb-owner-runtime.mjs';
+import {fixture,container} from './helpers/gltf-assembly-fixture.mjs';
 
-const importer=fs.readFileSync(new URL('../src/import-mesh.js',import.meta.url),'utf8');
 const exporter=fs.readFileSync(new URL('../src/export-as-panel.js',import.meta.url),'utf8');
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
-test('555 records original morph weight location',()=>{
-  assert.match(importer,/morphWeightSource:Array\.isArray\(nodeInfo\?\.node\?\.weights\)\?'node'/);
+test('555 records the original morph weight location and keeps node overrides separate',()=>{
+  const json=fixture(),{c}=glbOwnerRuntime();
+  json.meshes[0].weights=[.25];
+  json.meshes[1].weights=[.5];
+  json.nodes[0].weights=[.75];
+  let payload=c.parseGLBPassthrough(container(json));
+  assert.equal(payload.objects[0].morphWeightSource,'node');
+  assert.deepEqual(Array.from(payload.objects[0].nodeWeights),[.75]);
+  assert.deepEqual(Array.from(payload.objects[0].meshWeights),[.25]);
+  assert.equal(payload.objects[1].morphWeightSource,'mesh');
+  assert.deepEqual(Array.from(payload.objects[1].meshWeights),[.5]);
+  delete json.meshes[1].weights;
+  payload=c.parseGLBPassthrough(container(json));
+  assert.equal(payload.objects[1].morphWeightSource,'none');
 });
 
 test('555 restores morph weights in one location only',()=>{
