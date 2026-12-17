@@ -138,7 +138,11 @@ export function parseNomadMeshes(input){
     const uvs=array(slots,'uvs','f32vec2'),uvFaces=array(slots,'faces_uv','i32vec4'),groups=array(slots,'faces_group','u16');
     if(!!uvs!==!!uvFaces||uvFaces&&uvFaces.count!==faces.count||groups&&groups.count!==faces.count)fail(name+': incomplete UV/facegroup channel');
     if(uvs&&source.count_uv!=null&&source.count_uv!==uvs.count)fail(name+': UV count does not match its array');
-    if(source.layers?.length)warnings.add('sculpt layers flattened to saved shape');
+    const layers=Array.isArray(source.layers)?source.layers:[];
+    // Nomad stores the composed positions. Do not add layer offsets again.
+    if(layers.length)warnings.add('saved shape imported; Nomad layers are not editable in BoxLab');
+    if(layers.some(layer=>['colors','roughness','metalness','opacity','masks'].some(key=>layer?.[key]?.count>0)))
+      warnings.add('Nomad layer paint and masks were not imported');
     if(['colors','roughness','metalness','opacity','masks'].some(k=>source[k]))warnings.add('vertex paint, materials on vertices and masks are not imported');
     return{source,positions,faces,uvs,uvFaces,groups,groupNames:nomadGroupNames(source),material:retainNomadMaterial(file,original.material??source.material)};
   }

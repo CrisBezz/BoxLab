@@ -208,6 +208,20 @@ try{
  assert.equal(warned.json.meshes.length,8);
  assert.deepEqual(contents(warned.json.meshes[0],warned).data,bin.subarray(colour.offset,colour.offset+colour.length));
  assert.deepEqual(await download('#projectSaveBasicBtn'),beforeMixed,'warning-only export leaves the project exact');
+ const notice=page.locator('#nomImportResult');
+ const layered=await fs.readFile(path.join(root,'tests/fixtures/nomad-layer-notice-1400.nom'));
+ await importFile('Layer proof.nom',layered);
+ await openMenu();
+ await notice.filter({hasText:/NOM imported.*saved shape imported.*Nomad layer paint and masks were not imported/}).waitFor({timeout:10000});
+ assert.equal(await notice.evaluate(n=>n.closest('section')?.id),'fileImportSection');
+ const relief=await snapshot();
+ assert.equal(relief.name,'Layer proof');assert.equal(relief.faces.length,4);
+ assert.equal(Math.max(...relief.vertices.map(v=>v[1]))-Math.min(...relief.vertices.map(v=>v[1])),.5);
+ await importFile('Broken.nom',Buffer.from('not a NOM'));
+ await openMenu();
+ await notice.filter({hasText:/Import failed/}).waitFor({timeout:10000});
+ assert(!/saved shape/.test(await notice.textContent()));
+ assert.deepEqual(await snapshot(),relief,'failed NOM import keeps the current shape');
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

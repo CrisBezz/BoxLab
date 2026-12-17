@@ -39,3 +39,8 @@ Cris gave .1398 PASS at 08:54 AEST and pointed out the [Nomad browser demo](http
 
 ## 2026-12-18 — .1399 independent NOM compatibility gate
 Cris gave .1399 PASS at 09:05 AEST. The existing File browser test supplies its real seven-part NOM download to the upstream Nomad Link reader (pinned revision and verified SHA-256; test-only). The independent check verifies the seven quad meshes and their facegroups, mapped UV indices, two exact solid finishes, distinct image resources and the original bytes/ownership of both imported textures. A locally swapped-texture control was rejected. Nomad Link is not the Nomad app; this does not certify native iPad behavior. No BoxLab runtime, format or device test changes.
+
+[Hosted Topology #2512](https://github.com/CrisBezz/BoxLab/actions/runs/50179925202) passed the browser export, independent Nomad Link check and full npm suite.
+
+## 2026-12-18 — .1400 Saved-shape and paint notices for NOM import
+The Nomad Link reference confirms that NOM stores the composed sculpt positions; adding layer offsets again would deform the shape twice. A reference-writer fixture with a visibly raised centre and paint only on a separate layer exposed a real omission in feedback: the parser warned about sculpt layers but did not report the dropped layer paint. File now reports success and failure beside Import, distinguishes the saved shape from editable layers, and names omitted layer paint/masks. The fixture covers the exact saved centre height, four native triangles, UVs and the unchanged source. A failed import replaces the previous notice and leaves the scene intact. Import/export geometry and formats are unchanged; no editable sculpt or vertex-paint support is implied. Device verdict pending.

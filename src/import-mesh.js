@@ -613,17 +613,29 @@ function loadGLTF(file,{keepSourceScale=false}={}) {
   reader.onerror=()=>setStatus('Import failed • could not read GLB/GLTF');reader.readAsArrayBuffer(file);
 }
 
-async function loadNOM(file){
+let nomNoticeRevision=0;
+function showNomImportNotice(message,revision){
+  if(revision!==nomNoticeRevision)return;
+  const note=globalThis.document?.querySelector('#nomImportResult');
+  if(note){note.hidden=!message;note.textContent=message;}
+}
+async function loadNOM(file,revision=nomNoticeRevision){
+  showNomImportNotice('Reading NOM…',revision);
   try{
     if(file.size>128*1024*1024)throw Error('NOM file exceeds 128 MiB; decimate in Nomad first');
-    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1088');
+    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1400');
     const result=parseNomadMeshes(await file.arrayBuffer());
     addImported(result.meshes,fileBaseName(file),{format:'NOM'});
     if(result.warnings.length&&status)status.textContent+=' • '+result.warnings.join(' • ');
-  }catch(error){setStatus(`Import failed • ${error.message||'NOM could not be read'}`);}
+    const count=result.meshes.length,detail=result.warnings.length?' • '+result.warnings.join(' • '):'';
+    showNomImportNotice(`NOM imported • ${count} object${count===1?'':'s'}`+detail,revision);
+  }catch(error){
+    const message=`Import failed • ${error.message||'NOM could not be read'}`;
+    setStatus(message);showNomImportNotice(message,revision);
+  }
 }
 
-function importFile(file) { if(!file)return;if(sizeReport){sizeReport.hidden=true;sizeReport.textContent='';}const extension=file.name.split('.').pop()?.toLowerCase();setStatus(`Importing ${file.name}…`);if(extension==='obj')loadOBJ(file);else if(extension==='glb'||extension==='gltf')loadGLTF(file,{keepSourceScale:!!keepScaleToggle?.checked});else if(extension==='nom')return loadNOM(file);else setStatus('Import failed • choose an OBJ, GLB, GLTF or NOM file'); }
+function importFile(file) { if(!file)return;showNomImportNotice('',++nomNoticeRevision);if(sizeReport){sizeReport.hidden=true;sizeReport.textContent='';}const extension=file.name.split('.').pop()?.toLowerCase();setStatus(`Importing ${file.name}…`);if(extension==='obj')loadOBJ(file);else if(extension==='glb'||extension==='gltf')loadGLTF(file,{keepSourceScale:!!keepScaleToggle?.checked});else if(extension==='nom')return loadNOM(file);else setStatus('Import failed • choose an OBJ, GLB, GLTF or NOM file'); }
 kindButtons.forEach(item=>item.addEventListener('click',()=>{importKind=item.dataset.importKind;kindButtons.forEach(button=>button.classList.toggle('active',button===item));}));
 button?.addEventListener('click',()=>input?.click());input?.addEventListener('change',()=>{importFile(input.files?.[0]);input.value='';});
 if(!globalThis.__boxlabObjectManager)window.addEventListener('boxlab-object-manager-ready',()=>{},{once:true});
