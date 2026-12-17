@@ -318,6 +318,7 @@ function installProjectAudit(){
  if(!menu||menu.querySelector('#projectAuditBtn'))return;
  const button=document.createElement('button');button.id='projectAuditBtn';button.type='button';button.textContent='Check project snapshot';button.title='Check the current scene for .boxlab Save/Open';
  const output=document.createElement('div');output.id='projectAuditResult';output.className='export-destination-note';output.setAttribute('role','status');
+ const snapshotOutput=document.createElement('div');snapshotOutput.id='projectSnapshotResult';snapshotOutput.className=output.className;snapshotOutput.setAttribute('role','status');
  button.addEventListener('click',()=>{
   manager()?.saveActive?.();
   const report=auditProjectSnapshot(),n=report.counts;
@@ -327,19 +328,19 @@ function installProjectAudit(){
     const recovered=decodeBoxlabScene(JSON.parse(JSON.stringify(encoded)),(v,f,c,g)=>new EditableMesh(v,f,c,g));
     const again=encodeBoxlabScene(recovered);
     if(JSON.stringify(encoded)!==JSON.stringify(again))throw Error('Round-trip mismatch');
-    output.textContent='BOXLAB v1 round-trip verified in memory · '+n.objects+' objects · '+n.vertices+' vertices · '+n.faces+' faces. Use Open .boxlab from Files to import.';
+    snapshotOutput.textContent='BOXLAB v1 round-trip verified in memory · '+n.objects+' objects · '+n.vertices+' vertices · '+n.faces+' faces. Use Open .boxlab from Files to import.';
     return;
-   }catch(error){output.textContent='Project codec not ready · '+error.message;return;}
+   }catch(error){snapshotOutput.textContent='Project codec not ready · '+error.message;return;}
   }
-  output.textContent=report.ok?`Project snapshot: ${n.objects} objects · ${n.vertices} vertices · ${n.faces} faces · ${n.groups} groups · ${n.booleanRecipes} Boolean recipes · ${n.curveProfiles} Curve profiles · ${n.linkedObjects} links · ${n.referenceObjects} references. Ready for .boxlab Save.`:`Project snapshot issues: ${report.issues.slice(0,3).join('; ')||report.reason}`;
+  snapshotOutput.textContent=report.ok?`Project snapshot: ${n.objects} objects · ${n.vertices} vertices · ${n.faces} faces · ${n.groups} groups · ${n.booleanRecipes} Boolean recipes · ${n.curveProfiles} Curve profiles · ${n.linkedObjects} links · ${n.referenceObjects} references. Ready for .boxlab Save.`:`Project snapshot issues: ${report.issues.slice(0,3).join('; ')||report.reason}`;
  });
  const save=document.createElement('button');save.id='projectSaveBasicBtn';save.type='button';save.textContent='Save .boxlab';save.title='Download scene geometry, metadata, UV channels and imported GLB resources; Undo history is not saved';save.addEventListener('click',()=>exportBasicProject(save,output));
  const open=document.createElement('button');open.id='projectOpenBasicBtn';open.type='button';open.textContent='Open .boxlab from Files';open.title='Choose your downloaded .boxlab (or Safari-suffixed .boxlab.json) from iPad Files';
  const input=document.createElement('input');input.id='projectOpenBasicInput';input.type='file';input.accept='';input.hidden=true;
  open.addEventListener('click',()=>{output.textContent='Choose a .boxlab file in the picker (Browse → Downloads). Older Safari .boxlab.json downloads are accepted too.';input.click();});
  input.addEventListener('change',()=>{const file=input.files?.[0];input.value='';void openBasicProject(file,output);});
- (menu.querySelector('#fileProjectActions')||menu).append(open,save,input);
- (menu.querySelector('#fileProjectCheck')||menu).append(button,output);
+ (menu.querySelector('#fileProjectActions')||menu).append(open,save,input,output);
+ (menu.querySelector('#fileProjectCheck')||menu).append(button,snapshotOutput);
 }
 globalThis.__boxlabProjectSnapshotAudit={version:'0.36.18.828',inspect:auditProjectSnapshot};
 function initialize(){if(globalThis.__boxlabObjectSelectionRuntime?.initialized)return true;if(!manager()||!drawer||!list)return false;globalThis.__boxlabObjectSelectionRuntime={initialized:true,owner:toolbarOwner};buildToolbar();selectedIds=new Set(activeId()==null?[]:[activeId()]);installCaptureHandlers();installObserver();updateUI();globalThis.__boxlabObjectSelection={__authoritative:true,owner:toolbarOwner,get ids(){return new Set(selectedIds);},get multi(){return multiEnabled;},invert(seed=[...selectedIds]){const have=new Set(seed);multiEnabled=true;selectedIds=new Set(objects().filter(o=>o.visible!==false&&!have.has(o.id)).map(o=>o.id));updateUI();},get wholeGroupId(){return selectedWholeGroupId();},select(ids=[]){multiEnabled=true;selectedIds=new Set(ids);updateUI();},single(id=activeId()){multiEnabled=false;selectedIds=new Set(id==null?[]:[id]);updateUI();},clear(){selectedIds.clear();updateUI();},refresh(){updateUI();}};globalThis.__boxlabObjectGroups={groupSelection,ungroupSelection,selectGroup,renameGroup,refresh:updateUI,label:groupLabel,members:groupMembers,completeSelectedGroupIds:selectedCompleteGroupIds};installHistoryBridge();installProjectAudit();return true;}

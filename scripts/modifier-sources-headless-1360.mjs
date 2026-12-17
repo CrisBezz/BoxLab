@@ -137,7 +137,10 @@ try{
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert(await curveShortcut.isVisible(),'Object activation must keep the open Modifiers tab');
  await page.getByRole('button',{name:'Edit Curve',exact:true}).waitFor();
- await edit.tap();assert.equal(await page.locator('#curveProfilePanel .boxlab-tool-session-title').textContent(),'Edit Curve');
+ await edit.tap();
+ const heading=page.locator('#curveProfilePanel .boxlab-tool-session-title');
+ assert.equal(await heading.evaluate(node=>[...node.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim()),'Edit Curve');
+ assert(await heading.getByRole('button',{name:'Hide controls',exact:true}).isVisible());
  await page.locator('#curveProfilePanel [data-curve-action="cancel"]').tap();
  assert.deepEqual(await snap(),curve);
 

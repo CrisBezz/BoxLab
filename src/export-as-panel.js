@@ -46,6 +46,10 @@ function updateNote(){
   shareButton.title='Export native Nomad Sculpt project (.nom)';
   if(note){note.textContent='';note.hidden=true;}
 }
+function reportNomad(message,detail=message){
+  if(status)status.textContent=message;
+  if(note){note.hidden=false;note.textContent=detail;}
+}
 let nomadTemplatePromise=null;
 async function buildNOM(sceneObjects,subd=false){
   if(!nomadTemplatePromise)nomadTemplatePromise=fetch(new URL('./templates/nomad-tube.nom',import.meta.url)).then(response=>{if(!response.ok)throw Error('Nomad template could not be loaded');return response.arrayBuffer();}).catch(error=>{nomadTemplatePromise=null;throw error;});
@@ -53,17 +57,20 @@ async function buildNOM(sceneObjects,subd=false){
 }
 async function exportNomad(){
   if(shareButton.disabled)return;
-  const sceneObjects=objects();if(!sceneObjects.length){if(status)status.textContent='NOMAD • no visible editable objects';return;}
+  const sceneObjects=objects();if(!sceneObjects.length){reportNomad('NOMAD • no visible editable objects');return;}
   shareButton.disabled=true;
-  let exportWarnings=[];
   try{
-    if(status)status.textContent='NOMAD • building scene…';
+    reportNomad('NOMAD • building scene…');
     const result=await buildNOM(sceneObjects,geometry==='subd'),mime='application/x-nomad-sculpt';
-    exportWarnings=result.warnings||[];
+    const exportWarnings=result.warnings||[];
     downloadBlob(new Blob([result.bytes],{type:mime}),cleanName(nameInput?.value)+'.nom',60000);
-    if(status)status.textContent=`NOMAD • ${exportWarnings.length?`WARNING: ${exportWarnings.length} object(s) exported without UVs/textures • `:''}${result.count} object${result.count===1?'':'s'} • ${result.faces} faces${result.colourTextureObjects?` • colour images ${result.colourTextureObjects}/${result.count}`:''}${result.normalTextureObjects?` • normal maps ${result.normalTextureObjects}`:''}${result.emissiveTextureObjects?` • emissive maps ${result.emissiveTextureObjects}`:''}${result.roughnessTextureObjects?` • roughness maps ${result.roughnessTextureObjects}`:''}${result.metalnessTextureObjects?` • metalness maps ${result.metalnessTextureObjects}`:''}${result.displacementTextureObjects?` • displacement maps ${result.displacementTextureObjects}`:''}${result.uvObjects?` • UVs ${result.uvObjects}/${result.count}`:''} • open browser download, then Open In / Share → Nomad`;
-  }catch(error){if(status)status.textContent=`NOMAD export failed • ${error?.message||error}`;}
-  finally{shareButton.disabled=false;updateNote();if(exportWarnings.length&&note){note.hidden=false;note.textContent='Warning: '+exportWarnings.join(' • ')+'. Original UVs and paint remain in the BoxLab project.';}}
+    const message=`NOMAD • ${exportWarnings.length?`WARNING: ${exportWarnings.length} object(s) exported without UVs/textures • `:''}${result.count} object${result.count===1?'':'s'} • ${result.faces} faces${result.colourTextureObjects?` • colour images ${result.colourTextureObjects}/${result.count}`:''}${result.normalTextureObjects?` • normal maps ${result.normalTextureObjects}`:''}${result.emissiveTextureObjects?` • emissive maps ${result.emissiveTextureObjects}`:''}${result.roughnessTextureObjects?` • roughness maps ${result.roughnessTextureObjects}`:''}${result.metalnessTextureObjects?` • metalness maps ${result.metalnessTextureObjects}`:''}${result.displacementTextureObjects?` • displacement maps ${result.displacementTextureObjects}`:''}${result.uvObjects?` • UVs ${result.uvObjects}/${result.count}`:''} • open browser download, then Open In / Share → Nomad`;
+    const detail=exportWarnings.length
+      ?'Warning: '+exportWarnings.join(' • ')+'. Original UVs and paint remain in the BoxLab project.'
+      :`${result.count} object${result.count===1?'':'s'} • ${result.uvObjects||0} with UVs • ${result.colourTextureObjects||0} with colour textures. Open the .nom from Downloads, then Share → Nomad.`;
+    reportNomad(message,detail);
+  }catch(error){reportNomad(`NOMAD export failed • ${error?.message||error}`);}
+  finally{shareButton.disabled=false;}
 }
 function extension(){return format==='glb'?'glb':'obj';}
 function filename(){return cleanName(nameInput?.value)+'.'+extension();}

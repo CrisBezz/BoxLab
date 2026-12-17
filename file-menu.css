@@ -41,6 +41,6 @@
 #fileMenu .export-primary{font-weight:650;background:#2b303a;border-color:#ffffff40}
 #fileMenu .file-menu-stack{display:grid;gap:6px;min-width:0}
 #fileMenu .file-menu-stack:empty{display:none}
-#fileMenu #projectAuditResult:empty{display:none}
-#fileMenu #projectAuditResult{margin:0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+#fileMenu :is(#projectAuditResult,#projectSnapshotResult):empty{display:none}
+#fileMenu :is(#projectAuditResult,#projectSnapshotResult){margin:0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 #fileMenu [hidden]{display:none!important}

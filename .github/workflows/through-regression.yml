@@ -41,6 +41,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Install headless Chromium
         run: npx playwright install --with-deps chromium
+      - name: Test painted project Save Open and NOM handoff through File
+        run: node scripts/project-nomad-workflow-headless.mjs
       - name: Test Auto Unwrap in the real browser and module worker
         run: node scripts/auto-unwrap-headless-1189.mjs
       - name: Test multi-face modelling workflow in the real browser

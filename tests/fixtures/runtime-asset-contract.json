@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1390",
+      "url": "./src/drawer-ui.js?v=0.36.18.1391",
       "target": "src/drawer-ui.js",
-      "sha256": "69800ae653dd67c69e12e95999065203ec7ed7d36b6eb11b6779bfbbb8dcc8cc"
+      "sha256": "0b2cd27a0e76d913e054b0dcf434b99e5aa3befe3e7507bf3884c82fa8b5ed0f"
     },
     {
       "owner": "index.html",
@@ -204,9 +204,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/export-as-panel.js?v=0.36.18.1361",
+      "url": "./src/export-as-panel.js?v=0.36.18.1391",
       "target": "src/export-as-panel.js",
-      "sha256": "cac7e3223a45f7464b1b7fdf6b5aa88bf77df680887cf4c34feec67b8aea1cf5",
+      "sha256": "3aaba31f8352770bb4ee1ad1b66eabe9f95692eb8da704e6b6e03d5e097d3e64",
       "sourceVersion": "0.36.18.892"
     },
     {
@@ -329,9 +329,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/object-management.js?v=0.36.18.1340",
+      "url": "./src/object-management.js?v=0.36.18.1391",
       "target": "src/object-management.js",
-      "sha256": "673b9ab48805055b3c188c081fa48524ca481520aaf7a7a998b685264b882107"
+      "sha256": "56e416015bcc558de9ea61c37b191cc9dc57ffd6274f8e78f7e23def215d6b3b"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1390",
+      "url": "./src/release-version.js?v=0.36.18.1391",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1390",
+      "url": "./face-workflow-layout.js?v=0.36.18.1391",
       "target": "src/face-workflow-layout.js",
-      "sha256": "01aa430b733fa29ad4a13507475d24c182d905111ebb07dc7f8529f20f12ff36"
+      "sha256": "913eea474c6bf8f465dab5df60bc58f33989a1a6f504cde06ffbdefe4172086a"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -919,9 +919,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./object-management.js?v=0.36.18.1340",
+      "url": "./object-management.js?v=0.36.18.1391",
       "target": "src/object-management.js",
-      "sha256": "673b9ab48805055b3c188c081fa48524ca481520aaf7a7a998b685264b882107"
+      "sha256": "56e416015bcc558de9ea61c37b191cc9dc57ffd6274f8e78f7e23def215d6b3b"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1390",
+      "url": "./release-version.js?v=0.36.18.1391",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2770,7 +2770,7 @@
       "owner": "evaluations/uv-paint/lab.js",
       "url": "../../src/export-as-panel.js?v=0.36.18.1089",
       "target": "src/export-as-panel.js",
-      "sha256": "cac7e3223a45f7464b1b7fdf6b5aa88bf77df680887cf4c34feec67b8aea1cf5"
+      "sha256": "3aaba31f8352770bb4ee1ad1b66eabe9f95692eb8da704e6b6e03d5e097d3e64"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -3260,9 +3260,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./file-menu.css?v=0.36.18.996",
+      "url": "./file-menu.css?v=0.36.18.1391",
       "target": "file-menu.css",
-      "sha256": "6029f600d4a565c27d2b245ce99d1f5b1acab4827acd8c4aeb2078b5d42e55c2"
+      "sha256": "a444166b4a60a3dae425d505018ef1c33a4960c8bb99217d44bfa8aa4f7a8982"
     },
     {
       "owner": "src/view-modes.js",
@@ -3350,9 +3350,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1390",
+      "url": "./src/shell-comparison.js?v=0.36.18.1391",
       "target": "src/shell-comparison.js",
-      "sha256": "79256a8b4321ae57b650d82ef2f30c364627eb51fcd4fcc42782cca6755cc007"
+      "sha256": "c3029c91d1b6305bcc922cf517b3dc8fe1bc512a6dd100f42ca657f7d52d87ae"
     },
     {
       "owner": "src/main.js",
