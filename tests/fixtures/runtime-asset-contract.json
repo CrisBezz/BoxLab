@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1392",
+      "url": "./src/drawer-ui.js?v=0.36.18.1393",
       "target": "src/drawer-ui.js",
-      "sha256": "30b3bef7117c5c43b9d55ad1f742403a368d9d8b42922cebb0068957fa15b4ab"
+      "sha256": "3df2bf421f320a33dddc89265081aef8e2dea94a249497a66354c534b4d7adbc"
     },
     {
       "owner": "index.html",
@@ -204,9 +204,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/export-as-panel.js?v=0.36.18.1392",
+      "url": "./src/export-as-panel.js?v=0.36.18.1393",
       "target": "src/export-as-panel.js",
-      "sha256": "cc9524940482feb6fc76ecd3cb20754ac856f814cc9738b7bc3fb63a66a76fa8",
+      "sha256": "ee53e33963173a5f1aa2b7c5e8b3b53ebafd790fe428da9fd0194bb2b97379cb",
       "sourceVersion": "0.36.18.892"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1392",
+      "url": "./src/release-version.js?v=0.36.18.1393",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1392",
+      "url": "./face-workflow-layout.js?v=0.36.18.1393",
       "target": "src/face-workflow-layout.js",
-      "sha256": "d90a3a4e5f0823b0090fec0aeb61e3ab6725f5542619a3a5a4e29988ef08cb41"
+      "sha256": "8f93d940fbf8cd20513791de0d7097535ba5ad66a2303bc5d5b5322ac51ec6a7"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1177,9 +1177,9 @@
     },
     {
       "owner": "src/export-as-panel.js",
-      "url": "./nomad-packed-maps.js?v=0.36.18.1392",
+      "url": "./nomad-packed-maps.js?v=0.36.18.1393",
       "target": "src/nomad-packed-maps.js",
-      "sha256": "9d28cef23820b4c1ddaffc4a987743bbdaa983ee5f41953c119c27202b03616d"
+      "sha256": "f9601c008949d22e2c5b7544126f241983e20d323e2352a33076967c9029ac99"
     },
     {
       "owner": "src/export-as-panel.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1392",
+      "url": "./release-version.js?v=0.36.18.1393",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2450,9 +2450,9 @@
     },
     {
       "owner": "src/nomad-packed-maps.js",
-      "url": "./nomad-export-core.js?v=0.36.18.1392",
+      "url": "./nomad-export-core.js?v=0.36.18.1393",
       "target": "src/nomad-export-core.js",
-      "sha256": "028c38f8c781690ad6f60a22fdc22d78098a2ff511f129469bc3e6cb9f85cf5b"
+      "sha256": "5e7035be06ec729e181029329d20ef06ffa478e9efe7437b0c061c4f6b73dfee"
     },
     {
       "owner": "src/nomad-export-core.js",
@@ -2770,7 +2770,7 @@
       "owner": "evaluations/uv-paint/lab.js",
       "url": "../../src/export-as-panel.js?v=0.36.18.1089",
       "target": "src/export-as-panel.js",
-      "sha256": "cc9524940482feb6fc76ecd3cb20754ac856f814cc9738b7bc3fb63a66a76fa8"
+      "sha256": "ee53e33963173a5f1aa2b7c5e8b3b53ebafd790fe428da9fd0194bb2b97379cb"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -3350,9 +3350,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1392",
+      "url": "./src/shell-comparison.js?v=0.36.18.1393",
       "target": "src/shell-comparison.js",
-      "sha256": "020211bc2f8217bfe0553f5f530bf360b7350951ed134d043a5ee151efdbad67"
+      "sha256": "72ca45924c649650eb33baaddaeba6bb51ea868c76ed3871c92dbbe5c4dc5268"
     },
     {
       "owner": "src/main.js",

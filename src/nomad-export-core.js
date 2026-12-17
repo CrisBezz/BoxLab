@@ -85,11 +85,22 @@ function nativeColourSource(payload){
  if((source.sampler.wrapS??10497)!==10497||(source.sampler.wrapT??10497)!==10497||(source.sampler.magFilter??9729)!==9729||(source.sampler.minFilter??9987)!==9987)throw Error('NOMAD colour textures currently require repeat wrapping and default linear mipmap filtering; use GLB for other samplers');
  return source;
 }
+// Reuse the single opaque glTF material guard; no material is invented from
+// Facegroups, vertex colours, extensions or mixed/default face assignments.
+function solidGLBMaterial(payload){
+ const source=uvImageMaterialSource(payload);if(!source||payload.meshExtras?.nomad)return null;
+ const {material,materialIndex}=source,pbr=material.pbrMetallicRoughness||{};
+ if(Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','extensions','extras'].includes(k))||
+    Object.keys(pbr).some(k=>!['baseColorFactor','roughnessFactor','metallicFactor','extras'].includes(k))||
+    payload.vertexColorCorners?.some(Boolean)||payload.faceMaterialIndices?.some(i=>i!==materialIndex)||
+    ![pbr.roughnessFactor??1,pbr.metallicFactor??1].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return null;
+ return {...source,maps:{}};
+}
 export function nativeMaterialMaps(payload){
  if(payload?.source==='nomad')return nomadMaterialMaps(payload);
  const displacement=nomadDisplacementMap(payload),colour=nativeColourSource(payload),used=Array.isArray(payload?.materialIndices)?payload.materialIndices:[];
  const extra=used.some(id=>payload.materials?.[id]?.normalTexture||payload.materials?.[id]?.emissiveTexture||payload.materials?.[id]?.pbrMetallicRoughness?.metallicRoughnessTexture);
- if(!colour&&!extra&&!displacement)return null;
+ if(!colour&&!extra&&!displacement)return solidGLBMaterial(payload);
  const source=uvImageMaterialSource(payload);if(!source)throw Error('NOMAD image maps require one opaque material; use GLB for other materials');
  const material=source.material,pbr=material.pbrMetallicRoughness||{};
  if([pbr.roughnessFactor??1,pbr.metallicFactor??1].some(v=>!Number.isFinite(v)||v<0||v>1))throw Error('NOMAD material factors are invalid');
