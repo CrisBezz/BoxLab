@@ -3,7 +3,7 @@ const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'t
 const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
- browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:process.env.BOXLAB_SPLIT_VIEW?{width:630,height:700}:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
  const origin='http://127.0.0.1:'+server.address().port;
  await page.addInitScript(()=>sessionStorage.setItem("boxlab.compact-layout.v1","1"));
  await page.goto(origin,{waitUntil:'commit'});await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.());
@@ -75,6 +75,18 @@ try{
  await page.locator('#cageToggle').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
  await blockRow.locator('.outliner-name').tap();
  await display({id:2,active:false,segments:16,weight:2.6,depthTest:true});
+ const objectDock=await page.locator('#objectBrowserPanel').boundingBox();
+ const assertSideDock=async()=>{
+   const host=page.locator('#boxlabToolSessionHost[data-modifier-dock="true"]');
+   const r=await host.boundingBox();assert(r,'modifier uses the shared side dock');
+   assert.equal(r.width,objectDock.width);assert.equal(r.x,objectDock.x);assert.equal(r.y,objectDock.y);
+   const geometry=await host.evaluate(el=>{
+     const v=document.querySelector('#viewportWrap').getBoundingClientRect();
+     const c=document.elementFromPoint(v.left+v.width/2,v.top+v.height/2);
+     return {overflow:el.scrollWidth>el.clientWidth+1,centreClear:!el.contains(c)};
+   });
+   assert.deepEqual(geometry,{overflow:false,centreClear:true});
+ };
  await page.locator('#objectBrowserBtn').tap();
  console.log('Open Curve displays while inactive or selected, independent of cage, and follows object visibility PASS');
  const original=await layout();
@@ -82,6 +94,7 @@ try{
  const guide=page.locator('#linearArrayGuide');
  async function chooseGuide(){
   assert(await launchArray());await guide.waitFor();
+  await assertSideDock();
   await guide.selectOption('2');
   assert(await page.locator('#linearArraySpacing').isHidden());
   await page.locator('#linearArrayCountMore').tap();await page.locator('#linearArrayCountMore').tap();
@@ -93,6 +106,25 @@ try{
   return scene.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe).map(o=>o.position.toArray());
  });
  assert.equal(positions.length,3);assert(positions[0][1]>positions.at(-1)[1]+.3,'preview visibly bends');
+ if(process.env.BOXLAB_DOCK_ONLY||process.env.BOXLAB_SPLIT_VIEW){
+  const host=page.locator('#boxlabToolSessionHost');
+  const footer=page.locator('#linearArrayApplyBtn');
+  await page.locator('#linearArrayGuideAppearance > summary').tap();
+  const slider=page.locator('#linearArrayGuideSize');
+  await slider.scrollIntoViewIfNeeded();
+  const r=await slider.boundingBox();assert(r.width>=48,'compact touch slider retains a usable track');
+  await page.touchscreen.tap(r.x+r.width*.7,r.y+r.height/2);
+  assert.notEqual(await slider.inputValue(),'100');
+  assert.equal(await footer.isVisible(),true);
+  const hit=await footer.evaluate(el=>{
+    const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  });
+  assert(hit,'Apply remains reachable while controls scroll');
+  await page.locator('#linearArrayCancelBtn').tap();assert.deepEqual(await layout(),original);
+  assert.equal(await host.getAttribute('data-modifier-dock'),null);
+  assert.deepEqual(errors,[]);console.log('Shared modifier dock: matched Objects size and alignment, uncovered centre, touch slider, sticky Apply and clean Cancel PASS');
+ }else{
+
  const guideStep=page.locator('#linearArrayGuidePitch'),guideReverse=page.locator('#linearArrayReverseGuide');
  const guideFit=page.locator('#linearArrayFitGuide');
  const vertices=original.objects[1].xyz;
@@ -204,6 +236,7 @@ try{
  const curveState=()=>page.evaluate(()=>({curve:__boxlabObjectManager.getObject(2).curveProfile,mesh:__boxlabObjectManager.getObject(2).mesh.vertices.map(v=>v.toArray()),undo:__boxlabHistory.undoStack.length}));
  const originalCurve=await curveState();
  await editCurve.tap();await handles.waitFor();
+ await assertSideDock();
  assert(await page.locator('#totalGizmo').isHidden(),'object gizmo cannot cover curve handles');
  assert.equal(await page.locator('#curveProfilePad').count(),0);
  const preview=()=>page.evaluate(()=>{
@@ -496,4 +529,5 @@ try{
  await page.locator('#linearArrayCancelBtn').tap();
  console.log('Curve Array appearance: live size, twist, exact validation, centres and Reset; linked Apply/Undo/Save and closed-loop guard PASS');
  assert.deepEqual(errors,[]);
+ }
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

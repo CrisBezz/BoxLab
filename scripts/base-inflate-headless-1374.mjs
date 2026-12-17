@@ -20,7 +20,13 @@ try{
   return {id:o.id,verts:m.vertices.map(v=>v.toArray()),faces:m.faces,uv:o.glbPassthrough?.uvCorners||null,undo:__boxlabHistory.undoStack.length,ghost:!!__boxlabBridgeState.scene.getObjectByName('BoxLab inflate preview')};
  });
  const near=(x,y)=>assert(Math.abs(x-y)<1e-8,`${x} != ${y}`);
- const open=async()=>{await show();await launcher.tap();await page.locator('#baseInflateApply').waitFor();};
+ const open=async()=>{
+  await show();
+  const objects=await page.locator('#objectBrowserPanel').boundingBox();
+  await launcher.tap();await page.locator('#baseInflateApply').waitFor();
+  const dock=await page.locator('#boxlabToolSessionHost[data-modifier-dock="true"]').boundingBox();
+  assert(dock);assert.equal(dock.x,objects.x);assert.equal(dock.y,objects.y);assert.equal(dock.width,objects.width);
+ };
  const before=await read();
  await open();
  assert.deepEqual(await read(),{...before,ghost:true});

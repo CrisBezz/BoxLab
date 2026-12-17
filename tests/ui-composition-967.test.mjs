@@ -11,6 +11,9 @@ test('967 focus and visible-document return coalesce repaint through original si
 test('999 initial viewport uses plain canvas/UI z-order with no paint-containment or opacity-layer request',()=>{
  const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8'),rules=css.slice(css.indexOf('/* .999 —'));
  assert.match(rules,/#viewportWrap\{z-index:0\}/);assert.match(rules,/#viewport\{position:relative;z-index:0\}/);
- assert.doesNotMatch(rules,/contain:|isolation:|will-change:|transform:|opacity:|display:|visibility:|overflow:/);
+ // Check the actual viewport surfaces, not descendant panels which can scroll.
+ for(const [,declarations] of rules.matchAll(/(?:^|[}\n])\s*#viewport(?:Wrap)?\s*\{([^}]*)\}/g)){
+  assert.doesNotMatch(declarations,/contain:|isolation:|will-change:|transform:|opacity:|display:|visibility:|overflow:/);
+ }
  const view=fs.readFileSync(new URL('../src/view-modes.js',import.meta.url),'utf8');assert.match(view,/\.viewport-menu-panel\{position:fixed;/);assert.match(css,/\.topbar\{[^}]*z-index:10/);
 });

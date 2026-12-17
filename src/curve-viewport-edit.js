@@ -10,9 +10,6 @@ const style=document.createElement('style');
 style.textContent=`
 #curveWorldHandles {position:absolute;inset:0;width:100%;height:100%;z-index:8;overflow:hidden;pointer-events:none;touch-action:none}
 #viewportWrap:has(>#curveWorldHandles) #totalGizmo {display:none!important}
-@media(min-width:760px){
- #viewportWrap:has(>#curveWorldHandles) > #boxlabToolSessionHost[data-viewport-dock="true"] {left:12px!important;transform:none!important;max-width:min(310px,40vw)!important}
-}
 #curveWorldHandles g {pointer-events:none}
 #curveWorldHandles .curve-hit {pointer-events:fill;fill:transparent;touch-action:none;cursor:grab}
 #curveWorldHandles .curve-dot {fill:#ffc063;stroke:#1b2633;stroke-width:2.5;pointer-events:none}

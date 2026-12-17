@@ -314,7 +314,8 @@ function restore(entry){
     if(next?.parentNode===parent)parent.insertBefore(node,next); else parent.appendChild(node);
   }
 }
-function begin({id,title,node,subtitle=''}={}){
+const modifierSessions=new Set(['array','base-deform','boolean-edit']);
+function begin({id,title,node,subtitle='',modifierDock=false}={}){
   if(!drawer||!host||!node||!id)return false;
   if(active?.id==='uv-paint'&&id!=='uv-paint')return false;
   if(active&&active.id!==id){
@@ -327,13 +328,19 @@ function begin({id,title,node,subtitle=''}={}){
     active.title=title||active.title;
     active.subtitle=subtitle||active.subtitle;
   }
-  const dock=['sweep','curve-profile'].includes(id)||(globalThis.__boxlabSelectionBridge?.mode?.()||document.querySelector('#selectionModes button.active')?.dataset.mode)==='object';
+  const sideDock=modifierDock||modifierSessions.has(id);
+  const dock=sideDock||['sweep','curve-profile'].includes(id)||(globalThis.__boxlabSelectionBridge?.mode?.()||document.querySelector('#selectionModes button.active')?.dataset.mode)==='object';
   host.dataset.viewportDock=String(dock);
   if(dock){document.querySelector('#viewportWrap')?.appendChild(host);}
   else{contentRoot?.prepend(host);host.removeAttribute('style');delete host.dataset.wideToolPanel;}
   releaseUVSurface();
   host.replaceChildren(node);
-  if(dock){
+  delete host.dataset.modifierDock;
+  if(sideDock){
+    host.removeAttribute('style');
+    delete host.dataset.wideToolPanel;
+    host.dataset.modifierDock='true';
+  }else if(dock){
     // Paint keeps its original layers/settings at the right edge; other sessions retain their layout.
     // Keep its original footer/actions in place; every other session uses the
     // protected top-centre positioner and wide-layout owner unchanged.
@@ -368,7 +375,8 @@ function end(id=null){
   restore(old);
   host.replaceChildren();
   host.hidden=true;
-  if(old.id==='uv-tools'){
+  if(old.id==='uv-tools'||host.dataset.modifierDock==='true'){
+    delete host.dataset.modifierDock;
     contentRoot?.prepend(host);host.removeAttribute('style');
     delete host.dataset.viewportDock;delete host.dataset.wideToolPanel;
   }

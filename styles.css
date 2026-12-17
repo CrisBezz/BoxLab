@@ -129,3 +129,53 @@
    UI z-order does not require CSS paint containment or extra opacity layers. */
 #viewportWrap{z-index:0}
 #viewport{position:relative;z-index:0}
+
+/* Object Browser and modifier sessions use one side-dock surface and width. */
+#viewportWrap{
+  --object-dock-width:min(340px,calc(100% - 16px));
+  --object-dock-edge:max(8px,env(safe-area-inset-right));
+  --object-dock-bg:#171a22;
+  --object-dock-accent:#83b8ff;
+}
+@media(max-width:740px){
+  #viewportWrap{--object-dock-width:min(280px,max(226px,48%),calc(100% - 16px))}
+}
+#viewportWrap > :is(.boxlab-object-side-dock,#boxlabToolSessionHost[data-modifier-dock="true"]){
+  position:absolute;top:8px;right:var(--object-dock-edge);left:auto;transform:none;
+  width:var(--object-dock-width);max-height:calc(100% - 24px);
+  box-sizing:border-box;padding:8px;overflow-y:auto;overscroll-behavior:contain;
+  touch-action:pan-y;background:var(--object-dock-bg);border:1px solid #ffffff30;
+  border-radius:12px;box-shadow:0 10px 28px #0006;pointer-events:auto;
+}
+#viewportWrap > .boxlab-object-side-dock{z-index:133}
+#viewportWrap > #boxlabToolSessionHost[data-modifier-dock="true"]{
+  z-index:134;color:#eef1f7;font-size:12px;line-height:1.35;scroll-padding-bottom:52px;
+}
+html.boxlab-left-handed #viewportWrap > :is(.boxlab-object-side-dock,#boxlabToolSessionHost[data-modifier-dock="true"]){
+  right:auto;left:max(8px,env(safe-area-inset-left));
+}
+#boxlabToolSessionHost[data-modifier-dock] > .boxlab-tool-session-shell{gap:4px;min-width:0}
+#boxlabToolSessionHost[data-modifier-dock] :is(.boxlab-tool-session-title,summary){font-size:13px;letter-spacing:0;text-transform:none;color:inherit}
+#boxlabToolSessionHost[data-modifier-dock] :is(.drawer-hint,small,[role="status"]){font-size:11px;line-height:1.3;color:#bac4d4;overflow-wrap:anywhere}
+#boxlabToolSessionHost[data-modifier-dock] :is(.toggle-row,.range-row,#curveProfilePanel > label){font-size:12px;min-height:34px;gap:6px;margin:0}
+#boxlabToolSessionHost[data-modifier-dock] .range-row{grid-template-columns:68px minmax(0,1fr) auto}
+#boxlabToolSessionHost[data-modifier-dock] .range-row:has(>select){grid-template-columns:68px minmax(0,1fr)}
+#boxlabToolSessionHost[data-modifier-dock] :is(input,select){min-width:0;max-width:100%;font-size:12px}
+#boxlabToolSessionHost[data-modifier-dock] :is(input[type="range"],input[type="checkbox"]),
+#viewportWrap > .boxlab-object-side-dock :is(input[type="range"],input[type="checkbox"]){
+  accent-color:var(--object-dock-accent);
+}
+#boxlabToolSessionHost[data-modifier-dock] input[type="range"]{touch-action:none;margin-inline:0;width:100%}
+#boxlabToolSessionHost[data-modifier-dock] :is(button,select,input[type="number"]){
+  min-height:36px!important;font-size:12px;padding:4px 7px;border-radius:8px;
+}
+#boxlabToolSessionHost[data-modifier-dock] .outliner-actions{margin:0;min-width:0;gap:4px}
+#boxlabToolSessionHost[data-modifier-dock] .outliner-actions button{min-width:0;white-space:normal}
+#boxlabToolSessionHost[data-modifier-dock] > .boxlab-tool-session-shell > .outliner-actions:last-child{
+  position:sticky;bottom:-8px;z-index:1;background:var(--object-dock-bg);
+  padding:6px 0 4px;border-top:1px solid #ffffff20;
+}
+#boxlabToolSessionHost[data-modifier-dock] [hidden]{display:none!important}
+#boxlabToolSessionHost[data-modifier-dock] #linearArrayGuideRamps .range-row{
+  grid-template-columns:62px minmax(0,1fr) 62px!important;
+}

@@ -1,7 +1,7 @@
 import {appendStrokePoint,simplifyStroke} from './stroke-sampling.js?v=0.36.18.808';
 import {curvePoints,makeCurveProfile,editableCurveProfile,spatialCurveProfile,editSpatialCurvePoint} from './curve-profile-core.js?v=0.36.18.1387';
 import {createAddObjectPreview} from './add-object-preview.js?v=0.36.18.814';
-import {createCurveViewportEdit} from './curve-viewport-edit.js?v=0.36.18.1387';
+import {createCurveViewportEdit} from './curve-viewport-edit.js?v=0.36.18.1389';
 const VERSION='0.36.18.1387',W=320,H=180,NS='http://www.w3.org/2000/svg';
 const manager=()=>globalThis.__boxlabObjectManager,session=()=>globalThis.__boxlabToolSession;
 const activeObject=()=>{const m=manager();return m?.objects.find(o=>o.id===m.activeId);};
@@ -111,7 +111,7 @@ function open(existing=false,balloon=false){
  window.addEventListener('pointerdown',down,true);window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',cancelled,true);
  panel.releaseStrokeListeners=()=>{window.removeEventListener('pointerdown',down,true);window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',cancelled,true);};
  pad.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId){profile=drag.before;release();draw();}});
- wrap?.append(panel);session().begin({id:'curve-profile',title:'Curve',node:panel});
+ wrap?.append(panel);session().begin({id:'curve-profile',title:'Curve',node:panel,modifierDock:existing});
  if(spatial)viewportEdit=createCurveViewportEdit({wrap,id:objectId,original:{vertices:source.mesh.vertices,closed:record.closed},
   getPlane:()=>dragPlane,onSelect(index){selectedKnot=index;syncKnotControls();},
   onEdgeOn(kind){status(kind==='view'?'Orbit to see the point.':'Orbit to face the '+kind.toUpperCase()+' plane, or choose View.');},

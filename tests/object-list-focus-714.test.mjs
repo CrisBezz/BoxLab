@@ -22,7 +22,10 @@ test('Mode exit restores original drawers; Focus toggle preserves independent ri
 });
 test('Browser keeps original nodes and mounts on the right under the top bar with the same object icon',()=>{
  const toolbar=fs.readFileSync(new URL('../src/viewport-toolbar-controls.js',import.meta.url),'utf8'),corners=fs.readFileSync(new URL('../src/gizmo-corner-controls.js',import.meta.url),'utf8');
- assert.match(source,/#objectBrowserPanel\{position:absolute;right:/);assert.match(source,/top:8px/);assert.doesNotMatch(source,/cloneNode|objectsDrawer.*innerHTML/);assert.doesNotMatch(corners,/\['objects','Object list'\]/);assert.match(toolbar,/objectBrowserBtn.*objects/);assert.match(toolbar,/frameAllBtn.*undoBtn.*redoBtn.*focusViewBtn.*objectBrowserBtn.*viewModes/);
+ const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+ assert.match(source,/objectBrowserPanel.className='boxlab-object-side-dock'/);
+ assert.match(css,/\.boxlab-object-side-dock,#boxlabToolSessionHost\[data-modifier-dock="true"\]\)\{\s+position:absolute;top:8px;right:var\(--object-dock-edge\)/);
+ assert.match(css,/width:var\(--object-dock-width\)/);assert.doesNotMatch(source,/cloneNode|objectsDrawer.*innerHTML/);assert.doesNotMatch(corners,/\['objects','Object list'\]/);assert.match(toolbar,/objectBrowserBtn.*objects/);assert.match(toolbar,/frameAllBtn.*undoBtn.*redoBtn.*focusViewBtn.*objectBrowserBtn.*viewModes/);
 });
 test('Modifiers starts closed on each open and restores its prior disclosure on close',()=>{
  const f=fixture();f.api.toggle();f.modifiers.open=true;f.api.close();assert.equal(f.modifiers.open,true);f.api.toggle();assert.equal(f.modifiers.open,false);f.mode('edge');assert.equal(f.modifiers.open,true);

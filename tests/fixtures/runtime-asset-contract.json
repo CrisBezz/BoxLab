@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1388",
+      "url": "./src/drawer-ui.js?v=0.36.18.1389",
       "target": "src/drawer-ui.js",
-      "sha256": "05c114b34ad4fd66c7649a9c8535b109c4c00722b63c80c88e91121b30000f4b"
+      "sha256": "dad15197d4bc807542af2f7017a7077f863c3e67158ba75e81d86e7f025bc6be"
     },
     {
       "owner": "index.html",
@@ -354,9 +354,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/primitive-ui.js?v=0.36.18.1387",
+      "url": "./src/primitive-ui.js?v=0.36.18.1389",
       "target": "src/primitive-ui.js",
-      "sha256": "b40e6cd39be0e4212431161b2bd99e79e1ad5b21e76df741b3a6e03dc3113616"
+      "sha256": "78008beb7d10bff5534ce22b740e07ac36278337e43639f50ab40bd120f4fea9"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1388",
+      "url": "./src/release-version.js?v=0.36.18.1389",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -533,9 +533,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/tool-session-ui.js?v=0.36.18.1283",
+      "url": "./src/tool-session-ui.js?v=0.36.18.1389",
       "target": "src/tool-session-ui.js",
-      "sha256": "9d19af154b3a8cc8fbe4d8debc9b415b405332de26fc61515c70ae7276dfac9d"
+      "sha256": "92ac808cd428121737a66913a0a30e6cd1089ad882a8005415dce643cd30745b"
     },
     {
       "owner": "index.html",
@@ -575,15 +575,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/view-modes.js?v=0.36.18.1267",
+      "url": "./src/view-modes.js?v=0.36.18.1389",
       "target": "src/view-modes.js",
-      "sha256": "94ee6aa2b1bbb0d1d68f63f17dc1389f9b1fac91f8e1d7f85e7ae0a2200b14de"
+      "sha256": "d339812efabec4658679caefba8e7d6985d26aa6793f90a825e870fee42fa568"
     },
     {
       "owner": "index.html",
-      "url": "./styles.css?v=0.36.18.999",
+      "url": "./styles.css?v=0.36.18.1389",
       "target": "styles.css",
-      "sha256": "340d07fa57d5f53ad25ca8f0f4b080cd27895d1c4d1b880076fc74e0d1cde32d"
+      "sha256": "82e0095700809371f92ca7068ee76cbf08f83266548338b2cd342f8b46c35e4b"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1388",
+      "url": "./face-workflow-layout.js?v=0.36.18.1389",
       "target": "src/face-workflow-layout.js",
-      "sha256": "1edebf31639a073282f40510bd2664202033f3614211e5ba62d76c426c98bfc4"
+      "sha256": "54086fc5fd09bb31981ead04341718d744a789c97f3b10a003b36776e30b2d7c"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1388",
+      "url": "./release-version.js?v=0.36.18.1389",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2227,9 +2227,9 @@
     },
     {
       "owner": "src/curve-profile-ui.js",
-      "url": "./curve-viewport-edit.js?v=0.36.18.1387",
+      "url": "./curve-viewport-edit.js?v=0.36.18.1389",
       "target": "src/curve-viewport-edit.js",
-      "sha256": "18ac0f065d62eb279990928706dada3f89fe48fc17891f57a95b6b414264f4f3"
+      "sha256": "fabf709fd7f02d300d170507b4b6f180d766d7c6f177c3496ed25af2187cb58b"
     },
     {
       "owner": "src/curve-profile-ui.js",
@@ -2245,9 +2245,9 @@
     },
     {
       "owner": "src/primitive-ui.js",
-      "url": "./curve-profile-ui.js?v=0.36.18.1387",
+      "url": "./curve-profile-ui.js?v=0.36.18.1389",
       "target": "src/curve-profile-ui.js",
-      "sha256": "934bb157981d1bd05f4f0aa333f4e34f5abcd629e607a532da05da4e9aac4760",
+      "sha256": "b0d5689dd10d8e8fe7f928318dbac2a7bd92b6c11037185bbfabf014a3df12af",
       "sourceVersion": "0.36.18.1387"
     },
     {
@@ -3350,9 +3350,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1388",
+      "url": "./src/shell-comparison.js?v=0.36.18.1389",
       "target": "src/shell-comparison.js",
-      "sha256": "fd1eba517af949f84b1792d7eaa11fba40d4a81620c3ee37dec23af551ea8c04"
+      "sha256": "d2361dc53692f9a9e7bbb2659f6a09faffc50257450476cd56ad9ef6e11c382c"
     },
     {
       "owner": "src/main.js",
