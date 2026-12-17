@@ -182,7 +182,8 @@ try{
  const sevenPartProject=await download('#projectSaveBasicBtn');
  await open(sevenPartProject,/Opened .boxlab.*7 objects/);
  assert.deepEqual(await download('#projectSaveBasicBtn'),sevenPartProject,'all three independent mapped parts survive Save/Open');
- const seven=readNomadProject(await download('#exportShareBtn'));
+ const sevenBytes=await download('#exportShareBtn');
+ const seven=readNomadProject(sevenBytes);
  assert.equal(seven.json.meshes.length,7);
  const contents=(mesh,parsed)=>{
   const slot=parsed.json.materials[mesh.material].textures.color;
@@ -198,6 +199,15 @@ try{
  assert.deepEqual(contents(seven.json.meshes[0],seven).data,bin.subarray(colour.offset,colour.offset+colour.length));
  await page.locator('#exportDestinationNote').filter({hasText:/7 objects.*3 with UVs.*3 with colour textures/}).waitFor();
  if(process.env.BOXLAB_MAPPED_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_MAPPED_ASSEMBLY_OUTPUT,sevenPartProject);
+ if(process.env.BOXLAB_NOMAD_EXPORT_OUTPUT)await fs.writeFile(process.env.BOXLAB_NOMAD_EXPORT_OUTPUT,sevenBytes);
+ await importFile('Two finishes.gltf',await fs.readFile(path.join(root,'tests/fixtures/mixed-default-finish-1398.gltf')));
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===8);
+ const beforeMixed=await download('#projectSaveBasicBtn');
+ const warned=readNomadProject(await download('#exportShareBtn'));
+ await page.locator('#exportDestinationNote').filter({hasText:/Two finishes: exported with one default finish; use GLB to keep mixed finishes/}).waitFor({timeout:10000});
+ assert.equal(warned.json.meshes.length,8);
+ assert.deepEqual(contents(warned.json.meshes[0],warned).data,bin.subarray(colour.offset,colour.offset+colour.length));
+ assert.deepEqual(await download('#projectSaveBasicBtn'),beforeMixed,'warning-only export leaves the project exact');
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

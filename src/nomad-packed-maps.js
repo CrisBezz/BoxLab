@@ -51,12 +51,19 @@ export async function splitNomadPackedImage(choice){
 }
 export async function buildNomadProjectWithMaps(objects,template,{subd=false,allowGeometryFallback=false,...options}={},split=splitNomadPackedImage){
  const placement=nomadAssemblyPlacement(objects);
- const warnings=[],keepSolid=new WeakSet(),signature=options.topologySignature||globalThis.__boxlabExportAs?.topologySignature;
+ const warnings=[],materialWarnings=[],keepSolid=new WeakSet(),signature=options.topologySignature||globalThis.__boxlabExportAs?.topologySignature;
  // This fallback is explicit at the File NOMAD boundary. Strict native writers
  // retain their refusal contract; only export-local object copies lose maps.
  const candidates=(objects||[]).map(object=>{
   if(!allowGeometryFallback||object?.kind==='reference'||object?.visible===false||!object?.mesh)return object;
   const stored=object.glbPassthrough?.uvCorners,hasUV=Array.isArray(stored)&&stored.some(Boolean),paint=object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint;
+  const payload=object.glbPassthrough;
+  const slots=new Set(payload?.materialIndices||[]);
+  // NOM has one finish per mesh. Report the existing solid fallback, but
+  // don't convert or relax the refused paths for unsupported image maps.
+  if(!paint&&payload?.source==='glb'&&slots.size>1&&[...slots].every(id=>
+    canExportNomadSolidWithoutUVs({...payload,materialIndices:[id],faceMaterialIndices:null})))
+   materialWarnings.push(`${object.name||'Object'}: exported with one default finish; use GLB to keep mixed finishes`);
   let reason=null;
   if(hasUV){
    const mesh=resolveExportMesh({...object,colourPaint:null,roughnessPaint:null,metalnessPaint:null,opacityPaint:null},subd);
@@ -97,5 +104,5 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   }
   packedMaps.set(choice.data,maps);
  }
- return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,omitUVs,placement}),warnings};
+ return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,omitUVs,placement}),warnings,materialWarnings};
 }
