@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {glbOwnerRuntime,decodeGLB} from './helpers/glb-owner-runtime.mjs';
+import {container} from './helpers/gltf-assembly-fixture.mjs';
+import {encodeBoxlabScene,decodeBoxlabScene} from '../src/boxlab-project-codec.js';
+import {EditableMesh} from '../src/mesh.js';
+import {nativeMaterialMaps,canExportNomadSolidWithoutUVs} from '../src/nomad-export-core.js';
+
+test('1398 an authored solid must not cover default faces in a mixed imported GLB mesh',async()=>{
+ const data=JSON.parse(fs.readFileSync(new URL('./fixtures/mixed-default-finish-1398.gltf',import.meta.url),'utf8'));
+ const runtime=glbOwnerRuntime();
+ runtime.c.loadGLTF(Object.assign(new Blob([container(data)]),{name:'Mixed hardware.glb'}));
+ for(let i=0;i<100&&!runtime.added.length&&!runtime.status().includes('failed');i++)await new Promise(resolve=>setTimeout(resolve,5));
+ assert.equal(runtime.added.length,1,runtime.status());
+ const [{glbPassthrough:p}]=runtime.added;
+ assert.equal(nativeMaterialMaps(p),null,'do not paint the default faces with the authored material');
+ assert.equal(canExportNomadSolidWithoutUVs(p),false);
+ const defaultIndex=data.materials.length;
+ assert.deepEqual(Array.from(p.materialIndices),[0,defaultIndex]);
+ assert.deepEqual([...new Set(p.faceMaterialIndices)],[0,defaultIndex]);
+ const snapshot={objects:[{...runtime.added[0],id:1}],activeId:1,selected:[1]};
+ const restored=decodeBoxlabScene(encodeBoxlabScene(snapshot),(vertices,faces,creases,groups)=>new EditableMesh(vertices,faces,creases,groups));
+ const q=restored.objects[0].glbPassthrough;
+ assert.deepEqual(q.faceMaterialIndices,Array.from(p.faceMaterialIndices));
+ assert.equal(nativeMaterialMaps(q),null);
+ const {json}=decodeGLB((await runtime.build(restored.objects)).buffer);
+ const factors=json.meshes[0].primitives.map(primitive=>json.materials[primitive.material].pbrMetallicRoughness.baseColorFactor);
+ assert.deepEqual(factors,[data.materials[0].pbrMetallicRoughness.baseColorFactor,[1,1,1,1]]);
+});

@@ -14,7 +14,8 @@ test('549 import captures opaque Nomad GLB payload',()=>{
   assert.match(importer,/function parseGLBPassthrough\(/);
   assert.match(importer,/meshExtras:cloneJSON\(mesh\.extras\|\|null\)/);
   assert.match(importer,/nodeExtras:cloneJSON\(node\?\.extras\|\|null\)/);
-  assert.match(importer,/materials:cloneJSON\(json\.materials\|\|\[\]\)/);
+  assert.match(importer,/const materials=cloneJSON\(json\.materials\|\|\[\]\)/);
+  assert.match(importer,/materialIndices,\s+materials,\s+samplers:/);
   assert.match(importer,/images,/);
   assert.match(importer,/topologyBoundPreserved:true/);
 });

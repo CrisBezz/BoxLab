@@ -46,8 +46,12 @@ try{
   return Array.from(new Uint8Array(result.buffer));
  },kept.map(o=>o.id));
  await page.locator('[data-import-kind="reference"]').tap();
- const refs=await importFile('Twin pads.glb',Buffer.from(glb),1);
- assert(refs.every(o=>o.locked));near(span(refs,0),.12);
+ const refs=await importFile('Twin pads.glb',Buffer.from(glb),2);
+ assert(refs.every(o=>o.locked));assert.notEqual(refs[0].id,refs[1].id);
+ for(const axis of [0,1,2]){
+  near(span(refs,axis),span(kept,axis));
+  for(let i=0;i<2;i++)for(const end of [0,1])near(refs[i].bounds[axis][end],kept[i].bounds[axis][end]);
+ }
  const original=await read();
  await openMenu();
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
@@ -55,6 +59,11 @@ try{
  await page.locator('#projectOpenBasicInput').setInputFiles({name:'Twin pads.boxlab',mimeType:'application/octet-stream',buffer:saved});
  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab'));
  assert.deepEqual(await read(),original);
+ await openMenu();await page.locator('[data-import-kind="editable"]').tap();
+ const finishes=await fs.readFile(path.join(root,'tests/fixtures/mixed-default-finish-1398.gltf'));
+ const mixed=await importFile('Mixed pads.gltf',finishes,1);
+ const ids=await page.evaluate(id=>__boxlabObjectManager.objects.find(o=>o.id===id).glbPassthrough.faceMaterialIndices,mixed[0].id);
+ assert.deepEqual([...new Set(ids)],[0,1]);
  assert.deepEqual(errors,[]);
- console.log('GLTF/GLB import scale: touch toggle, cancel, default fit, source dimensions, editable assembly, GLB reimport as locked references, and Save/Open passed.');
+ console.log('GLTF/GLB import scale: touch toggle, cancel, default fit, source dimensions, editable assembly, GLB reimport as locked references, Save/Open, and editable mixed default/explicit material import passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

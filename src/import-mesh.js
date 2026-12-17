@@ -123,6 +123,13 @@ function parseGLBPassthrough(buffer,standalone=null){
     const objects=(json.meshes||[]).map((mesh,index)=>{
       const nodeInfo=nodesByMesh.get(index)||null;
       const materialIndices=[...new Set((mesh.primitives||[]).map(p=>p.material).filter(Number.isInteger))];
+      // Give the implicit glTF default its own slot only on mixed meshes.
+      // Keep default-only objects on the original unmaterialled path.
+      const materials=cloneJSON(json.materials||[]);
+      if(materialIndices.length&&(mesh.primitives||[]).some(p=>p.material===undefined)){
+        materialIndices.push(materials.length);
+        materials.push({pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:1,roughnessFactor:1}});
+      }
       return{
         version:1,
         source:'glb',
@@ -132,7 +139,7 @@ function parseGLBPassthrough(buffer,standalone=null){
         meshWeights:cloneJSON(mesh.weights||null),
         ...gltfNodeMetadata(nodeInfo?.node,{meshWeights:mesh.weights}),
         materialIndices,
-        materials:cloneJSON(json.materials||[]),
+        materials,
         samplers:cloneJSON(json.samplers||[]),
         textures:cloneJSON(json.textures||[]),
         images,
@@ -279,7 +286,7 @@ function logicalPrimitiveOwner(node,root,associations){
   if(meshChildren.length>1&&nonMeshChildren.length===0)return parent;
   return node;
 }
-function importedMeshes(root,{splitByGroups=false,associations=null}={}) {
+function importedMeshes(root,{splitByGroups=false,associations=null,sourceJSON=null}={}) {
   root.updateMatrixWorld(true);
   const primitiveEntries=[];
   let primitiveIndex=0;
@@ -300,7 +307,11 @@ function importedMeshes(root,{splitByGroups=false,associations=null}={}) {
     const materialName=nomadGroupName||materialList.find(material=>material?.userData?.boxlabFaceGroup)?.userData?.boxlabFaceGroup
       || materialList.find(material=>material?.name&&material.name!=='Material')?.name
       || `FaceGroup ${primitiveIndex}`;
-    const converted = geometryToEditableMesh(node.geometry, node.matrixWorld, node.material, materialName, node.morphTargetInfluences,materialList.map(m=>associations?.get(m)?.materials));
+    const mapping=associations?.get(node),sourcePrimitives=sourceJSON?.meshes?.[mapping?.meshes]?.primitives;
+    const implicitSlot=materialList.length===1&&sourcePrimitives?.[mapping?.primitives]&&
+      sourcePrimitives[mapping.primitives].material===undefined&&sourcePrimitives.some(p=>Number.isInteger(p.material));
+    const materialIds=materialList.map(m=>associations?.get(m)?.materials??(implicitSlot?(sourceJSON.materials||[]).length:undefined));
+    const converted = geometryToEditableMesh(node.geometry, node.matrixWorld, node.material, materialName, node.morphTargetInfluences,materialIds);
     if (!converted?.mesh) return;
     if(nomadGroupName)converted.mesh.faceGroups.fill(nomadGroupName);
     primitiveEntries.push({
@@ -598,7 +609,7 @@ function loadOBJ(file) {
 
 function loadGLTF(file,{keepSourceScale=false}={}) {
   const reader = new FileReader();
-  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const standalone=/\.gltf$/i.test(file.name),passthrough=splitGroupsToggle?.checked?null:parseGLBPassthrough(reader.result,standalone?gltf.parser?.json:null);if(passthrough)attachGLTFPassthrough(meshes,passthrough);addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});if(standalone&&!splitGroupsToggle?.checked&&!passthrough&&status)status.textContent+=' • Materials not retained; use a self-contained GLB or glTF with embedded PNG/JPEG images.';}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
+  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations,sourceJSON:gltf.parser?.json});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const standalone=/\.gltf$/i.test(file.name),passthrough=splitGroupsToggle?.checked?null:parseGLBPassthrough(reader.result,standalone?gltf.parser?.json:null);if(passthrough)attachGLTFPassthrough(meshes,passthrough);addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});if(standalone&&!splitGroupsToggle?.checked&&!passthrough&&status)status.textContent+=' • Materials not retained; use a self-contained GLB or glTF with embedded PNG/JPEG images.';}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
   reader.onerror=()=>setStatus('Import failed • could not read GLB/GLTF');reader.readAsArrayBuffer(file);
 }
 
