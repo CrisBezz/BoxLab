@@ -131,11 +131,26 @@ export function createNomadImageIdentity(){
   return canonical;
  };
 }
-export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map()}={}){
+// The viewport fit is a single affine transform of the whole assembly.
+// Objects without NOM metadata still occupy that same BoxLab coordinate frame.
+export function nomadAssemblyPlacement(objects){
+ let fit=null;
+ for(const object of objects||[]){
+  if(object?.kind==='reference'||object?.visible===false||!object?.mesh?.vertices?.length||!object.mesh.faces?.length)continue;
+  const payload=object.glbPassthrough,f=payload?.source==='nomad'?payload.nomadImportFit:null;
+  if(!f)continue;
+  if(!Number.isFinite(f.scale)||f.scale<=0||!Array.isArray(f.center)||f.center.length!==3||!f.center.every(Number.isFinite))throw Error('Invalid native NOM placement');
+  if(fit&&(fit.scale!==f.scale||fit.center.some((v,k)=>v!==f.center[k])))return {fit:null,mixedSourcePlacement:true};
+  fit={scale:f.scale,center:[...f.center]};
+ }
+ return {fit,mixedSourcePlacement:false};
+}
+export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),placement=nomadAssemblyPlacement(objects)}={}){
  if(objects.some(o=>o?.opacityPaint))throw Error('Opacity map export is not available in this authoring build. Save .boxlab to preserve the opacity map.');
  const base=readNomadProject(templateBytes),donor=base.json.meshes?.[0];if(!donor?.vertices)throw Error('Nomad donor mesh is missing');
  const project=clone(base.json),parts=[],proto=findNode(base.json.scene)||{};project.meshes=[];
  const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,imageBytes=0;
+ const fit=placement.fit,centre=fit?new THREE.Vector3().fromArray(fit.center):null;
  const images=[],imageIndices=new Map(),imageIdentity=createNomadImageIdentity(),textureName=createNativeTextureNames();
  for(const [index,object] of (objects||[]).entries()){
   if(object?.kind==='reference'||object?.visible===false)continue;
@@ -187,13 +202,9 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
    }
    materialIndex=project.materials.length;project.materials.push(material);
   }
-  // Restore native source units after the importer's uniform viewport fit.
-  // Keep displacement/world-projection settings in their original unit system.
-  // resolveExportMesh supplies the export-local clone; source/history stay intact.
-  if(payload?.source==='nomad'&&payload.nomadImportFit){
-   const fit=payload.nomadImportFit,center=new THREE.Vector3().fromArray(fit.center);
-   for(const vertex of editable.vertices)vertex.multiplyScalar(1/fit.scale).add(center);
-  }
+  // Apply the same inverse to every export-local clone, never part by part.
+  // If several original frames disagree, keep the current BoxLab positions.
+  if(fit)for(const vertex of editable.vertices)vertex.multiplyScalar(1/fit.scale).add(centre);
   const part=meshPart(editable,safeOBJName(object.name,index),donor,cornerUVs);if(materialIndex!==null)part.mesh.material=materialIndex;
   offsetFields(part.mesh,offset);offset+=part.bin.length;
   group.children.push(makeNode(proto,part.mesh.name,project.meshes.length));project.meshes.push(part.mesh);parts.push(part.bin);vertices+=part.mesh.count_vertex;faces+=part.mesh.count_face;
@@ -203,5 +214,5 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
  const dv=new DataView(out.buffer);if(images.length)dv.setUint32(12,7,true);w64(dv,16,out.length);w64(dv,24,base.jo);w64(dv,32,json.length);w64(dv,40,bo);w64(dv,48,offset);
  const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices','normals','uvs','faces','faces_uv','faces_group']){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
  for(const image of images)if(image.offset<0||image.offset+image.length>parsed.bin.length)throw Error('Nomad image bounds check failed');
- return {bytes:out,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
+ return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
 }

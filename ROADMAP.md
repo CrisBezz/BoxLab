@@ -6,7 +6,7 @@ iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV
 
 ## Finish line and next priority
 - .1390 passed on iPad and closes M11. No more M-series modelling tools by default; protected contracts remain.
-- Reliability: .1391 checked a painted housing through the complete browser workflow. Verify the native .nom in Nomad on iPad, then repeat on a larger working project before broadening supported cases. Fix evidenced failures only.
+- Reliability: .1391 painted housing PASS in Nomad; .1392 preserves mixed-source assembly placement. Verify the paired mounts in Nomad, then exercise larger work projects before broadening support. Fix evidenced failures only.
 - Live guide tracking and M12 scripting remain optional backlog, not release gates.
 
 ## Current milestone

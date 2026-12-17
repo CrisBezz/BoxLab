@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {validateNomadResource} from '../src/nomad-material-resource.js';
 const source=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');
 const method=source.slice(source.indexOf('    replaceBasicProjectScene('),source.indexOf('\n    addMesh(',source.indexOf('    replaceBasicProjectScene('))).trim().replace(/,$/,'');
 const linkSource=source.slice(source.indexOf('function projectLinkedSources('),source.indexOf('function newLinkedSource('));
@@ -10,7 +11,7 @@ function mesh(value){return {value,clone(){return mesh(this.value);},edges(){}};
 function fixture(failAt){
  const original={id:1,mesh:mesh(1)},live=mesh(1),undo=[mesh(2)],redo=[mesh(3)];
  let throws=0;
- const c={EditableMesh,live,original,linkedSources:new Map([[5,'source']]),objects:[original],activeId:1,soloId:1,nextId:10,nextSourceId:1,
+ const c={EditableMesh,validateNomadResource,live,original,linkedSources:new Map([[5,'source']]),objects:[original],activeId:1,soloId:1,nextId:10,nextSourceId:1,
  state:()=>({mesh:live}),history:()=>({undoStack:undo,redoStack:redo,clear(){undo.length=redo.length=0;}}),
  captureSettings:()=>({subd:false}),cloneSettings:s=>({...s}),restoreSettings(){if(failAt==='settings'&&!throws++)throw Error('settings failed');},
  forceRender(){if(failAt==='render'&&!throws++)throw Error('render failed');},renderOutliner(){if(failAt==='outliner'&&!throws++)throw Error('outliner failed');}};
@@ -23,6 +24,19 @@ test('829 actual manager replacement stages independent meshes, clears history a
  assert.equal(c.activeId,41);assert.equal(live.value,41);assert.equal(c.nextId,42);assert.equal(c.soloId,null);
  assert.equal(c.objects[0].name,'A');assert.notEqual(c.objects[0].mesh,input[0].mesh);input[0].mesh.value=99;assert.equal(c.objects[0].mesh.value,40);
  assert.equal(undo.length,0);assert.equal(redo.length,0);assert.equal(c.linkedSources.size,0);
+});
+test('1392 manager opens validated native NOM materials but refuses malformed maps atomically',()=>{
+ const payload={version:1,source:'nomad',uvTopologySignature:'valid',uvCorners:[null],nomadMaterial:{color:[1,0,0],textures:{}},images:[],nomadImportFit:{scale:.5,center:[6,0,0]}};
+ const objects=incoming();objects[0].glbPassthrough=payload;
+ const accepted=fixture();
+ assert.equal(accepted.c.replace(objects,40),true);
+ assert.equal(accepted.c.objects[0].glbPassthrough,payload);
+ assert.equal(accepted.c.activeId,40);
+ const rejected=fixture();
+ objects[0].glbPassthrough={...payload,nomadMaterial:{textures:{color:{index:0}}}};
+ assert.equal(rejected.c.replace(objects,40),false);
+ assert.equal(rejected.c.objects[0],rejected.c.original);
+ assert.equal(rejected.undo.length,1);
 });
 test('829 settings/render/outliner failures restore live mesh, scene, IDs, sources and both histories',()=>{
  for(const stage of ['settings','render','outliner']){

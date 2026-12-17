@@ -3,7 +3,7 @@ import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,p
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity} from './nomad-export-core.js?v=0.36.18.1361';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1392';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;
@@ -50,6 +50,7 @@ export async function splitNomadPackedImage(choice){
  }finally{bitmap?.close();if(canvas){canvas.width=1;canvas.height=1;}}
 }
 export async function buildNomadProjectWithMaps(objects,template,{subd=false,allowGeometryFallback=false,...options}={},split=splitNomadPackedImage){
+ const placement=nomadAssemblyPlacement(objects);
  const warnings=[],signature=options.topologySignature||globalThis.__boxlabExportAs?.topologySignature;
  // This fallback is explicit at the File NOMAD boundary. Strict native writers
  // retain their refusal contract; only export-local object copies lose maps.
@@ -94,5 +95,5 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   }
   packedMaps.set(choice.data,maps);
  }
- return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps}),warnings};
+ return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,placement}),warnings};
 }

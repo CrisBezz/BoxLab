@@ -69,7 +69,7 @@ try{
  const open=async(buffer,expected)=>{
   await openMenu();
   await page.locator('#projectOpenBasicInput').setInputFiles({name:'Equipment housing.boxlab',mimeType:'application/octet-stream',buffer});
-  await audit.filter({hasText:expected}).waitFor();
+  await audit.filter({hasText:expected}).waitFor().catch(async cause=>{throw new Error(await audit.textContent(),{cause});});
   assert.equal(await audit.evaluate(output=>output.closest('section')?.id),'fileProjectActions','File feedback is beside Open and Save');
  };
  await page.reload({waitUntil:'commit'});
@@ -99,6 +99,41 @@ try{
  await importFile('Equipment housing.nom',nom);
  await page.waitForFunction(id=>__boxlabObjectManager.activeId!==id,expectedId);
  const reimported=await snapshot();assert.equal(reimported.faces.length,painted.faces.length);assert(reimported.uv.every(Boolean));
+ // Add a pair of plain BoxLab feet to the actual re-imported painted NOM.
+ // Their viewport placement must survive one scene-wide inverse on re-export.
+ const assembly=await page.evaluate(async id=>{
+  const m=__boxlabObjectManager;
+  m.deleteObjects([id]);
+  const housing=m.activeObject(),fit=housing.glbPassthrough.nomadImportFit;
+  const floor=Math.min(...housing.mesh.vertices.map(v=>v.y));
+  const {EditableMesh}=await import('./src/mesh.js');
+  for(const [label,x] of [['Left mount',-.56],['Right mount',.56]]){
+   const mesh=EditableMesh.cube(1);
+   mesh.vertices.forEach(v=>{v.x=v.x*.33+x;v.y=v.y*.17+floor-.085;v.z*=.75;});
+   m.addMesh(mesh,label,{enterObjectMode:true});
+  }
+  m.saveActive();
+  return {fit,parts:m.objects.map(o=>({name:o.name,faces:o.mesh.faces,vertices:o.mesh.vertices.map(v=>v.toArray())}))};
+ },expectedId);
+ assert(assembly.fit&&Math.abs(assembly.fit.scale-1)>.001,'fixture has a genuinely non-identity import fit');
+ assert(assembly.parts.some(o=>o.name==='Left mount')&&assembly.parts.some(o=>o.name==='Right mount'));
+ const project=await download('#projectSaveBasicBtn');
+ acceptOpen=true;await open(project,/Opened .boxlab.*3 objects/);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),project,'mixed-source assembly saves and reopens exactly');
+ const assemblyNOM=await download('#exportShareBtn');
+ const assembled=parseNomadMeshes(assemblyNOM).meshes;
+ assert.equal(assembled.length,3);
+ assembled.forEach((part,i)=>{
+  assert.equal(part.name,assembly.parts[i].name);
+  assert.deepEqual(part.mesh.faces,assembly.parts[i].faces);
+  part.mesh.vertices.forEach((v,j)=>v.toArray().forEach((x,k)=>{
+   assert(Math.abs(x-(assembly.parts[i].vertices[j][k]/assembly.fit.scale+assembly.fit.center[k]))<1e-6,part.name+' retains the shared placement');
+  }));
+ });
+ assert.deepEqual(assembled[0].glbPassthrough.images[0].data,bin.subarray(colour.offset,colour.offset+colour.length),'housing colour map stays byte-identical');
+ await page.locator('#exportDestinationNote').filter({hasText:/3 objects.*1 with UVs.*1 with colour textures/}).waitFor();
+ if(process.env.BOXLAB_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_ASSEMBLY_OUTPUT,project);
+ if(process.env.BOXLAB_ASSEMBLY_OUTPUT)await fs.writeFile(process.env.BOXLAB_ASSEMBLY_OUTPUT,project);
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

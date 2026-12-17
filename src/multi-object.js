@@ -1,3 +1,4 @@
+import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1361';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
@@ -1172,7 +1173,7 @@ function initialize() {
     replaceBasicProjectScene(sceneObjects, wantedId) {
       const live=state()?.mesh;
       if(!live||!Array.isArray(sceneObjects))return false;
-      if(sceneObjects.some(o=>!o.mesh?.clone||(o.glbPassthrough&&(o.glbPassthrough.version!==1||!['glb','boxlab'].includes(o.glbPassthrough.source)))))return false;
+      if(sceneObjects.some(o=>!o.mesh?.clone||(o.glbPassthrough&&(o.glbPassthrough.version!==1||!['glb','boxlab','nomad'].includes(o.glbPassthrough.source)))))return false;
       // All validation and confirmation must be performed by the caller.
       const ids=new Set(sceneObjects.map(o=>o.id));
       if(ids.size!==sceneObjects.length||[...ids].some(id=>!Number.isSafeInteger(id)||id<1||id>=Number.MAX_SAFE_INTEGER))return false;
@@ -1182,6 +1183,7 @@ function initialize() {
       let prepared, previous, links;
       const h=history();
       try {
+        for(const o of sceneObjects)if(o.glbPassthrough?.source==='nomad')validateNomadResource(o.glbPassthrough);
         prepared=sceneObjects.map(o=>({...o,locked:o.kind==='reference'?true:!!o.locked,mesh:o.mesh.clone(),history:{undo:[],redo:[]},settings:cloneSettings(o.settings)}));
         links=projectLinkedSources(prepared);
         previous={mesh:live.clone(),settings:captureSettings(),objects,activeId,soloId,nextId,nextSourceId,

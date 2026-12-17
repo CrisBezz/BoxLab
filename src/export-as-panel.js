@@ -7,7 +7,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1361';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1361';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1392';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;
@@ -68,7 +68,8 @@ async function exportNomad(){
     const detail=exportWarnings.length
       ?'Warning: '+exportWarnings.join(' • ')+'. Original UVs and paint remain in the BoxLab project.'
       :`${result.count} object${result.count===1?'':'s'} • ${result.uvObjects||0} with UVs • ${result.colourTextureObjects||0} with colour textures. Open the .nom from Downloads, then Share → Nomad.`;
-    reportNomad(message,detail);
+    const placement=result.mixedSourcePlacement?' Mixed NOM sources: kept current BoxLab placement for all parts.':'';
+    reportNomad(message+placement,detail+placement);
   }catch(error){reportNomad(`NOMAD export failed • ${error?.message||error}`);}
   finally{shareButton.disabled=false;}
 }
