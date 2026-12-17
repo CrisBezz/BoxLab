@@ -2,7 +2,7 @@
 Current volume: December 2026, after .1353. [Exact .1328–.1353 volume](docs/archive/2026-12-15-build-1353/DEV_HISTORY.md) and [archive index](docs/archive/README.md).
 
 ## 2026-12-17 — .1389 Modifier side dock
-Array, Deform Base, Edit Boolean and Edit Curve/Balloon share Objects width and colours with compact controls and visible Apply/Cancel. Browser, Split View and 23 protected passed. Local 3,903 + 5 updated layout checks passed. Hosted/iPad pending.
+Array, Deform Base, Edit Boolean and Edit Curve/Balloon share Objects width and colours with compact controls and visible Apply/Cancel. Browser, Split View and 23 protected passed. Local 3,903 + 5 updated layout checks passed. CI and Pages passed; iPad pending.
 
 ## 2026-12-17 — .1388 Curve Array appearance
 Open Curve Array previews End Size and End Twist using sliders or exact percent/degrees, plus Reset Size & Twist and Show Copy Centres. Twist uses the guide tangent and requires Turn With Curve; closed loops only offer centre markers. Source and centres stay fixed; one pose drives independent/linked preview and Apply. All 3,908 local tests, 23 protected checks, full Curve browser and tablet checks passed. The legacy Falloff test waits for the gizmo mode to settle after reproducing the baseline timeout; it passed locally with unchanged assertions/runtime. [Topology #2503](https://github.com/CrisBezz/BoxLab/actions/runs/49912452090) passed Curve Array, touch Falloff and npm regression. [Pages #6157](https://github.com/CrisBezz/BoxLab/actions/runs/49912448371) deployed the exact runtime. Cris gave .1388 an iPad PASS.
