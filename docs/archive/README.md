@@ -21,3 +21,7 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 ## Development history volume through .1353
 
 - [December 2026 builds .1328–.1353](2026-12-15-build-1353/DEV_HISTORY.md), exact prior DEV_HISTORY.md blob `0b93adc7f2f0c2ae0cd8303f3897c4e73f64268c` from main at `2851643f4bbe1140d6d2901504a56304d7cda954`. Rotated at the active file's size budget.
+
+## Development history volume through .1389
+
+- [December 2026 builds .1354–.1389](2026-12-17-build-1389/DEV_HISTORY.md), exact prior DEV_HISTORY.md blob `fbf8d831663ae5fa178a6b3e0d56dbe021df5240` from main at `619a5b9f2672af39cc218d6323c75252954defad`. Current .1389 acceptance is recorded in the new volume.

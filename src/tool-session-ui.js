@@ -315,6 +315,31 @@ function restore(entry){
   }
 }
 const modifierSessions=new Set(['array','base-deform','boolean-edit']);
+function mountModifierPeek(entry){
+  if(entry.peekButton)return;
+  const heading=entry.node.querySelector('.boxlab-tool-session-title');
+  if(!heading)return;
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='modifier-peek-toggle';
+  button.textContent='Hide controls';
+  button.setAttribute('aria-expanded','true');
+  button.addEventListener('click',()=>{
+    if(active!==entry)return;
+    const expanded=host.dataset.modifierPeek==='true';
+    if(expanded){
+      delete host.dataset.modifierPeek;
+      host.scrollTop=entry.scrollBeforePeek;
+    }else{
+      entry.scrollBeforePeek=host.scrollTop;
+      host.dataset.modifierPeek='true';
+    }
+    button.textContent=expanded?'Hide controls':'Show controls';
+    button.setAttribute('aria-expanded',String(expanded));
+  });
+  heading.appendChild(button);
+  entry.peekButton=button;
+}
 function begin({id,title,node,subtitle='',modifierDock=false}={}){
   if(!drawer||!host||!node||!id)return false;
   if(active?.id==='uv-paint'&&id!=='uv-paint')return false;
@@ -340,6 +365,7 @@ function begin({id,title,node,subtitle='',modifierDock=false}={}){
     host.removeAttribute('style');
     delete host.dataset.wideToolPanel;
     host.dataset.modifierDock='true';
+    mountModifierPeek(active);
   }else if(dock){
     // Paint keeps its original layers/settings at the right edge; other sessions retain their layout.
     // Keep its original footer/actions in place; every other session uses the
@@ -372,6 +398,8 @@ function end(id=null){
   if(id&&active.id!==id)return false;
   const old=active;
   host.hidden=true;releaseUVSurface();active=null;
+  old.peekButton?.remove();
+  delete host.dataset.modifierPeek;
   restore(old);
   host.replaceChildren();
   host.hidden=true;

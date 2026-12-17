@@ -149,7 +149,7 @@
 }
 #viewportWrap > .boxlab-object-side-dock{z-index:133}
 #viewportWrap > #boxlabToolSessionHost[data-modifier-dock="true"]{
-  z-index:134;color:#eef1f7;font-size:12px;line-height:1.35;scroll-padding-bottom:52px;
+  z-index:134;color:#eef1f7;font-size:12px;line-height:1.35;scroll-padding:52px 0;
 }
 html.boxlab-left-handed #viewportWrap > :is(.boxlab-object-side-dock,#boxlabToolSessionHost[data-modifier-dock="true"]){
   right:auto;left:max(8px,env(safe-area-inset-left));
@@ -179,3 +179,16 @@ html.boxlab-left-handed #viewportWrap > :is(.boxlab-object-side-dock,#boxlabTool
 #boxlabToolSessionHost[data-modifier-dock] #linearArrayGuideRamps .range-row{
   grid-template-columns:62px minmax(0,1fr) 62px!important;
 }
+
+/* Peek tucks the controls away without cancelling their live tool session. */
+#boxlabToolSessionHost[data-modifier-dock] > .boxlab-tool-session-shell > .boxlab-tool-session-title{
+  position:sticky;top:-8px;z-index:2;background:var(--object-dock-bg);
+  padding:4px 0;flex-wrap:wrap;
+}
+#boxlabToolSessionHost[data-modifier-dock] .modifier-peek-toggle{margin-left:auto;white-space:nowrap}
+#viewportWrap > #boxlabToolSessionHost[data-modifier-peek="true"]{
+  width:max-content;max-width:var(--object-dock-width);overflow:hidden;padding:4px;
+}
+#boxlabToolSessionHost[data-modifier-peek="true"] > .boxlab-tool-session-shell > :not(.boxlab-tool-session-title),
+#boxlabToolSessionHost[data-modifier-peek="true"] .boxlab-tool-session-title > :not(.modifier-peek-toggle){display:none!important}
+#boxlabToolSessionHost[data-modifier-peek="true"] .boxlab-tool-session-title{display:flex;font-size:0;padding:0}

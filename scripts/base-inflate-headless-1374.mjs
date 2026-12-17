@@ -42,6 +42,10 @@ try{
   await cdp.send('Input.dispatchMouseEvent',{type,x:r.x+t*r.width,y:r.y+r.height/2,button:type==='mouseMoved'?'none':'left',buttons,pointerType:'pen',clickCount:1,force:.5});
  const amount=Number(await slider.inputValue());
  assert(amount<0&&amount>=-20,`Pencil slider did not deflate the cube: ${amount}`);
+ const dock=page.locator('#boxlabToolSessionHost');
+ await dock.getByRole('button',{name:'Hide controls'}).tap();assert(await slider.isHidden());
+ assert.deepEqual(await read(),{...before,ghost:true},'tucking the controls keeps the live draft');
+ await dock.getByRole('button',{name:'Show controls'}).tap();assert.equal(Number(await slider.inputValue()),amount);
  assert.deepEqual(await read(),{...before,ghost:true});
  await page.locator('#baseInflateApply').tap();
  assert.equal(await page.locator('#baseInflateSession').isVisible(),false);

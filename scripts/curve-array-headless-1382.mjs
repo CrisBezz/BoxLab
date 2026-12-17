@@ -3,7 +3,7 @@ const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'t
 const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
- browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:process.env.BOXLAB_SPLIT_VIEW?{width:630,height:700}:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:process.env.BOXLAB_NARROW_PEEK?{width:440,height:740}:process.env.BOXLAB_SPLIT_VIEW?{width:630,height:700}:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
  const origin='http://127.0.0.1:'+server.address().port;
  await page.addInitScript(()=>sessionStorage.setItem("boxlab.compact-layout.v1","1"));
  await page.goto(origin,{waitUntil:'commit'});await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.());
@@ -17,6 +17,7 @@ try{
  const set=async(l,v)=>{await l.fill(String(v));await l.press('Enter');};
  const guideFixture=await page.request.get(origin+'/tests/fixtures/array-along-curve-1379.boxlab');assert(guideFixture.ok());
  const file=await guideFixture.body();await open('array-along-curve-1379.boxlab',file);
+ if(process.env.BOXLAB_NARROW_PEEK)await page.evaluate(()=>document.documentElement.classList.add('boxlab-left-handed'));
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Block · array source');
  const layout=()=>page.evaluate(()=>{
   const m=__boxlabObjectManager;
@@ -85,7 +86,7 @@ try{
      const c=document.elementFromPoint(v.left+v.width/2,v.top+v.height/2);
      return {overflow:el.scrollWidth>el.clientWidth+1,centreClear:!el.contains(c)};
    });
-   assert.deepEqual(geometry,{overflow:false,centreClear:true});
+   assert.equal(geometry.overflow,false);if(!process.env.BOXLAB_NARROW_PEEK)assert.equal(geometry.centreClear,true);
  };
  await page.locator('#objectBrowserBtn').tap();
  console.log('Open Curve displays while inactive or selected, independent of cage, and follows object visibility PASS');
@@ -106,15 +107,48 @@ try{
   return scene.children.filter(o=>o.userData.arrayIndex&&!o.material.wireframe).map(o=>o.position.toArray());
  });
  assert.equal(positions.length,3);assert(positions[0][1]>positions.at(-1)[1]+.3,'preview visibly bends');
- if(process.env.BOXLAB_DOCK_ONLY||process.env.BOXLAB_SPLIT_VIEW){
+ if(process.env.BOXLAB_DOCK_ONLY||process.env.BOXLAB_SPLIT_VIEW||process.env.BOXLAB_NARROW_PEEK){
   const host=page.locator('#boxlabToolSessionHost');
   const footer=page.locator('#linearArrayApplyBtn');
   await page.locator('#linearArrayGuideAppearance > summary').tap();
   const slider=page.locator('#linearArrayGuideSize');
   await slider.scrollIntoViewIfNeeded();
   const r=await slider.boundingBox();assert(r.width>=48,'compact touch slider retains a usable track');
-  await page.touchscreen.tap(r.x+r.width*.7,r.y+r.height/2);
-  assert.notEqual(await slider.inputValue(),'100');
+  const makeHiddenPreviewPoint=()=>page.evaluate(()=>{
+    const {camera,scene,renderer}=__boxlabBridgeState;
+    document.activeElement?.blur();
+    const viewport=renderer.domElement.getBoundingClientRect();
+    const dock=document.querySelector('#boxlabToolSessionHost').getBoundingClientRect();
+    const obj=scene.getObjectByName('BoxLab Linear Array Endpoint Preview').children.find(o=>o.userData.arrayIndex&&!o.material.wireframe);
+    const p=obj.position.clone().project(camera),u=(dock.x+dock.width*.5-viewport.x)/viewport.width,v=(dock.y+dock.height*.55-viewport.y)/viewport.height;
+    // Shift projection only for the test: put a real preview copy behind the expanded dock.
+    camera.setViewOffset(viewport.width,viewport.height,((p.x+1)*.5-u)*viewport.width,((1-p.y)*.5-v)*viewport.height,viewport.width,viewport.height);
+  });
+  const readPreview=()=>page.evaluate(()=>{
+    const {camera,controls,scene,renderer}=__boxlabBridgeState;
+    const rect=renderer.domElement.getBoundingClientRect(),group=scene.getObjectByName('BoxLab Linear Array Endpoint Preview');
+    const obj=group.children.find(o=>o.userData.arrayIndex&&!o.material.wireframe),p=obj.position.clone().project(camera);
+    const x=rect.x+(p.x+1)*.5*rect.width,y=rect.y+(1-p.y)*.5*rect.height;
+    const covered=document.querySelector('#boxlabToolSessionHost').contains(document.elementFromPoint(x,y));
+    return {covered,scale:obj.scale.toArray(),xyz:camera.position.toArray(),target:controls.target.toArray(),view:{...camera.view}};
+  });
+  const touchSession=await page.context().newCDPSession(page);
+  const touch=async(type,f)=>touchSession.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:r.x+f*r.width,y:r.y+r.height/2}]});
+  const startValue=await slider.inputValue(),beforeDrag=await readPreview();
+  await touch('touchStart',.43);
+  for(const f of [.52,.62,.78])await touch('touchMove',f);
+  await page.waitForFunction(v=>document.querySelector('#linearArrayGuideSize').value!==v,startValue,{timeout:3000});
+  assert.notDeepEqual((await readPreview()).scale,beforeDrag.scale,'preview changes before lift');
+  await touch('touchEnd');
+  const adjusted=await slider.inputValue();
+  await makeHiddenPreviewPoint();
+  const prior=await readPreview();assert(prior.covered,'expanded dock covers the projected off-centre copy');
+  const hide=host.getByRole('button',{name:'Hide controls'});
+  await hide.tap();assert(await slider.isHidden());
+  const during=await readPreview();assert.deepEqual(during,{...prior,covered:false});
+  assert.deepEqual(await layout(),original,'peek does not write history or geometry');
+  await host.getByRole('button',{name:'Show controls'}).tap();
+  assert.equal(await slider.inputValue(),adjusted);assert.deepEqual(await readPreview(),prior);
   assert.equal(await footer.isVisible(),true);
   const hit=await footer.evaluate(el=>{
     const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -122,7 +156,7 @@ try{
   assert(hit,'Apply remains reachable while controls scroll');
   await page.locator('#linearArrayCancelBtn').tap();assert.deepEqual(await layout(),original);
   assert.equal(await host.getAttribute('data-modifier-dock'),null);
-  assert.deepEqual(errors,[]);console.log('Shared modifier dock: matched Objects size and alignment, uncovered centre, touch slider, sticky Apply and clean Cancel PASS');
+  assert.deepEqual(errors,[]);console.log('Modifier Peek: matched Objects dock, continuous touch preview, revealed off-centre copy, unchanged camera/draft, sticky Apply and Cancel PASS');
  }else{
 
  const guideStep=page.locator('#linearArrayGuidePitch'),guideReverse=page.locator('#linearArrayReverseGuide');

@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1389",
+      "url": "./src/drawer-ui.js?v=0.36.18.1390",
       "target": "src/drawer-ui.js",
-      "sha256": "dad15197d4bc807542af2f7017a7077f863c3e67158ba75e81d86e7f025bc6be"
+      "sha256": "69800ae653dd67c69e12e95999065203ec7ed7d36b6eb11b6779bfbbb8dcc8cc"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1389",
+      "url": "./src/release-version.js?v=0.36.18.1390",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -533,9 +533,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/tool-session-ui.js?v=0.36.18.1389",
+      "url": "./src/tool-session-ui.js?v=0.36.18.1390",
       "target": "src/tool-session-ui.js",
-      "sha256": "92ac808cd428121737a66913a0a30e6cd1089ad882a8005415dce643cd30745b"
+      "sha256": "0cc66ddb066281fc57eeaded2e199c8d9ba234ca8ab4a5c3c4b3f7b4b9e67d82"
     },
     {
       "owner": "index.html",
@@ -581,9 +581,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./styles.css?v=0.36.18.1389",
+      "url": "./styles.css?v=0.36.18.1390",
       "target": "styles.css",
-      "sha256": "82e0095700809371f92ca7068ee76cbf08f83266548338b2cd342f8b46c35e4b"
+      "sha256": "24026ce963888ea0268828a3caac55cdcd9d1f5494799b722cc7070ea995b771"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1389",
+      "url": "./face-workflow-layout.js?v=0.36.18.1390",
       "target": "src/face-workflow-layout.js",
-      "sha256": "54086fc5fd09bb31981ead04341718d744a789c97f3b10a003b36776e30b2d7c"
+      "sha256": "01aa430b733fa29ad4a13507475d24c182d905111ebb07dc7f8529f20f12ff36"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1389",
+      "url": "./release-version.js?v=0.36.18.1390",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3350,9 +3350,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1389",
+      "url": "./src/shell-comparison.js?v=0.36.18.1390",
       "target": "src/shell-comparison.js",
-      "sha256": "d2361dc53692f9a9e7bbb2659f6a09faffc50257450476cd56ad9ef6e11c382c"
+      "sha256": "79256a8b4321ae57b650d82ef2f30c364627eb51fcd4fcc42782cca6755cc007"
     },
     {
       "owner": "src/main.js",
