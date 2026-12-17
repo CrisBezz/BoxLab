@@ -202,9 +202,17 @@ function mergeEditableMeshes(entries,name){
   };
 }
 
-function logicalPrimitiveOwner(node,root){
+function logicalPrimitiveOwner(node,root,associations){
   const parent=node.parent;
   if(!parent||parent===root)return node;
+  if(associations){
+    // A scene group can contain several independent nodes. Only combine the
+    // primitive children of the same mesh wrapper made by GLTFLoader.
+    const child=associations.get(node),wrapper=associations.get(parent);
+    return !parent.isMesh&&Number.isInteger(child?.primitives)&&
+      Number.isInteger(child?.meshes)&&wrapper?.meshes===child.meshes&&
+      !Number.isInteger(child.nodes)?parent:node;
+  }
   const meshChildren=parent.children?.filter(child=>child?.isMesh)||[];
   const nonMeshChildren=parent.children?.filter(child=>!child?.isMesh)||[];
   if(meshChildren.length>1&&nonMeshChildren.length===0)return parent;
@@ -243,7 +251,7 @@ function importedMeshes(root,{splitByGroups=false,associations=null}={}) {
       morphTargets:converted.morphTargets,
       morphWeights:converted.morphWeights,
       node,
-      owner:logicalPrimitiveOwner(node,root),
+      owner:logicalPrimitiveOwner(node,root,associations),
       name:node.name || 'Mesh',
       groupName:materialName
     });
