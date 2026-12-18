@@ -48,11 +48,37 @@ test('901 actual File GLB action captures paint/geometry before await, downloads
  const {json,bin}=decodeGLB(await saves[0][0].arrayBuffer()),image=json.images[0],bv=json.bufferViews[image.bufferView];sameBytes(inspectPNG(bin.subarray(bv.byteOffset,bv.byteOffset+bv.byteLength)).rgba,expected,'File GLB export stores padded pixels');for(const mesh of json.meshes)for(const p of mesh.primitives){const a=json.accessors[p.attributes.POSITION];assert(a.max[0]<=1);assert(a.min[0]>=-1);}
 }));
 
-test('1086 GLB exports opacity-only and colour-plus-opacity as RGBA base colour with standard BLEND material; NOMAD and OBJ remain guarded',async()=>withBitmap(async()=>{
+test('1086 GLB exports opacity-only and colour-plus-opacity as RGBA base colour with standard BLEND material; the raw NOM writer and OBJ remain guarded',async()=>withBitmap(async()=>{
  const o=await fixture(),binding=await paintTargetDigest(paintTargetKey(o,o.mesh,owner)),alpha=new Uint8Array(512*512);alpha.fill(255);alpha[0]=0;alpha[(512*512)-1]=127;o.opacityPaint=captureOpacityResource({width:512,height:512,binding,pixels:alpha});
  const source=o.colourPaint.pixels.slice(),expectedColour=padded(o,source),combined=await owner.buildGLB([o],false),parsed=decodeGLB(combined.buffer),mat=parsed.json.materials[parsed.json.meshes[0].primitives[0].material],image=parsed.json.images[0],view=parsed.json.bufferViews[image.bufferView],png=inspectPNG(parsed.bin.subarray(view.byteOffset,view.byteOffset+view.byteLength));
  assert.equal(mat.alphaMode,'BLEND');assert.equal(mat.doubleSided,true);assert.equal(mat.pbrMetallicRoughness.baseColorTexture.index,0);assert.equal(png.colorType,6);assert.equal(png.rgba[3],0);assert.equal(png.rgba[(512*512-1)*4+3],127);sameRGB(png.rgba,expectedColour,'GLB opacity export keeps padded RGB');assert.deepEqual(o.colourPaint.pixels,source);assert.deepEqual(o.opacityPaint.pixels,alpha);
  const loaded=await glbOwnerRuntime().decode(combined.buffer);let transparent=false;loaded.traverse(n=>{if(n.isMesh)transparent=n.material.transparent&&n.material.side===2;});assert.equal(transparent,true);
  const colour=o.colourPaint;o.colourPaint=null;const only=await owner.buildGLB([o],false),onlyGLB=decodeGLB(only.buffer),onlyImage=onlyGLB.json.images[0],onlyView=onlyGLB.json.bufferViews[onlyImage.bufferView],onlyPNG=inspectPNG(onlyGLB.bin.subarray(onlyView.byteOffset,onlyView.byteOffset+onlyView.byteLength));assert.equal(onlyGLB.json.materials[onlyGLB.json.meshes[0].primitives[0].material].alphaMode,'BLEND');assert.equal(onlyGLB.json.materials[onlyGLB.json.meshes[0].primitives[0].material].doubleSided,true);assert.deepEqual(onlyPNG.rgba.subarray(0,4),new Uint8Array([255,255,255,0]));assert.deepEqual(onlyPNG.rgba.subarray(4,8),new Uint8Array([255,255,255,255]));
- o.colourPaint=colour;assert.throws(()=>buildSceneOBJ([o]),/OBJ opacity export is not available/);assert.throws(()=>buildNomadProject([o],template,{topologySignature:owner.topologySignature}),/Opacity map export is not available/);await assert.rejects(buildNomadProjectWithMaps([o],template,{topologySignature:owner.topologySignature}),/Opacity map export is not available/);
+ o.colourPaint=colour;assert.throws(()=>buildSceneOBJ([o]),/OBJ opacity export is not available/);assert.throws(()=>buildNomadProject([o],template,{topologySignature:owner.topologySignature}),/Opacity map export is not available/);
 }));
+
+test('1401 File NOM writer preserves separate authored opacity bytes with or without colour, and never silently drops stale opacity',async()=>{
+ const o=await fixture(),alpha=new Uint8Array(512*512);
+ for(let i=0;i<alpha.length;i++)alpha[i]=(Math.floor(i/512)*7+i*3)&255;
+ o.opacityPaint=captureOpacityResource({width:512,height:512,binding:o.colourPaint.binding,pixels:alpha});
+ const only={...o,id:2,name:'Opacity only',colourPaint:null};
+ const before=JSON.stringify(encodeBoxlabScene({objects:[o,only]}));
+ const options={topologySignature:owner.topologySignature,buildUVPreviewGeometry:owner.buildUVPreviewGeometry,padPaintEdges:true,allowGeometryFallback:true};
+ const out=await buildNomadProjectWithMaps([o,only,{...o,visible:false}],template,options);
+ const parsed=readNomadProject(out.bytes),materials=parsed.json.meshes.map(mesh=>parsed.json.materials[mesh.material]);
+ assert.equal(out.opacityTextureObjects,2);assert.equal(out.colourTextureObjects,1);
+ assert.equal(parsed.json.images.length,2);assert.equal(materials[0].textures.opacity.index,materials[1].textures.opacity.index);
+ assert.equal(materials[1].textures.color,undefined);
+ const decodedPart=slot=>{const image=parsed.json.images[slot.index];return inspectPNG(parsed.bin.subarray(image.offset,image.offset+image.length));};
+ const png=decodedPart(materials[0].textures.opacity);
+ assert.deepEqual(png.chunks,['IHDR','IDAT','IEND']);assert.equal(png.colorType,0);
+ sameBytes(png.rgba.filter((_,i)=>i%4===0),alpha,'unmodified opacity data');
+ assert.deepEqual(decodedPart(materials[0].textures.color).rgba,padded(o));
+ for(const m of materials){assert.equal(m.material_type,'blending');assert.equal(m.opacity,1);assert.equal(m.factorOpacity,1);assert.equal(m.use_color_opacity,0);assert.equal(m.two_sided,1);}
+ assert.equal(JSON.stringify(encodeBoxlabScene({objects:[o,only]})),before);
+ const stale={...o,glbPassthrough:{...o.glbPassthrough,uvTopologySignature:'stale'}};
+ await assert.rejects(buildNomadProjectWithMaps([stale],template,options),/Painted cube.*cannot keep the opacity paint/);
+ await assert.rejects(buildNomadProjectWithMaps([{...o,glbPassthrough:{...o.glbPassthrough,source:'glb'}}],template,options),/use GLB or save .boxlab/);
+ const hiddenRaw=buildNomadProject([{...o,visible:false},{...o,opacityPaint:null,colourPaint:null}],template,options);
+ assert.equal(hiddenRaw.count,1);
+});

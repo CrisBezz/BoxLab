@@ -1,6 +1,6 @@
 import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1033';
 import {faceGroupPalette} from './facegroup-colours-core.js?v=0.36.18.992';
-import {preparedPaintImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1340';
+import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1401';
 import {nomadDisplacementMap} from './nomad-displacement-map.js?v=0.36.18.1032';
 import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1035';
 import {embeddedUVImage} from './uv-image-preview.js?v=0.36.18.1032';
@@ -166,14 +166,14 @@ export function nomadAssemblyPlacement(objects){
  return {fit,mixedSourcePlacement:false};
 }
 export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),omitUVs=new Set(),placement=nomadAssemblyPlacement(objects)}={}){
- if(objects.some(o=>o?.opacityPaint))throw Error('Opacity map export is not available in this authoring build. Save .boxlab to preserve the opacity map.');
  const base=readNomadProject(templateBytes),donor=base.json.meshes?.[0];if(!donor?.vertices)throw Error('Nomad donor mesh is missing');
  const project=clone(base.json),parts=[],proto=findNode(base.json.scene)||{};project.meshes=[];
- const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,imageBytes=0;
+ const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,opacityTextureObjects=0,imageBytes=0;
  const fit=placement.fit,centre=fit?new THREE.Vector3().fromArray(fit.center):null;
  const images=[],imageIndices=new Map(),imageIdentity=createNomadImageIdentity(),textureName=createNativeTextureNames();
  for(const [index,object] of (objects||[]).entries()){
   if(object?.kind==='reference'||object?.visible===false)continue;
+  if(object.opacityPaint&&!preparedNomadOpacityImage(object))throw Error('Opacity map export is not available without preparation; use File → NOMAD or save .boxlab.');
   const editable=resolveExportMesh(paintExportGeometryObject(object),subd);if(!editable?.vertices?.length||!editable?.faces?.length)continue;
   const payload=object.glbPassthrough,stored=payload?.uvCorners;let cornerUVs=null;
   if(!omitUVs.has(object)&&Array.isArray(stored)&&stored.some(Boolean)){
@@ -181,7 +181,7 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
    if(stored.length!==editable.faces.length||stored.some((uv,fi)=>!Array.isArray(uv)||uv.length!==editable.faces[fi].length||uv.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||!Number.isFinite(Math.fround(v))))))throw Error('NOMAD UV channel is incomplete or invalid');
    cornerUVs=stored;uvObjects++;
   }
-  const paint=preparedPaintImage(object),roughness=preparedRoughnessImage(object),metalness=preparedMetalnessImage(object),source=(paint||roughness||metalness)?{factor:[1,1,1,1],material:{doubleSided:paint?.materialFactors?.doubleSided===true,pbrMetallicRoughness:{roughnessFactor:roughness?1:(paint?.materialFactors?.roughness??1),metallicFactor:metalness?1:(paint?.materialFactors?.metalness??0)}},maps:{...(paint?{color:paint}:{}),...(roughness?{roughness}:{}),...(metalness?{metalness}:{})}}:nativeMaterialMaps(payload);let materialIndex=null;
+  const paint=preparedPaintImage(object),roughness=preparedRoughnessImage(object),metalness=preparedMetalnessImage(object),opacity=preparedNomadOpacityImage(object),source=(paint||roughness||metalness||opacity)?{factor:[1,1,1,1],material:{doubleSided:!!opacity||paint?.materialFactors?.doubleSided===true,pbrMetallicRoughness:{roughnessFactor:roughness?1:(paint?.materialFactors?.roughness??1),metallicFactor:metalness?1:(paint?.materialFactors?.metalness??0)}},maps:{...(paint?{color:paint}:{}),...(roughness?{roughness}:{}),...(metalness?{metalness}:{}),...(opacity?{opacity}:{})}}:nativeMaterialMaps(payload);let materialIndex=null;
   if(source){
    if(Object.keys(source.maps).length&&!cornerUVs)throw Error('NOMAD image maps require a complete matching Base UV channel');
    const material=clone(source.nativeMaterial||base.json.materials?.[0]||{});if(!source.nativeMaterial)material.textures={};
@@ -207,10 +207,11 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
     material.textures[slot]=source.nativeMaterial?{...clone(map.nativeTexture),index:imageIndex}:nativeTexture(imageIndex,textureName(String(map.name||payload.images?.[choice.imageIndex]?.definition?.name||(slot+' '+(imageIndex+1)+(choice.mime==='image/png'?'.png':'.jpg'))),imageIndex));
    }
    const aligned=Math.ceil(offset/4)*4;if(aligned>offset){parts.push(new Uint8Array(aligned-offset));offset=aligned;}
+   if(maps.opacity)opacityTextureObjects++;
    if(source.nativeMaterial){
     for(const [slot,increment] of [['color',()=>colourTextureObjects++],['normal',()=>normalTextureObjects++],['emissive',()=>emissiveTextureObjects++],['roughness',()=>roughnessTextureObjects++],['metalness',()=>metalnessTextureObjects++],['displacement',()=>displacementTextureObjects++]])if(maps[slot])increment();
    }else{
-   material.factorColor=[...source.factor.slice(0,3)];material.color=source.maps.color?[1,1,1]:[...source.factor.slice(0,3)];material.opacity=1;material.factorOpacity=1;material.material_type='opaque';
+   material.factorColor=[...source.factor.slice(0,3)];material.color=source.maps.color?[1,1,1]:[...source.factor.slice(0,3)];material.opacity=1;material.factorOpacity=1;material.material_type=opacity?'blending':'opaque';if(opacity)material.use_color_opacity=0;
    const pbr=source.material.pbrMetallicRoughness||{};if(source.material.doubleSided===true)material.two_sided=1;
    material.roughness=Number.isFinite(pbr.roughnessFactor)?pbr.roughnessFactor:1;material.metalness=Number.isFinite(pbr.metallicFactor)?pbr.metallicFactor:1;
    if(maps.roughness){material.factorRoughness=pbr.roughnessFactor??1;roughnessTextureObjects++;}
@@ -234,5 +235,5 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
  const dv=new DataView(out.buffer);if(images.length)dv.setUint32(12,7,true);w64(dv,16,out.length);w64(dv,24,base.jo);w64(dv,32,json.length);w64(dv,40,bo);w64(dv,48,offset);
  const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices','normals','uvs','faces','faces_uv','faces_group']){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
  for(const image of images)if(image.offset<0||image.offset+image.length>parsed.bin.length)throw Error('Nomad image bounds check failed');
- return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
+ return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
 }

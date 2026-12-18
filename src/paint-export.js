@@ -7,7 +7,7 @@ import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
 import {encodeNomadScalarPNG,encodeNomadColourPNG,encodeNomadColourAlphaPNG,encodeNomadDataPNG} from './nomad-scalar-png.js?v=0.36.18.1086';
 import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1091';
-const prepared=new WeakMap(),roughnessPrepared=new WeakMap(),metalnessPrepared=new WeakMap(),opacityPrepared=new WeakMap(),packedPrepared=new WeakMap(),exportColourSource=new WeakMap();
+const prepared=new WeakMap(),roughnessPrepared=new WeakMap(),metalnessPrepared=new WeakMap(),opacityPrepared=new WeakMap(),nomadOpacityPrepared=new WeakMap(),packedPrepared=new WeakMap(),exportColourSource=new WeakMap();
 export function capturePaintExportObjects(objects){
  const copies=new WeakMap(),roughnessCopies=new WeakMap(),metalnessCopies=new WeakMap(),opacityCopies=new WeakMap();return (objects||[]).map(o=>{
   if(!o)return o;let colourPaint=o.colourPaint,roughnessPaint=o.roughnessPaint,metalnessPaint=o.metalnessPaint,opacityPaint=o.opacityPaint;
@@ -18,8 +18,10 @@ export function capturePaintExportObjects(objects){
   const copy={...o,roughnessPaint,metalnessPaint,opacityPaint,mesh:o.mesh?.clone?o.mesh.clone():structuredClone(o.mesh),settings:structuredClone(o.settings||{}),...((colourPaint||roughnessPaint||metalnessPaint||opacityPaint)?{colourPaint,glbPassthrough:structuredClone(o.glbPassthrough)}:{})};if(colourPaint&&o.colourPaint?.pixels)exportColourSource.set(copy,o.colourPaint.pixels);return copy;
  });
 }
-export async function preparePaintExportObjects(objects,{subd=false,owner=globalThis.__boxlabExportAs,packedScalars=false,includeOpacity=false}={}){
- const items=objects.filter(o=>o?.colourPaint||o?.roughnessPaint||o?.metalnessPaint||(includeOpacity&&o?.opacityPaint)).map(object=>{
+export async function preparePaintExportObjects(objects,{subd=false,owner=globalThis.__boxlabExportAs,packedScalars=false,includeOpacity=false,nomadOpacity=false}={}){
+ if(includeOpacity&&nomadOpacity)throw Error('Choose one opacity export format');
+ const items=objects.filter(o=>o?.colourPaint||o?.roughnessPaint||o?.metalnessPaint||((includeOpacity||nomadOpacity)&&o?.opacityPaint)).map(object=>{
+  if(nomadOpacity&&object.opacityPaint&&object.glbPassthrough?.source!=='boxlab')throw Error('NOMAD opacity paint currently requires native BoxLab UVs; use GLB or save .boxlab to keep the paint editable');
   if(subd)throw Error('Paint export requires Base geometry; turn evaluated modifiers off');
   if(packedScalars&&object.metalnessPaint&&object.roughnessPaint&&(object.metalnessPaint.width!==object.roughnessPaint.width||object.metalnessPaint.height!==object.roughnessPaint.height))throw Error('GLB roughness and metalness maps must have matching dimensions; no resizing is applied');
   return {object,key:paintTargetKey(object,object.mesh,owner)};
@@ -27,15 +29,18 @@ export async function preparePaintExportObjects(objects,{subd=false,owner=global
  const encoded=new WeakMap(),packedEncoded=new WeakMap(),noRoughness={};
  for(const {object,key} of items){
   const binding=await paintTargetDigest(key);
-  let colour=object.colourPaint;const roughness=object.roughnessPaint,metalness=object.metalnessPaint,opacity=includeOpacity?object.opacityPaint:null;
+  let colour=object.colourPaint;const roughness=object.roughnessPaint,metalness=object.metalnessPaint,opacity=(includeOpacity||nomadOpacity)?object.opacityPaint:null;
   if(colour&&owner?.padPaintEdges===true&&typeof owner?.buildUVPreviewGeometry==='function'){
    let geometry;try{geometry=owner.buildUVPreviewGeometry(object.mesh,object.glbPassthrough,{faceIndices:true});if(geometry)padPaintPixels(colour.pixels,colour.width,geometry,4,colour.pixels,exportColourSource.get(object)||colour.pixels);}
    catch{/* Keep otherwise valid texture exports available if UV padding cannot be derived. */}
    finally{geometry?.dispose?.();}
   }
   if(colour&&(![512,1024].includes(colour.width)||colour.height!==colour.width||binding!==colour.binding)||roughness&&binding!==roughness.binding||metalness&&binding!==metalness.binding||opacity&&(![16,512].includes(opacity.width)||opacity.height!==512||binding!==opacity.binding))throw Error('Paint export requires matching native Base UVs; Undo UV/topology changes first');
-  if(opacity&&(opacity.width!==512||opacity.height!==512))throw Error('GLB opacity map must be 512 × 512');
-  if(opacity){const image={name:'BoxLab colour opacity.png',choice:{data:await encodeNomadColourAlphaPNG(colour?.pixels||null,colour?.width||0,colour?.height||0,opacity.pixels,opacity.width,opacity.height),mime:'image/png'}};prepared.set(object,image);opacityPrepared.set(object,true);}
+  if(opacity&&(opacity.width!==512||opacity.height!==512))throw Error('Opacity export requires a 512 × 512 map');
+  if(opacity&&nomadOpacity){
+   let image=encoded.get(opacity);if(!image){const rgba=new Uint8Array(opacity.width*opacity.height*4);for(let i=0;i<opacity.pixels.length;i++)rgba[i*4+1]=opacity.pixels[i];image={name:'BoxLab opacity.png',choice:{data:await encodeNomadScalarPNG(rgba,opacity.width,opacity.height,1),mime:'image/png'}};encoded.set(opacity,image);}nomadOpacityPrepared.set(object,image);
+  }
+  if(opacity&&includeOpacity){const image={name:'BoxLab colour opacity.png',choice:{data:await encodeNomadColourAlphaPNG(colour?.pixels||null,colour?.width||0,colour?.height||0,opacity.pixels,opacity.width,opacity.height),mime:'image/png'}};prepared.set(object,image);opacityPrepared.set(object,true);}
   else if(colour){let image=encoded.get(colour);if(!image){image={name:'BoxLab paint.png',choice:{data:await encodeNomadColourPNG(colour.pixels,colour.width,colour.height),mime:'image/png'}};encoded.set(colour,image);}prepared.set(object,image);}
   const inherited=importedPaintColourSource(object.glbPassthrough);if(inherited&&prepared.has(object))prepared.set(object,{...prepared.get(object),materialFactors:{roughness:inherited.roughness,metalness:inherited.metalness,doubleSided:inherited.doubleSided===true}});
   if(roughness){
@@ -61,7 +66,8 @@ export async function preparePaintExportObjects(objects,{subd=false,owner=global
 }
 export function preparedPaintImage(object){return prepared.get(object)||null;}
 export function preparedOpacityImage(object){return opacityPrepared.has(object)?prepared.get(object)||null:null;}
+export function preparedNomadOpacityImage(object){return nomadOpacityPrepared.get(object)||null;}
 export function preparedRoughnessImage(object){return roughnessPrepared.get(object)||null;}
 export function preparedMetalnessImage(object){return metalnessPrepared.get(object)||null;}
 export function preparedMetallicRoughnessImage(object){return packedPrepared.get(object)||null;}
-export function paintExportGeometryObject(object){return {...object,...(prepared.has(object)?{colourPaint:null}:{}),...(roughnessPrepared.has(object)?{roughnessPaint:null}:{}),...(metalnessPrepared.has(object)?{metalnessPaint:null}:{}),...(opacityPrepared.has(object)?{opacityPaint:null}:{})};}
+export function paintExportGeometryObject(object){return {...object,...(prepared.has(object)?{colourPaint:null}:{}),...(roughnessPrepared.has(object)?{roughnessPaint:null}:{}),...(metalnessPrepared.has(object)?{metalnessPaint:null}:{}),...((opacityPrepared.has(object)||nomadOpacityPrepared.has(object))?{opacityPaint:null}:{})};}

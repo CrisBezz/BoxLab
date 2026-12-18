@@ -1,9 +1,9 @@
 import {resolveExportMesh} from './scene-obj-export-core.js?v=0.36.18.1361';
-import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedRoughnessImage,preparedMetalnessImage} from './paint-export.js?v=0.36.18.1340';
+import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage} from './paint-export.js?v=0.36.18.1401';
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1394';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1401';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;
@@ -71,6 +71,7 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
    else if(stored.length!==mesh.faces.length||stored.some((uv,fi)=>!Array.isArray(uv)||uv.length!==mesh.faces[fi].length||uv.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||!Number.isFinite(Math.fround(v))))))reason='UV channel is incomplete or invalid';
   }else if(paint||Object.keys(nativeMaterialMaps(object.glbPassthrough)?.maps||{}).length)reason='texture maps have no matching UV channel';
   if(!reason)return object;
+  if(object.opacityPaint)throw Error((object.name||'Object')+': '+reason+'; NOMAD cannot keep the opacity paint. Save .boxlab to keep it editable.');
   warnings.push(`${object.name||'Object'}: ${reason}; exported without UVs and textures`);
   if(!paint&&canExportNomadSolidWithoutUVs(object.glbPassthrough)){keepSolid.add(object);return object;}
   return {...object,glbPassthrough:null,colourPaint:null,roughnessPaint:null,metalnessPaint:null,opacityPaint:null};
@@ -80,12 +81,13 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
  const included=candidates.filter(o=>o?.kind!=='reference'&&o?.visible!==false&&o?.mesh?.vertices?.length&&o?.mesh?.faces?.length);
  const snapshot=capturePaintExportObjects(included),omitUVs=new Set(snapshot.filter((_object,i)=>keepSolid.has(included[i])));
  const exportOwner=globalThis.__boxlabExportAs;
- const [templateBytes]=await Promise.all([template,preparePaintExportObjects(snapshot,{subd,owner:{topologySignature:options.topologySignature||exportOwner?.topologySignature,buildUVPreviewGeometry:options.buildUVPreviewGeometry||exportOwner?.buildUVPreviewGeometry,padPaintEdges:options.padPaintEdges===true||!!exportOwner}})]);
+ const [templateBytes]=await Promise.all([template,preparePaintExportObjects(snapshot,{subd,nomadOpacity:true,owner:{topologySignature:options.topologySignature||exportOwner?.topologySignature,buildUVPreviewGeometry:options.buildUVPreviewGeometry||exportOwner?.buildUVPreviewGeometry,padPaintEdges:options.padPaintEdges===true||!!exportOwner}})]);
  const packedMaps=new Map(),sources=new Set(),imageIdentity=createNomadImageIdentity(),packedIdentity=createNomadImageIdentity(),converted=new Map();let bytes=0,sourceBytes=0;
  const addImage=choice=>{const image=imageIdentity(choice);if(!sources.has(image)){sources.add(image);bytes+=image.data.length;}};
  const checkBudget=()=>{if(bytes>TOTAL_LIMIT)throw Error(`NOMAD embedded images exceed 24 MB (sources ${(sourceBytes/1048576).toFixed(2)} MiB + converted ${((bytes-sourceBytes)/1048576).toFixed(2)} MiB; ${snapshot.length} objects)`);};
  for(const object of snapshot){
   const painted=preparedPaintImage(object);if(painted)addImage(painted.choice);
+  const opacity=preparedNomadOpacityImage(object);if(opacity)addImage(opacity.choice);
   const roughness=preparedRoughnessImage(object);if(roughness)addImage(roughness.choice);
   const metalness=preparedMetalnessImage(object);if(metalness)addImage(metalness.choice);
   const material=nativeMaterialMaps(object.glbPassthrough);

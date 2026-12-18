@@ -222,6 +222,45 @@ try{
  await notice.filter({hasText:/Import failed/}).waitFor({timeout:10000});
  assert(!/saved shape/.test(await notice.textContent()));
  assert.deepEqual(await snapshot(),relief,'failed NOM import keeps the current shape');
+
+ // Return to the native painted housing and add a second channel with the real Pencil gesture.
+ await open(saved,/Opened .boxlab.*1 object/);
+ if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+ await page.evaluate(()=>__boxlabViewportPaint.open());
+ await page.waitForFunction(()=>__boxlabViewportPaint.active);
+ await page.locator('[data-paint="channel"]').selectOption('opacity',{force:true});
+ await page.evaluate(()=>__boxlabViewportPaint.showTools());
+ await page.locator('[data-paint="tool-fill"]').tap();
+ await page.locator('[data-paint="fill-scope"]').selectOption('face');
+ await page.locator('[data-paint="opacity-value"]').evaluate(n=>{n.value='112';n.dispatchEvent(new Event('input',{bubbles:true}));});
+ const windowPoint=await page.evaluate(()=>{
+  const c=document.querySelector('#viewport').getBoundingClientRect();
+  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+   const clientX=c.x+c.width/2+i*30,clientY=c.y+c.height/2+j*30;
+   if(document.elementFromPoint(clientX,clientY)?.id==='viewport'&&__boxlabViewportPaint.hit({clientX,clientY}))return [clientX,clientY];
+  }
+ });
+ assert(windowPoint,'opacity paint target visible');
+ for(const [type,buttons] of [['mousePressed',1],['mouseReleased',0]])
+  await cdp.send('Input.dispatchMouseEvent',{type,x:windowPoint[0],y:windowPoint[1],button:'left',buttons,pointerType:'pen',clickCount:1,force:.5});
+ await page.locator('[data-paint="done"]').tap();
+ const windowProject=await download('#projectSaveBasicBtn');
+ await open(windowProject,/Opened .boxlab.*1 object/);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),windowProject,'authored transparency stays editable in the .boxlab');
+ const windowBytes=await download('#exportShareBtn'),windowNOM=readNomadProject(windowBytes);
+ await page.locator('#exportDestinationNote').filter({hasText:/1 with colour textures.*1 with opacity maps/}).waitFor();
+ const windowMaterial=windowNOM.json.materials[windowNOM.json.meshes[0].material];
+ assert.equal(windowMaterial.material_type,'blending');
+ assert.notEqual(windowMaterial.textures.color.index,windowMaterial.textures.opacity.index);
+ const windowMap=windowNOM.json.images[windowMaterial.textures.opacity.index];
+ const windowPNG=inspectPNG(windowNOM.bin.subarray(windowMap.offset,windowMap.offset+windowMap.length));
+ const mapValues=new Set(windowPNG.rgba.filter((_,i)=>i%4===0));
+ assert(mapValues.has(112)&&mapValues.has(255),'Pencil-filled face is translucent and other surfaces stay opaque');
+ const roundWindow=parseNomadMeshes(windowBytes).meshes[0];
+ assert.equal(roundWindow.glbPassthrough.nomadMaterial.material_type,'blending');
+ assert.deepEqual(await download('#projectSaveBasicBtn'),windowProject,'NOM export did not modify authored paint');
+ if(process.env.BOXLAB_OPACITY_PROJECT_OUTPUT)await fs.writeFile(process.env.BOXLAB_OPACITY_PROJECT_OUTPUT,windowProject);
+ if(process.env.BOXLAB_OPACITY_NOM_OUTPUT)await fs.writeFile(process.env.BOXLAB_OPACITY_NOM_OUTPUT,windowBytes);
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

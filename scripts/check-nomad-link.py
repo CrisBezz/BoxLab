@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import urllib.request
 
 COMMIT = "cdce6ec4d7439c0475902f4b0066351b5be1a660"
@@ -94,9 +95,35 @@ def check(ref, path):
     print("Nomad Link PASS: seven quad meshes, facegroups, UVs, two solid finishes and three distinct colour images.")
 
 
+def check_opacity(ref, path):
+    nom = ref["NomFile"](path)
+    require(nom.version == 7 and len(nom.json["meshes"]) == 1, "expected one painted v7 mesh")
+    shape = ref["geometry"](nom, 0)
+    require(shape is not None and shape.uvs is not None and shape.faces_uv is not None and
+            (shape.faces_uv >= 0).all() and (shape.faces_uv < len(shape.uvs)).all(),
+            "painted opacity requires complete face-corner UVs")
+    material = ref["material"](nom, shape.material)
+    require(material.get("material_type") == "blending" and material.get("opacity") == 1 and
+            material.get("factorOpacity") == 1 and material.get("use_color_opacity") == 0,
+            "separate opacity requires the native blending material")
+    slots = material["textures"]
+    require(slots["color"]["index"] != slots["opacity"]["index"],
+            "colour and opacity must refer to distinct resources")
+    image = ref["entry"](nom, "images", slots["opacity"]["index"])
+    png = ref["blob"](nom, image)
+    require(png[:8] == bytes.fromhex("89504e470d0a1a0a") and
+            struct.unpack_from(">IIBB", png, 16) == (512, 512, 8, 0),
+            "opacity image must be a native 512x512 grayscale PNG")
+    print("Nomad Link PASS: painted mesh has separate colour and linear opacity resources.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
     parser.add_argument("--reference", type=Path, help="Local copy of the same pinned reader")
+    parser.add_argument("--opacity", type=Path, help="BoxLab File export containing authored opacity")
     args = parser.parse_args()
-    check(reference(args.reference), args.fixture)
+    reader = reference(args.reference)
+    check(reader, args.fixture)
+    if args.opacity:
+        check_opacity(reader, args.opacity)
