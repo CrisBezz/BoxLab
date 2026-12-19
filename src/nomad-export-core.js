@@ -79,7 +79,10 @@ function nativeColourSource(payload){
  const used=Array.isArray(payload?.materialIndices)?payload.materialIndices:[];
  if(!used.some(id=>payload.materials?.[id]?.pbrMetallicRoughness?.baseColorTexture))return null;
  const source=uvImageSurfaceSource(payload,{maxBytes:24*1024*1024});
- if(!source)throw Error('NOMAD colour textures require one opaque embedded PNG/JPEG material with UV0; use GLB for other materials');
+ if(!source){
+  if(used.some(id=>payload.materials?.[id]?.alphaMode==='BLEND'))throw Error('NOMAD textured transparency requires one standard material, a non-interlaced 8-bit RGBA PNG up to 2048 × 2048, and default UV0 sampling; use GLB for other materials');
+  throw Error('NOMAD colour textures require one opaque embedded PNG/JPEG material with UV0; use GLB for other materials');
+ }
  const pbr=payload.materials[source.choice.materialIndex].pbrMetallicRoughness;
  if([pbr.roughnessFactor??1,pbr.metallicFactor??1].some(v=>!Number.isFinite(v)||v<0||v>1))throw Error('NOMAD material factors are invalid');
  if((source.sampler.wrapS??10497)!==10497||(source.sampler.wrapT??10497)!==10497||(source.sampler.magFilter??9729)!==9729||(source.sampler.minFilter??9987)!==9987)throw Error('NOMAD colour textures currently require repeat wrapping and default linear mipmap filtering; use GLB for other samplers');
@@ -100,8 +103,35 @@ function solidGLBMaterial(payload){
     ![pbr.roughnessFactor??1,pbr.metallicFactor??1].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return null;
  return {materialIndex,material,factor,maps:{},...(mode==='BLEND'?{solidOpacity:factor[3]}:{})};
 }
+// PNG BLEND uses Nomad's explicit colour-alpha flag plus the independent
+// material opacity. Copy the original straight-alpha PNG; never rasterize it.
+function blendedGLBColour(payload){
+ if(payload?.source!=='glb'||payload.version!==1||payload.meshExtras?.nomad||!Array.isArray(payload.materialIndices))return null;
+ const used=new Set(payload.materialIndices);if(used.size!==1)return null;
+ const id=[...used][0],material=Number.isInteger(id)&&id>=0?payload.materials?.[id]:null;
+ if(material?.alphaMode!=='BLEND'||Object.keys(material.extensions||{}).length||
+    Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','extensions','extras'].includes(k))||
+    payload.vertexColorCorners?.some(Boolean)||payload.faceMaterialIndices?.some(i=>i!==id))return null;
+ const pbr=material.pbrMetallicRoughness||{},factor=pbr.baseColorFactor??[1,1,1,1],info=pbr.baseColorTexture;
+ if(Object.keys(pbr).some(k=>!['baseColorFactor','baseColorTexture','roughnessFactor','metallicFactor','extras'].includes(k))||
+    !Array.isArray(factor)||factor.length!==4||factor.some(v=>!Number.isFinite(v)||v<0||v>1)||
+    ![pbr.roughnessFactor??1,pbr.metallicFactor??1].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||
+    Object.keys(info?.extensions||{}).length)return null;
+ const choice=embeddedUVImage(payload,info,{maxBytes:24*1024*1024});
+ if(choice?.mime!=='image/png'||choice.data.length<33)return null;
+ const png=new DataView(choice.data.buffer,choice.data.byteOffset,choice.data.byteLength);
+ if(png.getUint32(8)!==13||png.getUint32(12)!==0x49484452||
+    [png.getUint32(16),png.getUint32(20)].some(n=>n<1||n>2048)||
+    choice.data[24]!==8||choice.data[25]!==6||choice.data[28]!==0)return null;
+ const texture=payload.textures[info.index];
+ const sampler=texture.sampler===undefined?{}:Number.isInteger(texture.sampler)&&texture.sampler>=0?payload.samplers?.[texture.sampler]:null;
+ if(!sampler||(sampler.wrapS??10497)!==10497||(sampler.wrapT??10497)!==10497||
+    (sampler.magFilter??9729)!==9729||(sampler.minFilter??9987)!==9987)return null;
+ return {materialIndex:id,material,factor,maps:{color:{choice}},colourAlpha:true};
+}
 export function nativeMaterialMaps(payload){
  if(payload?.source==='nomad')return nomadMaterialMaps(payload);
+ const blended=blendedGLBColour(payload);if(blended)return blended;
  const displacement=nomadDisplacementMap(payload),colour=nativeColourSource(payload),used=Array.isArray(payload?.materialIndices)?payload.materialIndices:[];
  const extra=used.some(id=>payload.materials?.[id]?.normalTexture||payload.materials?.[id]?.emissiveTexture||payload.materials?.[id]?.pbrMetallicRoughness?.metallicRoughnessTexture);
  if(!colour&&!extra&&!displacement)return solidGLBMaterial(payload);
@@ -125,8 +155,11 @@ export function nativeMaterialMaps(payload){
 export function canExportNomadSolidWithoutUVs(payload){
  if(payload?.source!=='nomad')return !!solidGLBMaterial(payload);
  const m=payload.nomadMaterial;
- if(!m||(m.material_type??'opaque')!=='opaque'||(m.opacity??1)!==1||(m.factorOpacity??1)!==1||
-    !Array.isArray(payload.images)||payload.images.length||Object.keys(m.textures||{}).length)return false;
+ if(!m||!Array.isArray(payload.images)||payload.images.length||Object.keys(m.textures||{}).length)return false;
+ const mode=m.material_type??'opaque',opacity=m.opacity??1;
+ if((m.factorOpacity??1)!==1||!['opaque','blending'].includes(mode)||
+    (mode==='opaque'?opacity!==1:!Number.isFinite(opacity)||opacity<0||opacity>1||
+      ![undefined,false,0].includes(m.use_color_opacity)||m.always_unlit===true||m.flip_culling===true))return false;
  try{return !!nomadMaterialMaps(payload);}catch{return false;}
 }
 function nativeTexture(index,name){return {index,name,magFilter:'auto',minFilter:'auto',offset:[0,0],projection:'auto',rotation:0,scale:[1,1],triplanar_hardness:[.8999999761581421,.8999999761581421,.8999999761581421],triplanar_world:true,wrapS:'repeat',wrapT:'repeat'};}
@@ -172,7 +205,7 @@ export function nomadAssemblyPlacement(objects){
 export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),omitUVs=new Set(),placement=nomadAssemblyPlacement(objects)}={}){
  const base=readNomadProject(templateBytes),donor=base.json.meshes?.[0];if(!donor?.vertices)throw Error('Nomad donor mesh is missing');
  const project=clone(base.json),parts=[],proto=findNode(base.json.scene)||{};project.meshes=[];
- const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,opacityTextureObjects=0,blendedSolidObjects=0,imageBytes=0;
+ const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,opacityTextureObjects=0,blendedSolidObjects=0,blendedColourObjects=0,imageBytes=0;
  const fit=placement.fit,centre=fit?new THREE.Vector3().fromArray(fit.center):null;
  const images=[],imageIndices=new Map(),imageIdentity=createNomadImageIdentity(),textureName=createNativeTextureNames();
  for(const [index,object] of (objects||[]).entries()){
@@ -213,9 +246,14 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
    const aligned=Math.ceil(offset/4)*4;if(aligned>offset){parts.push(new Uint8Array(aligned-offset));offset=aligned;}
    if(maps.opacity)opacityTextureObjects++;
    if(source.nativeMaterial){
+    if(material.material_type==='blending'&&!Object.keys(maps).length)blendedSolidObjects++;
+    if((material.use_color_opacity===1||material.use_color_opacity===true)&&maps.color)blendedColourObjects++;
     for(const [slot,increment] of [['color',()=>colourTextureObjects++],['normal',()=>normalTextureObjects++],['emissive',()=>emissiveTextureObjects++],['roughness',()=>roughnessTextureObjects++],['metalness',()=>metalnessTextureObjects++],['displacement',()=>displacementTextureObjects++]])if(maps[slot])increment();
    }else{
-   material.factorColor=[...source.factor.slice(0,3)];material.color=source.maps.color?[1,1,1]:[...source.factor.slice(0,3)];material.opacity=source.solidOpacity??1;material.factorOpacity=1;material.material_type=opacity||source.solidOpacity!=null?'blending':'opaque';if(opacity||source.solidOpacity!=null)material.use_color_opacity=0;
+   material.factorColor=[...source.factor.slice(0,3)];material.color=source.maps.color?[1,1,1]:[...source.factor.slice(0,3)];material.opacity=source.colourAlpha?source.factor[3]:source.solidOpacity??1;material.factorOpacity=1;
+   material.material_type=opacity||source.solidOpacity!=null||source.colourAlpha?'blending':'opaque';
+   if(opacity||source.solidOpacity!=null||source.colourAlpha)material.use_color_opacity=source.colourAlpha?1:0;
+   if(source.colourAlpha){material.two_sided=source.material.doubleSided===true?1:0;blendedColourObjects++;}
    if(source.solidOpacity!=null){material.two_sided=source.material.doubleSided===true?1:0;blendedSolidObjects++;}
    const pbr=source.material.pbrMetallicRoughness||{};if(source.material.doubleSided===true)material.two_sided=1;
    material.roughness=Number.isFinite(pbr.roughnessFactor)?pbr.roughnessFactor:1;material.metalness=Number.isFinite(pbr.metallicFactor)?pbr.metallicFactor:1;
@@ -240,5 +278,5 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
  const dv=new DataView(out.buffer);if(images.length)dv.setUint32(12,7,true);w64(dv,16,out.length);w64(dv,24,base.jo);w64(dv,32,json.length);w64(dv,40,bo);w64(dv,48,offset);
  const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices','normals','uvs','faces','faces_uv','faces_group']){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
  for(const image of images)if(image.offset<0||image.offset+image.length>parsed.bin.length)throw Error('Nomad image bounds check failed');
- return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,blendedSolidObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
+ return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,blendedSolidObjects,blendedColourObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
 }

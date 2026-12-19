@@ -285,6 +285,57 @@ try{
  assert.deepEqual([markerMat.material_type,markerMat.opacity],['opaque',1]);assert.deepEqual(markerMat.color,[.9,.42,.04]);
  assert.equal(glassNOM.json.images?.length??0,0);
  assert.deepEqual(await download('#projectSaveBasicBtn'),glassProject,'glass export leaves the BoxLab project untouched');
+ // One device practice scene exercises both contrasting stripe opacity and
+ // its native NOM re-import/re-export, after an actual project Save/Open.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ const patternedStarter=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ const patternFixture=await fs.readFile(path.join(root,'tests/fixtures/patterned-pane-1404.gltf'));
+ const patternSource=JSON.parse(patternFixture);
+ await importFile('Patterned glass.gltf',patternFixture);
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===3);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),patternedStarter);
+ const patternProject=await download('#projectSaveBasicBtn');
+ await open(patternProject,/Opened .boxlab.*2 objects/);
+ await openMenu();
+ let refusedDownloads=0;const countRefusal=()=>refusedDownloads++;
+ page.on('download',countRefusal);
+ await page.locator('#exportGeometry [data-export-geometry="subd"]').tap();
+ await page.locator('#exportShareBtn').tap();
+ await page.locator('#exportDestinationNote').filter({hasText:/NOMAD export failed.*Patterned.*UVs no longer match/}).waitFor();
+ assert.equal(refusedDownloads,0,'Evaluated refuses instead of downloading an opaque fallback');
+ page.off('download',countRefusal);
+ await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
+ const patternBytes=await download('#exportShareBtn');
+ await page.locator('#exportDestinationNote').filter({hasText:/1 with colour texture transparency/}).waitFor();
+ const assertPattern=bytes=>{
+  const project=readNomadProject(bytes);
+  assert.equal(project.json.meshes.length,2);
+  const panel=project.json.meshes.find(m=>/Patterned[_ ]pane$/i.test(m.name));
+  assert(panel?.faces_uv?.count>0,'pane needs its own UVs');
+  const material=project.json.materials[panel.material],colour=contents(panel,project);
+  assert.equal(project.json.images.length,1);
+  assert.deepEqual([material.material_type,material.opacity,material.use_color_opacity,material.two_sided],['blending',.75,1,1]);
+  assert.deepEqual(material.factorColor,[.82,.95,1]);
+  assert.deepEqual(Buffer.from(colour.data),Buffer.from(patternSource.images[0].uri.split(',')[1],'base64'));
+  assert.deepEqual([...new Set(inspectPNG(colour.data).rgba.filter((_,i)=>i%4===3))],[255,120,0,200]);
+ };
+ assertPattern(patternBytes);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),patternProject,'textured transparency leaves the editable source exact');
+ if(process.env.BOXLAB_PATTERN_NOM_OUTPUT)await fs.writeFile(process.env.BOXLAB_PATTERN_NOM_OUTPUT,patternBytes);
+ // Open in a fresh scene as a user would; importing beside the originals
+ // correctly gives their names numerical suffixes in the object manager.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ const nativeStarter=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await importFile('Patterned round trip.nom',patternBytes);
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===3);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),nativeStarter);
+ const nativePatternProject=await download('#projectSaveBasicBtn');
+ await open(nativePatternProject,/Opened .boxlab.*2 objects/);
+ assertPattern(await download('#exportShareBtn'));
+ await page.locator('#exportDestinationNote').filter({hasText:/1 with colour texture transparency/}).waitFor();
+ assert.deepEqual(await download('#projectSaveBasicBtn'),nativePatternProject,'native re-export leaves the project exact');
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map. The uniform glTF pane stays at 42% opacity alongside the opaque marker.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map. The uniform glTF pane stays at 42% opacity alongside the opaque marker. The striped PNG keeps RGBA bytes and opacity through File and a native NOM re-import.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

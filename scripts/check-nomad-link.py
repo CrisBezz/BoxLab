@@ -138,12 +138,36 @@ def check_glass(ref, path):
     print("Nomad Link PASS: the 42% aqua pane and opaque amber marker keep separate finishes.")
 
 
+def check_pattern(ref, path):
+    nom = ref["NomFile"](path)
+    nodes = [node for node in ref["scene"](nom) if node.mesh is not None]
+    require(len(nodes) == 2, "expected a pane and an opaque marker")
+    node = next(node for node in nodes
+                if re.sub(r"[^a-z0-9]", "", node.name.lower()).endswith("patternedpane"))
+    shape = ref["geometry"](nom, node.mesh)
+    require(shape.faces_uv is not None and shape.uvs is not None and
+            (shape.faces_uv >= 0).all() and (shape.faces_uv < len(shape.uvs)).all(),
+            "patterned pane lost its UVs")
+    m = ref["material"](nom, shape.material)
+    require((m.get("material_type"), m.get("opacity"), m.get("use_color_opacity"),
+             m.get("factorColor"), m.get("two_sided"))
+            == ("blending", .75, 1, [.82, .95, 1], 1), "patterned finish changed")
+    fixture = INSERTS.with_name("patterned-pane-1404.gltf")
+    source = json.loads(fixture.read_text(encoding="utf-8"))
+    expected = base64.b64decode(source["images"][0]["uri"].split(",", 1)[1], validate=True)
+    require(set(m["textures"]) == {"color"}, "unexpected extra texture binding")
+    stored = ref["entry"](nom, "images", m["textures"]["color"]["index"])
+    require(ref["blob"](nom, stored) == expected, "straight-alpha PNG bytes changed")
+    print("Nomad Link PASS: patterned pane keeps exact RGBA, UVs and the native blending controls.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
     parser.add_argument("--reference", type=Path, help="Local copy of the same pinned reader")
     parser.add_argument("--opacity", type=Path, help="BoxLab File export containing authored opacity")
     parser.add_argument("--glass", type=Path, help="BoxLab File export of the two-part glass study")
+    parser.add_argument("--pattern", type=Path, help="BoxLab File export of the patterned pane")
     args = parser.parse_args()
     reader = reference(args.reference)
     check(reader, args.fixture)
@@ -151,3 +175,5 @@ if __name__ == "__main__":
         check_opacity(reader, args.opacity)
     if args.glass:
         check_glass(reader, args.glass)
+    if args.pattern:
+        check_pattern(reader, args.pattern)

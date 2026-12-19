@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1402",
+      "url": "./src/drawer-ui.js?v=0.36.18.1404",
       "target": "src/drawer-ui.js",
-      "sha256": "3aa9a86fe382e21550e0c2853d9ab38cfbdd254059c368b08636b28b5c601526"
+      "sha256": "0e7dc8ef3e644bacd38400d3c92454b67ba2c033d72168f81be34f325c456e91"
     },
     {
       "owner": "index.html",
@@ -204,9 +204,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/export-as-panel.js?v=0.36.18.1402",
+      "url": "./src/export-as-panel.js?v=0.36.18.1404",
       "target": "src/export-as-panel.js",
-      "sha256": "fb8263e337ec63875af803d5420a8666b8f138cb131b2e75051ad7160beae758",
+      "sha256": "7ffb4d5df8ca0e02aa1b681e98e2b153d465727483b404f9c3df1b3457f0b5e9",
       "sourceVersion": "0.36.18.892"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1402",
+      "url": "./src/release-version.js?v=0.36.18.1404",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1402",
+      "url": "./face-workflow-layout.js?v=0.36.18.1404",
       "target": "src/face-workflow-layout.js",
-      "sha256": "00ea1e7fb4af11218403dbcc3954fa369469481b75e4baadf12e00b905dcb96e"
+      "sha256": "a676dc1d90362b26c51ccda971b4d7571545187a3ff8eb13ff0d691704ffe795"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1177,9 +1177,9 @@
     },
     {
       "owner": "src/export-as-panel.js",
-      "url": "./nomad-packed-maps.js?v=0.36.18.1402",
+      "url": "./nomad-packed-maps.js?v=0.36.18.1404",
       "target": "src/nomad-packed-maps.js",
-      "sha256": "4a40efb9e6ba12e3e3b57a7b09542cc5c36ea177e05c09877226b80ce6d54b99"
+      "sha256": "0fd104de6a00a3e5fbd623381d54cac461a5859414d2da24e2d6ce80045d7f08"
     },
     {
       "owner": "src/export-as-panel.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1402",
+      "url": "./release-version.js?v=0.36.18.1404",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2450,9 +2450,9 @@
     },
     {
       "owner": "src/nomad-packed-maps.js",
-      "url": "./nomad-export-core.js?v=0.36.18.1402",
+      "url": "./nomad-export-core.js?v=0.36.18.1404",
       "target": "src/nomad-export-core.js",
-      "sha256": "9f0d3178d2b9ad4b3b2bbbbc6ffe36c474f5f223703f761bca96a0ae7467c634"
+      "sha256": "700ac5354d0404c90cda7dc7612c37a3ad545428bb2d5a97fd8559c62f220d0d"
     },
     {
       "owner": "src/nomad-export-core.js",
@@ -2768,9 +2768,9 @@
     },
     {
       "owner": "evaluations/uv-paint/lab.js",
-      "url": "../../src/export-as-panel.js?v=0.36.18.1402",
+      "url": "../../src/export-as-panel.js?v=0.36.18.1404",
       "target": "src/export-as-panel.js",
-      "sha256": "fb8263e337ec63875af803d5420a8666b8f138cb131b2e75051ad7160beae758"
+      "sha256": "7ffb4d5df8ca0e02aa1b681e98e2b153d465727483b404f9c3df1b3457f0b5e9"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -2804,9 +2804,9 @@
     },
     {
       "owner": "evaluations/uv-paint/index.html",
-      "url": "./lab.js?v=0.36.18.1402",
+      "url": "./lab.js?v=0.36.18.1404",
       "target": "evaluations/uv-paint/lab.js",
-      "sha256": "627975efb28d6adca9f1c19af010074614d5356483840dccabd053fde852c227"
+      "sha256": "d9aaaf5db77ecbcd42e8179ec824a4ec0b0659418445582529ae7cd41c9819dd"
     },
     {
       "owner": "index.html",
@@ -3350,9 +3350,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1402",
+      "url": "./src/shell-comparison.js?v=0.36.18.1404",
       "target": "src/shell-comparison.js",
-      "sha256": "a11d9be00b03a428b8a8c2726fb969d53dc6d77d4dad41dfc2d275d21f102dde"
+      "sha256": "3f81127d9b74f9e2a6f14f8bd29bd1f8dc7bd050cdec764ae7fee0e579b38bd2"
     },
     {
       "owner": "src/main.js",

@@ -3,7 +3,7 @@ import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,p
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1402';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1404';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;
@@ -72,6 +72,12 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   }else if(paint||Object.keys(nativeMaterialMaps(object.glbPassthrough)?.maps||{}).length)reason='texture maps have no matching UV channel';
   if(!reason)return object;
   if(object.opacityPaint)throw Error((object.name||'Object')+': '+reason+'; NOMAD cannot keep the opacity paint. Save .boxlab to keep it editable.');
+  const native=payload?.nomadMaterial,hasTextureTransparency=
+   payload?.source==='glb'&&[...slots].some(id=>{
+    const mat=payload.materials?.[id];return mat?.alphaMode==='BLEND'&&!!mat.pbrMetallicRoughness?.baseColorTexture;
+   })||payload?.source==='nomad'&&(!!native?.textures?.opacity||
+    !!native?.textures?.color&&[1,true].includes(native.use_color_opacity));
+  if(hasTextureTransparency)throw Error((object.name||'Object')+': '+reason+'; restore matching Base UVs before exporting transparency to NOMAD or GLB. Save .boxlab to retain the source.');
   warnings.push(`${object.name||'Object'}: ${reason}; exported without UVs and textures`);
   if(!paint&&canExportNomadSolidWithoutUVs(object.glbPassthrough)){keepSolid.add(object);return object;}
   return {...object,glbPassthrough:null,colourPaint:null,roughnessPaint:null,metalnessPaint:null,opacityPaint:null};

@@ -44,18 +44,20 @@ jobs:
       - name: Test painted project Save Open and NOM handoff through File
         env:
           BOXLAB_NOMAD_EXPORT_OUTPUT: ${{ runner.temp }}/boxlab-seven-part.nom
+          BOXLAB_PATTERN_NOM_OUTPUT: ${{ runner.temp }}/boxlab-pattern.nom
           BOXLAB_GLASS_NOM_OUTPUT: ${{ runner.temp }}/boxlab-glass.nom
           BOXLAB_OPACITY_NOM_OUTPUT: ${{ runner.temp }}/boxlab-opacity.nom
         run: node scripts/project-nomad-workflow-headless.mjs
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
           NOM_FIXTURE: ${{ runner.temp }}/boxlab-seven-part.nom
+          NOM_PATTERN_FIXTURE: ${{ runner.temp }}/boxlab-pattern.nom
           NOM_GLASS_FIXTURE: ${{ runner.temp }}/boxlab-glass.nom
           NOM_OPACITY_FIXTURE: ${{ runner.temp }}/boxlab-opacity.nom
         run: |
           python3 -m venv "$RUNNER_TEMP/boxlab-nomad-link"
           "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
-          "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -I scripts/check-nomad-link.py "$NOM_FIXTURE" --opacity "$NOM_OPACITY_FIXTURE" --glass "$NOM_GLASS_FIXTURE"
+          "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -I scripts/check-nomad-link.py "$NOM_FIXTURE" --opacity "$NOM_OPACITY_FIXTURE" --glass "$NOM_GLASS_FIXTURE" --pattern "$NOM_PATTERN_FIXTURE"
       - name: Test Auto Unwrap in the real browser and module worker
         run: node scripts/auto-unwrap-headless-1189.mjs
       - name: Test multi-face modelling workflow in the real browser
