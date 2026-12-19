@@ -7,7 +7,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1361';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1401';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1402';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;
@@ -67,7 +67,7 @@ async function exportNomad(){
     const message=`NOMAD • ${exportWarnings.length?`WARNING: ${exportWarnings.length} object(s) exported without UVs/textures • `:''}${result.count} object${result.count===1?'':'s'} • ${result.faces} faces${result.colourTextureObjects?` • colour images ${result.colourTextureObjects}/${result.count}`:''}${result.normalTextureObjects?` • normal maps ${result.normalTextureObjects}`:''}${result.emissiveTextureObjects?` • emissive maps ${result.emissiveTextureObjects}`:''}${result.roughnessTextureObjects?` • roughness maps ${result.roughnessTextureObjects}`:''}${result.metalnessTextureObjects?` • metalness maps ${result.metalnessTextureObjects}`:''}${result.opacityTextureObjects?` • opacity maps ${result.opacityTextureObjects}`:''}${result.displacementTextureObjects?` • displacement maps ${result.displacementTextureObjects}`:''}${result.uvObjects?` • UVs ${result.uvObjects}/${result.count}`:''} • open browser download, then Open In / Share → Nomad`;
     const detail=exportWarnings.length
       ?'Warning: '+exportWarnings.join(' • ')+'. Original UVs and paint remain in the BoxLab project.'
-      :`${result.count} object${result.count===1?'':'s'} • ${result.uvObjects||0} with UVs • ${result.colourTextureObjects||0} with colour textures${result.opacityTextureObjects?` • ${result.opacityTextureObjects} with opacity maps`:''}. Open the .nom from Downloads, then Share → Nomad.`;
+      :`${result.count} object${result.count===1?'':'s'} • ${result.uvObjects||0} with UVs • ${result.colourTextureObjects||0} with colour textures${result.opacityTextureObjects?` • ${result.opacityTextureObjects} with opacity maps`:''}${result.blendedSolidObjects?` • ${result.blendedSolidObjects} with uniform transparency`:''}. Open the .nom from Downloads, then Share → Nomad.`;
     const finishNote=materialWarnings.length?' Warning: '+materialWarnings.join(' • ')+'.':'';
     const finishSummary=materialWarnings.length?` • WARNING: ${materialWarnings.length} object(s) exported with one default finish`:'';
     const placement=result.mixedSourcePlacement?' Mixed NOM sources: kept current BoxLab placement for all parts.':'';

@@ -261,6 +261,30 @@ try{
  assert.deepEqual(await download('#projectSaveBasicBtn'),windowProject,'NOM export did not modify authored paint');
  if(process.env.BOXLAB_OPACITY_PROJECT_OUTPUT)await fs.writeFile(process.env.BOXLAB_OPACITY_PROJECT_OUTPUT,windowProject);
  if(process.env.BOXLAB_OPACITY_NOM_OUTPUT)await fs.writeFile(process.env.BOXLAB_OPACITY_NOM_OUTPUT,windowBytes);
+
+ // Recreate the device's one-round import/export check with a texture-free pane
+ // in front of a contrasting opaque part. This is glTF runtime import, not seed data.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ const starter=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await importFile('Glass study.gltf',await fs.readFile(path.join(root,'tests/fixtures/glass-pane-1402.gltf')));
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===3);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),starter);
+ const glassProject=await download('#projectSaveBasicBtn');
+ await open(glassProject,/Opened .boxlab.*2 objects/);
+ const glassBytes=await download('#exportShareBtn'),glassNOM=readNomadProject(glassBytes);
+ if(process.env.BOXLAB_GLASS_NOM_OUTPUT)await fs.writeFile(process.env.BOXLAB_GLASS_NOM_OUTPUT,glassBytes);
+ await page.locator('#exportDestinationNote').filter({hasText:/1 with uniform transparency/}).waitFor({timeout:10000});
+ const glass=parseNomadMeshes(glassNOM.bytes).meshes;
+ assert.equal(glass.length,2);
+ const pane=glass.find(p=>/Aqua[_ ]pane$/i.test(p.name)),marker=glass.find(p=>/Amber[_ ]marker$/i.test(p.name));
+ assert(pane&&marker,'expected a separate pane and opaque backdrop');
+ const paneMat=pane.glbPassthrough.nomadMaterial,markerMat=marker.glbPassthrough.nomadMaterial;
+ assert.deepEqual([paneMat.material_type,paneMat.opacity,paneMat.two_sided],['blending',.42,1]);
+ assert.deepEqual(paneMat.color,[.08,.65,.88]);assert.deepEqual(paneMat.textures,{});
+ assert.deepEqual([markerMat.material_type,markerMat.opacity],['opaque',1]);assert.deepEqual(markerMat.color,[.9,.42,.04]);
+ assert.equal(glassNOM.json.images?.length??0,0);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),glassProject,'glass export leaves the BoxLab project untouched');
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map. The uniform glTF pane stays at 42% opacity alongside the opaque marker.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

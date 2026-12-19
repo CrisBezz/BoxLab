@@ -3,7 +3,7 @@ import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,p
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1401';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1402';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;

@@ -6,7 +6,7 @@ iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV
 
 ## Finish line and next priority
 - .1390 passed on iPad and closes M11. No more M-series modelling tools by default; protected contracts remain.
-- Reliability: .1391 painted housing PASS in Nomad; .1392 mixed-source assembly user PASS. .1393/.1394 preserve solid GLB colours in NOM and keep supported unpainted solids even if UVs must be omitted. .1397 seven-part importer bundle user PASS. .1398 mixed authored/default GLB user PASS; .1399 mixed-solid warning user PASS. The seven-part export has an independent Nomad Link check. .1400 saved-shape and omitted-layer-paint notice user PASS. .1401 targets native authored opacity-paint export; iPad/Nomad visual acceptance pending. Verify actual user projects before widening NOM mixed materials or sidecar support. Fix evidenced failures only.
+- Reliability: .1391 painted housing PASS in Nomad; .1392 mixed-source assembly user PASS. .1393/.1394 preserve solid GLB colours in NOM and keep supported unpainted solids even if UVs must be omitted. .1397 seven-part importer bundle user PASS. .1398 mixed authored/default GLB user PASS; .1399 mixed-solid warning user PASS. The seven-part export has an independent Nomad Link check. .1400 saved-shape and omitted-layer-paint notice user PASS. .1401 native authored opacity-paint export user PASS. .1402 retains supported untextured glTF BLEND transparency; verify in Nomad. Verify actual user projects before widening NOM mixed materials or sidecar support. Fix evidenced failures only.
 - Live guide tracking and M12 scripting remain optional backlog, not release gates.
 
 ## Current milestone

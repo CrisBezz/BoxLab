@@ -16,10 +16,12 @@ test('1393 distinct opaque single GLB materials keep solid colour, roughness and
  }
  assert.notEqual(json.meshes[2].material,json.meshes[0].material);assert.equal(JSON.stringify([a,b,plain]),before);
 });
-test('1393 blended, extended, map-bearing, vertex-coloured and mixed GLB solids are not reinterpreted as opaque global material',async()=>{
+test('1393 cutout, extended, map-bearing, vertex-coloured and mixed GLB solids are not reinterpreted as opaque global material',async()=>{
  const make=()=>fixture('Unsupported',[.1,.6,.2,1]);
  for(const patch of [
-  p=>{p.materials[0].alphaMode='BLEND';},
+  p=>{p.materials[0].alphaMode='MASK';},
+  p=>{p.materials[0].alphaMode='BLEND';p.materials[0].extensions={KHR_materials_transmission:{transmissionFactor:1}};},
+  p=>{p.materials[0].alphaMode='BLEND';p.materials[0].pbrMetallicRoughness.baseColorFactor[3]=-.1;},
   p=>{p.materials[0].extensions={KHR_materials_unlit:{}};},
   p=>{p.materials[0].occlusionTexture={index:0};},
   p=>{p.meshExtras={nomad:{version:1,textures:{}}};},
@@ -30,4 +32,24 @@ test('1393 blended, extended, map-bearing, vertex-coloured and mixed GLB solids 
   const r=await buildNomadProjectWithMaps([o],template),{json}=readNomadProject(r.bytes);
   assert.notDeepEqual(json.materials[json.meshes[0].material]?.color,[.1,.6,.2]);
  }
+});
+
+test('1402 native NOM keeps constant BLEND opacity including zero, with no image or UV dependency',async()=>{
+ const a=fixture('Aqua pane',[.08,.65,.88,.42]),b=fixture('Invisible',[.1,.9,.2,0]),c=fixture('Blend at full opacity',[.2,.1,.8,1]),d=fixture('Opaque trim',[.9,.42,.04,1]);
+ for(const o of [a,b,c])o.glbPassthrough.materials[0].alphaMode='BLEND';
+ c.glbPassthrough.materials[0].doubleSided=false;
+ a.glbPassthrough.uvCorners=a.mesh.faces.map(face=>face.map(()=>[0,0]));a.glbPassthrough.uvTopologySignature='deliberately stale';
+ const objects=[a,b,c,d],before=JSON.stringify(objects),out=await buildNomadProjectWithMaps(objects,template,{allowGeometryFallback:true,topologySignature:()=> 'correct'});
+ const {json}=readNomadProject(out.bytes);
+ assert.equal(out.blendedSolidObjects,3);assert.equal(out.opacityTextureObjects,0);assert.equal(out.uvObjects,0);
+ assert.match(out.warnings[0],/Aqua pane.*UVs no longer match/);
+ assert.equal(out.materialWarnings.length,0);
+ for(const [i,alpha] of [.42,0,1,1].entries()){
+  const m=json.materials[json.meshes[i].material],src=objects[i].glbPassthrough.materials[0].pbrMetallicRoughness;
+  assert.deepEqual(m.color,src.baseColorFactor.slice(0,3));assert.equal(m.opacity,alpha);
+  assert.equal(m.material_type,i===3?'opaque':'blending');
+  assert.equal(m.two_sided,i===2?0:1);
+  assert.equal(m.roughness,.42);assert.equal(m.metalness,.17);assert.deepEqual(m.textures,{});
+ }
+ assert.equal(JSON.stringify(objects),before);
 });

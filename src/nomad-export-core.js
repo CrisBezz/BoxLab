@@ -85,16 +85,20 @@ function nativeColourSource(payload){
  if((source.sampler.wrapS??10497)!==10497||(source.sampler.wrapT??10497)!==10497||(source.sampler.magFilter??9729)!==9729||(source.sampler.minFilter??9987)!==9987)throw Error('NOMAD colour textures currently require repeat wrapping and default linear mipmap filtering; use GLB for other samplers');
  return source;
 }
-// Reuse the single opaque glTF material guard; no material is invented from
-// Facegroups, vertex colours, extensions or mixed/default face assignments.
+// The solid path accepts a single conventional glTF PBR surface only. None of
+// its factors need UVs; BLEND with a texture or extension stays on the old guard.
 function solidGLBMaterial(payload){
- const source=uvImageMaterialSource(payload);if(!source||payload.meshExtras?.nomad)return null;
- const {material,materialIndex}=source,pbr=material.pbrMetallicRoughness||{};
- if(Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','extensions','extras'].includes(k))||
+ if(payload?.source!=='glb'||payload.version!==1||payload.meshExtras?.nomad||!Array.isArray(payload.materialIndices))return null;
+ const used=new Set(payload.materialIndices);if(used.size!==1)return null;
+ const materialIndex=[...used][0],material=Number.isInteger(materialIndex)&&materialIndex>=0?payload.materials?.[materialIndex]:null;
+ if(!material||Object.keys(material.extensions||{}).length)return null;
+ const pbr=material.pbrMetallicRoughness||{},factor=pbr.baseColorFactor??[1,1,1,1],mode=material.alphaMode??'OPAQUE';
+ if(!['OPAQUE','BLEND'].includes(mode)||!Array.isArray(factor)||factor.length!==4||factor.some(v=>!Number.isFinite(v)||v<0||v>1)||mode==='OPAQUE'&&factor[3]!==1||
+    Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','extensions','extras'].includes(k))||
     Object.keys(pbr).some(k=>!['baseColorFactor','roughnessFactor','metallicFactor','extras'].includes(k))||
     payload.vertexColorCorners?.some(Boolean)||payload.faceMaterialIndices?.some(i=>i!==materialIndex)||
     ![pbr.roughnessFactor??1,pbr.metallicFactor??1].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return null;
- return {...source,maps:{}};
+ return {materialIndex,material,factor,maps:{},...(mode==='BLEND'?{solidOpacity:factor[3]}:{})};
 }
 export function nativeMaterialMaps(payload){
  if(payload?.source==='nomad')return nomadMaterialMaps(payload);
@@ -117,7 +121,7 @@ export function nativeMaterialMaps(payload){
  return {...source,maps,normalScale,emissiveFactor};
 }
 // A validated constant surface is independent of face-corner UVs. Do not use
-// this path for textured, painted, transparent or unsupported GLB materials.
+// this path for textured, painted or unsupported GLB materials.
 export function canExportNomadSolidWithoutUVs(payload){
  if(payload?.source!=='nomad')return !!solidGLBMaterial(payload);
  const m=payload.nomadMaterial;
@@ -168,7 +172,7 @@ export function nomadAssemblyPlacement(objects){
 export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),omitUVs=new Set(),placement=nomadAssemblyPlacement(objects)}={}){
  const base=readNomadProject(templateBytes),donor=base.json.meshes?.[0];if(!donor?.vertices)throw Error('Nomad donor mesh is missing');
  const project=clone(base.json),parts=[],proto=findNode(base.json.scene)||{};project.meshes=[];
- const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,opacityTextureObjects=0,imageBytes=0;
+ const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,opacityTextureObjects=0,blendedSolidObjects=0,imageBytes=0;
  const fit=placement.fit,centre=fit?new THREE.Vector3().fromArray(fit.center):null;
  const images=[],imageIndices=new Map(),imageIdentity=createNomadImageIdentity(),textureName=createNativeTextureNames();
  for(const [index,object] of (objects||[]).entries()){
@@ -211,7 +215,8 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
    if(source.nativeMaterial){
     for(const [slot,increment] of [['color',()=>colourTextureObjects++],['normal',()=>normalTextureObjects++],['emissive',()=>emissiveTextureObjects++],['roughness',()=>roughnessTextureObjects++],['metalness',()=>metalnessTextureObjects++],['displacement',()=>displacementTextureObjects++]])if(maps[slot])increment();
    }else{
-   material.factorColor=[...source.factor.slice(0,3)];material.color=source.maps.color?[1,1,1]:[...source.factor.slice(0,3)];material.opacity=1;material.factorOpacity=1;material.material_type=opacity?'blending':'opaque';if(opacity)material.use_color_opacity=0;
+   material.factorColor=[...source.factor.slice(0,3)];material.color=source.maps.color?[1,1,1]:[...source.factor.slice(0,3)];material.opacity=source.solidOpacity??1;material.factorOpacity=1;material.material_type=opacity||source.solidOpacity!=null?'blending':'opaque';if(opacity||source.solidOpacity!=null)material.use_color_opacity=0;
+   if(source.solidOpacity!=null){material.two_sided=source.material.doubleSided===true?1:0;blendedSolidObjects++;}
    const pbr=source.material.pbrMetallicRoughness||{};if(source.material.doubleSided===true)material.two_sided=1;
    material.roughness=Number.isFinite(pbr.roughnessFactor)?pbr.roughnessFactor:1;material.metalness=Number.isFinite(pbr.metallicFactor)?pbr.metallicFactor:1;
    if(maps.roughness){material.factorRoughness=pbr.roughnessFactor??1;roughnessTextureObjects++;}
@@ -235,5 +240,5 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
  const dv=new DataView(out.buffer);if(images.length)dv.setUint32(12,7,true);w64(dv,16,out.length);w64(dv,24,base.jo);w64(dv,32,json.length);w64(dv,40,bo);w64(dv,48,offset);
  const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices','normals','uvs','faces','faces_uv','faces_group']){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
  for(const image of images)if(image.offset<0||image.offset+image.length>parsed.bin.length)throw Error('Nomad image bounds check failed');
- return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
+ return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,blendedSolidObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
 }

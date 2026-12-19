@@ -39,7 +39,8 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 - [x] .1398 user PASS.
 - [x] .1399 user PASS.
 - [x] .1400 layered NOM import user PASS.
-- [ ] .1401: Open the opacity practice project, File → NOMAD. Check the map count, then open in Nomad and inspect the translucent face and opaque neighbours.
+- [x] .1401 opacity-paint handoff user PASS.
+- [ ] .1402: Export the Glass pane sample to Nomad; the amber marker shows through the aqua pane.
 - [ ] .1348: Remove UVs & Paint appears before enabling Mirror/SubD. Use the [painted object](tests/fixtures/modifier-bake-painted-1336.boxlab) or [untextured imported half-box](tests/fixtures/modifier-bake-imported-1348.boxlab). Cancel first. Confirm removal, then Bake. Undo once restores the live modifiers; Undo again restores UVs and paint. Textured imports must show a reason rather than discarding maps.
 - [ ] .1347: Select one face, open Sweep, and tap a visible rail edge with Pencil. Apply should appear beside the settings on the Path panel, with no Finish tab. For the other route use Add → Sweep → Rectangle → Path → Draw Path. Tap one point on the canvas with Pencil; the profile is the start. Open Finish, set End Size near 50% and Sections to 4. Expect five quad rings and an unchanged start. Cancel restores the prior scene; on a retry Apply commits those sections and Undo reverses Apply. Multi-point paths keep the old controls and behavior.
 - [x] .1346 user PASS (subchecks not separately reported). Original check: Open [UV Relax grid](tests/fixtures/uv-relax-1345.boxlab), then UV → Open UV Editor. Select the island, tap Frame Island, and confirm it zooms without moving UVs. Open Relax Island, drag Strength to maximum without pins and check shape stretch drops from about 3.57× to 1.35×. Tap Fit while previewing and then Cancel; the layout is unchanged. Show original, pins, Apply and Undo remain available.

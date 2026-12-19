@@ -117,13 +117,37 @@ def check_opacity(ref, path):
     print("Nomad Link PASS: painted mesh has separate colour and linear opacity resources.")
 
 
+def check_glass(ref, path):
+    nom = ref["NomFile"](path)
+    nodes = [node for node in ref["scene"](nom) if node.mesh is not None]
+    require(len(nodes) == 2, "expected two separate glass-study meshes")
+    parts = {re.sub(r"[^a-z0-9]", "", node.name.lower()):
+             ref["material"](nom, ref["geometry"](nom, node.mesh).material) for node in nodes}
+    for suffix, mode, opacity, rgb in [
+        ("aquapane", "blending", .42, [.08, .65, .88]),
+        ("ambermarker", "opaque", 1, [.9, .42, .04]),
+    ]:
+        matches = [value for label, value in parts.items() if label.endswith(suffix)]
+        require(len(matches) == 1, f"expected one {suffix}")
+        m = matches[0]
+        require((m.get("material_type"), m.get("opacity"), m.get("color")) ==
+                (mode, opacity, rgb) and not m.get("textures"), f"{suffix}: finish changed")
+        if mode == "blending":
+            require(m.get("use_color_opacity") == 0 and m.get("two_sided") == 1,
+                    "pane must use constant opacity and show both sides")
+    print("Nomad Link PASS: the 42% aqua pane and opaque amber marker keep separate finishes.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
     parser.add_argument("--reference", type=Path, help="Local copy of the same pinned reader")
     parser.add_argument("--opacity", type=Path, help="BoxLab File export containing authored opacity")
+    parser.add_argument("--glass", type=Path, help="BoxLab File export of the two-part glass study")
     args = parser.parse_args()
     reader = reference(args.reference)
     check(reader, args.fixture)
     if args.opacity:
         check_opacity(reader, args.opacity)
+    if args.glass:
+        check_glass(reader, args.glass)
