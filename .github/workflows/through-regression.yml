@@ -48,6 +48,8 @@ jobs:
           BOXLAB_GLASS_NOM_OUTPUT: ${{ runner.temp }}/boxlab-glass.nom
           BOXLAB_OPACITY_NOM_OUTPUT: ${{ runner.temp }}/boxlab-opacity.nom
         run: node scripts/project-nomad-workflow-headless.mjs
+      - name: Test imported GLB Studio and Solid preview through File
+        run: node scripts/glb-studio-preview-headless.mjs
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
           NOM_FIXTURE: ${{ runner.temp }}/boxlab-seven-part.nom

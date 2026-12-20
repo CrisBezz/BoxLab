@@ -32,13 +32,45 @@ export function uvImageSurfaceSource(payload,imageOptions){
  if(!sampler||![33071,33648,10497].includes(sampler.wrapS??10497)||![33071,33648,10497].includes(sampler.wrapT??10497)||![9728,9729].includes(sampler.magFilter??9729)||![9728,9729,9984,9985,9986,9987].includes(sampler.minFilter??9987))return null;
  return {choice,factor,sampler,doubleSided:material.doubleSided===true};
 }
+// Studio/Solid preview only. Keep the opaque UV Image inspection, export
+// eligibility and imported paint baseline independent of view materials.
+function glbLitSurfaceSource(payload){
+ if(payload?.source!=='glb'||payload.version!==1||!Array.isArray(payload.materialIndices))return null;
+ const ids=new Set(payload.materialIndices);if(ids.size!==1)return null;
+ const [id]=ids,material=Number.isInteger(id)&&id>=0?payload.materials?.[id]:null;
+ if(!material||Object.keys(material.extensions||{}).length||
+    Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','extensions','extras'].includes(k))||
+    payload.vertexColorCorners?.some(Boolean)||payload.faceMaterialIndices?.some(i=>i!==id))return null;
+ const pbr=material.pbrMetallicRoughness||{},factor=pbr.baseColorFactor??[1,1,1,1],mode=material.alphaMode??'OPAQUE';
+ const roughness=pbr.roughnessFactor??1,metalness=pbr.metallicFactor??1,unit=n=>Number.isFinite(n)&&n>=0&&n<=1;
+ if(!['OPAQUE','BLEND'].includes(mode)||!Array.isArray(factor)||factor.length!==4||!factor.every(unit)||
+    ![roughness,metalness].every(unit)||
+    Object.keys(pbr).some(k=>!['baseColorFactor','baseColorTexture','roughnessFactor','metallicFactor','extras'].includes(k)))return null;
+ const blend=mode==='BLEND',base={factor,roughness,metalness,blend,opacity:blend?factor[3]:1,doubleSided:material.doubleSided===true};
+ const info=pbr.baseColorTexture;
+ if(info===undefined)return {...base,solid:true};
+ if(!info||Object.keys(info.extensions||{}).length)return null;
+ const choice=importedUVImageChoices(payload).find(c=>c.materialIndex===id);if(!choice)return null;
+ const texture=payload.textures[info.index];
+ const sampler=texture.sampler===undefined?{}:Number.isInteger(texture.sampler)&&texture.sampler>=0?payload.samplers?.[texture.sampler]:null;
+ if(!sampler||![33071,33648,10497].includes(sampler.wrapS??10497)||![33071,33648,10497].includes(sampler.wrapT??10497)||
+    ![9728,9729].includes(sampler.magFilter??9729)||![9728,9729,9984,9985,9986,9987].includes(sampler.minFilter??9987))return null;
+ if(choice.mime==='image/png'){
+  const a=choice.data;if(a.length<33)return null;
+  const v=new DataView(a.buffer,a.byteOffset,a.byteLength);
+  if(v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||
+     [v.getUint32(16),v.getUint32(20)].some(n=>n<1||n>2048)||
+     a[24]!==8||!(blend?[6]:[2,6]).includes(a[25])||a[28]!==0)return null;
+ }else if(blend)return null;
+ return {...base,sampler,choice:{...choice,unpremultiplied:true,...(!blend&&choice.mime==='image/png'?{ignoreColourAlpha:true}:{})}};
+}
 // Preserve four colour surfaces. Lightweight map-only surfaces share the same
 // original worst-case totals: 15M decoded pixels, 80k UV corners and 32MiB sources.
 // At most eight map-only surfaces, with no relaxation of per-surface decode limits.
 const nativePreviews=new Map();
 function nativeReservation(source,payload,maps){
  const choices=[...(source.choice?[source.choice]:[]),...Object.values(maps).map(s=>s.choice)],unique=new Set(choices.map(c=>c.data));
- const reservation={standalone:!!source.standalone,corners:payload.uvCorners.reduce((n,f)=>n+(f?.length||0),0),pixels:choices.reduce((n,c)=>n+(c.previewSize===512?512:1024)**2,0),bytes:[...unique].reduce((n,d)=>n+d.length,0)};
+ const reservation={standalone:!!(source.standalone||source.solid),corners:source.solid?0:payload.uvCorners.reduce((n,f)=>n+(f?.length||0),0),pixels:choices.reduce((n,c)=>n+(c.previewSize===512?512:1024)**2,0),bytes:[...unique].reduce((n,d)=>n+d.length,0)};
  const held=[...nativePreviews.values()];
  if(held.filter(r=>r.standalone===reservation.standalone).length>=(reservation.standalone?8:4))return null;
  for(const [key,limit] of [['corners',80000],['pixels',15*1024*1024],['bytes',32*1024*1024]])if(held.reduce((n,r)=>n+r[key],reservation[key])>limit)return null;
@@ -46,23 +78,31 @@ function nativeReservation(source,payload,maps){
 }
 const wraps={33071:THREE.ClampToEdgeWrapping,33648:THREE.MirroredRepeatWrapping,10497:THREE.RepeatWrapping};
 const filters={9728:THREE.NearestFilter,9729:THREE.LinearFilter,9984:THREE.NearestMipmapNearestFilter,9985:THREE.LinearMipmapNearestFilter,9986:THREE.NearestMipmapLinearFilter,9987:THREE.LinearMipmapLinearFilter};
-export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMaterial,{decode=decodeSurfaceImage,lit=false,renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments}={}){
+export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMaterial,{decode=decodeSurfaceImage,lit=false,glbLit=false,renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments}={}){
  const perf=globalThis.__boxlabPerformance,displayStart=perf?.start();
  const native=payload?.source==='nomad';
- const single=uvImageSurfaceSource(payload,{nativeOpacity:lit}),multiple=!single;if(native&&!single)return null;
+ const glb=glbLit&&lit&&payload?.source==='glb';
+ const single=glb?glbLitSurfaceSource(payload):uvImageSurfaceSource(payload,{nativeOpacity:lit}),multiple=!single;
+ if((native||glb)&&!single)return null;
  if(!body?.geometry||typeof buildGeometry!=='function')return null;
  const ids=multiple?Array.isArray(payload?.faceMaterialIndices)?[...new Set(payload.faceMaterialIndices)]:[]:[single.choice?.materialIndex];
  if(!ids.length||ids.length>4)return null;
  const sources=multiple?ids.map(id=>uvImageSurfaceSource({...payload,materialIndices:[id]})):[single];
  if(sources.some(s=>!s)||sources.reduce((n,s)=>n+(s.choice?.data.byteLength||0),0)>8*1024*1024)return null;
- const geometry=buildGeometry(mesh,payload,multiple?{materials:true}:undefined);if(!geometry)return null;
+ // Solid imports need no UVs; borrow existing geometry and its disposal
+ // lifetime rather than allocating a separate triangulation.
+ const borrowed=glb&&single.solid;
+ const geometry=borrowed?body.geometry:buildGeometry(mesh,payload,multiple?{materials:true}:undefined);
+ const disposeGeometry=()=>{if(!borrowed)geometry?.dispose();};
+ if(!geometry?.getAttribute('position')?.count){disposeGeometry();return null;}
  const nativeMaps=native&&lit&&!single.unlit?nomadPBRSurfaceSources(payload,single):{};
- const reservation=native?nativeReservation(single,payload,nativeMaps):null;if(native&&!reservation){geometry.dispose();return null;}
+ const bounded=native||glb,reservation=bounded?nativeReservation(single,payload,nativeMaps):null;
+ if(bounded&&!reservation){disposeGeometry();return null;}
  const ordered=multiple?geometry.userData.boxlabFaceMaterials?.map(id=>sources[ids.indexOf(id)]):sources;
- if(!ordered?.length||ordered.some(s=>!s)){geometry.dispose();return null;}
+ if(!ordered?.length||ordered.some(s=>!s)){disposeGeometry();return null;}
  const materials=ordered.map(source=>lit&&!source.unlit?new THREE.MeshStandardMaterial({roughness:source.roughness??.78,metalness:source.metalness??0}):new THREE.MeshBasicMaterial());
  const overlay=new THREE.Mesh(geometry,multiple?materials:materials[0]);overlay.visible=false;if(lit){overlay.castShadow=body.castShadow;overlay.receiveShadow=body.receiveShadow;}
- if(native)nativePreviews.set(overlay,reservation);
+ if(bounded)nativePreviews.set(overlay,reservation);
  overlay.userData.boxlabRenderOverlay=true;overlay.userData.boxlabUVImagePreview=true;overlay.raycast=()=>{};
  const sourceGeometry=body.geometry,fallback=body.material;let disposed=false,environment=null;
  const images=[],textures=[],backfaces=new Map();const originalCastShadow=body.castShadow;
@@ -75,7 +115,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
  }
  function opacityMode(material,value){
   // Opted-in colour alpha keeps Three's original RGBA path.
-  if(!single.colourAlpha)ignoreNativeColourAlpha(material);
+  if(native&&!single.colourAlpha)ignoreNativeColourAlpha(material);
   material.opacity=value;material.transparent=true;material.depthWrite=false;overlay.castShadow=false;body.castShadow=false;
   body.userData.boxlabNativeOpacityOwner=overlay.uuid;
   for(const child of body.children)if(child.userData?.boxlabBackfaceCue&&!backfaces.has(child)){backfaces.set(child,child.visible);child.visible=false;}
@@ -98,7 +138,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
   if(body.material===hiddenMaterial)body.material=fallback;
   if(body.userData.boxlabNativeOpacityOwner===overlay.uuid){delete body.userData.boxlabNativeOpacityOwner;body.castShadow=originalCastShadow;}
   for(const [child,visible] of backfaces)child.visible=visible;backfaces.clear();
-  environment?.release();environment=null;geometry.dispose();materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());images.forEach(i=>i.close?.());images.length=textures.length=0;
+  environment?.release();environment=null;disposeGeometry();materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());images.forEach(i=>i.close?.());images.length=textures.length=0;
  }
  overlay.userData.boxlabUVImageDispose=dispose;sourceGeometry.addEventListener('dispose',dispose);body.add(overlay);
  // Decode serially: a canceled request cannot start remaining material decodes.
@@ -115,6 +155,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
    }
    if(native&&lit&&!source.standalone&&source.opacityPreview&&!source.colourAlpha)ignoreNativeColourAlpha(material);
    material.color.fromArray(source.factor);material.side=source.doubleSided?THREE.DoubleSide:THREE.FrontSide;material.toneMapped=material.isMeshStandardMaterial===true;material.needsUpdate=true;
+   if(glb&&source.blend)opacityMode(material,source.opacity);
    if(native&&lit&&!source.standalone&&material.isMeshStandardMaterial&&source.opacityPreview&&(source.opacity<1||source.colourAlpha))opacityMode(material,source.opacity);
   }
   if(!disposed&&!single?.standalone){overlay.visible=true;body.material=hiddenMaterial;perf?.stage?.('texture-display',displayStart);}

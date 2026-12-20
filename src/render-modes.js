@@ -5,7 +5,7 @@ import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991'
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
 import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1340';
-import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1099';
+import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1411';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
@@ -275,6 +275,15 @@ function applyMode(body){
     const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId),settings=object?.settings||{};
     const mirrors=Object.values(settings.mirror||{}).some(Boolean),subdPreview=settings.subd&&!mirrors?body.userData.boxlabSubdUVPreview:null;
     const regularPreview=!settings.subd&&!mirrors;
+    // Use the existing read-only surface owner for conventional imported glTF
+    // finishes. Do not compete with editable paint or live evaluated geometry.
+    if(object?.glbPassthrough?.source==='glb'&&regularPreview&&object.visible!==false&&body.visible!==false&&object.kind!=='reference'&&
+      !object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&
+      !object.colourPaint&&!object.roughnessPaint&&!object.metalnessPaint&&!object.opacityPaint){
+      const previewStart=perf?.start();
+      try{createUVImageOverlay(body,inactive?object.mesh:bridge()?.mesh,object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,glbLit:true});}
+      finally{perf?.stage?.('uv-preview',previewStart);}
+    }
     if(object?.glbPassthrough?.source==='nomad'&&object.visible!==false&&body.visible!==false&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&(regularPreview||subdPreview?.payload?.source==='nomad')){const previewStart=perf?.start();try{createUVImageOverlay(body,subdPreview?.mesh||(inactive?object.mesh:bridge()?.mesh),subdPreview?.payload||object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true});}finally{perf?.stage?.('uv-preview',previewStart);}}
   }
   if(['studio','solid','uvimage'].includes(mode)){const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId);if(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint){const previewStart=perf?.start();try{createCommittedPaintSurface(body,object,inactive?object.mesh:bridge()?.mesh);}finally{perf?.stage?.('paint-preview',previewStart);}}}

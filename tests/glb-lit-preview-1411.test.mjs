@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import {EditableMesh} from '../src/mesh.js';
+import {meshTopologySignature} from '../src/mesh-topology-signature.js';
+import {createUVImageOverlay,uvImageMaterialSource,uvImageSurfaceSource} from '../src/uv-image-surface-preview.js';
+import {glbOwnerRuntime} from './helpers/glb-owner-runtime.mjs';
+
+const pattern=JSON.parse(fs.readFileSync(new URL('./fixtures/patterned-pane-1404.gltf',import.meta.url)));
+const png=new Uint8Array(Buffer.from(pattern.images[0].uri.split(',')[1],'base64'));
+const build=glbOwnerRuntime().c.buildUVPreviewGeometry, tick=()=>new Promise(r=>setImmediate(r));
+function fixture(mode='BLEND',mapped=true){
+ const mesh=EditableMesh.cube(1),material=structuredClone(pattern.materials[0]);material.alphaMode=mode;
+ if(!mapped)delete material.pbrMetallicRoughness.baseColorTexture;
+ const payload={version:1,source:'glb',materialIndices:[0],materials:[material],images:[{definition:{mimeType:'image/png'},data:png}],textures:[{source:0}],faceMaterialIndices:mesh.faces.map(()=>0)};
+ if(mapped)Object.assign(payload,{uvTopologySignature:meshTopologySignature(mesh),uvCorners:mesh.faces.map(()=>[[0,0],[1,0],[1,1],[0,1]])});
+ return {mesh,payload};
+}
+function surface(o,glbLit=true,decode=async()=>({close(){}})){
+ const body=new THREE.Mesh(o.mesh.triangulatedGeometry(),new THREE.MeshStandardMaterial()),original=body.material;
+ const cue=new THREE.Mesh(body.geometry);cue.userData.boxlabBackfaceCue=true;body.add(cue);body.castShadow=true;
+ const hidden=new THREE.MeshBasicMaterial(),overlay=createUVImageOverlay(body,o.mesh,o.payload,build,hidden,{lit:true,glbLit,decode});
+ return {body,cue,original,hidden,overlay,dispose:()=>overlay?.userData.boxlabUVImageDispose()};
+}
+test('1409 simple glass and opaque solid GLB preview without UVs; opacity zero and PBR survive, borrowed geometry stays owned by the body',async()=>{
+ for(const [mode,alpha] of [['BLEND',0],['BLEND',.42],['OPAQUE',1]]){
+  const o=fixture(mode,false);o.payload.materials[0].pbrMetallicRoughness.baseColorFactor[3]=alpha;const before=structuredClone(o.payload);
+  const f=surface(o,true,()=>assert.fail('solid does not decode'));let disposed=0;f.body.geometry.addEventListener('dispose',()=>disposed++);
+  try{
+   await tick();const m=f.overlay.material;assert.equal(f.body.material,f.hidden);assert.equal(f.overlay.geometry,f.body.geometry);
+   assert.deepEqual(m.color.toArray(),[.82,.95,1]);assert.deepEqual([m.opacity,m.roughness,m.metalness],[alpha,.27,.05]);
+   assert.equal(m.transparent,mode==='BLEND');assert.equal(m.depthWrite,mode==='OPAQUE');
+   assert.equal(f.body.castShadow,mode==='OPAQUE');assert.equal(f.cue.visible,mode==='OPAQUE');
+   assert.deepEqual(o.payload,before);
+  }finally{f.dispose();}
+  assert.equal(f.body.material,f.original);assert(f.body.castShadow&&f.cue.visible);assert.equal(disposed,0);
+ }
+});
+test('1410/1411 embedded PNG uses straight texture alpha only for BLEND; opaque preview ignores it and leaves all input bytes untouched',async()=>{
+ for(const mode of ['BLEND','OPAQUE']){
+  const o=fixture(mode),before=structuredClone(o.payload);let requested,closed=0;
+  const f=surface(o,true,async c=>{requested=c;return {close(){closed++;}};});
+  try{
+   await tick();const m=f.overlay.material;assert(f.overlay.visible);assert(m.map);
+   assert.equal(requested.data,png);assert.equal(requested.unpremultiplied,true);assert.equal(!!requested.ignoreColourAlpha,mode==='OPAQUE');
+   assert.equal(m.opacity,mode==='BLEND'?.75:1);assert.equal(m.transparent,mode==='BLEND');
+   assert.equal(m.map.colorSpace,THREE.SRGBColorSpace);
+   assert.deepEqual(o.payload,before);const hits=[];f.overlay.raycast({},hits);assert.deepEqual(hits,[]);
+  }finally{f.dispose();}
+  assert.equal(closed,1);
+ }
+});
+test('1411 opt-in path refuses unsupported and stale sources; disposal releases budget and never installs late images',async()=>{
+ for(const modify of [
+  p=>{p.materials[0].alphaMode='MASK';},p=>{p.materials[0].extensions={KHR_materials_transmission:{}};},
+  p=>{p.materials[0].normalTexture={index:0};},p=>{p.faceMaterialIndices[0]=-1;},p=>{p.uvTopologySignature='stale';}
+ ]){const o=fixture();modify(o.payload);const f=surface(o);assert.equal(f.overlay,null);assert.equal(f.body.material,f.original);}
+ const o=fixture();assert.equal(uvImageMaterialSource(o.payload),null);assert.equal(uvImageSurfaceSource(o.payload),null);assert.equal(surface(o,false).overlay,null);
+ const held=Array.from({length:4},()=>surface(o));assert(held.every(f=>f.overlay));assert.equal(surface(o).overlay,null);
+ held.forEach(f=>f.dispose());
+ let finish,closed=0;const f=surface(o,true,()=>new Promise(r=>{finish=r;}));await tick();f.dispose();finish({close(){closed++;}});await tick();assert.equal(closed,1);assert.equal(f.body.material,f.original);
+});

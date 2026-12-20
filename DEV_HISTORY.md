@@ -78,3 +78,9 @@ Cris passed .1405 on iPad at 11:50 AEST. .1406 lets the existing NOM writer read
 All 3,935 local tests and the complete real browser File workflow passed. The striped GLB returned to NOM with byte-identical RGBA, matching UVs and the amber solid; the opaque PNG stayed opaque in GLB; the cutout refused without a download or source edit. All three browser specimens were extracted from the delivery ZIP and compared byte for byte. 
 
 Hosted verification (2026-12-20): [Topology #2518](https://github.com/CrisBezz/BoxLab/actions/runs/50567850038) passed all 3,935 tests, the three File interchange cases and four independent pinned Nomad Link cases. [Pages #6185](https://github.com/CrisBezz/BoxLab/actions/runs/50567848619) deployed exact runtime `c23856e`. iPad/Nomad visual verdict pending.
+
+### .1409–.1411 — GLB finishes in the viewport (2026-12-20)
+
+Cris passed .1408 on iPad at 16:24 AEST. Reproduced the viewport gap: Studio/Solid only requested a native NOM surface, so ordinary imported GLB glass and colour fell back to gray even though handoff preserved them. .1409 previews bounded standard PBR solids, including constant BLEND; .1410 uses matching Base UVs and embedded straight RGBA PNG alpha; .1411 displays opaque PNG without letting unused source alpha cut holes. The existing read-only surface owner keeps picking, mesh, project data and export independent, and releases textures, temporary overlays and transparency cues when switching views. Nonstandard maps/extensions, cutouts, stale UVs, evaluated and painted objects keep the previous fallback/owner.
+
+All 3,938 local tests passed. In the real browser, the specimen extracted from the ZIP passed File Import, Studio/Solid active and inactive previews, Clay cleanup, and byte-identical project saves before and after view changes. Hosted and iPad verification pending.
