@@ -29,3 +29,7 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 ## Checklist through .1405
 
 - [Exact prior checklist](2026-12-20-build-1405/TEST_CHECKLIST.md), original blob `a8cf9a676e9e33f87101ce80e1ae161d820bd36b`. Start with the active [TEST_CHECKLIST.md](../../TEST_CHECKLIST.md).
+
+## Development history volume through .1423
+
+- [Exact prior history](2026-12-20-build-1423/DEV_HISTORY.md), original blob `04ec11f637ac08c615c07d2328cc4d6c740be347` from main at `9ec6a84f165111b6fcc84e4ce0751224ae7b2a18`. Rotated at the active file size budget.

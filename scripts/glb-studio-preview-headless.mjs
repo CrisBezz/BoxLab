@@ -71,12 +71,13 @@ try{
  assert.equal(solid['Stripe glass'].opacity,.75);assert.equal(solid['Uniform glass'].opacity,.42);assert.equal(solid['Opaque PNG'].transparent,false);
  assert.deepEqual(await save(),before,'view changes cannot update the saved project');
  // A second real File import exercises all three PBR maps without a colour bitmap.
+ for(const jpeg of [false,true]){
  await page.reload({waitUntil:'commit'});
  await page.waitForFunction(()=>globalThis.__boxlabRenderModes?.apply&&globalThis.__boxlabObjectManager?.activeObject?.());
  const newStarter=await page.evaluate(()=>__boxlabObjectManager.activeId);
  await fileMenu();
  const [pbrChooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('#importMeshBtn').tap()]);
- const panels=process.env.BOXLAB_PBR_SPECIMEN||path.join(root,'tests/fixtures/studio-finish-panels-1414.gltf');
+ const panels=jpeg?(process.env.BOXLAB_JPEG_SPECIMEN||path.join(root,'tests/fixtures/studio-jpeg-finish-panels-1426.gltf')):(process.env.BOXLAB_PBR_SPECIMEN||path.join(root,'tests/fixtures/studio-finish-panels-1414.gltf'));
  await pbrChooser.setFiles({name:'BoxLab finish panels.gltf',mimeType:'model/gltf+json',buffer:await fs.readFile(panels)});
  await page.waitForFunction(()=>__boxlabObjectManager.objects.length===4);
  await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),newStarter);
@@ -90,7 +91,7 @@ try{
    if(!name||!mat)return;
    r[name]={normal:mat.normalMap?.colorSpace??null,scale:mat.normalScale.toArray(),roughness:mat.roughness,metalness:mat.metalness,
     packed:!!mat.roughnessMap&&mat.roughnessMap===mat.metalnessMap,linear:mat.roughnessMap?.colorSpace??null,
-    emission:mat.emissiveMap?.colorSpace??null,emissive:mat.emissive.toArray(),reflection:!!mat.envMap,colour:!!mat.map};
+    ao:!!mat.aoMap&&mat.aoMap===mat.roughnessMap,occlusionStrength:mat.aoMapIntensity,emission:mat.emissiveMap?.colorSpace??null,emissive:mat.emissive.toArray(),reflection:!!mat.envMap,colour:!!mat.map};
   });return r;
  });
  let pbr;
@@ -98,6 +99,7 @@ try{
  assert.equal(Object.keys(pbr).length,3,JSON.stringify(pbr));
  assert.equal(pbr['Ribbed panel'].normal,'');assert.deepEqual(pbr['Ribbed panel'].scale,[.85,-.85]);
  assert.deepEqual([pbr['Metal bands'].packed,pbr['Metal bands'].linear,pbr['Metal bands'].roughness,pbr['Metal bands'].metalness],[true,'',.95,.95]);
+ assert.deepEqual([pbr['Metal bands'].ao,pbr['Metal bands'].occlusionStrength],jpeg?[true,.8]:[false,1]);
  assert.equal(pbr['Glow lines'].emission,'srgb');assert.deepEqual(pbr['Glow lines'].emissive,[1,.58,.22]);
  assert(Object.values(pbr).every(panel=>!panel.colour),'data-only fixtures must not require a colour bitmap');
  const savedPanels=await save();
@@ -106,7 +108,10 @@ try{
  for(let i=0;i<130;i++){if(Object.keys(await pbrView()).length===3)break;await page.waitForTimeout(100);}
  assert.deepEqual(await pbrView(),pbr);
  assert.deepEqual(await save(),savedPanels,'show/hide of PBR must not change stored scene');
- console.log('1414 Studio PBR PASS: derivative normal scale, one linear G/B texture, sRGB emissive map and factor, Clay cleanup, exact project save.');
+ if(jpeg)console.log('1426 Studio JPEG maps PASS: derivative normal, shared linear ORM, sRGB emission, Clay cleanup and exact project save.');
+ else console.log('1414 Studio PBR PASS: derivative normal scale, one linear G/B texture, sRGB emissive map and factor, Clay cleanup, exact project save.');
+ }
+
  // Third File fixture: binary perforations, standalone AO, and the shared RGB variant.
  await page.reload({waitUntil:'commit'});
  await page.waitForFunction(()=>globalThis.__boxlabRenderModes?.apply&&globalThis.__boxlabObjectManager?.activeObject?.());

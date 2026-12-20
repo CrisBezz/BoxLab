@@ -48,7 +48,7 @@ export async function decodeUVImage(choice){
  if(typeof globalThis.createImageBitmap!=='function')throw Error('Image preview is unavailable');
  const alpha=Array.isArray(choice.alphaSize),scalar=alpha||choice.channel===0||choice.channel===1||choice.channel===2,previewSize=choice.previewSize===512?512:1024;
  const [width,height]=alpha?choice.alphaSize:[previewSize,previewSize];
- const image=await globalThis.createImageBitmap(new Blob([choice.data],{type:choice.mime}),{resizeWidth:width,resizeHeight:height,resizeQuality:'high',imageOrientation:'from-image',...(scalar||choice.linear?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:choice.unpremultiplied?{premultiplyAlpha:'none'}:{})});
+ const image=await globalThis.createImageBitmap(new Blob([choice.data],{type:choice.mime}),{resizeWidth:width,resizeHeight:height,resizeQuality:'high',imageOrientation:choice.ignoreOrientation?'none':'from-image',...(scalar||choice.linear?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:choice.unpremultiplied?{premultiplyAlpha:'none'}:{})});
  if(!image.width||!image.height||image.width>previewSize||image.height>previewSize||(alpha&&(image.width!==width||image.height!==height))){image.close?.();throw Error('Image preview exceeds the display budget');}
  if(!scalar)return image;
  let canvas,ready=false;

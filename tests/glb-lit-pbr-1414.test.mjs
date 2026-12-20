@@ -84,3 +84,28 @@ test('1417 coalesces matching UV0 ORM but respects differing samplers and dispos
   assert.equal(disposals,1);assert(images.every(([,b])=>b.closed===1));
  }
 });
+test('1424–1426 bounded JPEG normal, packed ORM and emission use the right color spaces and one shared RGB decode',async()=>{
+ const reference=JSON.parse(fs.readFileSync(new URL('./fixtures/studio-jpeg-finish-panels-1426.gltf',import.meta.url)));
+ const o=fixture(),mat=o.payload.materials[0];mat.occlusionTexture={index:1,strength:.8};
+ o.payload.images=reference.images.map(e=>({definition:{mimeType:'image/jpeg'},data:new Uint8Array(Buffer.from(e.uri.split(',')[1],'base64'))}));
+ const before=structuredClone(o.payload),choices=[];
+ const f=launch(o,async c=>{choices.push(c);return {close(){}};});
+ try{
+  await tick();assert(f.overlay.visible);
+  const m=f.overlay.material;
+  assert.equal(m.normalMap.colorSpace,THREE.NoColorSpace);
+  assert.equal(m.aoMap,m.roughnessMap);assert.equal(m.aoMap,m.metalnessMap);assert.equal(m.aoMapIntensity,.8);
+  assert.equal(m.emissiveMap.colorSpace,THREE.SRGBColorSpace);
+  assert.deepEqual(choices.map(c=>[c.mime,c.linear??false,c.ignoreOrientation,c.previewSize]),[['image/jpeg',true,true,512],['image/jpeg',true,true,512],['image/jpeg',false,true,512]]);
+  assert.deepEqual(o.payload,before);
+ }finally{f.dispose();}
+ const cases=[
+  data=>Uint8Array.of(255,216,1,2,3),
+  data=>new Uint8Array(2*1024*1024+1).map((_,i)=>data[i%data.length]),
+  data=>{for(let i=2;i<data.length-8;i++)if(data[i]===255&&[192,193,194].includes(data[i+1])){new DataView(data.buffer).setUint16(i+7,1025);break;}return data;},
+ ];
+ for(const replace of cases){
+  o.payload.images[0].data=replace(before.images[0].data.slice());
+  assert.equal(launch(o,()=>assert.fail('JPEG guard before decode')).overlay,null);
+ }
+});

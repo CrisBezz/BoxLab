@@ -2,6 +2,7 @@ import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
 import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1033';
 import * as THREE from 'three';
+import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {importedUVImageChoices,embeddedUVImage,decodeUVImage} from './uv-image-preview.js?v=0.36.18.1032';
 // Keep native alpha policy at the surface boundary, outside shared UV/GLB decoding.
 export async function decodeSurfaceImage(choice){
@@ -47,8 +48,13 @@ function glbLitTexture(payload,info,{alpha=false,blend=false,auxiliary=false,max
   if(v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||
      [v.getUint32(16),v.getUint32(20)].some(n=>n<1||n>2048)||
      a[24]!==8||!(blend?[6]:[2,6]).includes(a[25])||a[28]!==0)return null;
- }else if(alpha||auxiliary)return null;
- return {sampler,choice:{...choice,unpremultiplied:true,...(!alpha&&choice.mime==='image/png'?{ignoreColourAlpha:true}:{})}};
+ }else if(alpha)return null;
+ else if(auxiliary){
+  // JPEG is opaque. Reuse the source image preflight (2 MiB / 1024 px)
+  // before any browser decode, and sample image rows in glTF texture order.
+  try{if(inspectPaintImage(choice.data).mime!=='image/jpeg')return null;}catch{return null;}
+ }
+ return {sampler,choice:{...choice,unpremultiplied:true,...(!alpha&&choice.mime==='image/png'?{ignoreColourAlpha:true}:{}),...(auxiliary&&choice.mime==='image/jpeg'?{ignoreOrientation:true}:{})}};
 }
 function glbLitSurfaceSource(payload){
  if(payload?.source!=='glb'||payload.version!==1||!Array.isArray(payload.materialIndices))return null;
