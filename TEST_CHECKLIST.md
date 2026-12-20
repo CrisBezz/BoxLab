@@ -25,24 +25,9 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
-- [x] .1357 user PASS: Tap an untouched Move axis, Scale square or Rotate arc to enter distance, factor or degrees; actual drag still works. One Undo per Apply; includes Vertex. .1356 Add tap-to-type user PASS.
-- [x] .1358 user PASS (tap to select a whole Facegroup).
-- [x] .1359 user PASS; Edge Brushes tile had no graphic.
-- [x] .1360 user PASS.
-- [x] .1361 user PASS.
-- [x] .1366 user PASS.
-- [x] .1367 user PASS.
-- [x] .1390 and .1389 user PASS; M11 closed.
-- [x] .1391 painted housing PASS in Nomad.
-- [x] .1392 assembly user PASS, subchecks not separately reported.
-- [x] .1397 user PASS.
-- [x] .1398 user PASS.
-- [x] .1399 user PASS.
-- [x] .1400 layered NOM import user PASS.
-- [x] .1401 opacity-paint handoff user PASS.
-- [x] .1402 user PASS.
-- [x] .1404 PASS.
-- [ ] .1405: NOM pane → GLB Base → check stripes in Nomad.
+- [x] .1357–.1399 scoped PASS records remain in the [exact prior checklist](docs/archive/2026-12-20-build-1405/TEST_CHECKLIST.md).
+- [x] .1400, .1401, .1402, .1404 and .1405 user PASS; scope in DEV_HISTORY.
+- [ ] .1408: ZIP samples, fresh scene each time. Striped GLB → NOMAD: stripes show over amber in Nomad Lit. Opaque NOM → GLB Base: amber is blocked even at the PNG's clear bands. Cutout glTF → NOMAD: named refusal, no download.
 - [ ] .1348: Remove UVs & Paint appears before enabling Mirror/SubD. Use the [painted object](tests/fixtures/modifier-bake-painted-1336.boxlab) or [untextured imported half-box](tests/fixtures/modifier-bake-imported-1348.boxlab). Cancel first. Confirm removal, then Bake. Undo once restores the live modifiers; Undo again restores UVs and paint. Textured imports must show a reason rather than discarding maps.
 - [ ] .1347: Select one face, open Sweep, and tap a visible rail edge with Pencil. Apply should appear beside the settings on the Path panel, with no Finish tab. For the other route use Add → Sweep → Rectangle → Path → Draw Path. Tap one point on the canvas with Pencil; the profile is the start. Open Finish, set End Size near 50% and Sections to 4. Expect five quad rings and an unchanged start. Cancel restores the prior scene; on a retry Apply commits those sections and Undo reverses Apply. Multi-point paths keep the old controls and behavior.
 - [x] .1346 user PASS (subchecks not separately reported). Original check: Open [UV Relax grid](tests/fixtures/uv-relax-1345.boxlab), then UV → Open UV Editor. Select the island, tap Frame Island, and confirm it zooms without moving UVs. Open Relax Island, drag Strength to maximum without pins and check shape stretch drops from about 3.57× to 1.35×. Tap Fit while previewing and then Cancel; the layout is unchanged. Show original, pins, Apply and Undo remain available.

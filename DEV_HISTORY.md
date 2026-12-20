@@ -70,3 +70,9 @@ Cris gave .1404 PASS at 10:14 AEST after the sample ZIP was delivered. Reproduce
 All 3,931 local tests passed. The extracted ZIP specimen passed File Import, SubD GLB refusal, and Base GLB export with unchanged original PNG bytes, matched UVs, 75% blending, and a separate opaque amber material. The saved native project was byte-identical before/after export. 
 
 Hosted verification (2026-12-20): [Topology #2517](https://github.com/CrisBezz/BoxLab/actions/runs/50558785078) passed the File NOM → GLB transparency workflow (SubD refusal and Base export), all four independent pinned Nomad Link cases, and all 3,931 tests. [Pages #6183](https://github.com/CrisBezz/BoxLab/actions/runs/50558783799) deployed exact runtime `5e5657a`. iPad/Nomad visual verdict pending.
+
+### .1406–.1408 — three interchange fixes, one device round (2026-12-20)
+
+Cris passed .1405 on iPad at 11:50 AEST. .1406 lets the existing NOM writer read an exact group-only metadata envelope alongside standard BoxLab-exported GLB tint and optional bounded RGBA PNG alpha. .1407 preserves supported native opaque single PNG colour in GLB Base, with image alpha disabled and original bytes intact. .1408 refuses unrepresentable GLB BLEND/MASK where a solid default or geometry fallback would discard transparency. Unknown extensions, mixed finishes with alpha, and mismatched mapped UVs stay guarded; projects and file formats are unchanged.
+
+All 3,935 local tests and the complete real browser File workflow passed. The striped GLB returned to NOM with byte-identical RGBA, matching UVs and the amber solid; the opaque PNG stayed opaque in GLB; the cutout refused without a download or source edit. All three browser specimens were extracted from the delivery ZIP and compared byte for byte. Hosted and iPad verification pending.

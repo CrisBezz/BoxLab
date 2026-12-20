@@ -16,7 +16,7 @@ test('1393 distinct opaque single GLB materials keep solid colour, roughness and
  }
  assert.notEqual(json.meshes[2].material,json.meshes[0].material);assert.equal(JSON.stringify([a,b,plain]),before);
 });
-test('1393 cutout, extended, map-bearing, vertex-coloured and mixed GLB solids are not reinterpreted as opaque global material',async()=>{
+test('1393 unsupported GLB solids never reuse a false global finish; 1408 refuses cutout and blending',async()=>{
  const make=()=>fixture('Unsupported',[.1,.6,.2,1]);
  for(const patch of [
   p=>{p.materials[0].alphaMode='MASK';},
@@ -29,6 +29,12 @@ test('1393 cutout, extended, map-bearing, vertex-coloured and mixed GLB solids a
   p=>{p.faceMaterialIndices=[0,-1];},
  ]){
   const o=make();patch(o.glbPassthrough);
+  const before=JSON.stringify(o);
+  if(['MASK','BLEND'].includes(o.glbPassthrough.materials[0].alphaMode)){
+   await assert.rejects(buildNomadProjectWithMaps([o],template),/NOMAD cannot preserve this transparency or cutout/);
+   assert.equal(JSON.stringify(o),before);
+   continue;
+  }
   const r=await buildNomadProjectWithMaps([o],template),{json}=readNomadProject(r.bytes);
   assert.notDeepEqual(json.materials[json.meshes[0].material]?.color,[.1,.6,.2]);
  }

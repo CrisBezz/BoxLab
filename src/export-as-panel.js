@@ -7,7 +7,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1361';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1404';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1408';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;
@@ -572,7 +572,8 @@ function nativeFinishForGLB(payload){
   const images=[],textures=[],pbrMetallicRoughness={roughnessFactor:m.roughness??.25,metallicFactor:m.metalness??0};
   let colour=m.color??[1,1,1];
   if(slots.length){
-    if(!blend||slots.length!==1||slots[0]!=='color'||![1,true].includes(m.use_color_opacity)||!rgb(colour)||colour.some(v=>v!==1))return null;
+    const colourAlpha=[1,true].includes(m.use_color_opacity);
+    if(slots.length!==1||slots[0]!=='color'||colourAlpha!==blend||!rgb(colour)||colour.some(v=>v!==1))return null;
     const t=m.textures.color;
     const pair=(v,value)=>Array.isArray(v)&&v.length===2&&v.every(n=>n===value);
     if(!['auto','uv'].includes(t.projection??'auto')||!pair(t.scale??[1,1],1)||!pair(t.offset??[0,0],0)||
@@ -583,7 +584,7 @@ function nativeFinishForGLB(payload){
        ![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))return null;
     const png=new DataView(data.buffer,data.byteOffset,data.byteLength);
     if(png.getUint32(8)!==13||png.getUint32(12)!==0x49484452||
-       [png.getUint32(16),png.getUint32(20)].some(n=>n<1||n>2048)||data[24]!==8||data[25]!==6||data[28]!==0)return null;
+       [png.getUint32(16),png.getUint32(20)].some(n=>n<1||n>2048)||data[24]!==8||!(blend?[6]:[2,6]).includes(data[25])||data[28]!==0)return null;
     colour=m.factorColor??[1,1,1];
     images.push({definition:{mimeType:'image/png',name:t.name||'Nomad colour'},data});
     textures.push({source:0});pbrMetallicRoughness.baseColorTexture={index:0,texCoord:0};
@@ -630,7 +631,7 @@ async function buildGLB(sceneObjects,subd){
     if(!geometry.getAttribute('position')?.count)return;
     if(nativeFinish?.textures.length&&!built.uvRestored){
       geometry.dispose();
-      throw Error((object.name||'Object')+': GLB needs matching Base UVs to preserve the transparent image. Choose Base, or use NOMAD with matching UVs.');
+      throw Error((object.name||'Object')+': GLB needs matching Base UVs to preserve the colour image. Choose Base, or use NOMAD with matching UVs.');
     }
     if(built.uvRestored)uvRestoredCount++;
     if(built.tangentsRestored)tangentsRestoredCount++;

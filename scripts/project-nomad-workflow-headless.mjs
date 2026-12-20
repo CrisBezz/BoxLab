@@ -365,6 +365,69 @@ try{
  assert.deepEqual(glbMaterial(amberMesh).pbrMetallicRoughness.baseColorFactor,[.9,.42,.04,1]);
  assert.equal(glbMaterial(amberMesh).alphaMode,'OPAQUE');
  assert.deepEqual(await download('#projectSaveBasicBtn'),nativePatternProject,'GLB export did not change the source');
+ // Import BoxLab's GLB, then use File NOMAD again. Its group metadata is not a material.
+ const resetScene=async()=>{
+  await page.reload({waitUntil:'commit'});
+  await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabImportMesh&&globalThis.__boxlabExportAs);
+  await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+  return page.evaluate(()=>__boxlabObjectManager.activeId);
+ };
+ const importPair=async(name,bytes)=>{
+  const starter=await resetScene();
+  await importFile(name,bytes);
+  await page.waitForFunction(()=>__boxlabObjectManager.objects.length===3);
+  await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),starter);
+ };
+ await importPair('01 - Striped return.glb',patternGLB);
+ const returnProject=await download('#projectSaveBasicBtn');
+ await open(returnProject,/Opened .boxlab.*2 objects/);
+ const returned=await download('#exportShareBtn');
+ assertPattern(returned);
+ const returnedNOM=readNomadProject(returned);
+ const returnedMarker=returnedNOM.json.meshes.find(m=>/Amber[_ ]marker$/i.test(m.name));
+ assert.deepEqual(returnedNOM.json.materials[returnedMarker.material].color,[.9,.42,.04]);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),returnProject);
+
+ // Same PNG intentionally used as opaque, so even its alpha-zero band must stay opaque.
+ const opaqueSource=structuredClone(patternSource),opaque=opaqueSource.materials[0];
+ opaque.alphaMode='OPAQUE';opaque.doubleSided=false;opaque.pbrMetallicRoughness.baseColorFactor[3]=1;
+ await importPair('Opaque colour source.gltf',Buffer.from(JSON.stringify(opaqueSource)));
+ const opaqueNom=await download('#exportShareBtn');
+ await importPair('02 - Solid colour pane.nom',opaqueNom);
+ await openMenu();
+ await page.locator('#exportFormat [data-export-format="glb"]').tap();
+ await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
+ const opaqueGLB=await download('#exportAsBtn');
+ const opaqueSize=opaqueGLB.readUInt32LE(12),opaqueJson=JSON.parse(opaqueGLB.subarray(20,20+opaqueSize).toString()),opaqueBin=opaqueGLB.subarray(28+opaqueSize);
+ const on=opaqueJson.nodes.find(n=>/Patterned[_ ]pane$/i.test(n.name));
+ const om=opaqueJson.materials[opaqueJson.meshes[on.mesh].primitives[0].material];
+ const ov=opaqueJson.bufferViews[opaqueJson.images[opaqueJson.textures[om.pbrMetallicRoughness.baseColorTexture.index].source].bufferView];
+ assert.equal(om.alphaMode,'OPAQUE');
+ assert.deepEqual(om.pbrMetallicRoughness.baseColorFactor,[.82,.95,1,1]);
+ assert.deepEqual(opaqueBin.subarray(ov.byteOffset,ov.byteOffset+ov.byteLength),Buffer.from(patternSource.images[0].uri.split(',')[1],'base64'));
+
+ const cutoutSource=structuredClone(patternSource);
+ const cm=cutoutSource.materials[0];
+ cm.alphaMode='MASK';cm.alphaCutoff=.5;
+ delete cm.pbrMetallicRoughness.baseColorTexture;
+ const cutout=Buffer.from(JSON.stringify(cutoutSource));
+ await importPair('03 - Cutout guard.gltf',cutout);
+ const cutoutSaved=await download('#projectSaveBasicBtn');
+ await openMenu();
+ let cutoutDownloads=0;const countCutout=()=>cutoutDownloads++;
+ page.on('download',countCutout);
+ await page.locator('#exportShareBtn').tap();
+ await page.locator('#exportDestinationNote').filter({hasText:/Patterned.*transparency or cutout.*GLB/}).waitFor({state:'attached'});
+ await openMenu();assert(await page.locator('#exportDestinationNote').isVisible());
+ assert.equal(cutoutDownloads,0);page.off('download',countCutout);
+ assert.deepEqual(await download('#projectSaveBasicBtn'),cutoutSaved);
+ if(process.env.BOXLAB_ROUNDTRIP_SAMPLE_DIR){
+  const sample=process.env.BOXLAB_ROUNDTRIP_SAMPLE_DIR;
+  await fs.mkdir(sample,{recursive:true});
+  for(const [name,bytes] of [['01 - Striped return.glb',patternGLB],['02 - Solid colour pane.nom',opaqueNom],['03 - Cutout guard.gltf',cutout]])
+   await fs.writeFile(path.join(sample,name),bytes);
+ }
+ console.log('1406–1408 File bundle: BoxLab striped GLB returns to NOM with exact RGBA, UVs and solid amber; opaque native PNG stays opaque in GLB; unsupported MASK refuses by name without a download or project edit.');
  assert.deepEqual(errors,[]);
  console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map. The uniform glTF pane stays at 42% opacity alongside the opaque marker. The striped PNG keeps RGBA bytes and opacity through File and a native NOM re-import. File GLB preserves the striped PNG and opaque amber material from native NOM, and refuses SubD without matching UVs.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

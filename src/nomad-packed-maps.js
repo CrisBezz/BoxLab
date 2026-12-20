@@ -3,7 +3,7 @@ import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,p
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs} from './nomad-export-core.js?v=0.36.18.1404';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs,hasGLBTransparency} from './nomad-export-core.js?v=0.36.18.1408';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;
@@ -58,7 +58,8 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   if(!allowGeometryFallback||object?.kind==='reference'||object?.visible===false||!object?.mesh)return object;
   const stored=object.glbPassthrough?.uvCorners,hasUV=Array.isArray(stored)&&stored.some(Boolean),paint=object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint;
   const payload=object.glbPassthrough;
-  const slots=new Set(payload?.materialIndices||[]);
+  const slots=new Set(payload?.materialIndices||[]),name=object.name||'Object';
+  const source=()=>{try{return nativeMaterialMaps(payload);}catch(error){throw Error(name+': '+error.message);}};
   // NOM has one finish per mesh. Report the existing solid fallback, but
   // don't convert or relax the refused paths for unsupported image maps.
   if(!paint&&payload?.source==='glb'&&slots.size>1&&[...slots].every(id=>
@@ -69,8 +70,11 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
    const mesh=resolveExportMesh({...object,colourPaint:null,roughnessPaint:null,metalnessPaint:null,opacityPaint:null},subd);
    if(subd||typeof signature!=='function'||!object.glbPassthrough.uvTopologySignature||object.glbPassthrough.uvTopologySignature!==signature(mesh))reason='UVs no longer match the exported geometry';
    else if(stored.length!==mesh.faces.length||stored.some((uv,fi)=>!Array.isArray(uv)||uv.length!==mesh.faces[fi].length||uv.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||!Number.isFinite(Math.fround(v))))))reason='UV channel is incomplete or invalid';
-  }else if(paint||Object.keys(nativeMaterialMaps(object.glbPassthrough)?.maps||{}).length)reason='texture maps have no matching UV channel';
-  if(!reason)return object;
+  }else if(paint||Object.keys(source()?.maps||{}).length)reason='texture maps have no matching UV channel';
+  if(!reason){
+   if(!paint&&hasGLBTransparency(payload))source();
+   return object;
+  }
   if(object.opacityPaint)throw Error((object.name||'Object')+': '+reason+'; NOMAD cannot keep the opacity paint. Save .boxlab to keep it editable.');
   const native=payload?.nomadMaterial,hasTextureTransparency=
    payload?.source==='glb'&&[...slots].some(id=>{
@@ -78,8 +82,10 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
    })||payload?.source==='nomad'&&(!!native?.textures?.opacity||
     !!native?.textures?.color&&[1,true].includes(native.use_color_opacity));
   if(hasTextureTransparency)throw Error((object.name||'Object')+': '+reason+'; restore matching Base UVs before exporting transparency to NOMAD or GLB. Save .boxlab to retain the source.');
-  warnings.push(`${object.name||'Object'}: ${reason}; exported without UVs and textures`);
-  if(!paint&&canExportNomadSolidWithoutUVs(object.glbPassthrough)){keepSolid.add(object);return object;}
+  const solid=!paint&&canExportNomadSolidWithoutUVs(payload);
+  if(hasGLBTransparency(payload)&&!solid)throw Error(name+': '+reason+'; NOMAD cannot keep this transparency or cutout. Use GLB to retain the original material.');
+  warnings.push(`${name}: ${reason}; exported without UVs and textures`);
+  if(solid){keepSolid.add(object);return object;}
   return {...object,glbPassthrough:null,colourPaint:null,roughnessPaint:null,metalnessPaint:null,opacityPaint:null};
  });
  // Snapshot before the first await: edits/Undo/scene replacement during conversion

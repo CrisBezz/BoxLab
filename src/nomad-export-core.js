@@ -88,10 +88,26 @@ function nativeColourSource(payload){
  if((source.sampler.wrapS??10497)!==10497||(source.sampler.wrapT??10497)!==10497||(source.sampler.magFilter??9729)!==9729||(source.sampler.minFilter??9987)!==9987)throw Error('NOMAD colour textures currently require repeat wrapping and default linear mipmap filtering; use GLB for other samplers');
  return source;
 }
+// BoxLab GLB writes this exact geometry/group-only envelope. It carries no
+// competing Nomad material. Unknown or material-bearing Nomad metadata stays guarded.
+function hasNomadMaterialExtras(payload){
+ const n=payload.meshExtras?.nomad;
+ if(n==null)return false;
+ const finiteColour=g=>Array.isArray(g)&&g.length===3&&g.every(v=>Number.isFinite(v)&&v>=0&&v<=1);
+ return !(typeof n==='object'&&!Array.isArray(n)&&
+  Object.keys(n).every(k=>['version','mesh_type','multires_level','multires_level_count','groups'].includes(k))&&
+  n.version===1&&n.mesh_type==='multiresolution'&&n.multires_level===0&&n.multires_level_count===1&&
+  Array.isArray(n.groups)&&n.groups.length>0&&n.groups.length<=65536&&n.groups.every(g=>
+   g&&typeof g.name==='string'&&finiteColour(g.color)&&Object.keys(g).every(k=>k==='name'||k==='color')));
+}
+export function hasGLBTransparency(payload){
+ return payload?.source==='glb'&&Array.isArray(payload.materialIndices)&&payload.materialIndices.some(id=>
+  ['BLEND','MASK'].includes(payload.materials?.[id]?.alphaMode));
+}
 // The solid path accepts a single conventional glTF PBR surface only. None of
 // its factors need UVs; BLEND with a texture or extension stays on the old guard.
 function solidGLBMaterial(payload){
- if(payload?.source!=='glb'||payload.version!==1||payload.meshExtras?.nomad||!Array.isArray(payload.materialIndices))return null;
+ if(payload?.source!=='glb'||payload.version!==1||hasNomadMaterialExtras(payload)||!Array.isArray(payload.materialIndices))return null;
  const used=new Set(payload.materialIndices);if(used.size!==1)return null;
  const materialIndex=[...used][0],material=Number.isInteger(materialIndex)&&materialIndex>=0?payload.materials?.[materialIndex]:null;
  if(!material||Object.keys(material.extensions||{}).length)return null;
@@ -106,7 +122,7 @@ function solidGLBMaterial(payload){
 // PNG BLEND uses Nomad's explicit colour-alpha flag plus the independent
 // material opacity. Copy the original straight-alpha PNG; never rasterize it.
 function blendedGLBColour(payload){
- if(payload?.source!=='glb'||payload.version!==1||payload.meshExtras?.nomad||!Array.isArray(payload.materialIndices))return null;
+ if(payload?.source!=='glb'||payload.version!==1||hasNomadMaterialExtras(payload)||!Array.isArray(payload.materialIndices))return null;
  const used=new Set(payload.materialIndices);if(used.size!==1)return null;
  const id=[...used][0],material=Number.isInteger(id)&&id>=0?payload.materials?.[id]:null;
  if(material?.alphaMode!=='BLEND'||Object.keys(material.extensions||{}).length||
@@ -134,7 +150,11 @@ export function nativeMaterialMaps(payload){
  const blended=blendedGLBColour(payload);if(blended)return blended;
  const displacement=nomadDisplacementMap(payload),colour=nativeColourSource(payload),used=Array.isArray(payload?.materialIndices)?payload.materialIndices:[];
  const extra=used.some(id=>payload.materials?.[id]?.normalTexture||payload.materials?.[id]?.emissiveTexture||payload.materials?.[id]?.pbrMetallicRoughness?.metallicRoughnessTexture);
- if(!colour&&!extra&&!displacement)return solidGLBMaterial(payload);
+ if(!colour&&!extra&&!displacement){
+  const solid=solidGLBMaterial(payload);
+  if(!solid&&hasGLBTransparency(payload))throw Error('NOMAD cannot preserve this transparency or cutout; use GLB to keep the original material');
+  return solid;
+ }
  const source=uvImageMaterialSource(payload);if(!source)throw Error('NOMAD image maps require one opaque material; use GLB for other materials');
  const material=source.material,pbr=material.pbrMetallicRoughness||{};
  if([pbr.roughnessFactor??1,pbr.metallicFactor??1].some(v=>!Number.isFinite(v)||v<0||v>1))throw Error('NOMAD material factors are invalid');
@@ -252,9 +272,10 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
    }else{
    material.factorColor=[...source.factor.slice(0,3)];material.color=source.maps.color?[1,1,1]:[...source.factor.slice(0,3)];material.opacity=source.colourAlpha?source.factor[3]:source.solidOpacity??1;material.factorOpacity=1;
    material.material_type=opacity||source.solidOpacity!=null||source.colourAlpha?'blending':'opaque';
-   if(opacity||source.solidOpacity!=null||source.colourAlpha)material.use_color_opacity=source.colourAlpha?1:0;
+   if(source.maps.color||opacity||source.solidOpacity!=null)material.use_color_opacity=source.colourAlpha?1:0;
    if(source.colourAlpha){material.two_sided=source.material.doubleSided===true?1:0;blendedColourObjects++;}
-   if(source.solidOpacity!=null){material.two_sided=source.material.doubleSided===true?1:0;blendedSolidObjects++;}
+   if(source.solidOpacity!=null)blendedSolidObjects++;
+   if(!Object.keys(maps).length||source.maps.color)material.two_sided=source.material.doubleSided===true?1:0;
    const pbr=source.material.pbrMetallicRoughness||{};if(source.material.doubleSided===true)material.two_sided=1;
    material.roughness=Number.isFinite(pbr.roughnessFactor)?pbr.roughnessFactor:1;material.metalness=Number.isFinite(pbr.metallicFactor)?pbr.metallicFactor:1;
    if(maps.roughness){material.factorRoughness=pbr.roughnessFactor??1;roughnessTextureObjects++;}
