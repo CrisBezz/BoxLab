@@ -17,10 +17,10 @@ function fixture(mode='BLEND',mapped=true){
  if(mapped)Object.assign(payload,{uvTopologySignature:meshTopologySignature(mesh),uvCorners:mesh.faces.map(()=>[[0,0],[1,0],[1,1],[0,1]])});
  return {mesh,payload};
 }
-function surface(o,glbLit=true,decode=async()=>({close(){}})){
+function surface(o,glbLit=true,decode=async()=>({close(){}}),cutoutShadows=false){
  const body=new THREE.Mesh(o.mesh.triangulatedGeometry(),new THREE.MeshStandardMaterial()),original=body.material;
  const cue=new THREE.Mesh(body.geometry);cue.userData.boxlabBackfaceCue=true;body.add(cue);body.castShadow=true;
- const hidden=new THREE.MeshBasicMaterial(),overlay=createUVImageOverlay(body,o.mesh,o.payload,build,hidden,{lit:true,glbLit,decode});
+ const hidden=new THREE.MeshBasicMaterial(),overlay=createUVImageOverlay(body,o.mesh,o.payload,build,hidden,{lit:true,glbLit,decode,cutoutShadows});
  return {body,cue,original,hidden,overlay,dispose:()=>overlay?.userData.boxlabUVImageDispose()};
 }
 test('1409 simple glass and opaque solid GLB preview without UVs; opacity zero and PBR survive, borrowed geometry stays owned by the body',async()=>{
@@ -76,4 +76,28 @@ test('1415 glTF cutouts use authored texture × factor alpha, an opaque depth pa
  }
  const o=fixture('MASK');o.payload.uvTopologySignature='stale';
  assert.equal(surface(o,true,()=>assert.fail('stale UV must refuse')).overlay,null);
+});
+test('1421–1423 Studio cutouts shadow through the same UV texture and authored factor without an unmasked body or an extra decode',async()=>{
+ for(const [mapped,alpha,cutoff,expected,custom] of [[true,.8,.42,true,true],[true,1,.42,true,false],[true,0,.42,false,false],[false,.3,.42,false,false],[false,.8,.42,true,false]]){
+  const o=fixture('MASK',mapped);o.payload.materials[0].alphaCutoff=cutoff;o.payload.materials[0].pbrMetallicRoughness.baseColorFactor[3]=alpha;
+  let decoded=0,closed=0,disposed=0;
+  const f=surface(o,true,async()=>{decoded++;return {close(){closed++;}};},true);
+  try{
+   await tick();assert(f.overlay.visible);assert.equal(f.cue.visible,false);assert.equal(f.body.castShadow,false);
+   assert.equal(f.overlay.castShadow,expected);
+   if(expected)assert.equal(f.overlay.material.shadowSide,THREE.DoubleSide);
+   const depth=f.overlay.customDepthMaterial;
+   assert.equal(!!depth,custom);assert.equal(decoded,mapped?1:0);
+   if(custom){
+    depth.addEventListener('dispose',()=>disposed++);
+    assert.equal(depth.map,f.overlay.material.map);assert.equal(depth.alphaTest,cutoff);assert.equal(depth.depthPacking,THREE.RGBADepthPacking);
+    const shader={uniforms:{},fragmentShader:'void main() {\n#include <alphatest_fragment>\n}'};
+    depth.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.boxlabCutoutFactor.value,alpha);
+    assert.match(shader.fragmentShader,/diffuseColor\.a \*= boxlabCutoutFactor;\s*#include <alphatest_fragment>/);
+   }
+  }finally{f.dispose();f.dispose();}
+  assert.equal(disposed,custom?1:0);assert.equal(closed,decoded);assert.equal(f.body.material,f.original);
+  assert(f.cue.visible&&f.body.castShadow);
+ }
 });

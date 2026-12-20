@@ -135,7 +135,7 @@ try{
   assert.fail('Expected four ready finishes: '+JSON.stringify(await finishesView()));
  };
  const finishStudio=await waitFinishes();
- assert.deepEqual(finishStudio['Cutout grille'],{cutoff:.42,opacity:.8,blend:false,depth:true,colour:'srgb',ao:null,strength:1,packed:false,cue:false,shadow:false});
+ assert.deepEqual(finishStudio['Cutout grille'],{cutoff:.42,opacity:.8,blend:false,depth:true,colour:'srgb',ao:null,strength:1,packed:false,cue:false,shadow:true});
  assert.deepEqual([finishStudio['Recessed grid'].ao,finishStudio['Recessed grid'].strength,finishStudio['Recessed grid'].packed],['',1,false]);
  assert.deepEqual([finishStudio['Packed finish'].ao,finishStudio['Packed finish'].strength,finishStudio['Packed finish'].packed],['',.9,true]);
  // Render the actual imported surfaces to a test framebuffer with a fixed
@@ -193,7 +193,7 @@ try{
  for(const name of Object.keys(finishStudio)){
   const {shadow:studioShadow,...studioFields}=finishStudio[name],{shadow:solidShadow,...solidFields}=finishSolid[name];
   assert.deepEqual(solidFields,studioFields);
-  if(name==='Cutout grille')assert(!solidShadow&&!studioShadow);
+  if(name==='Cutout grille')assert(!solidShadow&&studioShadow);
  }
  assert.equal(await page.evaluate(()=>__boxlabBridgeState.renderer.shadowMap.enabled),false);
  assert.deepEqual(await save(),savedFinishes,'cutout and ORM previews must not change saved project data');
@@ -251,6 +251,79 @@ try{
  assert.deepEqual(await auditState(),beforePacked,'packed references cannot change UVs or history');
  await exitUV();
  console.log('1420 UV material inspection PASS: raw alpha and exact cutout pixels, explicit red AO plus green/blue packed channels, unchanged UVs and history.');
+ // Real File import of the three-part iPad specimen and a directional
+ // framebuffer check on its actual material/depth pass. Compare the wrong
+ // RGBADepthPacking default as a control: it ignores the scalar factor.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabRenderModes?.apply&&globalThis.__boxlabObjectManager?.activeObject?.());
+ const oldCube=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await fileMenu();
+ const [canopyChooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('#importMeshBtn').tap()]);
+ const canopyPath=process.env.BOXLAB_SHADOW_SPECIMEN||path.join(root,'tests/fixtures/studio-shadow-canopies-1423.gltf');
+ await canopyChooser.setFiles({name:'BoxLab shadow canopies.gltf',mimeType:'model/gltf+json',buffer:await fs.readFile(canopyPath)});
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===4);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),oldCube);
+ await mode('studio');
+ const canopyState=()=>page.evaluate(()=>{
+  const m=__boxlabObjectManager,sc=__boxlabBridgeState.scene;let out=null;
+  sc.traverse(b=>{
+   const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;
+   if(!id||!m.objects.find(x=>x.id===id)?.name.replaceAll('_',' ').endsWith('Perforated canopy'))return;
+   const c=b.children.find(x=>x.userData.boxlabUVImagePreview&&x.visible);
+   out={bodyShadow:b.castShadow,previewShadow:c?.castShadow??null,depth:!!c?.customDepthMaterial,shared:!!c?.customDepthMaterial&&c.customDepthMaterial.map===c.material.map};
+  });return out;
+ });
+ const waitCanopy=async()=>{for(let i=0;i<130;i++){const state=await canopyState();if(state?.previewShadow!==null&&state)return state;await page.waitForTimeout(100);}
+  assert.fail('No canopy overlay: '+JSON.stringify(await canopyState()));
+ };
+ assert.deepEqual(await waitCanopy(),{bodyShadow:false,previewShadow:true,depth:true,shared:true});
+ const shadowPixels=await page.evaluate(async()=>{
+  const T=await import('three'),m=__boxlabObjectManager,{scene,renderer}=__boxlabBridgeState;let source;
+  scene.traverse(b=>{
+   const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;
+   if(id&&m.objects.find(x=>x.id===id)?.name.replaceAll('_',' ').endsWith('Perforated canopy'))
+    source=b.children.find(c=>c.userData.boxlabUVImagePreview&&c.visible);
+  });
+  const work=new T.Scene();work.add(new T.AmbientLight(0xffffff,.25));
+  const light=new T.DirectionalLight(0xffffff,3);light.position.set(0,0,4);light.castShadow=true;light.shadow.mapSize.set(256,256);
+  const c=light.shadow.camera;c.left=c.bottom=-1.1;c.right=c.top=1.1;c.near=.1;c.far=8;c.updateProjectionMatrix();
+  light.shadow.bias=-.0002;work.add(light,light.target);
+  const geo=new T.PlaneGeometry(2,2),view=new T.OrthographicCamera(-1,1,1,-1,.1,8);
+  view.position.z=3;
+  const ground=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xcccccc,roughness:1}));ground.receiveShadow=true;work.add(ground);
+  const surfaceMaterial=source.material.clone();
+  surfaceMaterial.colorWrite=false;surfaceMaterial.depthWrite=false;
+  const caster=new T.Mesh(geo,surfaceMaterial);caster.position.z=.45;work.add(caster);
+  const sz=128,rt=new T.WebGLRenderTarget(sz,sz),prev=renderer.getRenderTarget(),type=renderer.shadowMap.type;
+  function probe(cast,depth){
+   caster.castShadow=cast;caster.customDepthMaterial=depth;light.shadow.needsUpdate=true;
+   renderer.setRenderTarget(rt);renderer.render(work,view);
+   const bytes=new Uint8Array(sz*sz*4);renderer.readRenderTargetPixels(rt,0,0,sz,sz,bytes);return bytes;
+  }
+  try{
+   renderer.shadowMap.type=T.BasicShadowMap;
+   const none=probe(false,undefined),right=probe(true,source.customDepthMaterial),wrong=probe(true,undefined);
+   const halves=[{dark:0,wrong:0},{dark:0,wrong:0}];
+   for(let y=4;y<sz-4;y++)for(let x=4;x<sz-4;x++){
+    const i=4*(y*sz+x),h=halves[Number(x>=sz/2)];
+    if(none[i]-right[i]>35)h.dark++;
+    if(none[i]-wrong[i]>35)h.wrong++;
+   }
+   return halves;
+  }finally{
+   renderer.setRenderTarget(prev);renderer.shadowMap.type=type;rt.dispose();
+   light.shadow.dispose();ground.material.dispose();surfaceMaterial.dispose();geo.dispose();
+  }
+ });
+ assert(shadowPixels.every(p=>p.dark>1200&&p.dark<5500),JSON.stringify(shadowPixels));
+ assert(shadowPixels.some(p=>p.wrong-p.dark>1600),'negative control should cast an extra gray half: '+JSON.stringify(shadowPixels));
+ assert(shadowPixels.some(p=>Math.abs(p.wrong-p.dark)<120),JSON.stringify(shadowPixels));
+ const canopySaved=await save();
+ await mode('solid');assert.deepEqual(await waitCanopy(),{bodyShadow:false,previewShadow:false,depth:false,shared:false});
+ await mode('clay');assert.equal((await canopyState()).previewShadow,null);
+ await mode('studio');assert.deepEqual(await waitCanopy(),{bodyShadow:false,previewShadow:true,depth:true,shared:true});
+ assert.deepEqual(await save(),canopySaved,'shadow display cannot alter the saved project');
+ console.log('1423 Studio cutout shadow PASS: real directional shadows, factor-free negative control, same UV texture, Solid/Clay cleanup, exact Save.',JSON.stringify(shadowPixels));
  assert.deepEqual(errors,[]);
  console.log('Studio/Solid GLB finishes PASS: three pane styles and three tinted back blocks render on active/inactive bodies. Clay clears overlays, and Save stays byte-identical.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

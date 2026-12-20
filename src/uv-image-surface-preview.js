@@ -99,7 +99,7 @@ function nativeReservation(source,payload,maps){
 }
 const wraps={33071:THREE.ClampToEdgeWrapping,33648:THREE.MirroredRepeatWrapping,10497:THREE.RepeatWrapping};
 const filters={9728:THREE.NearestFilter,9729:THREE.LinearFilter,9984:THREE.NearestMipmapNearestFilter,9985:THREE.LinearMipmapNearestFilter,9986:THREE.NearestMipmapLinearFilter,9987:THREE.LinearMipmapLinearFilter};
-export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMaterial,{decode=decodeSurfaceImage,lit=false,glbLit=false,renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments}={}){
+export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMaterial,{decode=decodeSurfaceImage,lit=false,glbLit=false,cutoutShadows=false,renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments}={}){
  const perf=globalThis.__boxlabPerformance,displayStart=perf?.start();
  const native=payload?.source==='nomad';
  const glb=glbLit&&lit&&payload?.source==='glb';
@@ -125,7 +125,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
  const overlay=new THREE.Mesh(geometry,multiple?materials:materials[0]);overlay.visible=false;if(lit){overlay.castShadow=body.castShadow;overlay.receiveShadow=body.receiveShadow;}
  if(bounded)nativePreviews.set(overlay,reservation);
  overlay.userData.boxlabRenderOverlay=true;overlay.userData.boxlabUVImagePreview=true;overlay.raycast=()=>{};
- const sourceGeometry=body.geometry,fallback=body.material;let disposed=false,environment=null;
+ const sourceGeometry=body.geometry,fallback=body.material;let disposed=false,environment=null,cutoutDepth=null;
  const images=[],textures=[],backfaces=new Map();const originalCastShadow=body.castShadow;
  function ignoreNativeColourAlpha(material){
   // Native use_color_opacity=false means the colour image is RGB-only. Install
@@ -162,7 +162,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
   if(body.material===hiddenMaterial)body.material=fallback;
   if(body.userData.boxlabNativeOpacityOwner===overlay.uuid){delete body.userData.boxlabNativeOpacityOwner;body.castShadow=originalCastShadow;}
   for(const [child,visible] of backfaces)child.visible=visible;backfaces.clear();
-  environment?.release();environment=null;disposeGeometry();materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());images.forEach(i=>i.close?.());images.length=textures.length=0;
+  environment?.release();environment=null;cutoutDepth?.dispose();cutoutDepth=null;disposeGeometry();materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());images.forEach(i=>i.close?.());images.length=textures.length=0;
  }
  overlay.userData.boxlabUVImageDispose=dispose;sourceGeometry.addEventListener('dispose',dispose);body.add(overlay);
  // Decode serially: a canceled request cannot start remaining material decodes.
@@ -208,9 +208,25 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
    if(!disposed){
     if(single.blend)opacityMode(material,single.opacity);
     else if(single.cutoff>0){
-     // Three multiplies texture and factor alpha before alphaTest. Survivors
-     // are opaque and depth-writing. Do not show an unmasked cue or shadow.
+     // Three multiplies texture and factor alpha before alphaTest. The
+     // opaque depth-writing surface owns coverage, never the unmasked body.
      material.opacity=single.opacity;material.alphaTest=single.cutoff;muteUnmaskedSurfaces();
+     if(cutoutShadows&&originalCastShadow&&single.opacity>=single.cutoff){
+      overlay.castShadow=true;material.shadowSide=THREE.DoubleSide;
+      if(material.map&&single.opacity!==1){
+       // Three's packed depth shader samples map alpha, but (unlike
+       // MeshStandardMaterial) doesn't apply opacity. Match the same sampler
+       // and glTF factor in the shadow pass without another decoded image.
+       cutoutDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:material.map,alphaTest:single.cutoff});
+       cutoutDepth.onBeforeCompile=shader=>{
+        shader.uniforms.boxlabCutoutFactor={value:single.opacity};
+        shader.fragmentShader='uniform float boxlabCutoutFactor;\n'+shader.fragmentShader
+         .replace('#include <alphatest_fragment>','diffuseColor.a *= boxlabCutoutFactor;\n#include <alphatest_fragment>');
+       };
+       cutoutDepth.customProgramCacheKey=()=> 'boxlab-cutout-depth-1423';
+       overlay.customDepthMaterial=cutoutDepth;
+      }
+     }
     }
     material.needsUpdate=true;
    }

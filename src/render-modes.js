@@ -5,7 +5,7 @@ import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991'
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
 import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1340';
-import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1420';
+import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1423';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
@@ -281,7 +281,7 @@ function applyMode(body){
       !object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&
       !object.colourPaint&&!object.roughnessPaint&&!object.metalnessPaint&&!object.opacityPaint){
       const previewStart=perf?.start();
-      try{createUVImageOverlay(body,inactive?object.mesh:bridge()?.mesh,object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,glbLit:true});}
+      try{createUVImageOverlay(body,inactive?object.mesh:bridge()?.mesh,object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,glbLit:true,cutoutShadows:mode==='studio'});}
       finally{perf?.stage?.('uv-preview',previewStart);}
     }
     if(object?.glbPassthrough?.source==='nomad'&&object.visible!==false&&body.visible!==false&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&(regularPreview||subdPreview?.payload?.source==='nomad')){const previewStart=perf?.start();try{createUVImageOverlay(body,subdPreview?.mesh||(inactive?object.mesh:bridge()?.mesh),subdPreview?.payload||object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true});}finally{perf?.stage?.('uv-preview',previewStart);}}
