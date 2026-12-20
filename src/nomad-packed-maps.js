@@ -3,7 +3,7 @@ import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,p
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs,hasGLBTransparency} from './nomad-export-core.js?v=0.36.18.1408';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs,hasGLBTransparency} from './nomad-export-core.js?v=0.36.18.1427';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;
@@ -91,6 +91,17 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
  // Snapshot before the first await: edits/Undo/scene replacement during conversion
  // cannot mix geometry, UVs or factors from different scene states in the download.
  const included=candidates.filter(o=>o?.kind!=='reference'&&o?.visible!==false&&o?.mesh?.vertices?.length&&o?.mesh?.faces?.length);
+ // Red occlusion can be previewed in Studio and kept in GLB, but is not
+ // written by this NOM material mapping. Report only included source maps;
+ // stale UV fallback already has its own warning, and paint owns its result.
+ const omittedOcclusionObjects=included.filter(o=>{
+  if(o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint)return false;
+  const p=o.glbPassthrough;
+  return p?.source==='glb'&&p.materialIndices?.some(id=>{
+   const t=p.materials?.[id]?.occlusionTexture?.index;
+   return Number.isInteger(t)&&p.images?.[p.textures?.[t]?.source]?.data?.length>0;
+  });
+ }).map(o=>o.name||'Object');
  const snapshot=capturePaintExportObjects(included),omitUVs=new Set(snapshot.filter((_object,i)=>keepSolid.has(included[i])));
  const exportOwner=globalThis.__boxlabExportAs;
  const [templateBytes]=await Promise.all([template,preparePaintExportObjects(snapshot,{subd,nomadOpacity:true,owner:{topologySignature:options.topologySignature||exportOwner?.topologySignature,buildUVPreviewGeometry:options.buildUVPreviewGeometry||exportOwner?.buildUVPreviewGeometry,padPaintEdges:options.padPaintEdges===true||!!exportOwner}})]);
@@ -118,5 +129,5 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   }
   packedMaps.set(choice.data,maps);
  }
- return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,omitUVs,placement}),warnings,materialWarnings};
+ return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,omitUVs,placement}),warnings,materialWarnings,omittedOcclusionObjects};
 }

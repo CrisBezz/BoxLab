@@ -65,3 +65,16 @@ test('886 JPEG header dimensions/orientation guards and DOM canvas readback with
  const large=jpeg.slice();new DataView(large.buffer).setUint16(9,4096);await assert.rejects(splitNomadPackedImage({mime:'image/jpeg',data:large}),/2048/);
  await browser(async c=>{const maps=await splitNomadPackedImage({mime:'image/png',data:png()});assert.equal(readPNG(maps.roughness.choice.data)[0],17);assert.equal(c.encodes,0);assert.equal(c.canvases[0].width,1);},{dom:true});
 });
+test('1427 NOM keeps the authored solid finish of AO-only input, names omitted occlusion, and excludes hidden parts',async()=>{
+ const o=fixture(),p=o.glbPassthrough,m=p.materials[0],original=m.pbrMetallicRoughness;
+ o.name='Sage liner';delete original.metallicRoughnessTexture;m.occlusionTexture={index:0,strength:.7};
+ const before=encodeProjectGLB(p),without={...o,glbPassthrough:{...p,materials:[{pbrMetallicRoughness:{...original}}]}};
+ const hidden={...o,id:2,name:'Hidden AO',visible:false};
+ const result=await buildNomadProjectWithMaps([o,hidden],template,{...options,allowGeometryFallback:true});
+ const standard=await buildNomadProjectWithMaps([without],template,{...options,allowGeometryFallback:true});
+ assert.deepEqual(result.bytes,standard.bytes);
+ assert.deepEqual(result.omittedOcclusionObjects,['Sage liner']);assert.deepEqual(standard.omittedOcclusionObjects,[]);
+ const n=readNomadProject(result.bytes);const material=n.json.materials[n.json.meshes[0].material];
+ assert.deepEqual(material.color,[.2,.3,.4]);assert.equal(material.roughness,.65);assert.equal(material.metalness,.4);
+ assert(!material.textures?.occlusion);assert.deepEqual(encodeProjectGLB(p),before);
+});

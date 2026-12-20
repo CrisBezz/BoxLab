@@ -147,11 +147,24 @@ function blendedGLBColour(payload){
 }
 export function nativeMaterialMaps(payload){
  if(payload?.source==='nomad')return nomadMaterialMaps(payload);
+ if(payload?.source==='glb'&&payload.materialIndices?.some(id=>payload.materials?.[id]?.alphaMode==='MASK')){
+  const textured=payload.materialIndices.some(id=>payload.materials?.[id]?.pbrMetallicRoughness?.baseColorTexture);
+  throw Error('NOMAD cannot preserve this transparency or cutout; '+(textured?'colour textures require one opaque embedded PNG/JPEG material with UV0; ':'')+'use GLB to keep the original material');
+ }
  const blended=blendedGLBColour(payload);if(blended)return blended;
  const displacement=nomadDisplacementMap(payload),colour=nativeColourSource(payload),used=Array.isArray(payload?.materialIndices)?payload.materialIndices:[];
  const extra=used.some(id=>payload.materials?.[id]?.normalTexture||payload.materials?.[id]?.emissiveTexture||payload.materials?.[id]?.pbrMetallicRoughness?.metallicRoughnessTexture);
  if(!colour&&!extra&&!displacement){
-  const solid=solidGLBMaterial(payload);
+  let solid=solidGLBMaterial(payload);
+  // Only a real embedded AO reference counts as the known, omitted slot.
+  // Validate every remaining field with the original solid-only guard.
+  if(!solid&&payload?.source==='glb'&&new Set(used).size===1){
+   const index=used[0],material=payload.materials?.[index],info=material?.occlusionTexture;
+   if(info&&!Object.keys(info.extensions||{}).length&&embeddedUVImage(payload,info,{maxBytes:24*1024*1024})){
+    const {occlusionTexture,...base}=material,materials=payload.materials.slice();materials[index]=base;
+    solid=solidGLBMaterial({...payload,materials});
+   }
+  }
   if(!solid&&hasGLBTransparency(payload))throw Error('NOMAD cannot preserve this transparency or cutout; use GLB to keep the original material');
   return solid;
  }

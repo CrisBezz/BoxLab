@@ -7,7 +7,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1361';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1408';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1427';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;
@@ -71,7 +71,10 @@ async function exportNomad(){
     const finishNote=materialWarnings.length?' Warning: '+materialWarnings.join(' • ')+'.':'';
     const finishSummary=materialWarnings.length?` • WARNING: ${materialWarnings.length} object(s) exported with one default finish`:'';
     const placement=result.mixedSourcePlacement?' Mixed NOM sources: kept current BoxLab placement for all parts.':'';
-    reportNomad(message+finishSummary+placement,detail+finishNote+placement);
+    const occlusion=result.omittedOcclusionObjects||[];
+    const occlusionSummary=occlusion.length?` • AO omitted on ${occlusion.length} object(s)`:'';
+    const occlusionNote=occlusion.length?` Ambient occlusion (AO) maps not included for ${occlusion.join(', ')}. Use GLB to retain those maps.`:'';
+    reportNomad(message+finishSummary+occlusionSummary+placement,detail+finishNote+occlusionNote+placement);
   }catch(error){reportNomad(`NOMAD export failed • ${error?.message||error}`);}
   finally{shareButton.disabled=false;}
 }

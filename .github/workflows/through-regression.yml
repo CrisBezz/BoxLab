@@ -50,6 +50,8 @@ jobs:
         run: node scripts/project-nomad-workflow-headless.mjs
       - name: Test imported GLB Studio and Solid preview through File
         run: node scripts/glb-studio-preview-headless.mjs
+      - name: Test architectural Shade Bay handoff through File
+        run: node scripts/shade-bay-headless-1427.mjs
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
           NOM_FIXTURE: ${{ runner.temp }}/boxlab-seven-part.nom
