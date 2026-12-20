@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {EditableMesh} from '../src/mesh.js';
+import {createBoxUV} from '../src/imported-uv-edit.js';
+import {encodeNomadScalarPNG} from '../src/nomad-scalar-png.js';
+import {inspectPaintImage} from '../src/paint-image-source.js';
+import {inspectPNG} from './helpers/png-inspect.mjs';
+import {glbOwnerRuntime,decodeGLB} from './helpers/glb-owner-runtime.mjs';
+// Browser decoding is exercised by the real File runner. Node's Three loader
+// needs a bitmap size for its geometry validation; verify encoded byte content separately.
+globalThis.self=globalThis;globalThis.createImageBitmap=async blob=>{const p=inspectPaintImage(new Uint8Array(await blob.arrayBuffer()));return {width:p.width,height:p.height,close(){}};};
+const ex=glbOwnerRuntime(),fixture=JSON.parse(fs.readFileSync(new URL('./fixtures/shade-bay-handoff-1427.gltf',import.meta.url)));
+const jpeg=new Uint8Array(Buffer.from(fixture.images[2].uri.split(',')[1],'base64'));
+const make=()=>{const mesh=EditableMesh.cube(1),o={id:1,name:'NOM practice panel',mesh,settings:{}};
+ assert(createBoxUV(o,mesh,ex.c.topologySignature,{capture:()=>({}),checkpointSnapshot:()=>true}).ok);
+ Object.assign(o.glbPassthrough,{source:'nomad',images:[],nomadMaterial:{color:[.26,.48,.32],roughness:.68,metalness:.12,use_color_opacity:0,material_type:'opaque',two_sided:1,textures:{}}});
+ return o;};
+const add=(o,slot,data,mime='image/jpeg')=>{const p=o.glbPassthrough;p.nomadMaterial.textures[slot]={index:p.images.length,projection:'uv'};p.images.push({definition:{type:mime},data});return p.nomadMaterial;};
+const output=async o=>{const {json,bin}=decodeGLB((await ex.build([o])).buffer),pr=json.meshes[0].primitives[0];return {json,pr,m:json.materials[pr.material],bytes:info=>{const img=json.images[json.textures[info.index].source],v=json.bufferViews[img.bufferView];return bin.slice(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);}};};
+const planes=async(w=16,h=16)=>{const rgba=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++)rgba.set([255,i%251,250-i%251,255],i*4);return {rough:await encodeNomadScalarPNG(rgba,w,h,1),metal:await encodeNomadScalarPNG(rgba,w,h,2),rgba};};
+test('1434 native opaque JPEG colour keeps original bytes, tint and base UVs',async()=>{
+ const o=make(),m=add(o,'color',jpeg);m.color=[1,1,1];m.factorColor=[.4,.7,.8];
+ const before=JSON.stringify(o),r=await output(o);assert.deepEqual(r.bytes(r.m.pbrMetallicRoughness.baseColorTexture),jpeg);assert.deepEqual(r.m.pbrMetallicRoughness.baseColorFactor,[.4,.7,.8,1]);assert(r.pr.attributes.TEXCOORD_0!==undefined);assert.equal(JSON.stringify(o),before);
+});
+test('1435 native normal and 1436 emission coexist with exact JPEG bytes and authored factors',async()=>{
+ const o=make(),m=add(o,'normal',jpeg);m.factorNormal=.6;add(o,'emissive',jpeg);m.factorEmissive=[.75,.33,.08];
+ const r=await output(o);assert.deepEqual(r.bytes(r.m.normalTexture),jpeg);assert.equal(r.m.normalTexture.scale,.6);assert.deepEqual(r.bytes(r.m.emissiveTexture),jpeg);assert.deepEqual(r.m.emissiveFactor,[.75,.33,.08]);
+ for(const f of [()=>m.normal_neg_y=true,()=>{m.normal_neg_y=false;m.factorEmissiveStrength=2;},()=>{m.factorEmissiveStrength=1;m.textures.normal.rotation=.5;}]){f();const before=JSON.stringify(o);await assert.rejects(ex.build([o]),/NOM practice panel.*NOMAD/);assert.equal(JSON.stringify(o),before);}
+});
+test('1437 raw grayscale scalar planes pack without pixel, factor or source changes, including single-map defaults',async()=>{
+ const {rough,metal,rgba}=await planes(),o=make(),m=add(o,'roughness',rough,'image/png');m.factorRoughness=.91;m.factorMetalness=.73;add(o,'metalness',metal,'image/png');
+ for(const single of [false,true]){if(single)delete m.textures.metalness;const before=JSON.stringify(o),r=await output(o),packed=inspectPNG(r.bytes(r.m.pbrMetallicRoughness.metallicRoughnessTexture));assert.equal(packed.width,16);assert.equal(packed.height,16);assert.equal(r.m.pbrMetallicRoughness.roughnessFactor,.91);assert.equal(r.m.pbrMetallicRoughness.metallicFactor,single?.12:.73);for(let i=0;i<rgba.length;i+=4)assert.deepEqual([...packed.rgba.subarray(i,i+4)],[255,rgba[i+1],single?255:rgba[i+2],255]);assert.equal(JSON.stringify(o),before);}
+});
+test('1437 invalid, unequal, transformed or stale scalar maps refuse without altering source',async()=>{
+ const {rough,metal}=await planes(),large=await planes(32,16);
+ for(const patch of [o=>add(o,'metalness',large.metal,'image/png'),o=>{o.glbPassthrough.nomadMaterial.textures.roughness.scale=[2,1];},o=>{o.glbPassthrough.images[0].data[25]=2;},o=>{o.glbPassthrough.uvTopologySignature='stale';}]){
+  const o=make();add(o,'roughness',rough.slice(),'image/png');patch(o);const before=JSON.stringify(o);await assert.rejects(ex.build([o]),/NOM practice panel.*(NOMAD|matching Base UVs)/);assert.equal(JSON.stringify(o),before);
+ }
+ const o=make();add(o,'metalness',metal,'image/png');await assert.rejects(ex.build([o],true),/matching Base UVs/);
+});
+test('1438 common native import frame restores full assembly scale and placement; mixed native frames are not guessed',async()=>{
+ const a=make(),b=make();b.id=2;b.name='Second panel';for(const v of b.mesh.vertices)v.x+=2;
+ for(const o of [a,b])o.glbPassthrough.nomadImportFit={scale:.5,center:[4,2,-3]};
+ const before=JSON.stringify([a,b]),{json}=decodeGLB((await ex.build([a,b])).buffer);
+ const bounds=j=>j.meshes.map(m=>j.accessors[m.primitives[0].attributes.POSITION]).map(a=>[a.min,a.max]);
+ const got=bounds(json);assert.deepEqual(got,[[[3,1,-4],[5,3,-2]],[[7,1,-4],[9,3,-2]]]);assert.equal(JSON.stringify([a,b]),before);
+ b.glbPassthrough.nomadImportFit.center[0]=5;
+ const mixed=decodeGLB((await ex.build([a,b])).buffer).json;assert.deepEqual(bounds(mixed),[[[-.5,-.5,-.5],[.5,.5,.5]],[[1.5,-.5,-.5],[2.5,.5,.5]]]);
+});
+test('1437 asynchronous packing snapshots native mapping and geometry before a later edit',async()=>{
+ const {rough}=await planes(),o=make(),m=add(o,'roughness',rough,'image/png');m.factorRoughness=.5;
+ const save=output(o);m.factorRoughness=.95;o.mesh.vertices[0].x+=20;o.glbPassthrough.uvCorners[0][0][0]+=.2;
+ const r=await save;assert.equal(r.m.pbrMetallicRoughness.roughnessFactor,.5);assert.equal(r.json.accessors[r.pr.attributes.POSITION].max[0],.5);
+});

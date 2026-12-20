@@ -1,8 +1,8 @@
 # BoxLab current handoff
-Updated 2026-12-20 | .1397–.1430 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
+Updated 2026-12-20 | .1397–.1433 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
-- .1433: Native NOM plain tint, roughness, metalness and uniform opacity now preview in Studio/Solid on UV-free geometry. Shade Bay native return checks saved placement and mapped finishes. .1430 iPad PASS; .1433 pending.
+- .1438: Native NOM to GLB keeps bounded JPEG colour, normal and emission, losslessly packs same-size grayscale roughness/metalness, and restores a common native import frame for all-native assemblies. .1433 iPad PASS; .1438 pending. Unsupported mapped materials refuse without source changes.
 - .1398 preserves authored/default face finishes through GLB and Save/Open; source-scale checks require separate locked pads.
 - .1395–.1397 in one test bundle: distinguish actual glTF assembly nodes from primitives, bind the correct GLB/glTF mesh and node resources even with reordered or repeated nodes, and retain self-contained JSON glTF PNG/JPEG resources in the existing material owner. External sidecars are not retained by this path. Extended File test checks seven parts and three non-interchangeable colour maps.
 - .1394 includes .1393 opaque solid GLB materials in NOM. Under the existing stale-UV warning, keep supported unpainted solid GLB and native NOM materials, without changing the original project. A five-part File test covers painted, solid GLB and plain parts. .1392 saved NOM materials reopen, with one common assembly placement; user PASS.

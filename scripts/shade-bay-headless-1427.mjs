@@ -184,6 +184,30 @@ try{
  }
  assert.deepEqual(await resave(),nativeSaved);
  console.log('1433 Shade Bay native return PASS: seven imported parts, tinted liner, glass opacity, separate roughness/metalness and JPEG emission, native Save/Open and NOM re-export retain placements, UVs and maps.');
+ // Native -> GLB now preserves bounded texture maps and common import frame.
+ await openMenu();await page.locator('#exportFormat [data-export-format="glb"]').tap();
+ await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
+ const nativeGLB=await download('#exportAsBtn');
+ await page.locator('#exportDestinationNote').filter({hasText:/kept Nomad finishes on 7 objects \(1 with texture maps\)/}).waitFor({state:'attached'});
+ const len=nativeGLB.readUInt32LE(12),ng=JSON.parse(nativeGLB.subarray(20,20+len).toString()),nb=nativeGLB.subarray(28+len);
+ const ngmat=name=>ng.materials[ng.meshes[find(ng.nodes,name).mesh].primitives[0].material];
+ const nbytes=info=>{const img=ng.images[ng.textures[info.index].source],v=ng.bufferViews[img.bufferView];return nb.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);};
+ const nm=ngmat('packed soffit panel'),np=nm.pbrMetallicRoughness;
+ assert.deepEqual(nbytes(nm.emissiveTexture),sourceBytes(2));assert.deepEqual(nm.emissiveFactor,nSoffit.factorEmissive);
+ const packed=inspectPNG(nbytes(np.metallicRoughnessTexture)),scalar=slot=>{const image=nom.json.images[nSoffit.textures[slot].index];return inspectPNG(nom.bin.subarray(image.offset,image.offset+image.length));};
+ const r=scalar('roughness'),b=scalar('metalness');assert.equal(packed.width,r.width);assert.equal(packed.height,b.height);
+ assert.equal(np.roughnessFactor,nSoffit.factorRoughness);assert.equal(np.metallicFactor,nSoffit.factorMetalness);
+ for(let i=0;i<packed.rgba.length;i+=4)assert.deepEqual([...packed.rgba.subarray(i,i+4)],[255,r.rgba[i],b.rgba[i],255]);
+ assert.equal(ngmat('aqua glazing pane').alphaMode,'BLEND');assert.deepEqual(ngmat('sage liner').pbrMetallicRoughness.baseColorFactor,[.26,.48,.32,1]);
+ for(const src of parsedBefore){
+  const n=find(ng.nodes,normalize(src.name)),a=ng.accessors[ng.meshes[n.mesh].primitives[0].attributes.POSITION];
+  for(let axis=0;axis<3;axis++){
+   const values=src.mesh.vertices.map(v=>v.getComponent(axis));
+   assert.ok(Math.abs(a.min[axis]-Math.min(...values))<1e-5&&Math.abs(a.max[axis]-Math.max(...values))<1e-5,src.name+' source dimensions/placement');
+  }
+ }
+ assert.deepEqual(await resave(),nativeSaved,'native GLB conversion is export-local');
+ console.log('1438 Shade Bay native GLB PASS: original native assembly bounds, exact JPEG emission, exact roughness/metalness packed texels, glass and sage finish.');
  assert.deepEqual(errors,[]);
  console.log('1427 Shade Bay handoff PASS: eight-part Studio + Save/Open, exact GLB cutout/glass/AO/JPEG, named NOM refusal, seven-part NOM with retained tint and named AO omissions.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

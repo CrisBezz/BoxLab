@@ -52,6 +52,8 @@ jobs:
         run: node scripts/glb-studio-preview-headless.mjs
       - name: Test architectural Shade Bay handoff through File
         run: node scripts/shade-bay-headless-1427.mjs
+      - name: Test native NOM return panels through File
+        run: node scripts/nomad-return-panels-headless-1438.mjs
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
           NOM_FIXTURE: ${{ runner.temp }}/boxlab-seven-part.nom
