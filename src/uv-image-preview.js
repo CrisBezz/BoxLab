@@ -13,7 +13,18 @@ export function embeddedUVImage(payload,info,{maxBytes=8*1024*1024}={}){
  if(!mime||stored.definition?.mimeType&&stored.definition.mimeType!==mime)return null;
  return {imageIndex:texture.source,data,mime};
 }
-const mapLabels={color:'Colour',normal:'Normal',emissive:'Emissive',roughness:'Roughness (G)',metalness:'Metalness (B)'};
+const mapLabels={color:'Colour',normal:'Normal',emissive:'Emissive',roughness:'Roughness (G)',metalness:'Metalness (B)',occlusion:'Occlusion (R)',alpha:'Texture Alpha',cutout:'Cutout Mask'};
+function alphaReference(choice,slot,material){
+ const a=choice.data,mode=material?.alphaMode;
+ if(!['BLEND','MASK'].includes(mode)||(slot==='cutout'&&mode!=='MASK')||choice.mime!=='image/png'||a.length<33)return null;
+ const v=new DataView(a.buffer,a.byteOffset,a.byteLength),width=v.getUint32(16),height=v.getUint32(20);
+ // Read bounded source texels at their original size so resizing never changes the cutoff.
+ if(v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||width<1||height<1||width>1024||height>1024||a[24]!==8||a[25]!==6||a[28]!==0)return null;
+ if(slot==='alpha')return {alphaSize:[width,height],referenceStatus:'Texture Alpha · raw A channel · black transparent, white opaque'};
+ const factor=material.pbrMetallicRoughness?.baseColorFactor?.[3]??1,cutoff=material.alphaCutoff??.5;
+ if(!Number.isFinite(factor)||factor<0||factor>1||!Number.isFinite(cutoff)||cutoff<0)return null;
+ return {alphaSize:[width,height],cutout:{factor,cutoff},referenceStatus:`Cutout Mask · cutoff ${cutoff} · alpha factor ${factor} · source texels · white kept, black cut`};
+}
 export function importedUVImageChoices(payload,imageOptions,slots=['color']){
  if(payload?.source!=='glb'||payload.version!==1||!Array.isArray(payload.materialIndices))return [];
  const result=[],requested=Array.isArray(slots)?[...new Set(slots)].filter(slot=>Object.hasOwn(mapLabels,slot)):[];
@@ -21,20 +32,24 @@ export function importedUVImageChoices(payload,imageOptions,slots=['color']){
   if(!Number.isInteger(materialIndex)||materialIndex<0)continue;
   const material=payload.materials?.[materialIndex];
   for(const slot of requested){
-   const channel=slot==='roughness'?1:slot==='metalness'?2:null;
-   const info=channel?material?.pbrMetallicRoughness?.metallicRoughnessTexture:slot==='color'?material?.pbrMetallicRoughness?.baseColorTexture:material?.[slot+'Texture'];
+   const channel=slot==='roughness'?1:slot==='metalness'?2:slot==='occlusion'?0:null,alpha=slot==='alpha'||slot==='cutout';
+   const info=channel===1||channel===2?material?.pbrMetallicRoughness?.metallicRoughnessTexture:slot==='color'||alpha?material?.pbrMetallicRoughness?.baseColorTexture:material?.[slot+'Texture'];
    if(slot!=='color'&&Object.keys(info?.extensions||{}).length)continue;
    const choice=embeddedUVImage(payload,info,imageOptions);
-   if(choice){const label=String(material.name||`Material ${materialIndex+1}`);result.push({materialIndex,...choice,...(channel?{channel}:{}),...(requested.length===1&&slot==='color'?{}:{slot}),label:requested.length===1&&slot==='color'?label:label+' · '+mapLabels[slot]});}
+   if(choice){
+    const details=alpha?alphaReference(choice,slot,material):slot==='occlusion'?{referenceStatus:'Occlusion (R) · raw red channel · strength not applied'}:{};
+    if(!details)continue;
+    const label=String(material.name||`Material ${materialIndex+1}`);result.push({materialIndex,...choice,...details,...(channel!==null?{channel}:{}),...(requested.length===1&&slot==='color'?{}:{slot}),label:requested.length===1&&slot==='color'?label:label+' · '+mapLabels[slot]});}
   }
  }
  return result;
 }
 export async function decodeUVImage(choice){
  if(typeof globalThis.createImageBitmap!=='function')throw Error('Image preview is unavailable');
- const scalar=choice.channel===0||choice.channel===1||choice.channel===2,previewSize=choice.previewSize===512?512:1024;
- const image=await globalThis.createImageBitmap(new Blob([choice.data],{type:choice.mime}),{resizeWidth:previewSize,resizeHeight:previewSize,resizeQuality:'high',imageOrientation:'from-image',...(scalar||choice.linear?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:choice.unpremultiplied?{premultiplyAlpha:'none'}:{})});
- if(!image.width||!image.height||image.width>previewSize||image.height>previewSize){image.close?.();throw Error('Image preview exceeds the display budget');}
+ const alpha=Array.isArray(choice.alphaSize),scalar=alpha||choice.channel===0||choice.channel===1||choice.channel===2,previewSize=choice.previewSize===512?512:1024;
+ const [width,height]=alpha?choice.alphaSize:[previewSize,previewSize];
+ const image=await globalThis.createImageBitmap(new Blob([choice.data],{type:choice.mime}),{resizeWidth:width,resizeHeight:height,resizeQuality:'high',imageOrientation:'from-image',...(scalar||choice.linear?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:choice.unpremultiplied?{premultiplyAlpha:'none'}:{})});
+ if(!image.width||!image.height||image.width>previewSize||image.height>previewSize||(alpha&&(image.width!==width||image.height!==height))){image.close?.();throw Error('Image preview exceeds the display budget');}
  if(!scalar)return image;
  let canvas,ready=false;
  try{
@@ -43,7 +58,13 @@ export async function decodeUVImage(choice){
   canvas.width=image.width;canvas.height=image.height;
   const context=canvas.getContext('2d',{willReadFrequently:true,colorSpace:'srgb'});if(!context)throw Error('Scalar image preview canvas is unavailable');
   context.drawImage(image,0,0);const pixels=context.getImageData(0,0,image.width,image.height);
-  for(let i=0;i<pixels.data.length;i+=4){if(pixels.data[i+3]!==255)throw Error('Scalar image reference requires opaque packed pixels');if(choice.grayscale&&(pixels.data[i]!==pixels.data[i+1]||pixels.data[i]!==pixels.data[i+2]))throw Error('Native scalar preview requires a grayscale image');const value=pixels.data[i+choice.channel];pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;}
+  for(let i=0;i<pixels.data.length;i+=4){
+   const a=pixels.data[i+3];
+   if(!alpha&&a!==255)throw Error('Scalar image reference requires opaque packed pixels');
+   if(choice.grayscale&&(pixels.data[i]!==pixels.data[i+1]||pixels.data[i]!==pixels.data[i+2]))throw Error('Native scalar preview requires a grayscale image');
+   const value=alpha?(choice.cutout?(a/255*choice.cutout.factor>=choice.cutout.cutoff?255:0):a):pixels.data[i+choice.channel];
+   pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;pixels.data[i+3]=255;
+  }
   context.putImageData(pixels,0,0);
   // Keep one canvas image in the existing controller, rather than encode a PNG
   // or allocate a second bitmap. Late/canceled results use the same close hook.

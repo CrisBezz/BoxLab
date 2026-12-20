@@ -198,6 +198,59 @@ try{
  assert.equal(await page.evaluate(()=>__boxlabBridgeState.renderer.shadowMap.enabled),false);
  assert.deepEqual(await save(),savedFinishes,'cutout and ORM previews must not change saved project data');
  console.log('1417 Studio/Solid cutout and ORM PASS: binary openings and AO darkening rendered, packed RGB shares the texture, Clay cleanup and exact Save.',JSON.stringify(pixels));
+ // Follow the same imported sample into the actual UV workspace.
+ const uv=sel=>page.locator('#boxlabUVWorkspace '+sel);
+ const activate=async name=>page.evaluate(name=>{
+  const m=__boxlabObjectManager,row=m.objects.find(o=>o.name.replaceAll('_',' ').endsWith(name));
+  if(!row)throw Error('Missing '+name);m.activate(row.id);
+ },name);
+ // Record the actual reference passed to the UV editor's canvas; do not
+ // sample a separate decoder in parallel or compare anti-aliased UV outlines.
+ await page.evaluate(()=>{
+  const ctx=document.querySelector('#meshHealthUVPreview').getContext('2d'),draw=ctx.drawImage;
+  ctx.drawImage=function(image,...args){
+   if(image.getContext){
+    const c=image.getContext('2d');
+    window.__uvReferencePixels=[[1,1],[8,8],[40,8],[3,40],[48,40]].map(([x,y])=>c.getImageData(Math.floor(x*image.width/64),Math.floor(y*image.height/64),1,1).data[0]);
+   }
+   return draw.call(this,image,...args);
+  };
+ });
+ const enterUV=async name=>{
+  await activate(name);
+  await page.locator('#uvModeBtn').tap();await page.locator('#meshHealthUVOpen').tap();
+  const before=await auditState();
+  await uv('[data-uv="image"]').tap();return before;
+ };
+ const inspect=async (label,status)=>{
+  const chooser=uv('[data-uv="image-source"]');
+  const value=await chooser.locator('option').evaluateAll((q,label)=>q.find(o=>o.textContent.endsWith(label))?.value,label);
+  assert.notEqual(value,undefined,'missing exact image channel '+label);
+  await page.evaluate(()=>window.__uvReferencePixels=null);
+  const already=await chooser.inputValue()===value;
+  if(!already)await chooser.selectOption(value);
+  await page.waitForFunction(({status,already})=>{
+   return document.querySelector('#boxlabUVWorkspace .uv-image-status')?.textContent.startsWith(status)&&(already||window.__uvReferencePixels);
+  },{status,already});
+  return page.evaluate(()=>window.__uvReferencePixels);
+ };
+ const exitUV=async()=>{await uv('[data-uv="done"]').tap();if(await page.locator('#uvModeBtn').getAttribute('aria-pressed')==='true')await page.locator('#uvModeBtn').tap();};
+ const auditState=()=>page.evaluate(()=>({
+  uv:__boxlabObjectManager.objects.filter(o=>o.glbPassthrough?.uvCorners).map(o=>JSON.stringify(o.glbPassthrough.uvCorners)),
+  history:__boxlabHistory.undoStack.length
+ }));
+ const beforeGrille=await enterUV('Cutout grille');
+ assert.deepEqual((await inspect('Texture Alpha','Texture Alpha')).slice(0,3),[235,0,125]);
+ assert.deepEqual((await inspect('Cutout Mask','Cutout Mask')).slice(0,3),[255,0,0]);
+ assert.deepEqual(await auditState(),beforeGrille,'alpha/mask references cannot change UVs or history');
+ await exitUV();
+ const beforePacked=await enterUV('Packed finish');
+ assert.deepEqual((await inspect('Occlusion (R)','Occlusion (R)')).slice(0,3),[25,255,255]);
+ assert.deepEqual((await inspect('Roughness (G)','Roughness (G)')).slice(0,3),[43,43,219]);
+ assert.deepEqual((await inspect('Metalness (B)','Metalness (B)')).slice(0,3),[232,232,30]);
+ assert.deepEqual(await auditState(),beforePacked,'packed references cannot change UVs or history');
+ await exitUV();
+ console.log('1420 UV material inspection PASS: raw alpha and exact cutout pixels, explicit red AO plus green/blue packed channels, unchanged UVs and history.');
  assert.deepEqual(errors,[]);
  console.log('Studio/Solid GLB finishes PASS: three pane styles and three tinted back blocks render on active/inactive bodies. Clay clears overlays, and Save stays byte-identical.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
