@@ -107,6 +107,97 @@ try{
  assert.deepEqual(await pbrView(),pbr);
  assert.deepEqual(await save(),savedPanels,'show/hide of PBR must not change stored scene');
  console.log('1414 Studio PBR PASS: derivative normal scale, one linear G/B texture, sRGB emissive map and factor, Clay cleanup, exact project save.');
+ // Third File fixture: binary perforations, standalone AO, and the shared RGB variant.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabRenderModes?.apply&&globalThis.__boxlabObjectManager?.activeObject?.());
+ const originalCube=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await fileMenu();
+ const [finishChooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('#importMeshBtn').tap()]);
+ const finishes=process.env.BOXLAB_ORM_SPECIMEN||path.join(root,'tests/fixtures/studio-grille-and-finishes-1417.gltf');
+ await finishChooser.setFiles({name:'BoxLab grille and finishes.gltf',mimeType:'model/gltf+json',buffer:await fs.readFile(finishes)});
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===5);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),originalCube);
+ await mode('studio');
+ const finishesView=()=>page.evaluate(()=>{
+  const m=__boxlabObjectManager,r={};__boxlabBridgeState.scene.traverse(b=>{
+   const k=b.userData.kind;if(!['body','boxlab-inactive-body'].includes(k))return;
+   const o=m.objects.find(x=>x.id===(k==='body'?m.activeId:b.userData.objectId));
+   const name=o?.name.replaceAll('_',' ').match(/(?:Cutout grille|Recessed grid|Packed finish|Amber behind grille)$/i)?.[0];
+   const child=b.children.find(c=>c.userData.boxlabUVImagePreview&&c.visible),mat=child?.material;
+   if(!name||!mat)return;
+   r[name]={cutoff:mat.alphaTest,opacity:mat.opacity,blend:mat.transparent,depth:mat.depthWrite,
+    colour:mat.map?.colorSpace??null,ao:mat.aoMap?.colorSpace??null,strength:mat.aoMapIntensity,
+    packed:!!mat.aoMap&&mat.aoMap===mat.roughnessMap&&mat.aoMap===mat.metalnessMap,
+    cue:b.children.some(c=>c.userData.boxlabBackfaceCue&&c.visible),shadow:child.castShadow||b.castShadow};
+  });return r;
+ });
+ const waitFinishes=async()=>{for(let i=0;i<130;i++){const r=await finishesView();if(Object.keys(r).length===4)return r;await page.waitForTimeout(100);}
+  assert.fail('Expected four ready finishes: '+JSON.stringify(await finishesView()));
+ };
+ const finishStudio=await waitFinishes();
+ assert.deepEqual(finishStudio['Cutout grille'],{cutoff:.42,opacity:.8,blend:false,depth:true,colour:'srgb',ao:null,strength:1,packed:false,cue:false,shadow:false});
+ assert.deepEqual([finishStudio['Recessed grid'].ao,finishStudio['Recessed grid'].strength,finishStudio['Recessed grid'].packed],['',1,false]);
+ assert.deepEqual([finishStudio['Packed finish'].ao,finishStudio['Packed finish'].strength,finishStudio['Packed finish'].packed],['',.9,true]);
+ // Render the actual imported surfaces to a test framebuffer with a fixed
+ // frontal view, ambient lighting and known amber backing. Don't infer holes
+ // from material properties alone (black pixels could also be a broken alpha path).
+ const pixels=await page.evaluate(async()=>{
+  const T=await import('three'),{scene,renderer}=__boxlabBridgeState,m=__boxlabObjectManager,imported={};
+  scene.traverse(b=>{
+   const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;
+   const name=id&&m.objects.find(o=>o.id===id)?.name.replaceAll('_',' ').match(/(?:Cutout grille|Recessed grid)$/i)?.[0];
+   const child=b.children.find(c=>c.userData.boxlabUVImagePreview&&c.visible);
+   if(name&&child)imported[name]=child;
+  });
+  const testScene=new T.Scene();testScene.add(new T.AmbientLight(0xffffff,3));
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,10);camera.position.z=3;
+  const backing=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({color:0xff4800}));backing.position.z=-.3;testScene.add(backing);
+  const size=64,target=new T.WebGLRenderTarget(size,size),previous=renderer.getRenderTarget(),results={};
+  function render(geometry,material){
+   const b=new T.Mesh(geometry,material);testScene.add(b);
+   const a=new Uint8Array(size*size*4);renderer.setRenderTarget(target);renderer.render(testScene,camera);
+   renderer.readRenderTargetPixels(target,0,0,size,size,a);testScene.remove(b);return a;
+  }
+  try{
+   for(const [name,source] of Object.entries(imported)){
+    const geometry=source.geometry.clone(),material=source.material.clone();geometry.computeBoundingBox();
+    const bounds=geometry.boundingBox.clone(),centre=bounds.getCenter(new T.Vector3()),extent=bounds.getSize(new T.Vector3());
+    geometry.translate(-centre.x,-centre.y,-centre.z);geometry.scale(2/extent.x,2/extent.y,1);
+    const collected=render(geometry,material);
+    if(name==='Cutout grille'){
+     const byHalf=[{amber:0,blue:0},{amber:0,blue:0}];
+     for(let y=2;y<size-2;y++)for(let x=2;x<size-2;x++){
+      const j=4*(y*size+x),[r,g,b]=collected.subarray(j,j+3),h=byHalf[Number(x>=size/2)];
+      if(r>140&&g<120&&b<20)h.amber++;
+      if(b>r*1.2&&b>75)h.blue++;
+     }
+     results.grille=byHalf;
+    }else{
+     material.aoMapIntensity=0;const noAO=render(geometry,material);
+     let dark=0,unchanged=0;
+     for(let y=2;y<size-2;y++)for(let x=2;x<size-2;x++){
+      const j=4*(y*size+x),delta=noAO[j]-collected[j];if(delta>16)dark++;if(Math.abs(delta)<=2)unchanged++;
+     }
+     results.ao={dark,unchanged};
+    }
+    material.dispose();geometry.dispose();
+   }
+  }finally{renderer.setRenderTarget(previous);target.dispose();backing.material.dispose();backing.geometry.dispose();}
+  return results;
+ });
+ assert(pixels.grille.every(h=>h.amber>150&&h.blue>120),JSON.stringify(pixels));
+ assert(pixels.ao.dark>200&&pixels.ao.unchanged>600,JSON.stringify(pixels));
+ const savedFinishes=await save();
+ await mode('clay');assert.deepEqual(await finishesView(),{});
+ await mode('solid');const finishSolid=await waitFinishes();
+ for(const name of Object.keys(finishStudio)){
+  const {shadow:studioShadow,...studioFields}=finishStudio[name],{shadow:solidShadow,...solidFields}=finishSolid[name];
+  assert.deepEqual(solidFields,studioFields);
+  if(name==='Cutout grille')assert(!solidShadow&&!studioShadow);
+ }
+ assert.equal(await page.evaluate(()=>__boxlabBridgeState.renderer.shadowMap.enabled),false);
+ assert.deepEqual(await save(),savedFinishes,'cutout and ORM previews must not change saved project data');
+ console.log('1417 Studio/Solid cutout and ORM PASS: binary openings and AO darkening rendered, packed RGB shares the texture, Clay cleanup and exact Save.',JSON.stringify(pixels));
  assert.deepEqual(errors,[]);
  console.log('Studio/Solid GLB finishes PASS: three pane styles and three tinted back blocks render on active/inactive bodies. Clay clears overlays, and Save stays byte-identical.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

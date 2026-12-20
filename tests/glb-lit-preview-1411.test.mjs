@@ -53,11 +53,27 @@ test('1410/1411 embedded PNG uses straight texture alpha only for BLEND; opaque 
 });
 test('1411 opt-in path refuses unsupported and stale sources; disposal releases budget and never installs late images',async()=>{
  for(const modify of [
-  p=>{p.materials[0].alphaMode='MASK';},p=>{p.materials[0].extensions={KHR_materials_transmission:{}};},
+  p=>{p.materials[0].alphaMode='MASK';p.materials[0].alphaCutoff=-.1;},p=>{p.materials[0].extensions={KHR_materials_transmission:{}};},
   p=>{p.materials[0].normalTexture={index:0,texCoord:1};},p=>{p.faceMaterialIndices[0]=-1;},p=>{p.uvTopologySignature='stale';}
  ]){const o=fixture();modify(o.payload);const f=surface(o);assert.equal(f.overlay,null);assert.equal(f.body.material,f.original);}
  const o=fixture();assert.equal(uvImageMaterialSource(o.payload),null);assert.equal(uvImageSurfaceSource(o.payload),null);assert.equal(surface(o,false).overlay,null);
  const held=Array.from({length:4},()=>surface(o));assert(held.every(f=>f.overlay));assert.equal(surface(o).overlay,null);
  held.forEach(f=>f.dispose());
  let finish,closed=0;const f=surface(o,true,()=>new Promise(r=>{finish=r;}));await tick();f.dispose();finish({close(){closed++;}});await tick();assert.equal(closed,1);assert.equal(f.body.material,f.original);
+});
+test('1415 glTF cutouts use authored texture × factor alpha, an opaque depth pass, and clean up hidden cues',async()=>{
+ for(const {mapped,cutoff,expected} of [{mapped:true,expected:.5},{mapped:true,cutoff:.33,expected:.33},{mapped:false,cutoff:1.1,expected:1.1},{mapped:true,cutoff:0,expected:0}]){
+  const o=fixture('MASK',mapped);if(cutoff!==undefined)o.payload.materials[0].alphaCutoff=cutoff;
+  let choice;const f=surface(o,true,async c=>{choice=c;return {close(){}};});
+  try{
+   await tick();assert(f.overlay.visible);const m=f.overlay.material;
+   assert.deepEqual([m.alphaTest,m.opacity,m.transparent,m.depthWrite],[expected,expected>0?.75:1,false,true]);
+   assert.equal(!!m.map,mapped);
+   if(mapped)assert.equal(!!choice.ignoreColourAlpha,expected===0);
+   assert.equal(f.body.castShadow,expected===0);assert.equal(f.overlay.castShadow,expected===0);assert.equal(f.cue.visible,expected===0);
+  }finally{f.dispose();}
+  assert.equal(f.body.material,f.original);assert(f.body.castShadow&&f.cue.visible);
+ }
+ const o=fixture('MASK');o.payload.uvTopologySignature='stale';
+ assert.equal(surface(o,true,()=>assert.fail('stale UV must refuse')).overlay,null);
 });

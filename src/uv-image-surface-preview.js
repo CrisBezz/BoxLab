@@ -34,7 +34,7 @@ export function uvImageSurfaceSource(payload,imageOptions){
 }
 // Studio/Solid preview only. Export and imported paint use their existing
 // independent material policies. Same UV0 provenance and sampler on every map.
-function glbLitTexture(payload,info,{blend=false,auxiliary=false,maxBytes}={}){
+function glbLitTexture(payload,info,{alpha=false,blend=false,auxiliary=false,maxBytes}={}){
  if(!info||Object.keys(info.extensions||{}).length)return null;
  const choice=embeddedUVImage(payload,info,{...(maxBytes?{maxBytes}:{})});if(!choice)return null;
  const texture=payload.textures[info.index];
@@ -47,37 +47,43 @@ function glbLitTexture(payload,info,{blend=false,auxiliary=false,maxBytes}={}){
   if(v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||
      [v.getUint32(16),v.getUint32(20)].some(n=>n<1||n>2048)||
      a[24]!==8||!(blend?[6]:[2,6]).includes(a[25])||a[28]!==0)return null;
- }else if(blend||auxiliary)return null;
- return {sampler,choice:{...choice,unpremultiplied:true,...(!blend&&choice.mime==='image/png'?{ignoreColourAlpha:true}:{})}};
+ }else if(alpha||auxiliary)return null;
+ return {sampler,choice:{...choice,unpremultiplied:true,...(!alpha&&choice.mime==='image/png'?{ignoreColourAlpha:true}:{})}};
 }
 function glbLitSurfaceSource(payload){
  if(payload?.source!=='glb'||payload.version!==1||!Array.isArray(payload.materialIndices))return null;
  const ids=new Set(payload.materialIndices);if(ids.size!==1)return null;
  const [id]=ids,material=Number.isInteger(id)&&id>=0?payload.materials?.[id]:null;
  if(!material||Object.keys(material.extensions||{}).length||
-    Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','normalTexture','emissiveTexture','emissiveFactor','extensions','extras'].includes(k))||
+    Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','normalTexture','occlusionTexture','emissiveTexture','emissiveFactor','extensions','extras'].includes(k))||
     payload.vertexColorCorners?.some(Boolean)||payload.faceMaterialIndices?.some(i=>i!==id))return null;
  const pbr=material.pbrMetallicRoughness||{},factor=pbr.baseColorFactor??[1,1,1,1],mode=material.alphaMode??'OPAQUE';
  const roughness=pbr.roughnessFactor??1,metalness=pbr.metallicFactor??1,unit=n=>Number.isFinite(n)&&n>=0&&n<=1;
  const emissive=material.emissiveFactor??[0,0,0],normal=material.normalTexture?.scale??1;
- if(!['OPAQUE','BLEND'].includes(mode)||!Array.isArray(factor)||factor.length!==4||!factor.every(unit)||
+ const cutoff=mode==='MASK'?(material.alphaCutoff??.5):0,ao=material.occlusionTexture?.strength??1;
+ if(!['OPAQUE','BLEND','MASK'].includes(mode)||!Number.isFinite(cutoff)||cutoff<0||!unit(ao)||!Array.isArray(factor)||factor.length!==4||!factor.every(unit)||
     ![roughness,metalness].every(unit)||!Array.isArray(emissive)||emissive.length!==3||!emissive.every(unit)||
     !Number.isFinite(normal)||normal<0||normal>8||
     Object.keys(pbr).some(k=>!['baseColorFactor','baseColorTexture','roughnessFactor','metallicFactor','metallicRoughnessTexture','extras'].includes(k)))return null;
- const blend=mode==='BLEND',base={factor,roughness,metalness,blend,opacity:blend?factor[3]:1,doubleSided:material.doubleSided===true};
- const info=pbr.baseColorTexture,colour=info===undefined?null:glbLitTexture(payload,info,{blend});
+ const blend=mode==='BLEND',alpha=blend||cutoff>0,base={factor,roughness,metalness,blend,cutoff,ao,opacity:alpha?factor[3]:1,doubleSided:material.doubleSided===true};
+ const info=pbr.baseColorTexture,colour=info===undefined?null:glbLitTexture(payload,info,{alpha,blend});
  if(info!==undefined&&!colour)return null;
  const maps={};
- for(const [slot,source] of [['normal',material.normalTexture],['packed',pbr.metallicRoughnessTexture],['emissive',material.emissiveTexture]]){
+ for(const [slot,source] of [['normal',material.normalTexture],['packed',pbr.metallicRoughnessTexture],['occlusion',material.occlusionTexture],['emissive',material.emissiveTexture]]){
   if(source===undefined)continue;
   // The viewport triangulation does not restore custom authored tangents.
   if(slot==='normal'&&(payload.tangentCorners?.some(Boolean)||payload.originalTopology?.attributes?.some(a=>a?.TANGENT!==undefined)))return null;
   const map=glbLitTexture(payload,source,{auxiliary:true,maxBytes:4*1024*1024});if(!map)return null;
   maps[slot]={...map,choice:{...map.choice,...(slot!=='emissive'?{linear:true}:{}),previewSize:512}};
  }
+ // Reuse one allocation only when both linear UV0 slots use the same bytes
+ // and effective sampler. Separate samplers must remain independently editable by Three.
+ const sameSampler=(a,b)=>Object.entries({wrapS:10497,wrapT:10497,magFilter:9729,minFilter:9987}).every(([k,d])=>(a[k]??d)===(b[k]??d));
+ const sharedORM=!!(maps.occlusion&&maps.packed&&maps.occlusion.choice.data===maps.packed.choice.data&&sameSampler(maps.occlusion.sampler,maps.packed.sampler));
+ if(sharedORM)delete maps.occlusion;
  const encoded=new Set([...(colour?[colour.choice.data]:[]),...Object.values(maps).map(m=>m.choice.data)]);
  if([...encoded].reduce((n,d)=>n+d.length,0)>8*1024*1024)return null;
- return {...base,...colour,maps,normal,emissive,solid:!colour&&!Object.keys(maps).length};
+ return {...base,...colour,maps,sharedORM,normal,emissive,solid:!colour&&!Object.keys(maps).length};
 }
 // Preserve four colour surfaces. Lightweight map-only surfaces share the same
 // original worst-case totals: 15M decoded pixels, 80k UV corners and 32MiB sources.
@@ -128,12 +134,15 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
   material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replace('diffuseColor *= sampledDiffuseColor;','diffuseColor.rgb *= sampledDiffuseColor.rgb;'));};
   material.customProgramCacheKey=()=> 'boxlab-native-opacity-1028';
  }
+ function muteUnmaskedSurfaces(){
+  overlay.castShadow=false;body.castShadow=false;
+  body.userData.boxlabNativeOpacityOwner=overlay.uuid;
+  for(const child of body.children)if(child.userData?.boxlabBackfaceCue&&!backfaces.has(child)){backfaces.set(child,child.visible);child.visible=false;}
+ }
  function opacityMode(material,value){
   // Opted-in colour alpha keeps Three's original RGBA path.
   if(native&&!single.colourAlpha)ignoreNativeColourAlpha(material);
-  material.opacity=value;material.transparent=true;material.depthWrite=false;overlay.castShadow=false;body.castShadow=false;
-  body.userData.boxlabNativeOpacityOwner=overlay.uuid;
-  for(const child of body.children)if(child.userData?.boxlabBackfaceCue&&!backfaces.has(child)){backfaces.set(child,child.visible);child.visible=false;}
+  material.opacity=value;material.transparent=true;material.depthWrite=false;muteUnmaskedSurfaces();
  }
  function makeTexture(image,source,colour){
   const texture=new THREE.Texture(image);textures.push(texture);texture.flipY=false;texture.colorSpace=colour?THREE.SRGBColorSpace:THREE.NoColorSpace;
@@ -188,13 +197,23 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
      material.normalScale.set(single.normal,-single.normal);
     }else if(slot==='packed'){
      material.roughnessMap=texture;material.metalnessMap=texture;
+     if(single.sharedORM){material.aoMap=texture;material.aoMapIntensity=single.ao;}
      if(single.metalness>0){
       let scene=body;while(scene&&!scene.isScene)scene=scene.parent;
       if(!scene?.environment){try{environment??=environmentPool.acquire(renderer);material.envMap=environment?.texture||null;}catch{/* Direct-light fallback. */}}
      }
-    }else material.emissiveMap=texture;
+    }else if(slot==='occlusion'){material.aoMap=texture;material.aoMapIntensity=single.ao;}
+    else material.emissiveMap=texture;
    }
-   if(!disposed){if(single.blend)opacityMode(material,single.opacity);material.needsUpdate=true;}
+   if(!disposed){
+    if(single.blend)opacityMode(material,single.opacity);
+    else if(single.cutoff>0){
+     // Three multiplies texture and factor alpha before alphaTest. Survivors
+     // are opaque and depth-writing. Do not show an unmasked cue or shadow.
+     material.opacity=single.opacity;material.alphaTest=single.cutoff;muteUnmaskedSurfaces();
+    }
+    material.needsUpdate=true;
+   }
   }
   if(!disposed&&!single?.standalone){overlay.visible=true;body.material=hiddenMaterial;perf?.stage?.('texture-display',displayStart);}
   // Colour becomes visible first. Unsupported/failed auxiliaries keep it intact.

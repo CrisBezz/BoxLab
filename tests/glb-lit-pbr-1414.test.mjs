@@ -44,7 +44,7 @@ test('1414 stale UV, alternate UV, transformed maps or authored tangents cannot 
   p=>{p.uvTopologySignature='stale';},p=>{p.materials[0].normalTexture.texCoord=1;},
   p=>{p.originalTopology={attributes:[{TANGENT:5}]};},
   p=>{p.materials[0].emissiveTexture.extensions={KHR_texture_transform:{offset:[.3,.1]}};},
-  p=>{p.materials[0].occlusionTexture={index:0};}
+  p=>{p.materials[0].occlusionTexture={index:0,texCoord:1};}
  ]){const o=fixture();patch(o.payload);const f=launch(o,()=>assert.fail('guard before decode'));assert.equal(f.overlay,null);assert.equal(f.body.material,f.original);}
 });
 test('1414 a failed or canceled auxiliary decode keeps the original body; packed texture is never double closed',async()=>{
@@ -53,4 +53,34 @@ test('1414 a failed or canceled auxiliary decode keeps the original body; packed
  await tick();assert.equal(failed.body.children.length,0);assert.equal(failed.body.material,failed.original);assert.equal(first.closed,1);assert.equal(calls,2);
  let resolve;const late=launch(o,()=>new Promise(r=>{resolve=r;}));await tick();assert.equal(late.overlay.visible,false);late.dispose();
  const bitmap={closed:0,close(){this.closed++;}};resolve(bitmap);await tick();assert.equal(bitmap.closed,1);assert.equal(late.body.material,late.original);
+});
+test('1416 standalone occlusion uses linear red with the glTF strength and refuses invalid UVs',async()=>{
+ const o=fixture(),mat=o.payload.materials[0];
+ delete mat.normalTexture;delete mat.pbrMetallicRoughness.metallicRoughnessTexture;delete mat.emissiveTexture;
+ mat.occlusionTexture={index:0,strength:.65};
+ const calls=[];const f=launch(o,async c=>{calls.push(c);return {close(){}};});
+ try{
+  await tick();assert(f.overlay.visible);const m=f.overlay.material;
+  assert.equal(m.aoMap.channel,0);assert.equal(m.aoMap.colorSpace,THREE.NoColorSpace);assert.equal(m.aoMapIntensity,.65);
+  assert.equal(m.roughnessMap,null);assert.equal(m.map,null);assert.equal(calls.length,1);assert(calls[0].linear);
+ }finally{f.dispose();}
+ for(const info of [{index:0,strength:-.1},{index:0,texCoord:1},{index:0,extensions:{KHR_texture_transform:{offset:[.5,.2]}}}]){
+  mat.occlusionTexture=info;assert.equal(launch(o,()=>assert.fail('guard before decode')).overlay,null);
+ }
+});
+test('1417 coalesces matching UV0 ORM but respects differing samplers and disposes each bitmap once',async()=>{
+ for(const shares of [true,false]){
+  const o=fixture();o.payload.textures[3]={source:1,sampler:shares?1:undefined};
+  o.payload.samplers[1]={wrapS:33071,wrapT:10497,magFilter:9728,minFilter:9987};
+  o.payload.materials[0].occlusionTexture={index:3,strength:0};
+  const images=[];const f=launch(o,async c=>{const bmp={closed:0,close(){this.closed++;}};images.push([c,bmp]);return bmp;});
+  let disposals=0;
+  try{
+   await tick();assert(f.overlay.visible);const m=f.overlay.material;
+   assert.equal(m.aoMap===m.roughnessMap,shares);assert.equal(m.metalnessMap,m.roughnessMap);
+   assert.equal(m.aoMapIntensity,0);assert.equal(images.filter(([c])=>c.imageIndex===1).length,shares?1:2);
+   m.aoMap.addEventListener('dispose',()=>disposals++);
+  }finally{f.dispose();f.dispose();}
+  assert.equal(disposals,1);assert(images.every(([,b])=>b.closed===1));
+ }
 });
