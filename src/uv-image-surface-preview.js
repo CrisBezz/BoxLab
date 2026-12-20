@@ -2,7 +2,7 @@ import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
 import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1033';
 import * as THREE from 'three';
-import {importedUVImageChoices,decodeUVImage} from './uv-image-preview.js?v=0.36.18.1032';
+import {importedUVImageChoices,embeddedUVImage,decodeUVImage} from './uv-image-preview.js?v=0.36.18.1032';
 // Keep native alpha policy at the surface boundary, outside shared UV/GLB decoding.
 export async function decodeSurfaceImage(choice){
  const perf=globalThis.__boxlabPerformance,decodeStart=perf?.start();
@@ -32,25 +32,11 @@ export function uvImageSurfaceSource(payload,imageOptions){
  if(!sampler||![33071,33648,10497].includes(sampler.wrapS??10497)||![33071,33648,10497].includes(sampler.wrapT??10497)||![9728,9729].includes(sampler.magFilter??9729)||![9728,9729,9984,9985,9986,9987].includes(sampler.minFilter??9987))return null;
  return {choice,factor,sampler,doubleSided:material.doubleSided===true};
 }
-// Studio/Solid preview only. Keep the opaque UV Image inspection, export
-// eligibility and imported paint baseline independent of view materials.
-function glbLitSurfaceSource(payload){
- if(payload?.source!=='glb'||payload.version!==1||!Array.isArray(payload.materialIndices))return null;
- const ids=new Set(payload.materialIndices);if(ids.size!==1)return null;
- const [id]=ids,material=Number.isInteger(id)&&id>=0?payload.materials?.[id]:null;
- if(!material||Object.keys(material.extensions||{}).length||
-    Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','extensions','extras'].includes(k))||
-    payload.vertexColorCorners?.some(Boolean)||payload.faceMaterialIndices?.some(i=>i!==id))return null;
- const pbr=material.pbrMetallicRoughness||{},factor=pbr.baseColorFactor??[1,1,1,1],mode=material.alphaMode??'OPAQUE';
- const roughness=pbr.roughnessFactor??1,metalness=pbr.metallicFactor??1,unit=n=>Number.isFinite(n)&&n>=0&&n<=1;
- if(!['OPAQUE','BLEND'].includes(mode)||!Array.isArray(factor)||factor.length!==4||!factor.every(unit)||
-    ![roughness,metalness].every(unit)||
-    Object.keys(pbr).some(k=>!['baseColorFactor','baseColorTexture','roughnessFactor','metallicFactor','extras'].includes(k)))return null;
- const blend=mode==='BLEND',base={factor,roughness,metalness,blend,opacity:blend?factor[3]:1,doubleSided:material.doubleSided===true};
- const info=pbr.baseColorTexture;
- if(info===undefined)return {...base,solid:true};
+// Studio/Solid preview only. Export and imported paint use their existing
+// independent material policies. Same UV0 provenance and sampler on every map.
+function glbLitTexture(payload,info,{blend=false,auxiliary=false,maxBytes}={}){
  if(!info||Object.keys(info.extensions||{}).length)return null;
- const choice=importedUVImageChoices(payload).find(c=>c.materialIndex===id);if(!choice)return null;
+ const choice=embeddedUVImage(payload,info,{...(maxBytes?{maxBytes}:{})});if(!choice)return null;
  const texture=payload.textures[info.index];
  const sampler=texture.sampler===undefined?{}:Number.isInteger(texture.sampler)&&texture.sampler>=0?payload.samplers?.[texture.sampler]:null;
  if(!sampler||![33071,33648,10497].includes(sampler.wrapS??10497)||![33071,33648,10497].includes(sampler.wrapT??10497)||
@@ -61,8 +47,37 @@ function glbLitSurfaceSource(payload){
   if(v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||
      [v.getUint32(16),v.getUint32(20)].some(n=>n<1||n>2048)||
      a[24]!==8||!(blend?[6]:[2,6]).includes(a[25])||a[28]!==0)return null;
- }else if(blend)return null;
- return {...base,sampler,choice:{...choice,unpremultiplied:true,...(!blend&&choice.mime==='image/png'?{ignoreColourAlpha:true}:{})}};
+ }else if(blend||auxiliary)return null;
+ return {sampler,choice:{...choice,unpremultiplied:true,...(!blend&&choice.mime==='image/png'?{ignoreColourAlpha:true}:{})}};
+}
+function glbLitSurfaceSource(payload){
+ if(payload?.source!=='glb'||payload.version!==1||!Array.isArray(payload.materialIndices))return null;
+ const ids=new Set(payload.materialIndices);if(ids.size!==1)return null;
+ const [id]=ids,material=Number.isInteger(id)&&id>=0?payload.materials?.[id]:null;
+ if(!material||Object.keys(material.extensions||{}).length||
+    Object.keys(material).some(k=>!['name','pbrMetallicRoughness','alphaMode','alphaCutoff','doubleSided','normalTexture','emissiveTexture','emissiveFactor','extensions','extras'].includes(k))||
+    payload.vertexColorCorners?.some(Boolean)||payload.faceMaterialIndices?.some(i=>i!==id))return null;
+ const pbr=material.pbrMetallicRoughness||{},factor=pbr.baseColorFactor??[1,1,1,1],mode=material.alphaMode??'OPAQUE';
+ const roughness=pbr.roughnessFactor??1,metalness=pbr.metallicFactor??1,unit=n=>Number.isFinite(n)&&n>=0&&n<=1;
+ const emissive=material.emissiveFactor??[0,0,0],normal=material.normalTexture?.scale??1;
+ if(!['OPAQUE','BLEND'].includes(mode)||!Array.isArray(factor)||factor.length!==4||!factor.every(unit)||
+    ![roughness,metalness].every(unit)||!Array.isArray(emissive)||emissive.length!==3||!emissive.every(unit)||
+    !Number.isFinite(normal)||normal<0||normal>8||
+    Object.keys(pbr).some(k=>!['baseColorFactor','baseColorTexture','roughnessFactor','metallicFactor','metallicRoughnessTexture','extras'].includes(k)))return null;
+ const blend=mode==='BLEND',base={factor,roughness,metalness,blend,opacity:blend?factor[3]:1,doubleSided:material.doubleSided===true};
+ const info=pbr.baseColorTexture,colour=info===undefined?null:glbLitTexture(payload,info,{blend});
+ if(info!==undefined&&!colour)return null;
+ const maps={};
+ for(const [slot,source] of [['normal',material.normalTexture],['packed',pbr.metallicRoughnessTexture],['emissive',material.emissiveTexture]]){
+  if(source===undefined)continue;
+  // The viewport triangulation does not restore custom authored tangents.
+  if(slot==='normal'&&(payload.tangentCorners?.some(Boolean)||payload.originalTopology?.attributes?.some(a=>a?.TANGENT!==undefined)))return null;
+  const map=glbLitTexture(payload,source,{auxiliary:true,maxBytes:4*1024*1024});if(!map)return null;
+  maps[slot]={...map,choice:{...map.choice,...(slot!=='emissive'?{linear:true}:{}),previewSize:512}};
+ }
+ const encoded=new Set([...(colour?[colour.choice.data]:[]),...Object.values(maps).map(m=>m.choice.data)]);
+ if([...encoded].reduce((n,d)=>n+d.length,0)>8*1024*1024)return null;
+ return {...base,...colour,maps,normal,emissive,solid:!colour&&!Object.keys(maps).length};
 }
 // Preserve four colour surfaces. Lightweight map-only surfaces share the same
 // original worst-case totals: 15M decoded pixels, 80k UV corners and 32MiB sources.
@@ -96,7 +111,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
  const disposeGeometry=()=>{if(!borrowed)geometry?.dispose();};
  if(!geometry?.getAttribute('position')?.count){disposeGeometry();return null;}
  const nativeMaps=native&&lit&&!single.unlit?nomadPBRSurfaceSources(payload,single):{};
- const bounded=native||glb,reservation=bounded?nativeReservation(single,payload,nativeMaps):null;
+ const bounded=native||glb,reservation=bounded?nativeReservation(single,payload,glb?single.maps:nativeMaps):null;
  if(bounded&&!reservation){disposeGeometry();return null;}
  const ordered=multiple?geometry.userData.boxlabFaceMaterials?.map(id=>sources[ids.indexOf(id)]):sources;
  if(!ordered?.length||ordered.some(s=>!s)){disposeGeometry();return null;}
@@ -155,8 +170,31 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
    }
    if(native&&lit&&!source.standalone&&source.opacityPreview&&!source.colourAlpha)ignoreNativeColourAlpha(material);
    material.color.fromArray(source.factor);material.side=source.doubleSided?THREE.DoubleSide:THREE.FrontSide;material.toneMapped=material.isMeshStandardMaterial===true;material.needsUpdate=true;
-   if(glb&&source.blend)opacityMode(material,source.opacity);
    if(native&&lit&&!source.standalone&&material.isMeshStandardMaterial&&source.opacityPreview&&(source.opacity<1||source.colourAlpha))opacityMode(material,source.opacity);
+  }
+  if(glb){
+   const material=materials[0];
+   material.emissive.fromArray(single.emissive);
+   // Complete the supported GLB material before replacing the base silhouette.
+   // Three reads G and B from one linear texture; no source-channel conversion.
+   for(const [slot,source] of Object.entries(single.maps)){
+    if(disposed)return;
+    const image=await decode(source.choice);if(disposed){image?.close?.();return;}
+    if(!image){dispose();return;}
+    images.push(image);const texture=makeTexture(image,source,slot==='emissive');
+    if(slot==='normal'){
+     material.normalMap=texture;
+     // Match GLTFLoader's derivative-tangent case (preview geometry has no tangents).
+     material.normalScale.set(single.normal,-single.normal);
+    }else if(slot==='packed'){
+     material.roughnessMap=texture;material.metalnessMap=texture;
+     if(single.metalness>0){
+      let scene=body;while(scene&&!scene.isScene)scene=scene.parent;
+      if(!scene?.environment){try{environment??=environmentPool.acquire(renderer);material.envMap=environment?.texture||null;}catch{/* Direct-light fallback. */}}
+     }
+    }else material.emissiveMap=texture;
+   }
+   if(!disposed){if(single.blend)opacityMode(material,single.opacity);material.needsUpdate=true;}
   }
   if(!disposed&&!single?.standalone){overlay.visible=true;body.material=hiddenMaterial;perf?.stage?.('texture-display',displayStart);}
   // Colour becomes visible first. Unsupported/failed auxiliaries keep it intact.

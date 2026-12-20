@@ -54,7 +54,7 @@ test('1410/1411 embedded PNG uses straight texture alpha only for BLEND; opaque 
 test('1411 opt-in path refuses unsupported and stale sources; disposal releases budget and never installs late images',async()=>{
  for(const modify of [
   p=>{p.materials[0].alphaMode='MASK';},p=>{p.materials[0].extensions={KHR_materials_transmission:{}};},
-  p=>{p.materials[0].normalTexture={index:0};},p=>{p.faceMaterialIndices[0]=-1;},p=>{p.uvTopologySignature='stale';}
+  p=>{p.materials[0].normalTexture={index:0,texCoord:1};},p=>{p.faceMaterialIndices[0]=-1;},p=>{p.uvTopologySignature='stale';}
  ]){const o=fixture();modify(o.payload);const f=surface(o);assert.equal(f.overlay,null);assert.equal(f.body.material,f.original);}
  const o=fixture();assert.equal(uvImageMaterialSource(o.payload),null);assert.equal(uvImageSurfaceSource(o.payload),null);assert.equal(surface(o,false).overlay,null);
  const held=Array.from({length:4},()=>surface(o));assert(held.every(f=>f.overlay));assert.equal(surface(o).overlay,null);
