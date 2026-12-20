@@ -49,8 +49,7 @@ try{
   if(!await page.locator('#viewModes').evaluate(n=>n.open))await page.locator('#viewModes > summary').tap();
   await page.locator('#viewportRenderLooks [data-render="'+name+'"]').tap();
  };
- await mode('studio');
- await page.waitForFunction(()=>{
+ const waitStudio=()=>page.waitForFunction(()=>{
   const m=__boxlabObjectManager,seen={};__boxlabBridgeState.scene.traverse(b=>{
    const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;
    const name=id&&m.objects.find(o=>o.id===id)?.name.replaceAll('_',' '),o=b.children.find(c=>c.userData.boxlabUVImagePreview&&c.visible);
@@ -61,11 +60,13 @@ try{
    if(name.endsWith('Sage liner'))seen.liner=!!o.material.aoMap&&!o.material.roughnessMap;
   });return seen.cut&&seen.glass&&seen.trim&&seen.liner;
  });
+ await mode('studio');await waitStudio();
  if(process.env.BOXLAB_SHADE_BAY_STEP_LOG)console.log('Shade Bay: Studio materials');
  await openMenu();
  await page.locator('#exportFormat [data-export-format="glb"]').tap();
  await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
  const glb=await download('#exportAsBtn');
+ await page.locator('#exportDestinationNote').filter({hasText:/kept imported GLB\/glTF finishes on 8 objects \(3 with texture maps\)/}).waitFor({state:'attached'});
  assert.equal(glb.toString('ascii',0,4),'glTF');
  const j=glb.readUInt32LE(12),g=JSON.parse(glb.subarray(20,20+j).toString()),bin=glb.subarray(28+j);
  const normalize=name=>name.replaceAll('_',' ').toLowerCase();
@@ -84,6 +85,15 @@ try{
  assert.deepEqual(await resave(),saved,'GLB export and Studio display leave the complete project unchanged');
 
  if(process.env.BOXLAB_SHADE_BAY_STEP_LOG)console.log('Shade Bay: Base GLB');
+ let blockedGLB=0;const countBlockedGLB=()=>blockedGLB++;page.on('download',countBlockedGLB);
+ await openMenu();
+ await page.locator('#exportGeometry [data-export-geometry="subd"]').tap();
+ await page.locator('#exportAsBtn').tap();
+ await page.locator('#exportDestinationNote').filter({hasText:/Perforated.*texture maps|Soffit.*texture maps|matching Base UVs.*texture maps/i}).waitFor({state:'attached'});
+ assert.equal(blockedGLB,0);page.off('download',countBlockedGLB);await openMenu();
+ await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
+ assert.deepEqual(await resave(),saved);
+
  let refused=0;const onDownload=()=>refused++;page.on('download',onDownload);
  await openMenu();await page.locator('#exportShareBtn').tap();
  await page.waitForFunction(()=>!document.querySelector('#exportShareBtn').disabled&&!document.querySelector('#exportDestinationNote').textContent.includes('building scene'));
@@ -109,6 +119,32 @@ try{
  assert.match(note,/AO\) maps not included for.*Packed.*Sage.*GLB/i);
  assert.deepEqual(await resave(),hiddenSaved,'NOM export is nonmutating; hidden screen stays editable');
  await restore(saved);assert.deepEqual(await scene(),original);
+ // Reopen the actual first GLB download through File in a fresh session.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+ const newCube=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await openMenu();
+ await page.locator('#keepImportScale').check();
+ await importFile('Shade Bay returned.glb',glb);
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===9);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),newCube);
+ const returned=await scene();const bounds=rows=>[0,1,2].map(axis=>{
+  const xyz=rows.flatMap(r=>r[2].map(v=>v[axis]));return Math.max(...xyz)-Math.min(...xyz);
+ });
+ const dim=bounds(returned);assert.equal(returned.length,8);
+ const sourceDimensions=[0,1,2].map(axis=>{
+  const extents=source.nodes.flatMap(node=>{
+   const a=source.accessors[source.meshes[node.mesh].primitives[0].attributes.POSITION];
+   return [a.min[axis],a.max[axis]].map(v=>v*(node.scale?.[axis]??1)+(node.translation?.[axis]??0));
+  });return Math.max(...extents)-Math.min(...extents);
+ });
+ assert.ok(dim.every((n,axis)=>Math.abs(n-sourceDimensions[axis])<.0001),JSON.stringify({dim,sourceDimensions}));
+ const midpoint=row=>row[2].reduce((sum,v)=>sum+v[0],0)/row[2].length;
+ const postL=returned.find(r=>normalize(r[0]).endsWith('left post')),postR=returned.find(r=>normalize(r[0]).endsWith('right post'));
+ assert.ok(Math.abs(midpoint(postR)-midpoint(postL)-3.88)<.0001);
+ await mode('studio');await waitStudio();
+ console.log('1430 Shade Bay GLB return PASS: mapped Evaluated export refused without a download, eight parts reopened with source dimensions and viewport materials.');
  assert.deepEqual(errors,[]);
  console.log('1427 Shade Bay handoff PASS: eight-part Studio + Save/Open, exact GLB cutout/glass/AO/JPEG, named NOM refusal, seven-part NOM with retained tint and named AO omissions.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
