@@ -61,7 +61,7 @@ try{
  const download=async button=>{
   await openMenu();
   const [file]=await Promise.all([page.waitForEvent('download'),page.locator(button).tap()]);
-  assert.match(file.suggestedFilename(),button==='#projectSaveBasicBtn'?/\.boxlab$/:/\.nom$/);
+  assert.match(file.suggestedFilename(),button==='#projectSaveBasicBtn'?/\.boxlab$/:button==='#exportAsBtn'?/\.glb$/:/\.nom$/);
   return fs.readFile(await file.path());
  };
  const saved=await download('#projectSaveBasicBtn');
@@ -336,6 +336,35 @@ try{
  assertPattern(await download('#exportShareBtn'));
  await page.locator('#exportDestinationNote').filter({hasText:/1 with colour texture transparency/}).waitFor();
  assert.deepEqual(await download('#projectSaveBasicBtn'),nativePatternProject,'native re-export leaves the project exact');
+ // Export the re-opened native project using the regular File GLB button.
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+ await openMenu();
+ await page.locator('#exportFormat [data-export-format="glb"]').tap();
+ await page.locator('#exportGeometry [data-export-geometry="subd"]').tap();
+ await page.locator('#exportAsBtn').tap();
+ await page.locator('#exportDestinationNote').filter({hasText:/Export failed.*GLB needs matching Base UVs/}).waitFor({state:'attached'});
+ await openMenu();
+ assert(await page.locator('#exportDestinationNote').isVisible());
+ await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
+ const patternGLB=await download('#exportAsBtn');
+ await page.locator('#exportDestinationNote').filter({hasText:/kept Nomad finishes on 2 objects/}).waitFor({state:'attached'});
+ await openMenu();
+ assert(await page.locator('#exportDestinationNote').isVisible());
+ const jsonSize=patternGLB.readUInt32LE(12),jsonGLB=JSON.parse(patternGLB.subarray(20,20+jsonSize).toString()),binGLB=patternGLB.subarray(28+jsonSize);
+ const paneNode=jsonGLB.nodes.find(n=>/Patterned[_ ]pane$/i.test(n.name)),amberNode=jsonGLB.nodes.find(n=>/Amber[_ ]marker$/i.test(n.name));
+ const paneMesh=jsonGLB.meshes[paneNode.mesh],amberMesh=jsonGLB.meshes[amberNode.mesh];
+ const glbMaterial=(mesh)=>jsonGLB.materials[mesh.primitives[0].material];
+ const pngGLB=jsonGLB.images[jsonGLB.textures[glbMaterial(paneMesh).pbrMetallicRoughness.baseColorTexture.index].source];
+ const imageView=jsonGLB.bufferViews[pngGLB.bufferView];
+ assert.ok(paneMesh.primitives.every(p=>Number.isInteger(p.attributes.TEXCOORD_0)));
+ assert.deepEqual(glbMaterial(paneMesh).pbrMetallicRoughness.baseColorFactor,[.82,.95,1,.75]);
+ assert.equal(glbMaterial(paneMesh).alphaMode,'BLEND');
+ assert.equal(glbMaterial(paneMesh).doubleSided,true);
+ assert.equal(pngGLB.mimeType,'image/png');
+ assert.deepEqual(binGLB.subarray(imageView.byteOffset,imageView.byteOffset+imageView.byteLength),Buffer.from(patternSource.images[0].uri.split(',')[1],'base64'));
+ assert.deepEqual(glbMaterial(amberMesh).pbrMetallicRoughness.baseColorFactor,[.9,.42,.04,1]);
+ assert.equal(glbMaterial(amberMesh).alphaMode,'OPAQUE');
+ assert.deepEqual(await download('#projectSaveBasicBtn'),nativePatternProject,'GLB export did not change the source');
  assert.deepEqual(errors,[]);
- console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map. The uniform glTF pane stays at 42% opacity alongside the opaque marker. The striped PNG keeps RGBA bytes and opacity through File and a native NOM re-import.');
+ console.log('Equipment housing: File OBJ import, Inflate, Auto UV, Pencil layered paint, malformed Open refusal, reload/Open, byte-identical resave, painted NOM download and NOM reimport PASS. Three-part mixed-source assembly retains placement, polygons and the colour map after Save/Open and re-export. Nested GLB solids stay separate. In a seven-part File round trip, two same-name but distinct embedded glTF PNGs and the housing paint stay byte-identical. Mixed solids warn by name and leave the project unchanged. Layered NOM keeps its saved shape and reports omitted paint beside Import. Pencil opacity survives Save/Open and File NOM as an independent grayscale map. The uniform glTF pane stays at 42% opacity alongside the opaque marker. The striped PNG keeps RGBA bytes and opacity through File and a native NOM re-import. File GLB preserves the striped PNG and opaque amber material from native NOM, and refuses SubD without matching UVs.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

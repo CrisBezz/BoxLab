@@ -556,9 +556,44 @@ async function verifyGLB(buffer,expectedObjects,expectedGroupSlots){
   if(!pass)throw new Error('GLB self-check failed: expected '+expectedObjects+' object(s) / '+expectedGroupSlots+' group slot(s), got '+objects+' / '+groupSlots);
   return report;
 }
+// Convert only native finishes with a direct glTF equivalent. The existing
+// GLB material patch owns indexing and binary embedding; saved NOM stays intact.
+function nativeFinishForGLB(payload){
+  if(payload?.source!=='nomad')return null;
+  const m=payload.nomadMaterial;
+  if(!m)return null;
+  const unit=v=>Number.isFinite(v)&&v>=0&&v<=1;
+  const rgb=v=>Array.isArray(v)&&v.length===3&&v.every(unit);
+  const slots=Object.keys(m.textures||{}),kind=m.material_type??'opaque',blend=kind==='blending';
+  if(!['opaque','blending'].includes(kind)||!unit(m.opacity??1)||!blend&&(m.opacity??1)!==1||
+     (m.factorOpacity??1)!==1||m.flip_culling===true||m.always_unlit===true||(m.reflectance??.5)!==.5||
+     ![-1,0,1,undefined].includes(m.two_sided)||![0,1,false,true,undefined].includes(m.use_color_opacity)||
+     !unit(m.roughness??.25)||!unit(m.metalness??0))return null;
+  const images=[],textures=[],pbrMetallicRoughness={roughnessFactor:m.roughness??.25,metallicFactor:m.metalness??0};
+  let colour=m.color??[1,1,1];
+  if(slots.length){
+    if(!blend||slots.length!==1||slots[0]!=='color'||![1,true].includes(m.use_color_opacity)||!rgb(colour)||colour.some(v=>v!==1))return null;
+    const t=m.textures.color;
+    const pair=(v,value)=>Array.isArray(v)&&v.length===2&&v.every(n=>n===value);
+    if(!['auto','uv'].includes(t.projection??'auto')||!pair(t.scale??[1,1],1)||!pair(t.offset??[0,0],0)||
+       (t.rotation??0)!==0||(t.wrapS??'repeat')!=='repeat'||(t.wrapT??'repeat')!=='repeat'||
+       (t.minFilter??'auto')!=='auto'||(t.magFilter??'auto')!=='auto')return null;
+    const image=payload.images?.[t.index],data=image?.data;
+    if(image?.definition?.type!=='image/png'||!(data instanceof Uint8Array)||data.length<33||data.length>8*1024*1024||
+       ![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))return null;
+    const png=new DataView(data.buffer,data.byteOffset,data.byteLength);
+    if(png.getUint32(8)!==13||png.getUint32(12)!==0x49484452||
+       [png.getUint32(16),png.getUint32(20)].some(n=>n<1||n>2048)||data[24]!==8||data[25]!==6||data[28]!==0)return null;
+    colour=m.factorColor??[1,1,1];
+    images.push({definition:{mimeType:'image/png',name:t.name||'Nomad colour'},data});
+    textures.push({source:0});pbrMetallicRoughness.baseColorTexture={index:0,texCoord:0};
+  }
+  if(!rgb(colour))return null;
+  pbrMetallicRoughness.baseColorFactor=[...colour,blend?m.opacity??1:1];
+  return {images,textures,materialIndices:[0],materials:[{name:'Nomad material',pbrMetallicRoughness,alphaMode:blend?'BLEND':'OPAQUE',doubleSided:m.two_sided!==0}]};
+}
 async function buildGLB(sceneObjects,subd){
   if(sceneObjects.some(o=>o?.colourPaint||o?.roughnessPaint||o?.metalnessPaint||o?.opacityPaint)){sceneObjects=capturePaintExportObjects(sceneObjects);await preparePaintExportObjects(sceneObjects,{subd,packedScalars:true,includeOpacity:true,owner:{topologySignature,buildUVPreviewGeometry,padPaintEdges:true}});}
-  if(sceneObjects.some(o=>o?.glbPassthrough?.source==='nomad'&&Object.keys(o.glbPassthrough.nomadMaterial?.textures||{}).length&&!preparedPaintImage(o)?.materialFactors))throw Error('Native NOM materials are retained for NOMAD export and .boxlab Save; use NOMAD to keep their textures');
   const root=new THREE.Group();
   root.name='BoxLab';
   let count=0,faceGroupCount=0,groupSlotCount=0,uvRestoredCount=0,tangentsRestoredCount=0,vertexColorsRestoredCount=0,morphTargetsRestoredCount=0;
@@ -568,6 +603,10 @@ async function buildGLB(sceneObjects,subd){
     const editable=resolveExportMesh(paintExportGeometryObject(object),subd);
     if(!editable?.vertices?.length||!editable?.faces?.length)return;
     const paintImage=preparedPaintImage(object),opacityImage=preparedOpacityImage(object),roughnessImage=preparedRoughnessImage(object),metalnessImage=preparedMetalnessImage(object),scalarImage=preparedMetallicRoughnessImage(object),passthrough=object.glbPassthrough||null;
+    const native=passthrough?.source==='nomad'&&!paintImage?.materialFactors?passthrough.nomadMaterial:null;
+    const nativeFinish=native?nativeFinishForGLB(passthrough):null;
+    if(native&&!nativeFinish&&(Object.keys(native.textures||{}).length||(native.material_type??'opaque')!=='opaque'))
+      throw Error((object.name||'Object')+': this native material cannot be preserved in GLB. Use NOMAD to keep it.');
     const multiMaterial=Array.isArray(passthrough?.materialIndices)&&new Set(passthrough.materialIndices).size>1;
     const materialFaces=multiMaterial&&!subd?faceMaterialAssignments(editable,passthrough):null;
     if(multiMaterial&&!materialFaces)throw Error('Multi-material GLB export requires matching Base face assignments. Reimport the original GLB with Split groups off; use Base geometry.');
@@ -589,6 +628,10 @@ async function buildGLB(sceneObjects,subd){
       importFit:passthrough?.boxlabImportFit||null
     }),geometry=built.geometry;
     if(!geometry.getAttribute('position')?.count)return;
+    if(nativeFinish?.textures.length&&!built.uvRestored){
+      geometry.dispose();
+      throw Error((object.name||'Object')+': GLB needs matching Base UVs to preserve the transparent image. Choose Base, or use NOMAD with matching UVs.');
+    }
     if(built.uvRestored)uvRestoredCount++;
     if(built.tangentsRestored)tangentsRestoredCount++;
     if(built.vertexColorsRestored)vertexColorsRestoredCount++;
@@ -626,7 +669,7 @@ async function buildGLB(sceneObjects,subd){
       groupNames:materialFaces?uniqueNames:built.groups.map((group,groupIndex)=>group.name||('FaceGroup '+(groupIndex+1))),
       groupIds,
       materialIndices:materialFaces?built.groups.map(group=>group.materialIndex):null,
-      passthrough,paintImage,opacityImage,roughnessImage,metalnessImage,scalarImage,
+      passthrough:nativeFinish||passthrough,nativeFinish:!!nativeFinish,paintImage,opacityImage,roughnessImage,metalnessImage,scalarImage,
       uvRestored:!!built.uvRestored,
       uvCompatible:!!uvCompatible,
       tangentsRestored:!!built.tangentsRestored,
@@ -697,6 +740,7 @@ async function exportAs(){
   if(!sceneObjects.length){if(status)status.textContent='Export • no visible editable objects';return;}
   const subd=geometry==='subd',fileName=filename();
   exportButton.disabled=true;
+  if(typeof note!=='undefined'&&note){note.hidden=true;note.textContent='';}
   try{
     if(format==='obj'){
       const result=buildSceneOBJ(sceneObjects,{subd,version:VERSION});
@@ -708,11 +752,14 @@ async function exportAs(){
       const result=await buildGLB(sceneObjects,subd);
       const blob=new Blob([result.buffer],{type:'model/gltf-binary'});
       const outcome=await saveBlob(blob,fileName,'model/gltf-binary');
+      const nativeCount=result.objectDetails.filter(item=>item.nativeFinish).length;
+      if(nativeCount&&outcome!=='cancelled'&&typeof note!=='undefined'&&note){note.textContent=`GLB • kept Nomad finishes on ${nativeCount} object${nativeCount===1?'':'s'} • ${outcome}`;note.hidden=false;}
       if(status&&outcome!=='cancelled'){const painted=result.objectDetails.filter(item=>item.paintImage&&!item.opacityImage).length,opacity=result.objectDetails.filter(item=>item.opacityImage).length,roughness=result.objectDetails.filter(item=>item.roughnessImage).length,metalness=result.objectDetails.filter(item=>item.metalnessImage).length,preserved=result.objectDetails.filter(item=>item.passthrough?.source==='glb').length;status.textContent=`GLB verified • ${result.verification.objects} object${result.verification.objects===1?'':'s'} • ${result.faceGroupCount} facegroup${result.faceGroupCount===1?'':'s'}${painted?` • painted colour ${painted}`:''}${opacity?` • opacity maps ${opacity}`:''}${roughness?` • roughness maps ${roughness}`:''}${metalness?` • metalness maps ${metalness}`:''}${preserved?` • ${preserved} Nomad payload preserved`:''}${result.uvRestoredCount?` • UVs restored ${result.uvRestoredCount}/${result.count}`:''}${result.tangentsRestoredCount?` • tangents restored ${result.tangentsRestoredCount}/${result.count}`:''}${result.vertexColorsRestoredCount?` • vertex colours restored ${result.vertexColorsRestoredCount}/${result.count}`:''}${result.morphTargetsRestoredCount?` • layers restored ${result.morphTargetsRestoredCount}/${result.count}`:''} • ${outcome}`;}
     }
   }catch(error){
     console.error('BoxLab Export As failed',error);
     if(status)status.textContent=`Export failed • ${error?.message||error}`;
+    if(typeof note!=='undefined'&&note){note.textContent=`Export failed • ${error?.message||error}`;note.hidden=false;}
   }finally{
     exportButton.disabled=false;
   }
