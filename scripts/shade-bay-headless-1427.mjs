@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';import http from 'node:http';import path from 'node:path';import assert from 'node:assert/strict';import {readNomadProject} from '../src/nomad-export-core.js';import {inspectPNG} from '../tests/helpers/png-inspect.mjs';import {chromium} from 'playwright';
+import fs from 'node:fs/promises';import http from 'node:http';import path from 'node:path';import assert from 'node:assert/strict';import {parseNomadMeshes} from '../src/nomad-import-core.js';import {readNomadProject} from '../src/nomad-export-core.js';import {inspectPNG} from '../tests/helpers/png-inspect.mjs';import {chromium} from 'playwright';
 const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm'};
 const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
@@ -28,9 +28,9 @@ try{
   return fs.readFile(await f.path());
  };
  const resave=()=>download('#projectSaveBasicBtn');
- const restore=async bytes=>{
+ const restore=async (bytes,count=8)=>{
   await openMenu();await page.locator('#projectOpenBasicInput').setInputFiles({name:'Shade bay.boxlab',mimeType:'application/octet-stream',buffer:bytes});
-  await page.locator('#projectAuditResult').filter({hasText:/Opened .boxlab.*8 objects/}).waitFor();
+  await page.locator('#projectAuditResult').filter({hasText:new RegExp('Opened .boxlab.*'+count+' objects')}).waitFor();
  };
  const scene=()=>page.evaluate(()=>{
   const m=__boxlabObjectManager;m.saveActive();return m.objects.map(o=>[o.name,o.visible,o.mesh.vertices.map(v=>v.toArray()),o.mesh.faces]);
@@ -106,7 +106,7 @@ try{
  await page.locator(`.outliner-row[data-object-id="${screen}"] .outliner-visibility`).evaluate(button=>button.click());
  await page.waitForFunction(id=>__boxlabObjectManager.getObject(id).visible===false,screen);
  if(process.env.BOXLAB_SHADE_BAY_STEP_LOG)console.log('Shade Bay: NOM refusal and hidden screen');
- const hiddenSaved=await resave(),nom=readNomadProject(await download('#exportShareBtn'));
+ const hiddenSaved=await resave(),nomBytes=await download('#exportShareBtn'),nom=readNomadProject(nomBytes);
  assert.equal(nom.json.meshes.length,7);assert(!find(nom.json.meshes,'perforated screen'));
  const nmat=name=>nom.json.materials[find(nom.json.meshes,name).material];
  const nGlass=nmat('aqua glazing pane'),nSoffit=nmat('packed soffit panel'),nLiner=nmat('sage liner');
@@ -145,6 +145,45 @@ try{
  assert.ok(Math.abs(midpoint(postR)-midpoint(postL)-3.88)<.0001);
  await mode('studio');await waitStudio();
  console.log('1430 Shade Bay GLB return PASS: mapped Evaluated export refused without a download, eight parts reopened with source dimensions and viewport materials.');
+ // Native return: actual File import of seven-part NOM download.
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+ const nomCube=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await importFile('Shade Bay returned.nom',nomBytes);
+ await page.waitForFunction(()=>__boxlabObjectManager.objects.length===8);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),nomCube);
+ const nativeSaved=await resave();
+ await page.reload({waitUntil:'commit'});
+ await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+ await restore(nativeSaved,7);
+ await mode('studio');
+ await page.waitForFunction(()=>{
+  const m=__boxlabObjectManager,seen={};__boxlabBridgeState.scene.traverse(b=>{
+   const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;
+   const name=id&&m.objects.find(o=>o.id===id)?.name.replaceAll('_',' '),o=b.children.find(c=>c.userData.boxlabUVImagePreview&&c.visible);
+   if(!name||!o)return;const material=o.material;
+   if(name.endsWith('Aqua glazing pane'))seen.glass=material.transparent&&Math.abs(material.opacity-.42)<1e-6;
+   if(name.endsWith('Sage liner'))seen.liner=material.color.toArray().every((v,i)=>Math.abs(v-[.26,.48,.32][i])<1e-6)&&material.roughness===.68&&material.metalness===.12;
+   if(name.endsWith('Packed soffit panel'))seen.trim=!!material.emissiveMap&&!!material.roughnessMap&&!!material.metalnessMap;
+  });return seen.glass&&seen.liner&&seen.trim;
+ });
+ await mode('clay');await mode('studio');
+ assert.deepEqual(await resave(),nativeSaved,'native Studio/Clay and fresh project Open are nonmutating');
+ const nomAgain=await download('#exportShareBtn');
+ const parsedBefore=parseNomadMeshes(nomBytes).meshes,parsedAfter=parseNomadMeshes(nomAgain).meshes;
+ assert.equal(parsedAfter.length,7);
+ for(const before of parsedBefore){
+  const after=parsedAfter.find(m=>m.name===before.name);assert(after,before.name);
+  assert.deepEqual(after.mesh.faces,before.mesh.faces);assert.deepEqual(after.cornerUVs,before.cornerUVs);
+  assert.equal(after.mesh.vertices.length,before.mesh.vertices.length);
+  for(const [i,v] of before.mesh.vertices.entries())assert(v.distanceTo(after.mesh.vertices[i])<1e-5,before.name+' placement');
+  const material=p=>({material:p.nomadMaterial,images:p.images.map(i=>({type:i.definition.type,data:Buffer.from(i.data)}))});
+  assert.deepEqual(material(after.glbPassthrough),material(before.glbPassthrough),before.name+' native finish');
+ }
+ assert.deepEqual(await resave(),nativeSaved);
+ console.log('1433 Shade Bay native return PASS: seven imported parts, tinted liner, glass opacity, separate roughness/metalness and JPEG emission, native Save/Open and NOM re-export retain placements, UVs and maps.');
  assert.deepEqual(errors,[]);
  console.log('1427 Shade Bay handoff PASS: eight-part Studio + Save/Open, exact GLB cutout/glass/AO/JPEG, named NOM refusal, seven-part NOM with retained tint and named AO omissions.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

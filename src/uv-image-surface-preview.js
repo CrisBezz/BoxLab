@@ -1,6 +1,6 @@
 import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
-import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1033';
+import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1433';
 import * as THREE from 'three';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {importedUVImageChoices,embeddedUVImage,decodeUVImage} from './uv-image-preview.js?v=0.36.18.1032';
@@ -105,12 +105,12 @@ function nativeReservation(source,payload,maps){
 }
 const wraps={33071:THREE.ClampToEdgeWrapping,33648:THREE.MirroredRepeatWrapping,10497:THREE.RepeatWrapping};
 const filters={9728:THREE.NearestFilter,9729:THREE.LinearFilter,9984:THREE.NearestMipmapNearestFilter,9985:THREE.LinearMipmapNearestFilter,9986:THREE.NearestMipmapLinearFilter,9987:THREE.LinearMipmapLinearFilter};
-export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMaterial,{decode=decodeSurfaceImage,lit=false,glbLit=false,cutoutShadows=false,renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments}={}){
+export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMaterial,{decode=decodeSurfaceImage,lit=false,glbLit=false,cutoutShadows=false,allowNativeSolid=true,renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments}={}){
  const perf=globalThis.__boxlabPerformance,displayStart=perf?.start();
  const native=payload?.source==='nomad';
  const glb=glbLit&&lit&&payload?.source==='glb';
  const single=glb?glbLitSurfaceSource(payload):uvImageSurfaceSource(payload,{nativeOpacity:lit}),multiple=!single;
- if((native||glb)&&!single)return null;
+ if((native||glb)&&!single||native&&single?.solid&&!allowNativeSolid)return null;
  if(!body?.geometry||typeof buildGeometry!=='function')return null;
  const ids=multiple?Array.isArray(payload?.faceMaterialIndices)?[...new Set(payload.faceMaterialIndices)]:[]:[single.choice?.materialIndex];
  if(!ids.length||ids.length>4)return null;
@@ -118,7 +118,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
  if(sources.some(s=>!s)||sources.reduce((n,s)=>n+(s.choice?.data.byteLength||0),0)>8*1024*1024)return null;
  // Solid imports need no UVs; borrow existing geometry and its disposal
  // lifetime rather than allocating a separate triangulation.
- const borrowed=glb&&single.solid;
+ const borrowed=(glb||native)&&single.solid;
  const geometry=borrowed?body.geometry:buildGeometry(mesh,payload,multiple?{materials:true}:undefined);
  const disposeGeometry=()=>{if(!borrowed)geometry?.dispose();};
  if(!geometry?.getAttribute('position')?.count){disposeGeometry();return null;}

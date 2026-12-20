@@ -77,6 +77,11 @@ export function nomadLitSurfaceSource(payload){
  const type=m.material_type??'opaque',opacity=m.opacity??1,opacityFactor=m.factorOpacity??1,factor=m.color??[1,1,1],roughness=m.roughness??.25,metalness=m.metalness??0;
  if(!['opaque','blending'].includes(type)||![undefined,false,0,true,1].includes(m.use_color_opacity)||!Number.isFinite(opacity)||opacity<0||opacity>1||type==='opaque'&&opacity!==1||!Number.isFinite(opacityFactor)||opacityFactor<0||opacityFactor>1||!Array.isArray(factor)||factor.length!==3||!factor.every(v=>Number.isFinite(v)&&v>=0&&v<=1)||![roughness,metalness].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return null;
  const source={standalone:true,choice:null,factor:[...factor,1],roughness,metalness,opacityPreview:true,colourAlpha:false,opacity,doubleSided:m.two_sided===1,unlit:false};
+ // A plain native finish is independent of UVs; do not mistake an
+ // unsupported mapped material for a texture-free solid.
+ if(Object.keys(m.textures||{}).length===0&&Array.isArray(payload.images)&&payload.images.length===0&&
+    Array.isArray(m.color)&&opacityFactor===1&&(m.reflectance??.5)===.5&&
+    m.absorption_enable!==true&&[-1,0,1,undefined].includes(m.two_sided))return {...source,standalone:false,solid:true};
  return Object.keys(nomadPBRSurfaceSources(payload,source)).length?source:null;
 }
 
