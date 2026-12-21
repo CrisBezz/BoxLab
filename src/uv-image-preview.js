@@ -13,6 +13,19 @@ export function embeddedUVImage(payload,info,{maxBytes=8*1024*1024}={}){
  if(!mime||stored.definition?.mimeType&&stored.definition.mimeType!==mime)return null;
  return {imageIndex:texture.source,data,mime};
 }
+// RGB8 PNG with no transparency chunk is an opaque image even under BLEND.
+export function opaqueRGBPNG(choice){
+ const a=choice?.data;if(choice?.mime!=='image/png'||!(a instanceof Uint8Array)||a.length<45||a[24]!==8||a[25]!==2||a[28]!==0)return false;
+ const v=new DataView(a.buffer,a.byteOffset,a.byteLength);
+ if(v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||[v.getUint32(16),v.getUint32(20)].some(n=>n<1||n>2048))return false;
+ let idat=false;
+ for(let at=8;at+12<=a.length;){const n=v.getUint32(at),t=v.getUint32(at+4);if(n>a.length-at-12||[0x74524e53,0x6163544c,0x65584966].includes(t))return false;
+  if(t===0x49444154)idat=true;
+  if(t===0x49454e44)return idat&&n===0&&at+12===a.length;
+  at+=n+12;
+ }
+ return false;
+}
 const mapLabels={color:'Colour',normal:'Normal',emissive:'Emissive',roughness:'Roughness (G)',metalness:'Metalness (B)',occlusion:'Occlusion (R)',alpha:'Texture Alpha',cutout:'Cutout Mask'};
 function alphaReference(choice,slot,material){
  const a=choice.data,mode=material?.alphaMode;

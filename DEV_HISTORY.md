@@ -85,3 +85,11 @@ A five-part glass specimen with amber backing was ZIP extracted byte-for-byte an
 All 3,966 local tests passed on the final .1442 source; the original .1438 five-panel browser round trip also passed unchanged. Hosted verification and the iPad/Nomad visual verdict remain pending.
 
 Hosted verification (2026-12-21): [Topology #2529](https://github.com/CrisBezz/BoxLab/actions/runs/50724335512) passed both native GLB panel round trips, four pinned Nomad Link cases and all 3,966 tests (zero failures). [Pages #6199](https://github.com/CrisBezz/BoxLab/actions/runs/50724333889) successfully built, reported and deployed exact runtime `7dcfc58`; live version manifest, HTML and changed export/preview/PNG owners matched release bytes at publication. iPad verdict remains pending.
+
+### .1443–.1446 — close the native glass interchange loop (2026-12-21)
+
+Cris passed .1442 on iPad at 16:55 AEST. The accepted native→GLB glass specimen exposed the reverse gap: JPEG BLEND could preview but not return to NOM. .1443 accepts bounded plain JPEG uniform blends, retaining original bytes and separate tint/opacity; .1444 accepts ordinary RGB8 PNG without tRNS/animation/orientation in the existing blend preview and NOM mapping. RGBA alpha remains independent. .1445 uses the existing normal, emissive and packed G/B mapper on supported textured blends with independent map bindings; shared alpha/data sources, mixed finishes, transformed maps, unknown extensions and MASK stay guarded. .1446 refuses an export that would lose mapped native blending when UVs become stale, rather than falling back to an opaque default. No geometry, paint, file-format or renderer kernel edits.
+
+Actual File browser test opened the exact extracted glass workshop ZIP: NOM→Base GLB→fresh source-scale import→NOM→fresh native import. Five objects, exact original JPEG/RGB/alpha, independent normal/emissive factors and original G/B channel samples, Studio finishes and unchanged saved projects passed. Focused tests protect the prior refusal cases, RGB tRNS refusal, stale UV transparency and both uniform blends.
+
+All 3,970 local tests passed on final source. Hosted verification and iPad visual verdict pending.

@@ -1,6 +1,6 @@
 import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1441';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
-import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1427';
+import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1446';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1401';
 // BoxLab .735 — native NOMAD handoff; regular OBJ/GLB exports remain available.
@@ -10,7 +10,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1361';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1427';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1446';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;

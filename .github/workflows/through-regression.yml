@@ -56,6 +56,8 @@ jobs:
         run: node scripts/nomad-return-panels-headless-1438.mjs
       - name: Test native NOM opacity return through File
         run: node scripts/nomad-return-panels-headless-1438.mjs --opacity
+      - name: Test closed-loop glass NOM and GLB through File
+        run: node scripts/nomad-return-panels-headless-1438.mjs --opacity --closed
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
           NOM_FIXTURE: ${{ runner.temp }}/boxlab-seven-part.nom

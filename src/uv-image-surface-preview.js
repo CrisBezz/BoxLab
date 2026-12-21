@@ -3,7 +3,7 @@ import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.
 import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1433';
 import * as THREE from 'three';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
-import {importedUVImageChoices,embeddedUVImage,decodeUVImage} from './uv-image-preview.js?v=0.36.18.1032';
+import {importedUVImageChoices,embeddedUVImage,decodeUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';
 // Keep native alpha policy at the surface boundary, outside shared UV/GLB decoding.
 export async function decodeSurfaceImage(choice){
  const perf=globalThis.__boxlabPerformance,decodeStart=perf?.start();
@@ -47,7 +47,7 @@ function glbLitTexture(payload,info,{alpha=false,blend=false,auxiliary=false,max
   const v=new DataView(a.buffer,a.byteOffset,a.byteLength);
   if(v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||
      [v.getUint32(16),v.getUint32(20)].some(n=>n<1||n>2048)||
-     a[24]!==8||!(blend?[6]:[2,6]).includes(a[25])||a[28]!==0)return null;
+     a[24]!==8||!(blend?(a[25]===6||opaqueRGBPNG(choice)):[2,6].includes(a[25]))||a[28]!==0)return null;
  }else if(alpha&&!blend)return null;
  else if(auxiliary||blend){
   // JPEG is opaque. Reuse the source image preflight (2 MiB / 1024 px)
