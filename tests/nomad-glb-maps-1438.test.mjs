@@ -53,3 +53,45 @@ test('1437 asynchronous packing snapshots native mapping and geometry before a l
  const save=output(o);m.factorRoughness=.95;o.mesh.vertices[0].x+=20;o.glbPassthrough.uvCorners[0][0][0]+=.2;
  const r=await save;assert.equal(r.m.pbrMetallicRoughness.roughnessFactor,.5);assert.equal(r.json.accessors[r.pr.attributes.POSITION].max[0],.5);
 });
+
+test('1439 uniform native translucent colour keeps JPEG bytes or removes unused PNG alpha',async()=>{
+ const {encodeImportedRGBAPNG}=await import('../src/nomad-scalar-png.js');
+ const rgb=new Uint8Array(16*16*4);for(let i=0;i<rgb.length;i+=4)rgb.set([240,i%255,15,i%251],i);
+ for(const [data,mime] of [[jpeg,'image/jpeg'],[await encodeImportedRGBAPNG(rgb,16,16,true),'image/png']]){
+  const o=make(),m=add(o,'color',data,mime);Object.assign(m,{color:[1,1,1],factorColor:[.9,.7,.3],material_type:'blending',opacity:.44,use_color_opacity:0});
+  const before=JSON.stringify(o),r=await output(o),bytes=r.bytes(r.m.pbrMetallicRoughness.baseColorTexture);
+  assert.equal(r.m.alphaMode,'BLEND');assert.deepEqual(r.m.pbrMetallicRoughness.baseColorFactor,[.9,.7,.3,.44]);
+  if(mime==='image/jpeg')assert.deepEqual(bytes,data);
+  else {const p=inspectPNG(bytes);for(let i=0;i<rgb.length;i+=4)assert.deepEqual([...p.rgba.subarray(i,i+4)],[...rgb.subarray(i,i+3),255]);}
+  assert.equal(JSON.stringify(o),before);
+ }
+});
+test('1440 native separate opacity with constant tint becomes white RGB and exact sampled alpha',async()=>{
+ const {rough,rgba}=await planes(),o=make(),m=add(o,'opacity',rough,'image/png');Object.assign(m,{material_type:'blending',opacity:.8,factorOpacity:.5});
+ const before=JSON.stringify(o),r=await output(o),packed=inspectPNG(r.bytes(r.m.pbrMetallicRoughness.baseColorTexture));
+ assert.equal(r.m.alphaMode,'BLEND');assert.deepEqual(r.m.pbrMetallicRoughness.baseColorFactor,[.26,.48,.32,.4]);
+ for(let i=0;i<rgba.length;i+=4)assert.deepEqual([...packed.rgba.subarray(i,i+4)],[255,255,255,rgba[i+1]]);
+ assert.equal(JSON.stringify(o),before);
+});
+test('1441 same-size native RGB/RGBA plus separate opacity preserves colour under zero alpha and scalar samples',async()=>{
+ const {encodeImportedRGBAPNG,encodeNomadColourPNG}=await import('../src/nomad-scalar-png.js');
+ const {rough,rgba}=await planes(),colour=new Uint8Array(16*16*4);
+ for(let i=0;i<colour.length;i+=4)colour.set([231,i%255,17,255],i);
+ for(const useRGBA of [false,true]){
+  if(useRGBA)for(let i=3;i<colour.length;i+=4)colour[i]=0;
+  const data=useRGBA?await encodeImportedRGBAPNG(colour,16,16,true):await encodeNomadColourPNG(colour,16,16);
+  const o=make(),m=add(o,'color',data,'image/png');add(o,'opacity',rough,'image/png');Object.assign(m,{color:[1,1,1],factorColor:[.7,.8,.9],material_type:'blending',opacity:.75,factorOpacity:.8});
+  const before=JSON.stringify(o),r=await output(o),packed=inspectPNG(r.bytes(r.m.pbrMetallicRoughness.baseColorTexture));
+  for(let i=0;i<colour.length;i+=4)assert.deepEqual([...packed.rgba.subarray(i,i+4)],[...colour.subarray(i,i+3),rgba[i+1]]);
+  assert.ok(Math.abs(r.m.pbrMetallicRoughness.baseColorFactor[3]-.6)<1e-12);assert.equal(JSON.stringify(o),before);
+ }
+});
+test('1441 separate opacity refuses differing dimensions, transformed UVs, dual alpha, JPEG merge, opaque mode and evaluated mesh',async()=>{
+ const {encodeNomadColourPNG}=await import('../src/nomad-scalar-png.js');
+ const {rough,rgba}=await planes(),colour=await encodeNomadColourPNG(Uint8Array.from(rgba,(_,i)=>i%4===3?255:rgba[i]),16,16),different=(await planes(32,16)).rough;
+ for(const patch of [o=>add(o,'opacity',different,'image/png'),o=>{o.glbPassthrough.nomadMaterial.textures.opacity.rotation=.1;},o=>{o.glbPassthrough.nomadMaterial.use_color_opacity=1;},o=>add(o,'color',jpeg),o=>{o.glbPassthrough.nomadMaterial.material_type='opaque';},o=>{o.glbPassthrough.nomadMaterial.factorOpacity=1.1;}]){
+  const o=make(),m=add(o,'color',colour,'image/png');add(o,'opacity',rough,'image/png');Object.assign(m,{color:[1,1,1],material_type:'blending',opacity:.8});patch(o);
+  const before=JSON.stringify(o);await assert.rejects(ex.build([o]),/NOM practice panel.*NOMAD/);assert.equal(JSON.stringify(o),before);
+ }
+ const o=make(),m=add(o,'opacity',rough,'image/png');m.material_type='blending';await assert.rejects(ex.build([o],true),/matching Base UVs/);
+});

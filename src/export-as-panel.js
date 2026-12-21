@@ -1,4 +1,4 @@
-import {decodeNomadHeightPNG,encodeNomadDataPNG} from './nomad-scalar-png.js?v=0.36.18.1086';
+import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1441';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1427';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
@@ -593,29 +593,35 @@ function nativeGLBMap(payload,slot,{scalar=false,alpha=false}={}){
   }else return null;
   return {definition:{mimeType:mime,name:t.name||('Nomad '+slot)},data};
 }
-function nativeFinishForGLB(payload,packed=null){
+function nativeFinishForGLB(payload,packed=null,colourOverride=null){
   if(payload?.source!=='nomad')return null;
   const m=payload.nomadMaterial;
   if(!m)return null;
   const unit=v=>Number.isFinite(v)&&v>=0&&v<=1;
   const rgb=v=>Array.isArray(v)&&v.length===3&&v.every(unit);
-  const slots=Object.keys(m.textures||{}),kind=m.material_type??'opaque',blend=kind==='blending';
+  const slots=Object.keys(m.textures||{}),kind=m.material_type??'opaque',blend=kind==='blending',separate=slots.includes('opacity');
   if(!['opaque','blending'].includes(kind)||!unit(m.opacity??1)||!blend&&(m.opacity??1)!==1||
-     (m.factorOpacity??1)!==1||m.flip_culling===true||m.always_unlit===true||(m.reflectance??.5)!==.5||
+     (separate?(!blend||!unit(m.factorOpacity??1)||[1,true].includes(m.use_color_opacity)||!colourOverride):(m.factorOpacity??1)!==1)||m.flip_culling===true||m.always_unlit===true||(m.reflectance??.5)!==.5||
      m.absorption_enable===true||![-1,0,1,undefined].includes(m.two_sided)||![0,1,false,true,undefined].includes(m.use_color_opacity)||
-     !unit(m.roughness??.25)||!unit(m.metalness??0)||slots.some(k=>!['color','normal','emissive','roughness','metalness'].includes(k)))return null;
+     !unit(m.roughness??.25)||!unit(m.metalness??0)||slots.some(k=>!['color','normal','emissive','roughness','metalness','opacity'].includes(k)))return null;
   const images=[],textures=[],pbrMetallicRoughness={roughnessFactor:m.roughness??.25,metallicFactor:m.metalness??0};
   let colour=m.color??[1,1,1];
   const material={name:'Nomad material',pbrMetallicRoughness,alphaMode:blend?'BLEND':'OPAQUE',doubleSided:m.two_sided!==0};
   const add=image=>{const i=images.length;images.push(image);textures.push({source:i});return {index:i,texCoord:0};};
   if(slots.includes('color')){
     const colourAlpha=[1,true].includes(m.use_color_opacity);
-    if(colourAlpha!==blend||!rgb(colour)||colour.some(v=>v!==1))return null;
-    const image=nativeGLBMap(payload,'color',{alpha:blend});if(!image)return null;
+    if((colourAlpha&&!blend)||!rgb(colour)||colour.some(v=>v!==1))return null;
+    // For uniform blending without authored colour alpha, PNG alpha must
+    // be stripped explicitly; JPEG has no alpha. A separate scalar plane
+    // supplies the replacement straight alpha in colourOverride.
+    const source=nativeGLBMap(payload,'color',{alpha:colourAlpha});if(!source)return null;
+    if(blend&&!colourAlpha&&source.definition.mimeType==='image/png'&&!colourOverride)return null;
+    const image=colourOverride||source;
     colour=m.factorColor??[1,1,1];pbrMetallicRoughness.baseColorTexture=add(image);
   }
   if(!rgb(colour))return null;
-  pbrMetallicRoughness.baseColorFactor=[...colour,blend?m.opacity??1:1];
+  if(separate&&!slots.includes('color'))pbrMetallicRoughness.baseColorTexture=add(colourOverride);
+  pbrMetallicRoughness.baseColorFactor=[...colour,blend?(m.opacity??1)*(separate?m.factorOpacity??1:1):1];
   if(slots.includes('normal')){
     const scale=m.factorNormal??1;
     if(!Number.isFinite(scale)||scale<0||scale>8||m.normal_neg_y===true||m.flip_y===true)return null;
@@ -642,20 +648,46 @@ function nativeFinishForGLB(payload,packed=null){
 }
 // Only lossless same-size native 8-bit grayscale PNG planes are packed. The
 // raw decoder/encoder share the original NOM scalar PNG owner, not a canvas.
+function nativeAsyncMaps(payload){
+  const m=payload?.nomadMaterial,slots=m?.textures||{};
+  return !!(slots.roughness||slots.metalness||slots.opacity||(slots.color&&m.material_type==='blending'&&![1,true].includes(m.use_color_opacity)));
+}
 async function nativeFinishWithMaps(payload){
-  const slots=payload.nomadMaterial?.textures||{};
-  if(!slots.roughness&&!slots.metalness)return nativeFinishForGLB(payload);
+  const m=payload.nomadMaterial,slots=m?.textures||{};
   const rough=slots.roughness?nativeGLBMap(payload,'roughness',{scalar:true}):null;
   const metal=slots.metalness?nativeGLBMap(payload,'metalness',{scalar:true}):null;
   if(slots.roughness&&!rough||slots.metalness&&!metal)return null;
+  let packed=null,colourOverride=null;
   try{
-    const r=rough?await decodeNomadHeightPNG(rough.data):null,b=metal?await decodeNomadHeightPNG(metal.data):null;
-    const {width,height}=r||b;
-    if(r&&b&&(r.width!==b.width||r.height!==b.height))return null;
-    const pixels=new Uint8Array(width*height*4);
-    for(let i=0;i<width*height;i++){pixels[4*i]=255;pixels[4*i+1]=r?r.samples[i]:255;pixels[4*i+2]=b?b.samples[i]:255;pixels[4*i+3]=255;}
-    const packed={definition:{mimeType:'image/png',name:'Nomad roughness / metalness'},data:await encodeNomadDataPNG(pixels,width,height)};
-    return nativeFinishForGLB(payload,packed);
+    if(rough||metal){
+      const r=rough?await decodeNomadHeightPNG(rough.data):null,b=metal?await decodeNomadHeightPNG(metal.data):null;
+      const {width,height}=r||b;
+      if(r&&b&&(r.width!==b.width||r.height!==b.height))return null;
+      const pixels=new Uint8Array(width*height*4);
+      for(let i=0;i<width*height;i++){pixels[4*i]=255;pixels[4*i+1]=r?r.samples[i]:255;pixels[4*i+2]=b?b.samples[i]:255;pixels[4*i+3]=255;}
+      packed={definition:{mimeType:'image/png',name:'Nomad roughness / metalness'},data:await encodeNomadDataPNG(pixels,width,height)};
+    }
+    if(slots.opacity){
+      // Standard straight-alpha blend: keep uniform factor independent of
+      // the sampled map. Do not multiply two nonconstant alpha maps (their
+      // filtered product would differ), resize, or guess other projections.
+      if(m.material_type!=='blending'||[1,true].includes(m.use_color_opacity))return null;
+      const opacity=nativeGLBMap(payload,'opacity',{scalar:true});if(!opacity)return null;
+      const a=await decodeNomadHeightPNG(opacity.data),{width,height}=a;
+      let pixels=new Uint8Array(width*height*4).fill(255);
+      if(slots.color){
+        const source=nativeGLBMap(payload,'color');if(source?.definition.mimeType!=='image/png')return null;
+        const c=await decodeNomadColourPixels(source.data);
+        if(c.width!==width||c.height!==height)return null;
+        pixels=c.rgba;
+      }
+      for(let i=0;i<a.samples.length;i++)pixels[4*i+3]=a.samples[i];
+      colourOverride={definition:{mimeType:'image/png',name:'Nomad colour / opacity'},data:await encodeImportedRGBAPNG(pixels,width,height,true)};
+    }else if(slots.color&&m.material_type==='blending'&&![1,true].includes(m.use_color_opacity)){
+      const source=nativeGLBMap(payload,'color');if(!source)return null;
+      if(source.definition.mimeType==='image/png')colourOverride={...source,data:await opaqueNomadColourPNG(source.data)};
+    }
+    return nativeFinishForGLB(payload,packed,colourOverride);
   }catch{return null;}
 }
 // The original GLB patch copies authored texture references, but this
@@ -671,7 +703,7 @@ function importedGLBTextureInfos(payload,assigned){
 }
 async function buildGLB(sceneObjects,subd){
   const painted=sceneObjects.some(o=>o?.colourPaint||o?.roughnessPaint||o?.metalnessPaint||o?.opacityPaint);
-  const nativeScalars=sceneObjects.some(o=>o?.glbPassthrough?.source==='nomad'&&(o.glbPassthrough.nomadMaterial?.textures?.roughness||o.glbPassthrough.nomadMaterial?.textures?.metalness));
+  const nativeScalars=sceneObjects.some(o=>o?.glbPassthrough?.source==='nomad'&&nativeAsyncMaps(o.glbPassthrough));
   if(painted||nativeScalars){
     sceneObjects=capturePaintExportObjects(sceneObjects);
     // Retained image bytes are immutable resources. Snapshot the mutable
@@ -695,7 +727,7 @@ async function buildGLB(sceneObjects,subd){
     if(!editable?.vertices?.length||!editable?.faces?.length)continue;
     const paintImage=preparedPaintImage(object),opacityImage=preparedOpacityImage(object),roughnessImage=preparedRoughnessImage(object),metalnessImage=preparedMetalnessImage(object),scalarImage=preparedMetallicRoughnessImage(object),passthrough=object.glbPassthrough||null;
     const native=passthrough?.source==='nomad'&&!paintImage?.materialFactors?passthrough.nomadMaterial:null;
-    const nativeFinish=native?(native.textures?.roughness||native.textures?.metalness?await nativeFinishWithMaps(passthrough):nativeFinishForGLB(passthrough)):null;
+    const nativeFinish=native?(nativeAsyncMaps(passthrough)?await nativeFinishWithMaps(passthrough):nativeFinishForGLB(passthrough)):null;
     if(native&&!nativeFinish&&(Object.keys(native.textures||{}).length||(native.material_type??'opaque')!=='opaque'))
       throw Error((object.name||'Object')+': this native material cannot be preserved in GLB. Use NOMAD to keep it.');
     const multiMaterial=Array.isArray(passthrough?.materialIndices)&&new Set(passthrough.materialIndices).size>1;

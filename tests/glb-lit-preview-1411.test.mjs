@@ -101,3 +101,15 @@ test('1421–1423 Studio cutouts shadow through the same UV texture and authored
   assert(f.cue.visible&&f.body.castShadow);
  }
 });
+test('1442 JPEG textured GLB uniform blend retains factor with bounded opaque JPEG decode',async()=>{
+ const source=JSON.parse(fs.readFileSync(new URL('./fixtures/studio-jpeg-finish-panels-1426.gltf',import.meta.url)));
+ const jpeg=new Uint8Array(Buffer.from(source.images[2].uri.split(',')[1],'base64')),o=fixture('BLEND');
+ o.payload.images[0]={definition:{mimeType:'image/jpeg'},data:jpeg};
+ const before=structuredClone(o.payload);let choice,closed=0;
+ const f=surface(o,true,async c=>{choice=c;return {close(){closed++;}};});
+ try{await tick();assert(f.overlay.visible);assert(f.overlay.material.map);assert.equal(f.overlay.material.opacity,.75);assert(f.overlay.material.transparent&&!f.overlay.material.depthWrite);assert(choice.ignoreOrientation);assert.equal(choice.data,jpeg);assert.deepEqual(o.payload,before);}
+ finally{f.dispose();}
+ assert.equal(closed,1);
+ o.payload.materials[0].alphaMode='MASK';assert.equal(surface(o).overlay,null);
+ o.payload.materials[0].alphaMode='BLEND';o.payload.images[0].data=jpeg.subarray(0,32);assert.equal(surface(o).overlay,null);
+});

@@ -3,7 +3,8 @@ const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'t
 const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
- const generated=await makeNomadReturnPanels(),specimen=process.env.BOXLAB_RETURN_PANELS?await fs.readFile(process.env.BOXLAB_RETURN_PANELS):Buffer.from(generated);
+ const opacity=process.argv.includes('--opacity');
+ const generated=await makeNomadReturnPanels({opacity}),specimen=process.env.BOXLAB_RETURN_PANELS?await fs.readFile(process.env.BOXLAB_RETURN_PANELS):Buffer.from(generated);
  assert.deepEqual(specimen,Buffer.from(generated),'delivered native specimen matches generator');
  const native=parseNomadMeshes(specimen).meshes;
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -13,7 +14,13 @@ try{
  const openMenu=async()=>{if(!await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
  const importFile=async(name,buffer,base,scale=false)=>{await openMenu();if(scale)await page.locator('#keepImportScale').check();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('#importMeshBtn').tap()]);await chooser.setFiles({name,mimeType:'application/octet-stream',buffer});await page.waitForFunction(()=>__boxlabObjectManager.objects.length===6);await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),base);};
  const mode=async name=>{if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();if(!await page.locator('#viewModes').evaluate(n=>n.open))await page.locator('#viewModes > summary').tap();await page.locator('#viewportRenderLooks [data-render="'+name+'"]').tap();};
- const checkStudio=()=>page.waitForFunction(()=>{const m=__boxlabObjectManager,seen={};__boxlabBridgeState.scene.traverse(b=>{const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;const name=id&&m.objects.find(o=>o.id===id)?.name,o=b.children.find(c=>c.userData.boxlabUVImagePreview&&c.visible);if(!name||!o)return;const mat=o.material,key=name.split(' • ').at(-1);if(key.startsWith('01'))seen.colour=!!mat.map;if(key.startsWith('02'))seen.normal=!!mat.normalMap&&Math.abs(mat.normalScale.x-.85)<1e-6;if(key.startsWith('03'))seen.scalar=!!mat.roughnessMap&&!!mat.metalnessMap;if(key.startsWith('04'))seen.emissive=!!mat.emissiveMap;if(key.startsWith('05'))seen.glass=mat.transparent&&Math.abs(mat.opacity-.42)<1e-6;});return seen.colour&&seen.normal&&seen.scalar&&seen.emissive&&seen.glass;});
+ const checkStudio=(returned=false)=>page.waitForFunction(({opacity,returned})=>{const m=__boxlabObjectManager,seen={};__boxlabBridgeState.scene.traverse(b=>{const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;const name=id&&m.objects.find(o=>o.id===id)?.name,o=b.children.find(c=>c.userData.boxlabUVImagePreview&&c.visible);if(!name||!o)return;const mat=o.material,key=name.split(' • ').at(-1);if(opacity){
+ if(key.startsWith('01')||key.startsWith('02'))seen[key.slice(0,2)]=!!mat.map&&mat.transparent&&Math.abs(mat.opacity-.7)<1e-6;
+ if(key.startsWith('03'))seen['03']=!!(returned?mat.map:mat.alphaMap)&&mat.transparent&&Math.abs(mat.opacity-.56)<1e-6;
+ if(key.startsWith('04'))seen['04']=!!mat.map&&(returned||!!mat.alphaMap)&&mat.transparent&&Math.abs(mat.opacity-.63)<1e-6;
+ if(key.startsWith('05'))seen['05']=!mat.transparent&&Math.abs(mat.color.r-.9)<1e-6;
+ return;
+ }if(key.startsWith('01'))seen.colour=!!mat.map;if(key.startsWith('02'))seen.normal=!!mat.normalMap&&Math.abs(mat.normalScale.x-.85)<1e-6;if(key.startsWith('03'))seen.scalar=!!mat.roughnessMap&&!!mat.metalnessMap;if(key.startsWith('04'))seen.emissive=!!mat.emissiveMap;if(key.startsWith('05'))seen.glass=mat.transparent&&Math.abs(mat.opacity-.42)<1e-6;});return opacity?['01','02','03','04','05'].every(k=>seen[k]):seen.colour&&seen.normal&&seen.scalar&&seen.emissive&&seen.glass;},{opacity,returned});
  const download=async button=>{await openMenu();const [f]=await Promise.all([page.waitForEvent('download'),page.locator(button).tap()]);return fs.readFile(await f.path());};
  await importFile('BoxLab NOM Return Panels.nom',specimen,await boot());await mode('studio');await checkStudio();
  const saved=await download('#projectSaveBasicBtn');await openMenu();await page.locator('#exportFormat [data-export-format="glb"]').tap();await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
@@ -22,16 +29,27 @@ try{
  const j=glb.readUInt32LE(12),g=JSON.parse(glb.subarray(20,20+j).toString()),bin=glb.subarray(28+j);
  const bytes=i=>{const img=g.images[g.textures[i.index].source],v=g.bufferViews[img.bufferView];return bin.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);};
  const mat=i=>g.materials[g.meshes[g.nodes.find(n=>n.name?.startsWith(i)).mesh].primitives[0].material];
+ if(opacity){
+  const p=i=>native[i].glbPassthrough,source=(i,slot)=>p(i).images[p(i).nomadMaterial.textures[slot].index].data;
+  const material=i=>mat(i),base=i=>material(i).pbrMetallicRoughness;
+  assert.deepEqual(bytes(base('01').baseColorTexture),Buffer.from(source(0,'color')));
+  for(const [idx,num] of [[1,'02'],[2,'03'],[3,'04']]){
+   const out=inspectPNG(bytes(base(num).baseColorTexture)),colour=idx===2?null:inspectPNG(source(idx,'color')),alpha=idx===1?null:inspectPNG(source(idx,'opacity'));
+   assert.equal(material(num).alphaMode,'BLEND');
+   for(let i=0;i<out.rgba.length;i+=4)assert.deepEqual([...out.rgba.subarray(i,i+4)],[...(colour?colour.rgba.subarray(i,i+3):[255,255,255]),alpha?alpha.rgba[i]:255]);
+  }
+ }else{
  for(const [idx,slot,info] of [[0,'color',mat('01').pbrMetallicRoughness.baseColorTexture],[1,'normal',mat('02').normalTexture],[3,'emissive',mat('04').emissiveTexture]]){
   const p=native[idx].glbPassthrough,original=p.images[p.nomadMaterial.textures[slot].index];assert.deepEqual(bytes(info),Buffer.from(original.data));
  }
  const p=native[2].glbPassthrough,packed=inspectPNG(bytes(mat('03').pbrMetallicRoughness.metallicRoughnessTexture));const r=inspectPNG(p.images[p.nomadMaterial.textures.roughness.index].data),b=inspectPNG(p.images[p.nomadMaterial.textures.metalness.index].data);
  for(let i=0;i<packed.rgba.length;i+=4)assert.deepEqual([...packed.rgba.subarray(i,i+4)],[255,r.rgba[i],b.rgba[i],255]);
+ }
  await importFile('NOM return panels.glb',glb,await boot(),true);await mode('studio');
- try{await checkStudio();}catch(error){
+ try{await checkStudio(true);}catch(error){
   console.log(await page.evaluate(()=>{const m=__boxlabObjectManager,out=[];__boxlabBridgeState.scene.traverse(b=>{const id=b.userData.kind==='body'?m.activeId:b.userData.kind==='boxlab-inactive-body'?b.userData.objectId:null;const o=m.objects.find(o=>o.id===id),q=b.children.find(c=>c.userData.boxlabUVImagePreview);if(o)out.push({name:o.name,source:o.glbPassthrough?.source,materials:o.glbPassthrough?.materials,uv:o.glbPassthrough?.uvCorners?.length,overlay:q&&{visible:q.visible,colour:!!q.material.map,normal:!!q.material.normalMap,normalScale:q.material.normalScale?.x,rough:!!q.material.roughnessMap,metal:!!q.material.metalnessMap,emissive:!!q.material.emissiveMap,opacity:q.material.opacity,transparent:q.material.transparent}});});return out;}));throw error;
  }
  const bounds=await page.evaluate(()=>{const m=__boxlabObjectManager;m.saveActive();const v=m.objects.flatMap(o=>o.mesh.vertices.map(v=>v.toArray()));return [0,1,2].map(i=>Math.max(...v.map(p=>p[i]))-Math.min(...v.map(p=>p[i])));});
- assert.ok(bounds.every((v,i)=>Math.abs(v-[7.2,1.4,.12][i])<1e-5),JSON.stringify(bounds));
- assert.deepEqual(errors,[]);console.log('1438 NOM return panels PASS: five actual File imports, byte-preserved colour/normal/emission, exact G/B packed quarters, translucent glass, GLB return and source scale.');
+ assert.ok(bounds.every((v,i)=>Math.abs(v-(opacity?[7.2,1.4,.35]:[7.2,1.4,.12])[i])<1e-5),JSON.stringify(bounds));
+ assert.deepEqual(errors,[]);console.log(opacity?'1441 NOM glass panels PASS: actual File import/export, exact JPEG and RGB/alpha, independent factors, GLB Studio return, intact project.':'1438 NOM return panels PASS: five actual File imports, byte-preserved colour/normal/emission, exact G/B packed quarters, translucent glass, GLB return and source scale.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
