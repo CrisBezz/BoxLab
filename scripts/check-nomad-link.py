@@ -161,6 +161,77 @@ def check_pattern(ref, path):
     print("Nomad Link PASS: patterned pane keeps exact RGBA, UVs and the native blending controls.")
 
 
+def check_glass_return(ref, path):
+    nom = ref["NomFile"](path)
+    nodes = [n for n in ref["scene"](nom) if n.mesh is not None]
+    require(nom.version == 7 and len(nodes) == 5 and len({n.mesh for n in nodes}) == 5,
+            "expected five distinct glass workshop meshes")
+    def part(suffix):
+        matches = [n for n in nodes if re.sub(r"[^a-z0-9]", "", n.name.lower()).endswith(suffix)]
+        require(len(matches) == 1, f"expected one {suffix}")
+        shape = ref["geometry"](nom, matches[0].mesh)
+        require(shape is not None and shape.uvs is not None and shape.faces_uv is not None and
+                (shape.faces_uv >= 0).all() and (shape.faces_uv < len(shape.uvs)).all(), f"{suffix}: invalid UVs")
+        return ref["material"](nom, shape.material)
+    def image(m, slot):
+        return ref["blob"](nom, ref["entry"](nom, "images", m["textures"][slot]["index"]))
+    ids = set()
+    for suffix, opacity, colour_alpha in [("01jpeguniformglass", .7, 0), ("02pnguniformglass", .7, 0),
+                                         ("03aquastripedglass", .56, 1), ("04colouredstripedglass", .63, 1)]:
+        m = part(suffix)
+        require(m["material_type"] == "blending" and abs(m["opacity"] - opacity) < 1e-6 and
+                m["use_color_opacity"] == colour_alpha, f"{suffix}: blending changed")
+        index = m["textures"]["color"]["index"]
+        require(index not in ids, f"{suffix}: colour resource merged")
+        ids.add(index)
+        data = image(m, "color")
+        if suffix.startswith("01"):
+            source = json.loads(INSERTS.with_name("studio-jpeg-finish-panels-1426.gltf").read_text())
+            expected = base64.b64decode(source["images"][2]["uri"].split(",", 1)[1], validate=True)
+            require(data == expected, "glass JPEG changed")
+        else:
+            require(data.startswith(bytes.fromhex("89504e470d0a1a0a")) and
+                    struct.unpack_from(">IIBB", data, 16) == (32, 32, 8, 6 if colour_alpha else 2),
+                    f"{suffix}: colour image type changed")
+        if suffix.startswith("04"):
+            require(set(m["textures"]) == {"color", "normal", "emissive", "roughness", "metalness"},
+                    "striped glass auxiliary ownership changed")
+            require(abs(m["factorNormal"]-.6)<1e-6 and m["factorEmissive"]==[.1,.2,.3] and
+                    abs(m["factorRoughness"]-.65)<1e-6 and abs(m["factorMetalness"]-.35)<1e-6,
+                    "striped glass factors changed")
+            for slot in ("roughness", "metalness"):
+                require(struct.unpack_from(">IIBB", image(m, slot), 16) == (32, 32, 8, 0),
+                        f"{slot}: not original-size grayscale")
+        else:
+            require(set(m["textures"]) == {"color"}, f"{suffix}: unexpected auxiliary")
+    require(part("05amberbacking")["material_type"]=="opaque" and not part("05amberbacking").get("textures"),
+            "opaque backing changed")
+    print("Nomad Link PASS: actual five-piece glass return has distinct uniform/alpha finishes and striped auxiliary ownership.")
+
+
+def check_paint_return(ref, path, glb_path):
+    nom = ref["NomFile"](path)
+    require(nom.version == 7 and len(nom.json["meshes"]) == 1, "expected one painted return mesh")
+    shape = ref["geometry"](nom, 0)
+    require(shape.uvs is not None and shape.faces_uv is not None and
+            (shape.faces_uv >= 0).all() and (shape.faces_uv < len(shape.uvs)).all(), "painted return UVs")
+    m = ref["material"](nom, shape.material)
+    require(m["material_type"] == "blending" and m["use_color_opacity"] == 1 and m["opacity"] == 1,
+            "painted return blending changed")
+    require(set(m["textures"]) == {"color"}, "painted return map ownership changed")
+    data = ref["blob"](nom, ref["entry"](nom,"images",m["textures"]["color"]["index"]))
+    require(struct.unpack_from(">IIBB", data,16)==(1024,1024,8,6), "painted return not RGBA1024")
+    glb = glb_path.read_bytes()
+    length = struct.unpack_from("<I",glb,12)[0]
+    g = json.loads(glb[20:20+length])
+    pbr = g["materials"][g["meshes"][0]["primitives"][0]["material"]]["pbrMetallicRoughness"]
+    img = g["images"][g["textures"][pbr["baseColorTexture"]["index"]]["source"]]
+    view = g["bufferViews"][img["bufferView"]]
+    start = 28+length+view.get("byteOffset",0)
+    require(data == glb[start:start+view["byteLength"]], "painted return differs from actual GLB colour/alpha")
+    print("Nomad Link PASS: actual painted return has matching GLB RGBA1024, blending and face-corner UVs.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
@@ -168,6 +239,9 @@ if __name__ == "__main__":
     parser.add_argument("--opacity", type=Path, help="BoxLab File export containing authored opacity")
     parser.add_argument("--glass", type=Path, help="BoxLab File export of the two-part glass study")
     parser.add_argument("--pattern", type=Path, help="BoxLab File export of the patterned pane")
+    parser.add_argument("--glass-return", type=Path)
+    parser.add_argument("--paint-return", type=Path)
+    parser.add_argument("--paint-glb", type=Path)
     args = parser.parse_args()
     reader = reference(args.reference)
     check(reader, args.fixture)
@@ -177,3 +251,9 @@ if __name__ == "__main__":
         check_glass(reader, args.glass)
     if args.pattern:
         check_pattern(reader, args.pattern)
+
+    if args.glass_return:
+        check_glass_return(reader, args.glass_return)
+    if args.paint_return:
+        require(args.paint_glb is not None, "painted return requires actual GLB")
+        check_paint_return(reader, args.paint_return, args.paint_glb)

@@ -261,6 +261,40 @@ try{
  assert.deepEqual(await download('#projectSaveBasicBtn'),windowProject,'NOM export did not modify authored paint');
  if(process.env.BOXLAB_OPACITY_PROJECT_OUTPUT)await fs.writeFile(process.env.BOXLAB_OPACITY_PROJECT_OUTPUT,windowProject);
  if(process.env.BOXLAB_OPACITY_NOM_OUTPUT)await fs.writeFile(process.env.BOXLAB_OPACITY_NOM_OUTPUT,windowBytes);
+ {
+ // Real freshly painted 1024 colour and 512 opacity maps: NOM -> GLB -> NOM.
+ const originalColour=windowNOM.json.images[windowMaterial.textures.color.index],paintRGB=inspectPNG(windowNOM.bin.subarray(originalColour.offset,originalColour.offset+originalColour.length));
+ assert.deepEqual([paintRGB.width,paintRGB.height,windowPNG.width,windowPNG.height],[1024,1024,512,512]);
+ await page.reload({waitUntil:'commit'});await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+ const starterWindow=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await importFile('Painted window.nom',windowBytes);await page.waitForFunction(()=>__boxlabObjectManager.objects.length===2);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),starterWindow);
+ const nativeWindowSaved=await download('#projectSaveBasicBtn');
+ await openMenu();await page.locator('#exportFormat [data-export-format="glb"]').tap();await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
+ const paintedGLB=await download('#exportAsBtn');
+ await page.locator('#exportDestinationNote').filter({hasText:/opacity resampled 512 → 1024 on 1 object/}).waitFor({state:"attached"});
+ assert.deepEqual(await download('#projectSaveBasicBtn'),nativeWindowSaved,'resampled export preserves original NOM project');
+ const jsonLen=paintedGLB.readUInt32LE(12),g=JSON.parse(paintedGLB.subarray(20,20+jsonLen).toString()),gbin=paintedGLB.subarray(28+jsonLen),gm=g.materials[g.meshes[0].primitives[0].material],gi=g.images[g.textures[gm.pbrMetallicRoughness.baseColorTexture.index].source],gv=g.bufferViews[gi.bufferView],packed=gbin.subarray(gv.byteOffset??0,(gv.byteOffset??0)+gv.byteLength),combined=inspectPNG(packed);
+ assert.equal(gm.alphaMode,'BLEND');assert.deepEqual([combined.width,combined.height],[1024,1024]);
+ for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
+  const i=4*(y*1024+x),sx=(x+.5)/2-.5,sy=(y+.5)/2-.5,ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy;
+  const alpha=(x,y)=>windowPNG.rgba[4*((y+512)%512*512+(x+512)%512)];
+  const expected=Math.round((alpha(ix,iy)*(1-fx)+alpha(ix+1,iy)*fx)*(1-fy)+(alpha(ix,iy+1)*(1-fx)+alpha(ix+1,iy+1)*fx)*fy);
+  if(combined.rgba[i]!==paintRGB.rgba[i]||combined.rgba[i+1]!==paintRGB.rgba[i+1]||combined.rgba[i+2]!==paintRGB.rgba[i+2]||combined.rgba[i+3]!==expected)throw Error('Painted return pixel mismatch at '+x+','+y);
+ }
+ await page.reload({waitUntil:'commit'});await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ const returnStarter=await page.evaluate(()=>__boxlabObjectManager.activeId);
+ await openMenu();await page.locator('#keepImportScale').check();
+ await importFile('Painted window.glb',paintedGLB);await page.waitForFunction(()=>__boxlabObjectManager.objects.length===2);
+ await page.evaluate(id=>__boxlabObjectManager.deleteObjects([id]),returnStarter);
+ const returnedWindow=await download('#exportShareBtn'),returned=readNomadProject(returnedWindow),rm=returned.json.materials[returned.json.meshes[0].material],ri=returned.json.images[rm.textures.color.index];
+ assert.equal(rm.material_type,'blending');assert.equal(rm.use_color_opacity,1);assert.deepEqual(Buffer.from(returned.bin.subarray(ri.offset,ri.offset+ri.length)),Buffer.from(packed));
+ if(process.env.BOXLAB_PAINT_RETURN_NOM_OUTPUT)await fs.writeFile(process.env.BOXLAB_PAINT_RETURN_NOM_OUTPUT,returnedWindow);
+ if(process.env.BOXLAB_PAINT_RETURN_GLB_OUTPUT)await fs.writeFile(process.env.BOXLAB_PAINT_RETURN_GLB_OUTPUT,paintedGLB);
+ console.log('1450 painted opacity round trip PASS: actual Pencil paint, 1024 colour unchanged, 512 repeat alpha resampled, GLB and native return.');
+ }
+
 
  // Recreate the device's one-round import/export check with a texture-free pane
  // in front of a contrasting opaque part. This is glTF runtime import, not seed data.

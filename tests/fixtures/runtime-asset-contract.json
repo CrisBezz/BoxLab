@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1446",
+      "url": "./src/drawer-ui.js?v=0.36.18.1450",
       "target": "src/drawer-ui.js",
-      "sha256": "8e49c58f4c3f828d21136dc963ab55777e634aeb7b72890194608526f957d41b"
+      "sha256": "3810748e973f86857c8029004c0228ca7634e9d10d7b5b0daa3f8be082799bc9"
     },
     {
       "owner": "index.html",
@@ -204,9 +204,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/export-as-panel.js?v=0.36.18.1446",
+      "url": "./src/export-as-panel.js?v=0.36.18.1450",
       "target": "src/export-as-panel.js",
-      "sha256": "0c3e92552edc11c7e2d354978995a8c9896b44a2d3a0f08bb5d7efb0432f5c91",
+      "sha256": "1283cdaceef7835cb1b3c9e8f568502367645642290d8080b91ed8a0b5451c2f",
       "sourceVersion": "0.36.18.892"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1446",
+      "url": "./src/release-version.js?v=0.36.18.1450",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1446",
+      "url": "./face-workflow-layout.js?v=0.36.18.1450",
       "target": "src/face-workflow-layout.js",
-      "sha256": "63e07d6fa3fafdbff729a5583471c6825c80952f5d254d5b3b6d1f19bd1218d8"
+      "sha256": "23ee8cf38cc1dff6031fda4f9955c1b93d16554f466675d931e8fdd7328f9782"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1446",
+      "url": "./release-version.js?v=0.36.18.1450",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2476,7 +2476,7 @@
       "owner": "src/nomad-packed-maps.js",
       "url": "./nomad-scalar-png.js?v=0.36.18.1035",
       "target": "src/nomad-scalar-png.js",
-      "sha256": "3ea23474fa084908173b17a1dfa8aa894ed25af64f765fd2a220c9006676e233"
+      "sha256": "6a6062c83db90f65d453c3d34a0f507b7d0e038f2c125c9db8ceac074fe8adf6"
     },
     {
       "owner": "src/boxlab-project-codec.js",
@@ -2572,7 +2572,7 @@
       "owner": "src/paint-export.js",
       "url": "./nomad-scalar-png.js?v=0.36.18.1086",
       "target": "src/nomad-scalar-png.js",
-      "sha256": "3ea23474fa084908173b17a1dfa8aa894ed25af64f765fd2a220c9006676e233"
+      "sha256": "6a6062c83db90f65d453c3d34a0f507b7d0e038f2c125c9db8ceac074fe8adf6"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -2776,7 +2776,7 @@
       "owner": "evaluations/uv-paint/lab.js",
       "url": "../../src/export-as-panel.js?v=0.36.18.1408",
       "target": "src/export-as-panel.js",
-      "sha256": "0c3e92552edc11c7e2d354978995a8c9896b44a2d3a0f08bb5d7efb0432f5c91"
+      "sha256": "1283cdaceef7835cb1b3c9e8f568502367645642290d8080b91ed8a0b5451c2f"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1446",
+      "url": "./src/shell-comparison.js?v=0.36.18.1450",
       "target": "src/shell-comparison.js",
-      "sha256": "488b05c1ada4836388a42f6d9be579b12fb3460c63635a05256d0bd707f107b5"
+      "sha256": "994079a9cde6660506319c0b527b8c314e2d71e6f25544361d3e9c1b2a96ba55"
     },
     {
       "owner": "src/main.js",
@@ -3478,7 +3478,7 @@
       "owner": "src/uv-image-surface-preview.js",
       "url": "./nomad-scalar-png.js?v=0.36.18.1035",
       "target": "src/nomad-scalar-png.js",
-      "sha256": "3ea23474fa084908173b17a1dfa8aa894ed25af64f765fd2a220c9006676e233"
+      "sha256": "6a6062c83db90f65d453c3d34a0f507b7d0e038f2c125c9db8ceac074fe8adf6"
     },
     {
       "owner": "src/viewport-paint.js",
@@ -3502,7 +3502,7 @@
       "owner": "src/nomad-height-benchmark.js",
       "url": "./nomad-scalar-png.js?v=0.36.18.1064",
       "target": "src/nomad-scalar-png.js",
-      "sha256": "3ea23474fa084908173b17a1dfa8aa894ed25af64f765fd2a220c9006676e233"
+      "sha256": "6a6062c83db90f65d453c3d34a0f507b7d0e038f2c125c9db8ceac074fe8adf6"
     },
     {
       "owner": "src/nomad-height-benchmark.js",
@@ -3634,7 +3634,7 @@
       "owner": "src/imported-paint-colour.js",
       "url": "./nomad-scalar-png.js?v=0.36.18.1035",
       "target": "src/nomad-scalar-png.js",
-      "sha256": "3ea23474fa084908173b17a1dfa8aa894ed25af64f765fd2a220c9006676e233"
+      "sha256": "6a6062c83db90f65d453c3d34a0f507b7d0e038f2c125c9db8ceac074fe8adf6"
     },
     {
       "owner": "src/paint-export.js",
@@ -4198,7 +4198,7 @@
       "owner": "src/uv-embedded-migration.js",
       "url": "./nomad-scalar-png.js?v=0.36.18.1300",
       "target": "src/nomad-scalar-png.js",
-      "sha256": "3ea23474fa084908173b17a1dfa8aa894ed25af64f765fd2a220c9006676e233"
+      "sha256": "6a6062c83db90f65d453c3d34a0f507b7d0e038f2c125c9db8ceac074fe8adf6"
     },
     {
       "owner": "src/uv-embedded-migration.js",
@@ -4484,9 +4484,9 @@
     },
     {
       "owner": "src/export-as-panel.js",
-      "url": "./nomad-scalar-png.js?v=0.36.18.1441",
+      "url": "./nomad-scalar-png.js?v=0.36.18.1450",
       "target": "src/nomad-scalar-png.js",
-      "sha256": "3ea23474fa084908173b17a1dfa8aa894ed25af64f765fd2a220c9006676e233"
+      "sha256": "6a6062c83db90f65d453c3d34a0f507b7d0e038f2c125c9db8ceac074fe8adf6"
     },
     {
       "owner": "src/export-as-panel.js",

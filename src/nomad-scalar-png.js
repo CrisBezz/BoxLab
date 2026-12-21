@@ -66,6 +66,24 @@ export async function encodeNomadColourAlphaPNG(colourPixels,colourWidth,colourH
  }
  return packagePNG(rows,width,height,6,true);
 }
+// Native NOM maps default to repeat/linear, unlike editable BoxLab paint's
+// clamp sampler. Keep the existing colour texels straight; sample only the
+// 512px opacity plane at the higher-resolution texel centres, wrapping both
+// axes. This is a bounded resampling approximation, not lossless alpha parity.
+export async function encodeNativeRepeatOpacityPNG(colour,alpha){
+ if(colour?.width!==1024||colour?.height!==1024||!(colour.rgba instanceof Uint8Array)||colour.rgba.length!==1024*1024*4||
+    alpha?.width!==512||alpha?.height!==512||alpha.bitDepth!==8||!(alpha.samples instanceof Uint8Array)||alpha.samples.length!==512*512)throw Error('Native opacity resampling requires 1024 colour and 512 grayscale alpha');
+ const pixels=colour.rgba.slice(),a=alpha.samples;
+ for(let y=0;y<1024;y++){
+  const sy=(y+.5)*.5-.5,iy=Math.floor(sy),fy=sy-iy,y0=(iy+512)%512,y1=(y0+1)%512;
+  for(let x=0;x<1024;x++){
+   const sx=(x+.5)*.5-.5,ix=Math.floor(sx),fx=sx-ix,x0=(ix+512)%512,x1=(x0+1)%512;
+   const lo=a[y0*512+x0]*(1-fx)+a[y0*512+x1]*fx,hi=a[y1*512+x0]*(1-fx)+a[y1*512+x1]*fx;
+   pixels[4*(y*1024+x)+3]=Math.round(lo*(1-fy)+hi*fy);
+  }
+ }
+ return encodeImportedRGBAPNG(pixels,1024,1024,true);
+}
 async function encodeRGBPNG(rgba,width,height,colour){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<16||height<16||width>1024||height>1024||!(rgba instanceof Uint8Array)||rgba.length!==width*height*4)throw Error('Paint PNG input is invalid');
  const stride=width*3+1,rows=new Uint8Array(stride*height);

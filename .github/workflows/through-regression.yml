@@ -47,6 +47,8 @@ jobs:
           BOXLAB_PATTERN_NOM_OUTPUT: ${{ runner.temp }}/boxlab-pattern.nom
           BOXLAB_GLASS_NOM_OUTPUT: ${{ runner.temp }}/boxlab-glass.nom
           BOXLAB_OPACITY_NOM_OUTPUT: ${{ runner.temp }}/boxlab-opacity.nom
+          BOXLAB_PAINT_RETURN_NOM_OUTPUT: ${{ runner.temp }}/boxlab-paint-return.nom
+          BOXLAB_PAINT_RETURN_GLB_OUTPUT: ${{ runner.temp }}/boxlab-paint-return.glb
         run: node scripts/project-nomad-workflow-headless.mjs
       - name: Test imported GLB Studio and Solid preview through File
         run: node scripts/glb-studio-preview-headless.mjs
@@ -57,6 +59,8 @@ jobs:
       - name: Test native NOM opacity return through File
         run: node scripts/nomad-return-panels-headless-1438.mjs --opacity
       - name: Test closed-loop glass NOM and GLB through File
+        env:
+          BOXLAB_GLASS_RETURN_NOM_OUTPUT: ${{ runner.temp }}/boxlab-glass-return.nom
         run: node scripts/nomad-return-panels-headless-1438.mjs --opacity --closed
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
@@ -64,10 +68,13 @@ jobs:
           NOM_PATTERN_FIXTURE: ${{ runner.temp }}/boxlab-pattern.nom
           NOM_GLASS_FIXTURE: ${{ runner.temp }}/boxlab-glass.nom
           NOM_OPACITY_FIXTURE: ${{ runner.temp }}/boxlab-opacity.nom
+          NOM_GLASS_RETURN: ${{ runner.temp }}/boxlab-glass-return.nom
+          NOM_PAINT_RETURN: ${{ runner.temp }}/boxlab-paint-return.nom
+          GLB_PAINT_RETURN: ${{ runner.temp }}/boxlab-paint-return.glb
         run: |
           python3 -m venv "$RUNNER_TEMP/boxlab-nomad-link"
           "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
-          "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -I scripts/check-nomad-link.py "$NOM_FIXTURE" --opacity "$NOM_OPACITY_FIXTURE" --glass "$NOM_GLASS_FIXTURE" --pattern "$NOM_PATTERN_FIXTURE"
+          "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -I scripts/check-nomad-link.py "$NOM_FIXTURE" --opacity "$NOM_OPACITY_FIXTURE" --glass "$NOM_GLASS_FIXTURE" --pattern "$NOM_PATTERN_FIXTURE" --glass-return "$NOM_GLASS_RETURN" --paint-return "$NOM_PAINT_RETURN" --paint-glb "$GLB_PAINT_RETURN"
       - name: Test Auto Unwrap in the real browser and module worker
         run: node scripts/auto-unwrap-headless-1189.mjs
       - name: Test multi-face modelling workflow in the real browser

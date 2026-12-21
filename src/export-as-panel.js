@@ -1,4 +1,4 @@
-import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1441';
+import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG,encodeNativeRepeatOpacityPNG} from './nomad-scalar-png.js?v=0.36.18.1450';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1446';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
@@ -657,7 +657,7 @@ async function nativeFinishWithMaps(payload){
   const rough=slots.roughness?nativeGLBMap(payload,'roughness',{scalar:true}):null;
   const metal=slots.metalness?nativeGLBMap(payload,'metalness',{scalar:true}):null;
   if(slots.roughness&&!rough||slots.metalness&&!metal)return null;
-  let packed=null,colourOverride=null;
+  let packed=null,colourOverride=null,resampledOpacity=false;
   try{
     if(rough||metal){
       const r=rough?await decodeNomadHeightPNG(rough.data):null,b=metal?await decodeNomadHeightPNG(metal.data):null;
@@ -670,7 +670,8 @@ async function nativeFinishWithMaps(payload){
     if(slots.opacity){
       // Standard straight-alpha blend: keep uniform factor independent of
       // the sampled map. Do not multiply two nonconstant alpha maps (their
-      // filtered product would differ), resize, or guess other projections.
+      // filtered product would differ), or guess other projections. Only the
+      // normal 1024 colour / 512 opacity paint sizes may be resampled.
       if(m.material_type!=='blending'||[1,true].includes(m.use_color_opacity))return null;
       const opacity=nativeGLBMap(payload,'opacity',{scalar:true});if(!opacity)return null;
       const a=await decodeNomadHeightPNG(opacity.data),{width,height}=a;
@@ -678,16 +679,22 @@ async function nativeFinishWithMaps(payload){
       if(slots.color){
         const source=nativeGLBMap(payload,'color');if(source?.definition.mimeType!=='image/png')return null;
         const c=await decodeNomadColourPixels(source.data);
-        if(c.width!==width||c.height!==height)return null;
-        pixels=c.rgba;
+        if(c.width!==width||c.height!==height){
+          const data=await encodeNativeRepeatOpacityPNG(c,a);
+          colourOverride={definition:{mimeType:'image/png',name:'Nomad colour / resampled opacity'},data};
+          resampledOpacity=true;
+        }else pixels=c.rgba;
       }
+      if(!resampledOpacity){
       for(let i=0;i<a.samples.length;i++)pixels[4*i+3]=a.samples[i];
       colourOverride={definition:{mimeType:'image/png',name:'Nomad colour / opacity'},data:await encodeImportedRGBAPNG(pixels,width,height,true)};
+      }
     }else if(slots.color&&m.material_type==='blending'&&![1,true].includes(m.use_color_opacity)){
       const source=nativeGLBMap(payload,'color');if(!source)return null;
       if(source.definition.mimeType==='image/png')colourOverride={...source,data:await opaqueNomadColourPNG(source.data)};
     }
-    return nativeFinishForGLB(payload,packed,colourOverride);
+    const finish=nativeFinishForGLB(payload,packed,colourOverride);
+    return finish&&resampledOpacity?{...finish,resampledOpacity:true}:finish;
   }catch{return null;}
 }
 // The original GLB patch copies authored texture references, but this
@@ -891,6 +898,8 @@ async function exportAs(){
       if((nativeCount||importedCount)&&outcome!=='cancelled'&&typeof note!=='undefined'&&note){
         const lines=[];
         if(nativeCount){const mappedNative=result.objectDetails.filter(item=>item.nativeFinish&&item.passthrough?.textures?.length).length;lines.push(`kept Nomad finishes on ${nativeCount} object${nativeCount===1?'':'s'}${mappedNative?` (${mappedNative} with texture maps)`:''}`);}
+        const resampled=result.objectDetails.filter(item=>item.nativeFinish&&item.passthrough?.resampledOpacity).length;
+        if(resampled)lines.push(`opacity resampled 512 → 1024 on ${resampled} object${resampled===1?'':'s'} (source retained)`);
         if(importedCount)lines.push(`kept imported GLB/glTF finishes on ${importedCount} object${importedCount===1?'':'s'}${mappedCount?` (${mappedCount} with texture maps)`:''}`);
         note.textContent='GLB • '+lines.join(' • ')+' • '+outcome;note.hidden=false;
       }

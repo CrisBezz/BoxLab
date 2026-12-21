@@ -54,6 +54,7 @@ try{
  if(closed){
   const source=await download('#projectSaveBasicBtn'),nom=await download('#exportShareBtn');
   assert.deepEqual(await download('#projectSaveBasicBtn'),source,'second native export changes no project bytes');
+  if(process.env.BOXLAB_GLASS_RETURN_NOM_OUTPUT)await fs.writeFile(process.env.BOXLAB_GLASS_RETURN_NOM_OUTPUT,nom);
   const parts=parseNomadMeshes(nom).meshes;assert.equal(parts.length,5);
   for(const [idx,number] of [[0,'01'],[1,'02'],[2,'03'],[3,'04']]){
    const o=parts.find(o=>o.name.includes(number+'_'));assert(o,JSON.stringify(parts.map(o=>o.name)));

@@ -95,3 +95,16 @@ test('1441 separate opacity refuses differing dimensions, transformed UVs, dual 
  }
  const o=make(),m=add(o,'opacity',rough,'image/png');m.material_type='blending';await assert.rejects(ex.build([o],true),/matching Base UVs/);
 });
+
+test('1450 1024 native paint colour + 512 opacity resamples only alpha with repeat, including seams',async()=>{
+ const {encodeNomadColourPNG,encodeNomadScalarPNG}=await import('../src/nomad-scalar-png.js');
+ const c=new Uint8Array(1024*1024*4),a=new Uint8Array(512*512*4);
+ for(let y=0;y<1024;y++)for(let x=0;x<1024;x++)c.set([x%256,y%256,47,255],4*(y*1024+x));
+ for(let y=0;y<512;y++)for(let x=0;x<512;x++)a[4*(y*512+x)+1]=(x<256?32:224)+(y<256?0:16);
+ const o=make(),m=add(o,'color',await encodeNomadColourPNG(c,1024,1024),'image/png');add(o,'opacity',await encodeNomadScalarPNG(a,512,512,1),'image/png');Object.assign(m,{color:[1,1,1],material_type:'blending',opacity:.8,factorOpacity:.5});
+ const before=JSON.stringify(o),q=await ex.build([o]),r=await output(o),p=inspectPNG(r.bytes(r.m.pbrMetallicRoughness.baseColorTexture));
+ assert.equal(q.objectDetails[0].passthrough.resampledOpacity,true);assert.equal(p.width,1024);assert.equal(p.height,1024);assert.equal(r.m.pbrMetallicRoughness.baseColorFactor[3],.4);
+ for(let i=0;i<c.length;i+=4)assert.deepEqual([...p.rgba.subarray(i,i+3)],[...c.subarray(i,i+3)]);
+ for(const [x,y,expected] of [[0,0,84],[1023,0,180],[511,10,80],[512,10,176],[10,511,36],[10,512,44],[10,10,32]])assert.equal(p.rgba[4*(y*1024+x)+3],expected,`${x},${y}`);
+ assert.equal(JSON.stringify(o),before);
+});
