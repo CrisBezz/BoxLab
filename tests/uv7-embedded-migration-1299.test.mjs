@@ -134,3 +134,31 @@ test('1453 one actual GLB material slot can migrate even with an unused exporter
  object.glbPassthrough=p;p.materialIndices=[0,1];assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/one material/);
  p.materialIndices=[1];p.faceMaterialIndices[0]=0;assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/one material/);
 });
+
+test('1454 rectangular colour and grayscale maps migrate at independent dimensions and keep exact raw scalar format',async()=>{
+ const {encodeImportedRGBAPNG,encodeNomadScalarPNG}=await import('../src/nomad-scalar-png.js');
+ const {object,mesh,owner}=await fixture('nomad'),p=object.glbPassthrough;
+ const colours=new Uint8Array(32*16*4);for(let y=0;y<16;y++)for(let x=0;x<32;x++)colours.set([207,37,181,x<16?0:255],4*(y*32+x));
+ const c=await encodeImportedRGBAPNG(colours,32,16,true);
+ const scalars=new Uint8Array(16*32*4);for(let y=0;y<32;y++)for(let x=0;x<16;x++)scalars.set([0,y<16?55:188,0,255],4*(y*16+x));
+ const d=await encodeNomadScalarPNG(scalars,16,32,1);
+ p.images=[{definition:{type:'image/png'},data:c},{definition:{type:'image/png'},data:d}];
+ p.nomadMaterial.textures={color:{index:0},roughness:{index:1}};p.nomadMaterial.material_type='blending';p.nomadMaterial.use_color_opacity=1;
+ assert.equal(embeddedMigrationError(object,mesh,owner.topologySignature),null);
+ const r=await commitEmbeddedAutoUV(object,mesh,owner,{capture:()=>({}),checkpointSnapshot:()=>true},next,prepareAutoUnwrapMesh(mesh,owner));assert.equal(r.ok,true,r.reason);assert.equal(r.rectCount,2);assert.equal(r.straightCount,1);assert.equal(r.scalarCount,1);
+ const [a,b]=object.glbPassthrough.images.map(i=>inspectPNG(i.data));
+ assert.deepEqual([a.width,a.height,a.colorType],[32,16,6]);assert.deepEqual([b.width,b.height,b.colorType],[16,32,0]);
+ let hidden=0,visible=0;for(let i=0;i<a.rgba.length;i+=4){const [r,g,b,x]=a.rgba.subarray(i,i+4);if(r===207&&g===37&&b===181){if(x===0)hidden++;else if(x===255)visible++;}}
+ assert(hidden>40&&visible>40,'transparent authored RGB survives migration, not only alpha');
+ assert(b.rgba.some(v=>v===55)&&b.rgba.some(v=>v===188));assert.deepEqual(p.images.map(i=>i.data),[c,d]);
+});
+test('1455 same-size plain RGBA PNG migration preserves colours beneath zero alpha without any browser decoder',async()=>{
+ const {encodeImportedRGBAPNG}=await import('../src/nomad-scalar-png.js');
+ const {object,mesh,owner}=await fixture('glb'),p=object.glbPassthrough;
+ const pixels=Uint8Array.from(rgba,(v,i)=>i%4===3?0:i%4===0?233:i%4===1?83:17);
+ const bytes=await encodeImportedRGBAPNG(pixels,16,16,true);
+ p.images[0]={definition:{mimeType:'image/png'},data:bytes};p.materials[0].alphaMode='BLEND';
+ const result=await commitEmbeddedAutoUV(object,mesh,owner,{capture:()=>({}),checkpointSnapshot:()=>true},next,prepareAutoUnwrapMesh(mesh,owner));assert.equal(result.ok,true,result.reason);
+ const out=inspectPNG(object.glbPassthrough.images[0].data);assert.equal(out.colorType,6);
+ assert.deepEqual([...out.rgba.subarray((8*16+8)*4,(8*16+8)*4+4)],[233,83,17,0]);
+});

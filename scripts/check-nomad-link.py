@@ -232,6 +232,33 @@ def check_paint_return(ref, path, glb_path):
     print("Nomad Link PASS: actual painted return has matching GLB RGBA1024, blending and face-corner UVs.")
 
 
+
+def check_rect_return(ref, path):
+    nom = ref["NomFile"](path)
+    require(nom.version == 7 and len(nom.json["meshes"]) == 1, "expected one v7 rectangular practice mesh")
+    shape = ref["geometry"](nom, 0)
+    require(shape.vertices.shape == (4, 3) and shape.faces.shape == (1, 4)
+            and shape.uvs is not None and shape.faces_uv.shape == (1, 4)
+            and (shape.faces_uv >= 0).all() and (shape.faces_uv < len(shape.uvs)).all(),
+            "rectangular return has invalid editable geometry or face-corner UVs")
+    material = ref["material"](nom, shape.material)
+    require(material.get("material_type") == "blending" and material.get("use_color_opacity") in (1, True),
+            "rectangular return lost colour-alpha blending")
+    textures = material["textures"]
+    indices = set()
+    for slot, dimensions, colour_type in [
+        ("color", (96, 48), 6), ("roughness", (48, 24), 0), ("emissive", (64, 32), 2)
+    ]:
+        index = textures[slot]["index"]
+        require(index not in indices, "rectangular map sources merged")
+        indices.add(index)
+        data = ref["blob"](nom, ref["entry"](nom, "images", index))
+        require(data.startswith(bytes.fromhex("89504e470d0a1a0a"))
+                and struct.unpack_from(">II", data, 16) == dimensions
+                and data[24] == 8 and data[25] == colour_type,
+                f"rectangular {slot} dimensions or encoding changed")
+    print("Nomad Link PASS: rectangular return has separate RGBA96x48, grayscale48x24 and RGB64x32 maps, blending and quad UVs.")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
@@ -242,6 +269,7 @@ if __name__ == "__main__":
     parser.add_argument("--glass-return", type=Path)
     parser.add_argument("--paint-return", type=Path)
     parser.add_argument("--paint-glb", type=Path)
+    parser.add_argument("--rect-return", type=Path)
     args = parser.parse_args()
     reader = reference(args.reference)
     check(reader, args.fixture)
@@ -257,3 +285,5 @@ if __name__ == "__main__":
     if args.paint_return:
         require(args.paint_glb is not None, "painted return requires actual GLB")
         check_paint_return(reader, args.paint_return, args.paint_glb)
+    if args.rect_return:
+        check_rect_return(reader, args.rect_return)
