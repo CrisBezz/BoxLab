@@ -77,6 +77,8 @@ jobs:
           "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -I scripts/check-nomad-link.py "$NOM_FIXTURE" --opacity "$NOM_OPACITY_FIXTURE" --glass "$NOM_GLASS_FIXTURE" --pattern "$NOM_PATTERN_FIXTURE" --glass-return "$NOM_GLASS_RETURN" --paint-return "$NOM_PAINT_RETURN" --paint-glb "$GLB_PAINT_RETURN"
       - name: Test Auto Unwrap in the real browser and module worker
         run: node scripts/auto-unwrap-headless-1189.mjs
+      - name: Test imported JPEG colour and native scalar UV migration through File
+        run: node scripts/uv-migration-headless-1453.mjs
       - name: Test multi-face modelling workflow in the real browser
         run: node scripts/modelling-workflow-headless-1190.mjs
       - name: Test Retopo surface editing and Undo/Redo in the real browser

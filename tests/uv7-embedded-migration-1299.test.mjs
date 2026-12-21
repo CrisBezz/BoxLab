@@ -92,3 +92,45 @@ test('1300 two-pixel edge padding never overwrites authored UV texels',async()=>
  assert.equal(plain[at(3,8)],0);assert.equal(padded[at(3,8)],255);
  assert.equal(padded[at(0,8)],0);assert.equal(padded[at(8,8)],plain[at(8,8)]);
 });
+
+test('1451 ordinary JPEG colour/emission convert to PNG in both imported owners; shared data and metadata refuse',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const f=JSON.parse(await readFile(new URL('./fixtures/studio-jpeg-finish-panels-1426.gltf',import.meta.url)));
+ const jpeg=new Uint8Array(Buffer.from(f.images[2].uri.split(',')[1],'base64')),pixels=new Uint8Array(48*48*4).fill(255);
+ for(const source of ['glb','nomad']){
+  const {object,mesh,owner}=await fixture(source),p=object.glbPassthrough;
+  const key=source==='glb'?'mimeType':'type';p.images[0]={definition:{[key]:'image/jpeg'},data:jpeg};
+  assert.equal(embeddedMigrationError(object,mesh,owner.topologySignature),null);
+  const original=p.images[0],input=prepareAutoUnwrapMesh(mesh,owner);let calls=0;
+  const history={capture:()=>({}),checkpointSnapshot:()=>{calls++;return true;}};
+  const result=await commitEmbeddedAutoUV(object,mesh,owner,history,next,input,()=>true,{decode:async(bytes,size,mime)=>{assert.equal(bytes,jpeg);assert.equal(size,48);assert.equal(mime,'image/jpeg');return pixels;}});
+  assert.equal(result.ok,true,result.reason);assert.equal(result.jpegCount,1);assert.equal(calls,1);
+  assert.equal(object.glbPassthrough.images[0].definition[key],'image/png');assert.equal(inspectPNG(object.glbPassthrough.images[0].data).colorType,2);
+  assert.equal(original.definition[key],'image/jpeg');assert.equal(original.data,jpeg);
+  object.glbPassthrough=p;
+  const metadata=new Uint8Array(jpeg.length+4);metadata.set(jpeg.subarray(0,2));metadata.set([255,225,0,2],2);metadata.set(jpeg.subarray(2),6);
+  p.images[0]={...original,data:metadata};assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/JPEG migration/);
+  p.images[0]=original;
+  if(source==='glb')p.materials[0].normalTexture={index:0};else p.nomadMaterial.textures.normal={index:0};
+  assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/JPEG migration/);
+ }
+});
+test('1452 native grayscale roughness, metalness and opacity retain scalar PNG through migration',async()=>{
+ const {encodeNomadScalarPNG}=await import('../src/nomad-scalar-png.js');
+ const {object,mesh,owner}=await fixture('nomad'),p=object.glbPassthrough;
+ const gri=await encodeNomadScalarPNG(rgba,16,16,1);
+ p.images=[{definition:{type:'image/png'},data:gri}];p.nomadMaterial.textures={roughness:{index:0},metalness:{index:0},opacity:{index:0}};
+ const r=await commitEmbeddedAutoUV(object,mesh,owner,{capture:()=>({}),checkpointSnapshot:()=>true},next,prepareAutoUnwrapMesh(mesh,owner),()=>true,{decode:()=>{throw Error('Raw grayscale should bypass browser decoding');}});
+ assert.equal(r.ok,true,r.reason);assert.equal(r.scalarCount,1);
+ const out=inspectPNG(object.glbPassthrough.images[0].data);assert.equal(out.colorType,0);assert.notDeepEqual(out.rgba,inspectPNG(gri).rgba);
+ assert.deepEqual(object.glbPassthrough.nomadMaterial,p.nomadMaterial);assert.equal(p.images[0].data,gri);
+});
+test('1453 one actual GLB material slot can migrate even with an unused exporter fallback material',async()=>{
+ const {object,mesh,owner}=await fixture('glb'),p=object.glbPassthrough;
+ p.materials.unshift({name:'Unused fallback'});p.materialIndices=[1];p.faceMaterialIndices=mesh.faces.map(()=>1);
+ assert.equal(embeddedMigrationError(object,mesh,owner.topologySignature),null);
+ const r=await commitEmbeddedAutoUV(object,mesh,owner,{capture:()=>({}),checkpointSnapshot:()=>true},next,prepareAutoUnwrapMesh(mesh,owner),()=>true,{decode:decoded});
+ assert.equal(r.ok,true,r.reason);assert.deepEqual(object.glbPassthrough.materials,p.materials);
+ object.glbPassthrough=p;p.materialIndices=[0,1];assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/one material/);
+ p.materialIndices=[1];p.faceMaterialIndices[0]=0;assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/one material/);
+});
