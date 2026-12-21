@@ -34,8 +34,11 @@ for(const source of ['glb','nomad'])test(`1299 ${source} one opaque embedded col
  assert.equal(before.images[0].data,bytes);assert.deepEqual(before.uvCorners,old);
  assert.deepEqual(object.glbPassthrough.uvCorners,next.uvCorners);assert.deepEqual(object.glbPassthrough.materials??object.glbPassthrough.nomadMaterial,before.materials??before.nomadMaterial);
  const image=inspectPNG(object.glbPassthrough.images[0].data);assert.equal(image.width,16);assert.equal(image.height,16);assert.notDeepEqual(image.rgba,rgba);
- // New UV bottom-right samples old UV bottom-left, including the image's top-first row orientation.
- const sample=(13*16+13)*4;assert(image.rgba[sample]<45);assert(image.rgba[sample+1]>130);
+ // Source V=0 is the top PNG row in both glTF/NOM (viewport flipY=false).
+ // Under this 90° UV chart rotation, new (.84,.84) maps to old (.84,.16),
+ // not (.16,.84). The former double-row reversal sampled the wrong corner.
+ const sample=(13*16+13)*4;assert(image.rgba[sample]>130);assert(image.rgba[sample+1]<45);
+ const opposite=(2*16+2)*4;assert(image.rgba[opposite]<45);assert(image.rgba[opposite+1]>130);
  const saved=decodeBoxlabScene(encodeBoxlabScene({objects:[object]}),(...args)=>new EditableMesh(...args)).objects[0];assert.deepEqual(saved.glbPassthrough.uvCorners,next.uvCorners);assert.deepEqual(saved.glbPassthrough.images[0].data,object.glbPassthrough.images[0].data);
  if(runtime)assert.deepEqual(saved.glbPassthrough.materials[0].pbrMetallicRoughness.baseColorFactor,[.8,1,1,1]);
  object.glbPassthrough=before;assert.equal(object.glbPassthrough.images[0].data,bytes);
@@ -127,10 +130,11 @@ test('1452 native grayscale roughness, metalness and opacity retain scalar PNG t
 });
 test('1453 one actual GLB material slot can migrate even with an unused exporter fallback material',async()=>{
  const {object,mesh,owner}=await fixture('glb'),p=object.glbPassthrough;
- p.materials.unshift({name:'Unused fallback'});p.materialIndices=[1];p.faceMaterialIndices=mesh.faces.map(()=>1);
+ p.materials.unshift({name:'Unused fallback'});p.materialIndices=[1];p.faceMaterialIndices=mesh.faces.map(()=>1);p.images[0].definition={...p.images[0].definition,name:'Original map',uri:'data:image/png;base64,old',bufferView:2};
  assert.equal(embeddedMigrationError(object,mesh,owner.topologySignature),null);
  const r=await commitEmbeddedAutoUV(object,mesh,owner,{capture:()=>({}),checkpointSnapshot:()=>true},next,prepareAutoUnwrapMesh(mesh,owner),()=>true,{decode:decoded});
  assert.equal(r.ok,true,r.reason);assert.deepEqual(object.glbPassthrough.materials,p.materials);
+ assert.equal(object.glbPassthrough.images[0].definition.name,'Original map');assert.equal(object.glbPassthrough.images[0].definition.uri,undefined);assert.equal(object.glbPassthrough.images[0].definition.bufferView,undefined);assert.equal(p.images[0].definition.uri,'data:image/png;base64,old');
  object.glbPassthrough=p;p.materialIndices=[0,1];assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/one material/);
  p.materialIndices=[1];p.faceMaterialIndices[0]=0;assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/one material/);
 });
@@ -161,4 +165,56 @@ test('1455 same-size plain RGBA PNG migration preserves colours beneath zero alp
  const result=await commitEmbeddedAutoUV(object,mesh,owner,{capture:()=>({}),checkpointSnapshot:()=>true},next,prepareAutoUnwrapMesh(mesh,owner));assert.equal(result.ok,true,result.reason);
  const out=inspectPNG(object.glbPassthrough.images[0].data);assert.equal(out.colorType,6);
  assert.deepEqual([...out.rgba.subarray((8*16+8)*4,(8*16+8)*4+4)],[233,83,17,0]);
+});
+
+async function sharedTextureFixture({tiled=false,wrapS='repeat',wrapT='repeat'}={}){
+ const mesh=new EditableMesh([[0,0,0],[1,0,0],[1,1,0],[0,1,0],[2,0,0],[3,0,0],[3,1,0],[2,1,0]],[[0,1,2,3],[4,5,6,7]]);
+ const {encodeNomadColourPNG}=await import('../src/nomad-scalar-png.js');
+ const pixels=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++)pixels.set([x*3,y*7,71,255],4*(y*64+x));
+ const data=await encodeNomadColourPNG(pixels,64,32);
+ const uv=tiled?[[-1.25,-.2],[1.75,-.2],[1.75,1.3],[-1.25,1.3]]:[[.1,.1],[.9,.1],[.9,.9],[.1,.9]];
+ const p={version:1,source:'nomad',uvTopologySignature:meshTopologySignature(mesh),uvCorners:[uv,uv.map(x=>x.slice())],images:[{definition:{type:'image/png'},data}],nomadMaterial:{material_type:'opaque',textures:{color:{index:0,projection:'uv',wrapS,wrapT}}}};
+ const object={id:1,name:'Shared image',kind:'editable',settings:{},mesh,glbPassthrough:p},owner=glbOwnerRuntime().c;
+ return {object,mesh,p,owner,pixels,input:prepareAutoUnwrapMesh(mesh,owner),candidate:{uvCorners:tiled?[[[.05,.1],[.45,.1],[.45,.9],[.05,.9]],[[.55,.1],[.95,.1],[.95,.9],[.55,.9]]]:[[[.06,.1],[.46,.1],[.46,.9],[.06,.9]],[[.56,.1],[.96,.1],[.96,.9],[.56,.9]]]}};
+}
+test('1458 overlapping imported image UVs bake to separate charts while authored normal and destination overlap guards remain',async()=>{
+ const f=await sharedTextureFixture(),{object,mesh,owner,p,input,candidate}=f;let n=0;const history={capture:()=>({}),checkpointSnapshot:()=>{n++;return true;}};
+ const r=await commitEmbeddedAutoUV(object,mesh,owner,history,candidate,input);assert.equal(r.ok,true,r.reason);assert.equal(n,1);
+ const out=inspectPNG(object.glbPassthrough.images[0].data);
+ // Equal source UVs give the same image on the two disjoint destination charts.
+ for(let y=8;y<24;y++)for(let x=8;x<22;x++){
+  const i=4*(y*64+x),j=i+32*4;assert.deepEqual(out.rgba.subarray(i,i+4),out.rgba.subarray(j,j+4));
+ }
+ object.glbPassthrough=p;
+ assert.equal((await commitEmbeddedAutoUV(object,mesh,owner,history,{uvCorners:p.uvCorners},input)).ok,false);assert.equal(n,1);
+ p.nomadMaterial.textures.normal={index:0};assert.match((await commitEmbeddedAutoUV(object,mesh,owner,history,candidate,input)).reason,/overlapping/);assert.equal(n,1);assert.equal(object.glbPassthrough,p);
+});
+test('1459–1460 tiled source uses Repeat, mirrored repeat and clamp per axis without changing sampler or source image',async()=>{
+ for(const [wrapS,wrapT] of [['repeat','repeat'],['mirror','none']]){
+  const {object,mesh,owner,p,pixels,input,candidate}=await sharedTextureFixture({tiled:true,wrapS,wrapT});let n=0;const history={capture:()=>({}),checkpointSnapshot:()=>{n++;return true;}};
+  const r=await commitEmbeddedAutoUV(object,mesh,owner,history,candidate,input);assert.equal(r.ok,true,r.reason);assert.equal(r.tiled,true);assert.equal(n,1);
+  const out=inspectPNG(object.glbPassthrough.images[0].data);
+  const coordinate=(q,mode)=>mode==='repeat'?q-Math.floor(q):mode==='mirror'?1-Math.abs(((q%2)+2)%2-1):Math.min(1,Math.max(0,q));
+  for(let y=4;y<28;y++)for(let x=4;x<28;x++){
+   const u=(x+.5)/64,v=(y+.5)/32;
+   if(u<=.05||u>=.45||v<=.1||v>=.9)continue;
+   const oldU=-1.25+(u-.05)/.4*3,oldV=-.2+(v-.1)/.8*1.5;
+   // Skip exact nearest boundaries: they can round either way after float UV transport.
+   const a=coordinate(oldU,wrapS)*64,b=coordinate(oldV,wrapT)*32;
+   if((a>0&&a<64&&Math.abs(a-Math.round(a))<1e-7)||(b>0&&b<32&&Math.abs(b-Math.round(b))<1e-7))continue;
+   const i=4*(Math.min(31,Math.floor(b))*64+Math.min(63,Math.floor(a))),j=4*(y*64+x);
+   assert.deepEqual(out.rgba.subarray(j,j+4),pixels.subarray(i,i+4));
+  }
+  assert.deepEqual(object.glbPassthrough.nomadMaterial,p.nomadMaterial);assert.equal(p.uvCorners[0][0][0],-1.25);
+ }
+});
+test('1460 tiled guards reject conflicting image samplers, normals, excess UV spans and leave history untouched',async()=>{
+ const {object,mesh,owner,p,input,candidate}=await sharedTextureFixture({tiled:true});let n=0;const history={capture:()=>({}),checkpointSnapshot:()=>{n++;return true;}};
+ const map=p.nomadMaterial.textures.color;
+ for(const [extra,pattern] of [[{roughness:{...map,wrapS:'mirror'}},/one wrap pair/],[{normal:map},/tangent normals/],[{roughness:{...map,wrapT:'unknown'}},/supported Repeat/]]){
+  p.nomadMaterial.textures={color:map,...extra};assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),pattern);
+  assert.equal((await commitEmbeddedAutoUV(object,mesh,owner,history,candidate,input)).ok,false);
+ }
+ p.nomadMaterial.textures={color:map};p.uvCorners[0][0]=[-9,0];
+ assert.match(embeddedMigrationError(object,mesh,owner.topologySignature),/four tiles/);assert.equal(n,0);assert.equal(object.glbPassthrough,p);
 });

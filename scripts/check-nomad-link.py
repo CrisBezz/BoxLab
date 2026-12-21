@@ -259,6 +259,41 @@ def check_rect_return(ref, path):
                 f"rectangular {slot} dimensions or encoding changed")
     print("Nomad Link PASS: rectangular return has separate RGBA96x48, grayscale48x24 and RGB64x32 maps, blending and quad UVs.")
 
+
+def check_tile_return(ref, path):
+    nom = ref["NomFile"](path)
+    require(nom.version == 7 and len(nom.json["meshes"]) == 1,
+            "expected one v7 tile workshop mesh")
+    shape = ref["geometry"](nom, 0)
+    require(shape.vertices.shape == (8, 3) and shape.faces.shape == (2, 4)
+            and shape.uvs is not None and shape.faces_uv.shape == (2, 4)
+            and (shape.faces_uv >= 0).all() and (shape.faces_uv < len(shape.uvs)).all()
+            and (shape.uvs >= 0).all() and (shape.uvs <= 1).all(),
+            "tiled return lost editable quads or complete 0–1 UVs")
+    a, b = [shape.uvs[ids] for ids in shape.faces_uv]
+    # Independent separating-axis check for the two convex rectangular charts.
+    separate = False
+    for poly in (a, b):
+        for i, p in enumerate(poly):
+            q = poly[(i + 1) % len(poly)]
+            nx, ny = -(q[1] - p[1]), q[0] - p[0]
+            pa, pb = a[:, 0] * nx + a[:, 1] * ny, b[:, 0] * nx + b[:, 1] * ny
+            if max(pa) <= min(pb) or max(pb) <= min(pa):
+                separate = True
+    require(separate, "shared source UVs did not split into separate destination charts")
+    material = ref["material"](nom, shape.material)
+    seen = set()
+    for slot, dimensions, colour_type in [("color", (192, 96), 2), ("roughness", (96, 48), 0)]:
+        tex = material["textures"][slot]
+        require(tex["index"] not in seen and tex.get("wrapS") == "repeat" and tex.get("wrapT") == "repeat",
+                f"tiled {slot} binding or default sampler changed")
+        seen.add(tex["index"])
+        data = ref["blob"](nom, ref["entry"](nom, "images", tex["index"]))
+        require(data.startswith(bytes.fromhex("89504e470d0a1a0a"))
+                and struct.unpack_from(">II", data, 16) == dimensions
+                and data[24] == 8 and data[25] == colour_type, f"tiled {slot} map dimensions changed")
+    print("Nomad Link PASS: tile return has two editable quads, separate atlas charts, RGB192x96 and grayscale96x48.")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixture", type=Path)
@@ -270,6 +305,7 @@ if __name__ == "__main__":
     parser.add_argument("--paint-return", type=Path)
     parser.add_argument("--paint-glb", type=Path)
     parser.add_argument("--rect-return", type=Path)
+    parser.add_argument("--tile-return", type=Path)
     args = parser.parse_args()
     reader = reference(args.reference)
     check(reader, args.fixture)
@@ -287,3 +323,5 @@ if __name__ == "__main__":
         check_paint_return(reader, args.paint_return, args.paint_glb)
     if args.rect_return:
         check_rect_return(reader, args.rect_return)
+    if args.tile_return:
+        check_tile_return(reader, args.tile_return)

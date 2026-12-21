@@ -3,7 +3,7 @@ import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {encodeNomadColourPNG,encodeNomadDataPNG,encodeImportedRGBAPNG,encodeNomadScalarPNG,decodeNomadHeightPNG,decodeNomadColourPixels} from './nomad-scalar-png.js?v=0.36.18.1450';
 import {validateAutoUnwrapResult} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1340';
+import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1461';
 
 const fail=reason=>{throw Error(reason);};
 // JPEG is accepted only for colour/emission, with ordinary RGB coding and
@@ -45,14 +45,25 @@ function target(object,mesh,signature){
  if(object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||(object.settings?.meshRelax>0||object.settings?.meshSmooth>0)||object.settings?.subd||Object.values(object.settings?.mirror||{}).some(Boolean)||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint)fail('Imported texture migration needs an independent Base mesh without BoxLab paint or modifiers');
  const report=inspectImportedUV(mesh,p,signature);
  if(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)fail('Imported texture migration needs complete matching UVs under 20,000 corners');
- let extendedMaterial=false,indices=[],colourIndices=new Set(),dataIndices=new Set(),scalarIndices=new Set(),nonScalarIndices=new Set();
+ const tiled=report.outsideCorners>0;
+ if(tiled&&([report.bounds.minU,report.bounds.minV].some(n=>n< -4)||[report.bounds.maxU,report.bounds.maxV].some(n=>n>4)||report.bounds.maxU-report.bounds.minU>4||report.bounds.maxV-report.bounds.minV>4))fail('Tiled UV migration supports coordinates -4…4 and at most four tiles per axis');
+ let normalMapped=false,extendedMaterial=false,indices=[],colourIndices=new Set(),dataIndices=new Set(),scalarIndices=new Set(),nonScalarIndices=new Set();
+ const wrapByImage=new Map();
+ function bindWrap(index,wrap){
+  if(!tiled)return;
+  if(wrap.some(n=>![10497,33071,33648].includes(n)))fail('Tiled UV migration needs supported Repeat, Clamp or Mirror wrapping');
+  const prior=wrapByImage.get(index);
+  if(prior&&prior.some((n,i)=>n!==wrap[i]))fail('Tiled UV migration needs one wrap pair per shared image');
+  wrapByImage.set(index,wrap);
+ }
  if(p.source==='nomad'){
   validateNomadResource(p);
   const m=p.nomadMaterial,maps=m?.textures||{};
   if(!Object.keys(maps).length||Object.keys(maps).some(slot=>!['color','normal','roughness','metalness','emissive','opacity'].includes(slot))||!['opaque','blending'].includes(m.material_type??'opaque'))fail('NOM migration needs supported UV texture channels');
   for(const [slot,map] of Object.entries(maps)){
    if(!['auto','uv'].includes(map.projection??'auto')||JSON.stringify(map.scale??[1,1])!=='[1,1]'||JSON.stringify(map.offset??[0,0])!=='[0,0]'||(map.rotation??0)!==0)fail('NOM UV transforms need separate migration');
-   indices.push(map.index);
+   indices.push(map.index);if(slot==='normal')normalMapped=true;
+   const nativeWrap={repeat:10497,none:33071,mirror:33648};bindWrap(map.index,[nativeWrap[map.wrapS??'repeat'],nativeWrap[map.wrapT??'repeat']]);
    if(['color','emissive'].includes(slot))colourIndices.add(map.index);else dataIndices.add(map.index);
    if(['roughness','metalness','opacity'].includes(slot))scalarIndices.add(map.index);else nonScalarIndices.add(map.index);
   }
@@ -62,6 +73,7 @@ function target(object,mesh,signature){
   const slot=p.materialIndices?.[0],m=p.materials?.[slot],pbr=m?.pbrMetallicRoughness||{};
   if(p.materialIndices?.length!==1||!Number.isSafeInteger(slot)||slot<0||!m||p.faceMaterialIndices?.some(id=>id!==slot)||!['OPAQUE','MASK','BLEND'].includes(m.alphaMode??'OPAQUE')||p.vertexColorCorners?.some(Array.isArray)||p.morphTargets?.some(Boolean)||(p.originalTopology?.attributes||[]).some(a=>Object.keys(a||{}).some(k=>!['POSITION','NORMAL','TEXCOORD_0'].includes(k))))fail('GLB migration needs one material and ordinary UV0 attributes');
   extendedMaterial=Object.keys(m.extensions||{}).length>0||Object.keys(pbr.extensions||{}).length>0;
+  normalMapped=!!m.normalTexture;
   const infos=[pbr.baseColorTexture,pbr.metallicRoughnessTexture,m.normalTexture,m.occlusionTexture,m.emissiveTexture].filter(Boolean);
   if(!infos.length)fail('GLB migration needs a mapped image');
   for(const info of infos){
@@ -69,9 +81,16 @@ function target(object,mesh,signature){
    const texture=p.textures[info.index];if(!Number.isSafeInteger(texture?.source)||texture.source<0||texture.source>=p.images?.length||Object.keys(texture.extensions||{}).length)fail('Unsupported GLB texture source');
    if(texture.sampler!=null){const s=p.samplers?.[texture.sampler];if(!s||Object.keys(s).some(k=>!['wrapS','wrapT','minFilter','magFilter','name'].includes(k)))fail('Unsupported GLB texture sampler');}
    indices.push(texture.source);
+   const sampler=texture.sampler==null?{}:p.samplers[texture.sampler];
+   bindWrap(texture.source,[sampler.wrapS??10497,sampler.wrapT??10497]);
    if(info===pbr.baseColorTexture||info===m.emissiveTexture)colourIndices.add(texture.source);else dataIndices.add(texture.source);
   }
  }
+ // Source overlaps are unambiguous for ordinary image textures: every
+ // rendered face samples its own old coordinates. Authored tangent normals
+ // and extended material channels retain their earlier stricter source gate.
+ const allowShared=!normalMapped&&!extendedMaterial;
+ if(tiled&&!allowShared)fail('Tiled UV migration needs ordinary colour and scalar maps; tangent normals or extended materials need separate migration');
  indices=[...new Set(indices)];if(indices.length!==p.images?.length||indices.length>8)fail('Every imported image must belong to a supported UV channel (maximum eight)');
  const images=indices.map(index=>{
   const image=p.images[index],bytes=image?.data;
@@ -90,10 +109,9 @@ function target(object,mesh,signature){
   const scalar=p.source==='nomad'&&rawGray&&scalarIndices.has(index)&&!nonScalarIndices.has(index);
   return {index,image,width:info.width,height:info.height,mime,scalar,rawRGB};
  });
- return {payload:p,images,colourIndices};
+ return {payload:p,images,colourIndices,tiled,allowShared,wrapByImage};
 }
 export function embeddedMigrationError(object,mesh,signature){try{target(object,mesh,signature);return null;}catch(e){return e.message;}}
-const flipRows=(pixels,width,height)=>{const out=new Uint8Array(pixels.length),row=width*4;for(let y=0;y<height;y++)out.set(pixels.subarray(y*row,(y+1)*row),(height-y-1)*row);return out;};
 export async function decodeEmbeddedColour(bytes,width,mime='image/png',height=width){
  if(typeof createImageBitmap!=='function')fail('Image decoding is unavailable');
  const bitmap=await createImageBitmap(new Blob([bytes],{type:mime}),{colorSpaceConversion:'none',premultiplyAlpha:'none',imageOrientation:'from-image'});
@@ -109,8 +127,12 @@ export async function commitEmbeddedAutoUV(object,mesh,owner,history,candidate,i
  let t;try{t=target(object,mesh,owner?.topologySignature);}catch(e){return {ok:false,reason:e.message};}
  if(!history?.capture||!history?.checkpointSnapshot)return {ok:false,reason:'Scene history is not ready'};
  try{
-  validateAutoUnwrapResult(input,candidate);validateAutoUnwrapResult(input,{uvCorners:t.payload.uvCorners});
+  validateAutoUnwrapResult(input,candidate);
   const oldUV=t.payload.uvCorners,nextUV=candidate.uvCorners;
+  // Use the same finite/collapse/fold validator on an affine normalized
+  // source domain. Destination remains strictly nonoverlapping and 0–1.
+  const sourceUV=t.tiled?oldUV.map(face=>face.map(uv=>uv.map(n=>(n+4)/8))):oldUV;
+  validateAutoUnwrapResult(input,{uvCorners:sourceUV},{overlaps:!t.allowShared});
   const images=[...t.payload.images];let total=0,jpegCount=0,scalarCount=0,rectCount=0,straightCount=0;
   for(const {index,image,width,height,mime,scalar,rawRGB} of t.images){
    let decoded;
@@ -126,14 +148,20 @@ export async function commitEmbeddedAutoUV(object,mesh,owner,history,candidate,i
    }else decoded=await decode(image.data,width,mime,height);
    if(!(decoded instanceof Uint8Array)||decoded.length!==width*height*4)fail('Embedded image decode must be RGBA');
    const hasAlpha=decoded.some((v,i)=>i%4===3&&v!==255);
-   const moved=migratePaintPixels({width,height,pixels:flipRows(decoded,width,height)},oldUV,nextUV,input.triangles,4,hasAlpha?0:255,{padding:2});
+   // Both native NOM and glTF UV0 have V=0 at the image top, and
+   // the existing viewport overlay uses flipY=false. Decoded rows are
+   // already in UV-v0-first order: reversing both sides breaks rotated UVs.
+   const moved=migratePaintPixels({width,height,pixels:decoded},oldUV,nextUV,input.triangles,4,hasAlpha?0:255,{padding:2,sourceWrap:t.tiled?t.wrapByImage.get(index):null});
    const colour=t.colourIndices.has(index);
    if(mime==='image/jpeg'&&hasAlpha)fail('JPEG decoded with unexpected alpha');
-   const encoded=await (encode||((pixels,w,h)=>scalar?encodeNomadScalarPNG(pixels,w,h,1):hasAlpha?encodeImportedRGBAPNG(pixels,w,h,colour):(colour?encodeNomadColourPNG:encodeNomadDataPNG)(pixels,w,h)))(flipRows(moved,width,height),width,height);
+   const encoded=await (encode||((pixels,w,h)=>scalar?encodeNomadScalarPNG(pixels,w,h,1):hasAlpha?encodeImportedRGBAPNG(pixels,w,h,colour):(colour?encodeNomadColourPNG:encodeNomadDataPNG)(pixels,w,h)))(moved,width,height);
    if(!(encoded instanceof Uint8Array)||encoded.length>8*1024*1024)fail('Migrated embedded PNG exceeds the per-image budget');
    total+=encoded.length;if(total>24*1024*1024)fail('Migrated image pool exceeds 24 MB');
-   const definition=mime==='image/jpeg'?{...image.definition,[t.payload.source==='nomad'?'type':'mimeType']:'image/png'}:image.definition;
-   if(mime==='image/jpeg'){delete definition.uri;delete definition.bufferView;jpegCount++;}
+   const definition={...image.definition};
+   // New raster bytes no longer refer to the imported GLB buffer view or
+   // data URI. Keep names and material bindings, not stale transport pointers.
+   if(t.payload.source==='glb'){delete definition.uri;delete definition.bufferView;}
+   if(mime==='image/jpeg'){definition[t.payload.source==='nomad'?'type':'mimeType']='image/png';jpegCount++;}
    if(scalar)scalarCount++;
    if(width!==height)rectCount++;
    images[index]={...image,definition,data:encoded};
@@ -143,6 +171,6 @@ export async function commitEmbeddedAutoUV(object,mesh,owner,history,candidate,i
   if(next.source==='nomad')validateNomadResource(next);
   const before=history.capture();if(!before||!history.checkpointSnapshot(before,mesh))fail('Could not record imported texture migration');
   object.glbPassthrough=next;
-  return {ok:true,changed:true,painted:true,jpegCount,scalarCount,rectCount,straightCount};
+  return {ok:true,changed:true,painted:true,jpegCount,scalarCount,rectCount,straightCount,tiled:t.tiled};
  }catch(e){return {ok:false,reason:e.message};}
 }

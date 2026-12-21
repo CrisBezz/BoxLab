@@ -66,6 +66,10 @@ jobs:
         env:
           BOXLAB_RECT_RETURN_NOM: ${{ runner.temp }}/boxlab-rect-return.nom
         run: node scripts/uv-migration-headless-1453.mjs --rect
+      - name: Test shared and tiled UV source migration through File
+        env:
+          BOXLAB_TILE_RETURN_NOM: ${{ runner.temp }}/boxlab-tile-return.nom
+        run: node scripts/uv-tile-headless-1461.mjs
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
           NOM_FIXTURE: ${{ runner.temp }}/boxlab-seven-part.nom
@@ -76,10 +80,11 @@ jobs:
           NOM_PAINT_RETURN: ${{ runner.temp }}/boxlab-paint-return.nom
           GLB_PAINT_RETURN: ${{ runner.temp }}/boxlab-paint-return.glb
           NOM_RECT_RETURN: ${{ runner.temp }}/boxlab-rect-return.nom
+          NOM_TILE_RETURN: ${{ runner.temp }}/boxlab-tile-return.nom
         run: |
           python3 -m venv "$RUNNER_TEMP/boxlab-nomad-link"
           "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.3.5
-          "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -I scripts/check-nomad-link.py "$NOM_FIXTURE" --opacity "$NOM_OPACITY_FIXTURE" --glass "$NOM_GLASS_FIXTURE" --pattern "$NOM_PATTERN_FIXTURE" --glass-return "$NOM_GLASS_RETURN" --paint-return "$NOM_PAINT_RETURN" --paint-glb "$GLB_PAINT_RETURN" --rect-return "$NOM_RECT_RETURN"
+          "$RUNNER_TEMP/boxlab-nomad-link/bin/python" -I scripts/check-nomad-link.py "$NOM_FIXTURE" --opacity "$NOM_OPACITY_FIXTURE" --glass "$NOM_GLASS_FIXTURE" --pattern "$NOM_PATTERN_FIXTURE" --glass-return "$NOM_GLASS_RETURN" --paint-return "$NOM_PAINT_RETURN" --paint-glb "$GLB_PAINT_RETURN" --rect-return "$NOM_RECT_RETURN" --tile-return "$NOM_TILE_RETURN"
       - name: Test Auto Unwrap in the real browser and module worker
         run: node scripts/auto-unwrap-headless-1189.mjs
       - name: Test imported JPEG colour and native scalar UV migration through File
