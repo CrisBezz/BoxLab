@@ -93,3 +93,5 @@ Cris passed .1442 on iPad at 16:55 AEST. The accepted native→GLB glass specime
 Actual File browser test opened the exact extracted glass workshop ZIP: NOM→Base GLB→fresh source-scale import→NOM→fresh native import. Five objects, exact original JPEG/RGB/alpha, independent normal/emissive factors and original G/B channel samples, Studio finishes and unchanged saved projects passed. Focused tests protect the prior refusal cases, RGB tRNS refusal, stale UV transparency and both uniform blends.
 
 All 3,970 local tests passed on final source. Hosted verification and iPad visual verdict pending.
+
+Hosted verification (2026-12-21): [Topology #2530](https://github.com/CrisBezz/BoxLab/actions/runs/50747772464) passed the complete glass NOM→GLB→NOM loop, prior .1438/.1442 panel runs, four pinned Nomad Link checks and all 3,970 tests (zero failures). [Pages #6201](https://github.com/CrisBezz/BoxLab/actions/runs/50747771252) successfully built, reported and deployed exact runtime `536efa3`; version manifest, HTML and changed NOM export/UV preview owners matched release bytes at publication. iPad verdict pending.
