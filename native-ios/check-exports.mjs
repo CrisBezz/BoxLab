@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {parseNomadMeshes} from '../src/nomad-import-core.js';
+const folder=process.argv[2];
+const names=await fs.readdir(folder);
+const load=async ext=>{const matches=names.filter(n=>n.endsWith(ext));assert.equal(matches.length,1,ext);return fs.readFile(path.join(folder,matches[0]));};
+const project=JSON.parse((await load('.boxlab')).toString());
+assert(project.objects?.length===1,'Saved project has one object');
+const nom=await load('.nom'),meshes=parseNomadMeshes(nom).meshes;
+assert.equal(meshes.length,1);assert.equal(meshes[0].mesh.faces.length,6);
+const glb=await load('.glb');assert.equal(glb.subarray(0,4).toString(),'glTF');assert.equal(glb.readUInt32LE(8),glb.length);
+console.log('Exported file payloads PASS: project, readable six-face NOM and GLB container');

@@ -1,0 +1,51 @@
+name: BoxLab standalone iPad preview
+on:
+  push:
+    branches: [standalone-ipad-preview]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node native-ios/prepare.mjs
+      - run: |
+          command -v xcodegen || brew install xcodegen
+          cd native-ios
+          xcodegen generate
+          xcodebuild -version
+      - name: Choose available iPad simulator
+        run: |
+          xcrun simctl list devices available -j > /tmp/devices.json
+          DEVICE=$(node -e 'const d=require("/tmp/devices.json").devices;let a=Object.entries(d).filter(([k])=>k.includes("iOS")).reverse().flatMap(([,v])=>v);let x=a.find(v=>v.isAvailable&&v.name.startsWith("iPad"));if(!x)process.exit(1);console.log(x.udid)')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+      - name: Build and smoke-test unsigned simulator app
+        working-directory: native-ios
+        run: |
+          set -o pipefail
+          xcodebuild -project BoxLab.xcodeproj -scheme BoxLab -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath DerivedData -resultBundlePath Smoke.xcresult -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test | tee smoke.log
+      - name: Verify actual exported files
+        run: |
+          DATA=$(xcrun simctl get_app_container "$DEVICE" com.crisbeswick.boxlab.preview data)
+          node native-ios/check-exports.mjs "$DATA/Documents/Smoke"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standalone-simulator-evidence
+          path: |
+            native-ios/smoke.log
+            native-ios/Smoke.xcresult
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: BoxLab-unsigned-simulator-app
+          path: native-ios/DerivedData/Build/Products/Debug-iphonesimulator/BoxLab.app
