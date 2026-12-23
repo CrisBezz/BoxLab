@@ -2,3 +2,6 @@ GeneratedWeb/
 BoxLab.xcodeproj/
 DerivedData/
 *.xcresult
+GeneratedAssets.xcassets/
+*.xcarchive
+DeviceData/

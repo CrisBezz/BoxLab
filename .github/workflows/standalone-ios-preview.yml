@@ -8,6 +8,8 @@ jobs:
   simulator:
     runs-on: macos-15
     timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,15 +17,18 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: node native-ios/prepare.mjs
+      - run: bash native-ios/prepare-icon.sh
       - run: |
           command -v xcodegen || brew install xcodegen
           cd native-ios
           xcodegen generate
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          test "$(xcrun --sdk iphoneos --show-sdk-version | cut -d. -f1)" -ge 26
       - name: Choose available iPad simulator
         run: |
           xcrun simctl list devices available -j > /tmp/devices.json
-          DEVICE=$(node -e 'const d=require("/tmp/devices.json").devices;let a=Object.entries(d).filter(([k])=>k.includes("iOS")).reverse().flatMap(([,v])=>v);let x=a.find(v=>v.isAvailable&&v.name.startsWith("iPad"));if(!x)process.exit(1);console.log(x.udid)')
+          DEVICE=$(node -e 'const d=require("/tmp/devices.json").devices;let a=Object.entries(d).filter(([k])=>k.includes("iOS-26-2")).flatMap(([,v])=>v);let x=a.find(v=>v.isAvailable&&v.name.startsWith("iPad"));if(!x)process.exit(1);console.log(x.udid)')
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
@@ -49,3 +54,34 @@ jobs:
         with:
           name: BoxLab-unsigned-simulator-app
           path: native-ios/DerivedData/Build/Products/Debug-iphonesimulator/BoxLab.app
+      - name: Archive unsigned Release app for physical iPad (no upload)
+        working-directory: native-ios
+        run: |
+          set -o pipefail
+          xcodebuild -project BoxLab.xcodeproj -scheme BoxLab -configuration Release -destination 'generic/platform=iOS' -archivePath BoxLab-device.xcarchive -derivedDataPath DeviceData CODE_SIGNING_ALLOWED=NO archive | tee archive.log
+          APP=BoxLab-device.xcarchive/Products/Applications/BoxLab.app
+          test -f "$APP/BoxLab"
+          test -f "$APP/Assets.car"
+          test ! -e "$APP/smoke.js"
+          test -f "$APP/GeneratedWeb/src/templates/nomad-tube.nom"
+          test -f "$APP/GeneratedWeb/vendor/three/build/three.module.js"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$APP/Info.plist")" = iphoneos
+          SDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$APP/Info.plist")
+          echo "$SDK"
+          case "$SDK" in iphoneos26.*) ;; *) exit 1 ;; esac
+          ICON=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons~ipad:CFBundlePrimaryIcon:CFBundleIconName' "$APP/Info.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$APP/Info.plist")
+          test "$ICON" = AppIcon
+          xcrun vtool -show-build "$APP/BoxLab"
+          xcrun lipo -archs "$APP/BoxLab" | grep -w arm64
+          echo 'Unsigned arm64 iPad Release archive with compiled AppIcon and local assets PASS'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standalone-device-archive-log
+          path: native-ios/archive.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: BoxLab-unsigned-device-archive
+          path: native-ios/BoxLab-device.xcarchive
