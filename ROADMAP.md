@@ -11,8 +11,8 @@ iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV
 
 ## Reliability and workspace programme (R series; Cris requested R1/R2, 24 Dec)
 Standalone iPad compilation and Rust migration parked. Keep the separate prototype and web distribution independent.
-- R1 Offline reliability (.1462 local browser PASS, device pending): first NOM export with network disabled, explicit checksum-verified offline editor downloads, coherent update staging and safe manual switch. iPad cold offline reopen and actual Nomad handoff required.
-- R2 Project safety (.1462 local browser PASS, device pending): bounded local recovery, atomic prior draft retention, explicit restore/discard, never claim a Safari download reached Files. Keep native project codec and explicit Files save.
+- R1 Offline reliability (.1462 user PASS, 24 Dec): first NOM export with network disabled, explicit checksum-verified offline editor downloads, coherent update staging and safe manual switch. User confirmed direct Open In while offline. .1463 adds explicit online/offline native-file share action with original fallback; device verdict pending.
+- R2 Project safety (.1462 user PASS, 24 Dec): bounded local recovery, atomic prior draft retention, explicit restore/discard, never claim a Safari download reached Files. Keep native project codec and explicit Files save.
 - R3 Performance: use existing performance lab, profile dense imported meshes/Retopo/picking/modifiers and target UV migration padding parity first. Device budgets before WASM/Rust.
 - R4 Interchange: test stale async imports and scene replacement; clearer export compatibility summary; whole multi-object workflows.
 - R5 UV/paint: expand verified UV/paint retention through modifiers, resolution budgets and transformed map coordinates based on real fixtures.

@@ -46,7 +46,7 @@ function setActive(buttons,key,value){
 }
 function updateNote(){
   shareButton.textContent='NOMAD';
-  shareButton.title='Export native Nomad Sculpt project (.nom)';
+  shareButton.title='Save native Nomad Sculpt project (.nom) to Downloads / Files';
   if(note){note.textContent='';note.hidden=true;}
 }
 function reportNomad(message,detail=message){
@@ -63,19 +63,12 @@ if(typeof window!=='undefined'&&typeof fetch==='function')primeNomadTemplate().c
 async function buildNOM(sceneObjects,subd=false){
   return buildNomadProjectWithMaps(sceneObjects,primeNomadTemplate(),{subd,name:cleanName(nameInput?.value),allowGeometryFallback:true});
 }
-async function exportNomad(){
-  if(shareButton.disabled)return;
-  const sceneObjects=objects();if(!sceneObjects.length){reportNomad('NOMAD • no visible editable objects');return;}
-  shareButton.disabled=true;
-  try{
-    reportNomad('NOMAD • building scene…');
-    const result=await buildNOM(sceneObjects,geometry==='subd'),mime='application/x-nomad-sculpt';
+function reportNomadResult(result,action,instruction){
     const exportWarnings=result.warnings||[],materialWarnings=result.materialWarnings||[];
-    downloadBlob(new Blob([result.bytes],{type:mime}),cleanName(nameInput?.value)+'.nom',60000);
-    const message=`NOMAD • ${exportWarnings.length?`WARNING: ${exportWarnings.length} object(s) exported without UVs/textures • `:''}${result.count} object${result.count===1?'':'s'} • ${result.faces} faces${result.colourTextureObjects?` • colour images ${result.colourTextureObjects}/${result.count}`:''}${result.normalTextureObjects?` • normal maps ${result.normalTextureObjects}`:''}${result.emissiveTextureObjects?` • emissive maps ${result.emissiveTextureObjects}`:''}${result.roughnessTextureObjects?` • roughness maps ${result.roughnessTextureObjects}`:''}${result.metalnessTextureObjects?` • metalness maps ${result.metalnessTextureObjects}`:''}${result.opacityTextureObjects?` • opacity maps ${result.opacityTextureObjects}`:''}${result.displacementTextureObjects?` • displacement maps ${result.displacementTextureObjects}`:''}${result.uvObjects?` • UVs ${result.uvObjects}/${result.count}`:''} • open browser download, then Open In / Share → Nomad`;
+    const message=`NOMAD • ${exportWarnings.length?`WARNING: ${exportWarnings.length} object(s) exported without UVs/textures • `:''}${result.count} object${result.count===1?'':'s'} • ${result.faces} faces${result.colourTextureObjects?` • colour images ${result.colourTextureObjects}/${result.count}`:''}${result.normalTextureObjects?` • normal maps ${result.normalTextureObjects}`:''}${result.emissiveTextureObjects?` • emissive maps ${result.emissiveTextureObjects}`:''}${result.roughnessTextureObjects?` • roughness maps ${result.roughnessTextureObjects}`:''}${result.metalnessTextureObjects?` • metalness maps ${result.metalnessTextureObjects}`:''}${result.opacityTextureObjects?` • opacity maps ${result.opacityTextureObjects}`:''}${result.displacementTextureObjects?` • displacement maps ${result.displacementTextureObjects}`:''}${result.uvObjects?` • UVs ${result.uvObjects}/${result.count}`:''} • ${action}`;
     const detail=exportWarnings.length
-      ?'Warning: '+exportWarnings.join(' • ')+'. Original UVs and paint remain in the BoxLab project.'
-      :`${result.count} object${result.count===1?'':'s'} • ${result.uvObjects||0} with UVs • ${result.colourTextureObjects||0} with colour textures${result.opacityTextureObjects?` • ${result.opacityTextureObjects} with opacity maps`:''}${result.blendedSolidObjects?` • ${result.blendedSolidObjects} with uniform transparency`:''}${result.blendedColourObjects?` • ${result.blendedColourObjects} with colour texture transparency`:''}. Open the .nom from Downloads, then Share → Nomad.`;
+      ?'Warning: '+exportWarnings.join(' • ')+'. Original UVs and paint remain in the BoxLab project. '+instruction
+      :`${result.count} object${result.count===1?'':'s'} • ${result.uvObjects||0} with UVs • ${result.colourTextureObjects||0} with colour textures${result.opacityTextureObjects?` • ${result.opacityTextureObjects} with opacity maps`:''}${result.blendedSolidObjects?` • ${result.blendedSolidObjects} with uniform transparency`:''}${result.blendedColourObjects?` • ${result.blendedColourObjects} with colour texture transparency`:''}. ${instruction}`;
     const finishNote=materialWarnings.length?' Warning: '+materialWarnings.join(' • ')+'.':'';
     const finishSummary=materialWarnings.length?` • WARNING: ${materialWarnings.length} object(s) exported with one default finish`:'';
     const placement=result.mixedSourcePlacement?' Mixed NOM sources: kept current BoxLab placement for all parts.':'';
@@ -83,6 +76,16 @@ async function exportNomad(){
     const occlusionSummary=occlusion.length?` • AO omitted on ${occlusion.length} object(s)`:'';
     const occlusionNote=occlusion.length?` Ambient occlusion (AO) maps not included for ${occlusion.join(', ')}. Use GLB to retain those maps.`:'';
     reportNomad(message+finishSummary+occlusionSummary+placement,detail+finishNote+occlusionNote+placement);
+}
+async function exportNomad(){
+  if(shareButton.disabled)return;
+  const sceneObjects=objects();if(!sceneObjects.length){reportNomad('NOMAD • no visible editable objects');return;}
+  shareButton.disabled=true;
+  try{
+    reportNomad('NOMAD • building scene…');
+    const result=await buildNOM(sceneObjects,geometry==='subd'),mime='application/x-nomad-sculpt';
+    downloadBlob(new Blob([result.bytes],{type:mime}),cleanName(nameInput?.value)+'.nom',60000);
+    reportNomadResult(result,'open browser download, then Open In / Share → Nomad','Open the .nom from Downloads, then Share → Nomad.');
   }catch(error){reportNomad(`NOMAD export failed • ${error?.message||error}`);}
   finally{shareButton.disabled=false;}
 }
@@ -919,11 +922,82 @@ async function exportAs(){
   }
 }
 formatButtons.forEach(button=>button.addEventListener('click',()=>{
-  format=button.dataset.exportFormat||'glb';setActive(formatButtons,'exportFormat',format);updateNote();
+  clearNomadHandoff();format=button.dataset.exportFormat||'glb';setActive(formatButtons,'exportFormat',format);updateNote();
 }));
 geometryButtons.forEach(button=>button.addEventListener('click',()=>{
-  geometry=button.dataset.exportGeometry||'base';setActive(geometryButtons,'exportGeometry',geometry);
+  clearNomadHandoff();geometry=button.dataset.exportGeometry||'base';setActive(geometryButtons,'exportGeometry',geometry);
 }));
+// A separate, explicit native share action. Keep the accepted NOMAD anchor
+// route intact; operating system, not BoxLab, chooses the receiving app.
+const nomadOpenButton=document.createElement('button');
+nomadOpenButton.type='button';
+nomadOpenButton.id='openInNomadBtn';
+nomadOpenButton.textContent='Open in Nomad';
+nomadOpenButton.title='Share the native .nom file with Nomad Sculpt';
+nomadOpenButton.className='export-secondary';
+shareButton.insertAdjacentElement('afterend',nomadOpenButton);
+let preparedNomad=null,nomadGeneration=0;
+function clearNomadHandoff(){
+  nomadGeneration++;preparedNomad=null;
+  nomadOpenButton.textContent='Open in Nomad';
+}
+function nomadShareMime(blob,name){
+  if(!(navigator.share&&typeof File!=='undefined'))return null;
+  // Preserve the file extension and bytes; generic MIME is a compatibility
+  // fallback for browsers which refuse the private Nomad media type.
+  for(const mime of ['application/x-nomad-sculpt','application/octet-stream']){
+    try{if(!navigator.canShare||navigator.canShare({files:[new File([blob],name,{type:mime})]}))return mime;}catch{}
+  }
+  return null;
+}
+function readyNomadHandoff(prepared){
+  preparedNomad=prepared;
+  nomadOpenButton.textContent='Share prepared NOM';
+  reportNomadResult(prepared.result,'file prepared • tap Share prepared NOM','Tap Share prepared NOM, then choose Nomad in the share sheet.');
+}
+function downloadPreparedNomad(prepared){
+  downloadBlob(prepared.blob,prepared.name,60000);
+  reportNomadResult(prepared.result,'direct sharing unavailable • download requested','Open the .nom from Downloads / Files, then Share → Nomad.');
+}
+async function openNomadHandoff(){
+  if(nomadOpenButton.disabled||shareButton.disabled||exportButton?.disabled)return;
+  const wasPrepared=!!preparedNomad;
+  nomadOpenButton.disabled=shareButton.disabled=true;
+  if(exportButton)exportButton.disabled=true;
+  try{
+    let prepared=preparedNomad;
+    if(!prepared){
+      const sceneObjects=objects();if(!sceneObjects.length){reportNomad('NOMAD • no visible editable objects');return;}
+      const generation=nomadGeneration, name=cleanName(nameInput?.value)+'.nom';
+      reportNomad('NOMAD • building scene…');
+      const result=await buildNOM(sceneObjects,geometry==='subd');
+      if(generation!==nomadGeneration){reportNomad('NOMAD handoff cancelled • scene or export settings changed');return;}
+      prepared={result,name,blob:new Blob([result.bytes],{type:'application/x-nomad-sculpt'})};
+    }
+    const mime=nomadShareMime(prepared.blob,prepared.name);
+    if(!mime){downloadPreparedNomad(prepared);clearNomadHandoff();return;}
+    // Long texture preparation can consume the browser's transient click
+    // activation. Never require the file to be generated again on retry.
+    if(!wasPrepared&&navigator.userActivation?.isActive===false){readyNomadHandoff(prepared);return;}
+    try{
+      const outcome=await shareBlob(prepared.blob,prepared.name,mime);
+      if(outcome==='unavailable')downloadPreparedNomad(prepared);
+      else if(outcome==='cancelled')reportNomad('NOMAD sharing cancelled • no file downloaded');
+      else reportNomadResult(prepared.result,'file handed to the iPad share sheet','Choose Nomad in the share sheet; check the result in Nomad.');
+      clearNomadHandoff();
+    }catch(error){
+      if(!wasPrepared&&error?.name==='NotAllowedError'){readyNomadHandoff(prepared);return;}
+      // A fresh-tap share refusal must not strand the validated file.
+      downloadPreparedNomad(prepared);clearNomadHandoff();
+    }
+  }catch(error){clearNomadHandoff();reportNomad(`NOMAD export failed • ${error?.message||error}`);}
+  finally{nomadOpenButton.disabled=shareButton.disabled=false;if(exportButton)exportButton.disabled=false;}
+}
+nomadOpenButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openNomadHandoff();});
+document.querySelector('#fileMenu')?.addEventListener('toggle',event=>{if(!event.currentTarget.open)clearNomadHandoff();});
+window.addEventListener('boxlab-core-mesh-published',clearNomadHandoff);
+window.addEventListener('boxlab-tool-session-change',clearNomadHandoff);
+
 function setEditingTouchMode(editing){
   const app=document.querySelector('#app');
   for(const el of [document.documentElement,document.body,app].filter(Boolean)){
@@ -951,9 +1025,9 @@ nameInput?.addEventListener('touchstart',event=>{
 nameInput?.addEventListener('click',event=>{event.stopPropagation();focusFileName();});
 nameInput?.addEventListener('focus',()=>setEditingTouchMode(true));
 nameInput?.addEventListener('blur',()=>setEditingTouchMode(false));
-nameInput?.addEventListener('input',()=>{nameInput.value=nameInput.value.replace(/\.(obj|glb)$/i,'');});
+nameInput?.addEventListener('input',()=>{clearNomadHandoff();nameInput.value=nameInput.value.replace(/\.(obj|glb)$/i,'');});
 exportButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();exportAs();});
-shareButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();exportNomad();});
+shareButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();clearNomadHandoff();exportNomad();});
 
 setActive(formatButtons,'exportFormat',format);
 setActive(geometryButtons,'exportGeometry',geometry);

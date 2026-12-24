@@ -149,6 +149,8 @@ jobs:
         run: node scripts/offline-headless-1462.mjs
       - name: Test native project recovery and failure handling
         run: node scripts/project-recovery-headless-1462.mjs
+      - name: Test direct Nomad sharing and unchanged download through File
+        run: node scripts/nomad-handoff-headless-1463.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

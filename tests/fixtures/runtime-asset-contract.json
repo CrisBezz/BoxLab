@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1462",
+      "url": "./src/drawer-ui.js?v=0.36.18.1463",
       "target": "src/drawer-ui.js",
-      "sha256": "e6efd641574ad6edc071a6b36f1035dd0e4b1a64d9aeb4a949f95ec2f3b9a856"
+      "sha256": "15d8dd8c576c352681bc8a8ac868602a5eccc1e3fa1dafe5f401b3d11eaffffb"
     },
     {
       "owner": "index.html",
@@ -204,9 +204,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/export-as-panel.js?v=0.36.18.1462",
+      "url": "./src/export-as-panel.js?v=0.36.18.1463",
       "target": "src/export-as-panel.js",
-      "sha256": "168a1633c63191ebbf06d7f3a1e9a5d1a35792d6f9662ebb4d5f3fc5962f00a2",
+      "sha256": "c75255ed6b251e732891e752f5e1556c3487c528145282de1f65f732d70985fa",
       "sourceVersion": "0.36.18.892"
     },
     {
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1462",
+      "url": "./src/release-version.js?v=0.36.18.1463",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1462",
+      "url": "./face-workflow-layout.js?v=0.36.18.1463",
       "target": "src/face-workflow-layout.js",
-      "sha256": "41369b5814cd7d62ac4ef4cfe715de8ac753fca9d26827c7006e2cb8bc89466d"
+      "sha256": "3cfc1fcdb6e70a4be97e8d42ee9b90f0f10602ba4cca4077e3762caffde04048"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1462",
+      "url": "./release-version.js?v=0.36.18.1463",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2774,9 +2774,9 @@
     },
     {
       "owner": "evaluations/uv-paint/lab.js",
-      "url": "../../src/export-as-panel.js?v=0.36.18.1462",
+      "url": "../../src/export-as-panel.js?v=0.36.18.1463",
       "target": "src/export-as-panel.js",
-      "sha256": "168a1633c63191ebbf06d7f3a1e9a5d1a35792d6f9662ebb4d5f3fc5962f00a2"
+      "sha256": "c75255ed6b251e732891e752f5e1556c3487c528145282de1f65f732d70985fa"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -2810,9 +2810,9 @@
     },
     {
       "owner": "evaluations/uv-paint/index.html",
-      "url": "./lab.js?v=0.36.18.1462",
+      "url": "./lab.js?v=0.36.18.1463",
       "target": "evaluations/uv-paint/lab.js",
-      "sha256": "2ec73a4d37f369e0d4d61704257256d2ea728d523c8a3abead02891a45164beb"
+      "sha256": "db41130b9d66806aa93ae82be5a7721235e24cbcd9f02f8c6b5c290bc49e748f"
     },
     {
       "owner": "index.html",
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1462",
+      "url": "./src/shell-comparison.js?v=0.36.18.1463",
       "target": "src/shell-comparison.js",
-      "sha256": "99a41729079a4ad185277f78934d8367280d1072b87f88080dd4e8e2d1da15a2"
+      "sha256": "788578977a507974e32385fb34656dd6097ac45c7255e041ab7d80cd21c3903c"
     },
     {
       "owner": "src/main.js",
