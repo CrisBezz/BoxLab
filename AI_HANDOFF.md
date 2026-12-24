@@ -2,7 +2,8 @@
 Updated 2026-12-24 | .1397–.1456 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
-- .1462 R1/R2: explicit File → Offline workspace prepares a checksum-verified coherent release; no automatic switch under edits, offline NOM donor preloaded, previous complete release retained on failed update. File → Local recovery stores up to three validated local drafts (128 MiB aggregate), explicit Restore/Discard, no external-save confirmation inferred. Cris user PASS at 20:30 AEST 24 Dec; direct Open In while offline observed. .1463 adds explicit Open in Nomad action (native share chooser; original NOMAD download retained), device verdict pending.
+- .1462 R1/R2: explicit File → Offline workspace prepares a checksum-verified coherent release; no automatic switch under edits, offline NOM donor preloaded, previous complete release retained on failed update. File → Local recovery stores up to three validated local drafts (128 MiB aggregate), explicit Restore/Discard, no external-save confirmation inferred. Cris user PASS at 20:30 AEST 24 Dec; direct Open In while offline observed. .1463 adds explicit Open in Nomad action (native share chooser; original NOMAD download retained), Cris passed .1463 at 21:18 AEST.
+- .1464 R3 first stage: same UV raster and two-texel gutter results with allocation-free per-texel arithmetic and generation-stamped gutter padding. Byte parity against .1463 across wraps, channels and rectangular maps; still JS. Remaining R3 dense mesh/device profiling is separate.
 - .1461 user PASS (22 Dec). Bounded shared/tiled imported UV destination atlas; Repeat/Mirror/Clamp and top-first image orientation. Strict source/destination/material guards retained. Standalone compilation and Rust parked.
 - .1398 preserves authored/default face finishes through GLB and Save/Open; source-scale checks require separate locked pads.
 - .1395–.1397 in one test bundle: distinguish actual glTF assembly nodes from primitives, bind the correct GLB/glTF mesh and node resources even with reordered or repeated nodes, and retain self-contained JSON glTF PNG/JPEG resources in the existing material owner. External sidecars are not retained by this path. Extended File test checks seven parts and three non-interchangeable colour maps.
@@ -38,7 +39,7 @@ Updated 2026-12-24 | .1397–.1456 user PASS; .1392 assembly and .1391 painted h
 - Intermittent right-side visibility previously reported, not conclusively diagnosed; preserve existing diagnostic/stability path. Reopen only on fresh evidence.
 
 ## Next work
-M11 closed; R1/R2 offline and recovery bundle; see [roadmap](ROADMAP.md) and [device check](TEST_CHECKLIST.md) before R3 performance.
+M11 closed; R1/R2 passed. See [roadmap](ROADMAP.md) and [device check](TEST_CHECKLIST.md) for .1464 R3 and remaining performance work.
 
 .1305 Group1 and .1310 inward corner, .1308 seam/Quick Sets, .1311 A/B/C persistence, .1313 named selection picker fix, .1314 Quad Spin PASSes are protected. Exact contracts: TEST_CHECKLIST and archive; material similarity needs per-face material slots.
 

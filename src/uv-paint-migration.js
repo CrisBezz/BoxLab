@@ -34,37 +34,54 @@ export function migratePaintPixels(source,oldUV,newUV,triangles,channelsCount,em
  const sourceMin=sourceWrap?-4:0,sourceMax=sourceWrap?4:1;
  if(!(pixels instanceof Uint8Array)||pixels.length!==width*height*channelsCount||width>1024||height>1024)throw Error('Invalid paint map');
  const output=new Uint8Array(pixels.length).fill(empty),occupied=new Uint8Array(width*height);
+ const wrapU=sourceWrap?.[0],wrapV=sourceWrap?.[1];
  for(const t of triangles){
   const a=t.corners.map(j=>newUV[t.face]?.[j]),b=t.corners.map(j=>oldUV[t.face]?.[j]);
   if(a.some(p=>!p||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>1))||b.some(p=>!p||p.length!==2||p.some(v=>!Number.isFinite(v)||v<sourceMin||v>sourceMax)))throw Error(sourceWrap?'Imported texture bake requires complete bounded source and 0–1 destination UVs':'Paint migration needs complete 0–1 UVs');
   const area=cross(a[0],a[1],a[2]);if(Math.abs(area)<1e-12)throw Error('Paint migration encountered a collapsed triangle');
   const minX=Math.max(0,Math.floor(Math.min(...a.map(p=>p[0]))*width)),maxX=Math.min(width-1,Math.ceil(Math.max(...a.map(p=>p[0]))*width));
   const minY=Math.max(0,Math.floor(Math.min(...a.map(p=>p[1]))*height)),maxY=Math.min(height-1,Math.ceil(Math.max(...a.map(p=>p[1]))*height));
-  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
-   const p=[(x+.5)/width,(y+.5)/height],w1=cross(a[0],p,a[2])/area,w2=cross(a[0],a[1],p)/area,w0=1-w1-w2;
-   if(Math.min(w0,w1,w2)<-1e-9)continue;
-   const u=w0*b[0][0]+w1*b[1][0]+w2*b[2][0],v=w0*b[0][1]+w1*b[1][1]+w2*b[2][1];
-   const src=(sourceTexel(v,height,sourceWrap?.[1])*width+sourceTexel(u,width,sourceWrap?.[0]))*channelsCount,dst=(y*width+x)*channelsCount;
-   if(occupied[y*width+x])continue;occupied[y*width+x]=1;
-   for(let k=0;k<channelsCount;k++)output[dst+k]=pixels[src+k];
+  // Keep the exact old cross-product arithmetic/order, but do not allocate a
+  // point for every texel or resample a previously covered shared edge.
+  const ax=a[0][0],ay=a[0][1],bx=a[1][0]-ax,by=a[1][1]-ay,cx=a[2][0]-ax,cy=a[2][1]-ay;
+  for(let y=minY;y<=maxY;y++){
+   const py=(y+.5)/height-ay,row=y*width;
+   for(let x=minX;x<=maxX;x++){
+    const at=row+x;if(occupied[at])continue;
+    const px=(x+.5)/width-ax,w1=(px*cy-py*cx)/area,w2=(bx*py-by*px)/area,w0=1-w1-w2;
+    if(Math.min(w0,w1,w2)<-1e-9)continue;
+    const u=w0*b[0][0]+w1*b[1][0]+w2*b[2][0],v=w0*b[0][1]+w1*b[1][1]+w2*b[2][1];
+    const src=(sourceTexel(v,height,wrapV)*width+sourceTexel(u,width,wrapU))*channelsCount,dst=at*channelsCount;
+    occupied[at]=1;
+    for(let k=0;k<channelsCount;k++)output[dst+k]=pixels[src+k];
+   }
   }
  }
  // Extend edge texels into the island gutter for linear/mipmap filtering.
  // Take each ring from the preceding one so no authored interior is replaced.
  if(padding){
   if(!Number.isInteger(padding)||padding<0||padding>4)throw Error('Invalid UV image padding');
-  for(let ring=0;ring<padding;ring++){
-   const additions=[];
-   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-    const at=y*width+x;if(occupied[at])continue;
-    let from=-1;
-    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
-     const nx=x+dx,ny=y+dy;if(nx>=0&&nx<width&&ny>=0&&ny<height&&occupied[ny*width+nx]){from=ny*width+nx;break;}
+  // Stamp newly filled texels with their generation. A ring can only read
+  // earlier stamps: this exactly retains left/right/up/down priority and
+  // the prior simultaneous-ring semantics with no per-texel arrays.
+  for(let stamp=2;stamp<=padding+1;stamp++){
+   let added=false;
+   for(let y=0;y<height;y++){
+    const row=y*width;
+    for(let x=0;x<width;x++){
+     const at=row+x;if(occupied[at])continue;
+     let from=-1;
+     if(x>0&&occupied[at-1]&&occupied[at-1]<stamp)from=at-1;
+     else if(x+1<width&&occupied[at+1]&&occupied[at+1]<stamp)from=at+1;
+     else if(y>0&&occupied[at-width]&&occupied[at-width]<stamp)from=at-width;
+     else if(y+1<height&&occupied[at+width]&&occupied[at+width]<stamp)from=at+width;
+     if(from<0)continue;
+     const src=from*channelsCount,dst=at*channelsCount;
+     for(let k=0;k<channelsCount;k++)output[dst+k]=output[src+k];
+     occupied[at]=stamp;added=true;
     }
-    if(from>=0)additions.push([at,from]);
    }
-   if(!additions.length)break;
-   for(const [at,from] of additions){output.set(output.subarray(from*channelsCount,(from+1)*channelsCount),at*channelsCount);occupied[at]=1;}
+   if(!added)break;
   }
  }
  return output;

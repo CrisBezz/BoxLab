@@ -3,7 +3,7 @@ import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {encodeNomadColourPNG,encodeNomadDataPNG,encodeImportedRGBAPNG,encodeNomadScalarPNG,decodeNomadHeightPNG,decodeNomadColourPixels} from './nomad-scalar-png.js?v=0.36.18.1450';
 import {validateAutoUnwrapResult} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1461';
+import {migratePaintPixels} from './uv-paint-migration.js?v=0.36.18.1464';
 
 const fail=reason=>{throw Error(reason);};
 // JPEG is accepted only for colour/emission, with ordinary RGB coding and

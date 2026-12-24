@@ -70,6 +70,8 @@ jobs:
         env:
           BOXLAB_TILE_RETURN_NOM: ${{ runner.temp }}/boxlab-tile-return.nom
         run: node scripts/uv-tile-headless-1461.mjs
+      - name: Test large raster UV migration through File
+        run: node scripts/uv-tile-headless-1461.mjs --large
       - name: Check BoxLab NOM with the pinned Nomad Link reader
         env:
           NOM_FIXTURE: ${{ runner.temp }}/boxlab-seven-part.nom

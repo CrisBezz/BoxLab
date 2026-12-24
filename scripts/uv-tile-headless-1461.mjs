@@ -35,7 +35,7 @@ function validateSamples(before,after){
  return total;
 }
 try{
- const generated=await makeUVTilePractice();
+ const generated=await makeUVTilePractice(process.argv.includes("--large")?5:1);
  const specimen=process.env.BOXLAB_TILE_ZIP_EXTRACT?{nom:await fs.readFile(path.join(process.env.BOXLAB_TILE_ZIP_EXTRACT,'Repeat Brick.nom')),gltf:await fs.readFile(path.join(process.env.BOXLAB_TILE_ZIP_EXTRACT,'Mirror Clamp Brick.gltf'))}:generated;
  assert.deepEqual(specimen,generated);
  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
