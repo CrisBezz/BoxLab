@@ -3,7 +3,7 @@ Updated 2026-12-24 | .1397–.1456 user PASS; .1392 assembly and .1391 painted h
 
 ## Current state
 - .1462 R1/R2: explicit File → Offline workspace prepares a checksum-verified coherent release; no automatic switch under edits, offline NOM donor preloaded, previous complete release retained on failed update. File → Local recovery stores up to three validated local drafts (128 MiB aggregate), explicit Restore/Discard, no external-save confirmation inferred. Cris user PASS at 20:30 AEST 24 Dec; direct Open In while offline observed. .1463 adds explicit Open in Nomad action (native share chooser; original NOMAD download retained), Cris passed .1463 at 21:18 AEST.
-- .1464 R3 UV raster/gutter speedup, byte parity; Cris PASS 22:02 AEST. .1465 indexes dense Retopo references (≥4096 render triangles), exact Three hit parity; original limits retained. Synthetic offline update gate repaired; no change to offline runtime. Device performance remains unmeasured.
+- .1464/.1465 R3 user PASS: UV raster/gutter and dense Retopo rays; exact parity. .1466 R4 immutable import options, latest-request/cancel/project guards, newest native Open wins, real NOM/GLB Check (no file), Christmas Lantern. Device pending.
 - .1461 user PASS (22 Dec). Bounded shared/tiled imported UV destination atlas; Repeat/Mirror/Clamp and top-first image orientation. Strict source/destination/material guards retained. Standalone compilation and Rust parked.
 - .1398 preserves authored/default face finishes through GLB and Save/Open; source-scale checks require separate locked pads.
 - .1395–.1397 in one test bundle: distinguish actual glTF assembly nodes from primitives, bind the correct GLB/glTF mesh and node resources even with reordered or repeated nodes, and retain self-contained JSON glTF PNG/JPEG resources in the existing material owner. External sidecars are not retained by this path. Extended File test checks seven parts and three non-interchangeable colour maps.
@@ -39,7 +39,7 @@ Updated 2026-12-24 | .1397–.1456 user PASS; .1392 assembly and .1391 painted h
 - Intermittent right-side visibility previously reported, not conclusively diagnosed; preserve existing diagnostic/stability path. Reopen only on fresh evidence.
 
 ## Next work
-M11 closed; R1/R2 passed. See [roadmap](ROADMAP.md) and [device check](TEST_CHECKLIST.md) for .1465 R3 and remaining performance work.
+M11 closed; R1/R2 passed. See [roadmap](ROADMAP.md) and [device check](TEST_CHECKLIST.md) for .1466 R4; continue measured R3/R4 then R5.
 
 .1305 Group1 and .1310 inward corner, .1308 seam/Quick Sets, .1311 A/B/C persistence, .1313 named selection picker fix, .1314 Quad Spin PASSes are protected. Exact contracts: TEST_CHECKLIST and archive; material similarity needs per-face material slots.
 

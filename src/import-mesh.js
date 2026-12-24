@@ -520,10 +520,10 @@ function gltfImportSize(source,scale,keep) {
   const mm=Math.max(source.x,source.y,source.z)<1;
   return `X × Y × Z: source ${dims(source,mm?1000:1)} ${mm?'mm':'m'} → BoxLab ${dims(source,scale)} units (${keep?'scale kept':'fit to scene'}).`;
 }
-function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepSourceScale=false}={}) {
+function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepSourceScale=false,kind=importKind}={}) {
   const manager = globalThis.__boxlabObjectManager;
   if (!manager) throw new Error('The Outliner is still loading. Please try Import again.');
-  const isReference = importKind === 'reference';
+  const isReference = kind === 'reference';
   const gltf = format==='GLTF';
   const keep = gltf&&keepSourceScale;
   const bounds=meshImportBounds(meshes);
@@ -594,49 +594,132 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepS
 }
 
 
-function loadOBJ(file) {
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const text=String(reader.result||'');
-      const meshes=importKind==='editable'?parseEditableOBJ(text,{splitByGroups:!!splitGroupsToggle?.checked}):(()=>{const root=new OBJLoader().parse(text);return importedMeshes(root);})();
-      if(!meshes.length)throw new Error('No mesh geometry was found in this OBJ.');
-      addImported(meshes,fileBaseName(file));
-    }catch(error){setStatus(`Import failed • ${error.message||'Unsupported OBJ'}`);}
-  };
-  reader.onerror=()=>setStatus('Import failed • could not read OBJ');reader.readAsText(file);
-}
-
-function loadGLTF(file,{keepSourceScale=false}={}) {
-  const reader = new FileReader();
-  reader.onload = () => { const loader=new GLTFLoader();loader.parse(reader.result,'',gltf=>{try{const meshes=importedMeshes(gltf.scene,{splitByGroups:!!splitGroupsToggle?.checked,associations:gltf.parser?.associations,sourceJSON:gltf.parser?.json});if(!meshes.length)throw new Error('No mesh geometry was found in this file.');const standalone=/\.gltf$/i.test(file.name),passthrough=splitGroupsToggle?.checked?null:parseGLBPassthrough(reader.result,standalone?gltf.parser?.json:null);if(passthrough)attachGLTFPassthrough(meshes,passthrough);addImported(meshes,fileBaseName(file),{reconstructQuads:true,format:'GLTF',keepSourceScale});if(standalone&&!splitGroupsToggle?.checked&&!passthrough&&status)status.textContent+=' • Materials not retained; use a self-contained GLB or glTF with embedded PNG/JPEG images.';}catch(error){setStatus(`Import failed • ${error.message||'Unsupported GLTF'}`);}},error=>setStatus(`Import failed • ${error.message||'GLB/GLTF could not be read'}`)); };
-  reader.onerror=()=>setStatus('Import failed • could not read GLB/GLTF');reader.readAsArrayBuffer(file);
-}
-
-let nomNoticeRevision=0;
-function showNomImportNotice(message,revision){
-  if(revision!==nomNoticeRevision)return;
+// A File selection owns one immutable set of import settings. Only the newest
+// request can commit; asynchronous decoding must not retarget a replaced scene.
+let pendingImport=null;
+let importRevision=0;
+function importNotice(message){
   const note=globalThis.document?.querySelector('#nomImportResult');
   if(note){note.hidden=!message;note.textContent=message;}
+  const cancel=globalThis.document?.querySelector('#cancelMeshImport');
+  if(cancel)cancel.hidden=!pendingImport;
 }
-async function loadNOM(file,revision=nomNoticeRevision){
-  showNomImportNotice('Reading NOM…',revision);
-  try{
-    if(file.size>128*1024*1024)throw Error('NOM file exceeds 128 MiB; decimate in Nomad first');
-    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1400');
-    const result=parseNomadMeshes(await file.arrayBuffer());
-    addImported(result.meshes,fileBaseName(file),{format:'NOM'});
-    if(result.warnings.length&&status)status.textContent+=' • '+result.warnings.join(' • ');
-    const count=result.meshes.length,detail=result.warnings.length?' • '+result.warnings.join(' • '):'';
-    showNomImportNotice(`NOM imported • ${count} object${count===1?'':'s'}`+detail,revision);
-  }catch(error){
-    const message=`Import failed • ${error.message||'NOM could not be read'}`;
-    setStatus(message);showNomImportNotice(message,revision);
+function finishImport(request,message){
+  if(pendingImport!==request)return false;
+  pendingImport=null;
+  importNotice(message);
+  return true;
+}
+function cancelPendingImport(reason='Import cancelled • current scene unchanged'){
+  const request=pendingImport;
+  if(!request)return false;
+  finishImport(request,reason);
+  // Aborting a read is optional; old loader/decode callbacks are always gated.
+  try{if(request.reader?.readyState===1)request.reader.abort();}catch{}
+  setStatus(reason);
+  return true;
+}
+function importCurrent(request){
+  if(pendingImport!==request||request.revision!==importRevision)return false;
+  const manager=globalThis.__boxlabObjectManager;
+  if(manager!==request.manager||manager?.projectIdentity!==request.projectIdentity){
+    cancelPendingImport('Import cancelled • project changed');
+    return false;
   }
+  // Do not activate an imported editable object in the middle of a different
+  // modelling mode or a live transform/tool started while the file was read.
+  const mode=globalThis.__boxlabSelectionBridge?.mode?.();
+  if(mode!==request.mode||globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabToolSession?.isActive?.()){
+    cancelPendingImport('Import cancelled • finish the current tool and retry');
+    return false;
+  }
+  return true;
+}
+function importFailure(request,error,fallback){
+  if(!importCurrent(request))return;
+  const message='Import failed • '+(error?.message||fallback);
+  setStatus(message);finishImport(request,message);
+}
+function importSuccess(request,meshes,options,detail=''){
+  if(!importCurrent(request))return;
+  addImported(meshes,fileBaseName(request.file),{...options,kind:request.kind,keepSourceScale:request.keepSourceScale});
+  const count=meshes.length;
+  finishImport(request,`${options.format||'OBJ'} imported • ${count} object${count===1?'':'s'} • ${request.kind==='reference'?'locked reference':'editable'}${detail}`);
 }
 
-function importFile(file) { if(!file)return;showNomImportNotice('',++nomNoticeRevision);if(sizeReport){sizeReport.hidden=true;sizeReport.textContent='';}const extension=file.name.split('.').pop()?.toLowerCase();setStatus(`Importing ${file.name}…`);if(extension==='obj')loadOBJ(file);else if(extension==='glb'||extension==='gltf')loadGLTF(file,{keepSourceScale:!!keepScaleToggle?.checked});else if(extension==='nom')return loadNOM(file);else setStatus('Import failed • choose an OBJ, GLB, GLTF or NOM file'); }
+function loadOBJ(request) {
+  const reader=request.reader=new FileReader();
+  reader.onload=()=>{
+    if(!importCurrent(request))return;
+    try{
+      const text=String(reader.result||'');
+      const meshes=request.kind==='editable'?parseEditableOBJ(text,{splitByGroups:request.splitByGroups}):(()=>{const root=new OBJLoader().parse(text);return importedMeshes(root);})();
+      if(!meshes.length)throw new Error('No mesh geometry was found in this OBJ.');
+      importSuccess(request,meshes,{format:'OBJ'});
+    }catch(error){importFailure(request,error,'Unsupported OBJ');}
+  };
+  reader.onerror=()=>importFailure(request,null,'could not read OBJ');
+  reader.readAsText(request.file);
+}
+
+function loadGLTF(request) {
+  const reader=request.reader=new FileReader();
+  reader.onload=()=>{
+    if(!importCurrent(request))return;
+    try{
+      const loader=new GLTFLoader();
+      loader.parse(reader.result,'',gltf=>{
+        if(!importCurrent(request))return;
+        try{
+          const meshes=importedMeshes(gltf.scene,{splitByGroups:request.splitByGroups,associations:gltf.parser?.associations,sourceJSON:gltf.parser?.json});
+          if(!meshes.length)throw new Error('No mesh geometry was found in this file.');
+          const standalone=/\.gltf$/i.test(request.file.name),passthrough=request.splitByGroups?null:parseGLBPassthrough(reader.result,standalone?gltf.parser?.json:null);
+          if(passthrough)attachGLTFPassthrough(meshes,passthrough);
+          const detail=standalone&&!request.splitByGroups&&!passthrough?' • Materials not retained; use a self-contained GLB or glTF with embedded PNG/JPEG images.':'';
+          importSuccess(request,meshes,{reconstructQuads:true,format:'GLTF'},detail);
+          if(detail&&status)status.textContent+=detail;
+        }catch(error){importFailure(request,error,'Unsupported GLTF');}
+      },error=>importFailure(request,error,'GLB/GLTF could not be read'));
+    }catch(error){importFailure(request,error,'GLB/GLTF could not be read');}
+  };
+  reader.onerror=()=>importFailure(request,null,'could not read GLB/GLTF');
+  reader.readAsArrayBuffer(request.file);
+}
+
+async function loadNOM(request){
+  try{
+    const file=request.file;
+    if(file.size>128*1024*1024)throw Error('NOM file exceeds 128 MiB; decimate in Nomad first');
+    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1400');
+    if(!importCurrent(request))return;
+    const bytes=await file.arrayBuffer();
+    if(!importCurrent(request))return;
+    const result=parseNomadMeshes(bytes);
+    const detail=result.warnings.length?' • '+result.warnings.join(' • '):'';
+    importSuccess(request,result.meshes,{format:'NOM'},detail);
+    if(detail&&status)status.textContent+=detail;
+  }catch(error){importFailure(request,error,'NOM could not be read');}
+}
+
+function importFile(file){
+  if(!file)return;
+  cancelPendingImport('Previous import replaced');
+  const manager=globalThis.__boxlabObjectManager;
+  const request={revision:++importRevision,file,manager,projectIdentity:manager?.projectIdentity,mode:globalThis.__boxlabSelectionBridge?.mode?.(),kind:importKind,splitByGroups:!!splitGroupsToggle?.checked,keepSourceScale:!!keepScaleToggle?.checked};
+  pendingImport=request;
+  if(sizeReport){sizeReport.hidden=true;sizeReport.textContent='';}
+  const extension=file.name.split('.').pop()?.toLowerCase();
+  const message=`Importing ${file.name}… • ${request.kind==='reference'?'locked reference':'editable'}`;
+  setStatus(message);importNotice(message);
+  try{
+    if(extension==='obj')return loadOBJ(request);
+    if(extension==='glb'||extension==='gltf')return loadGLTF(request);
+    if(extension==='nom')return loadNOM(request);
+    importFailure(request,null,'choose an OBJ, GLB, GLTF or NOM file');
+  }catch(error){importFailure(request,error,'could not read file');}
+}
 kindButtons.forEach(item=>item.addEventListener('click',()=>{importKind=item.dataset.importKind;kindButtons.forEach(button=>button.classList.toggle('active',button===item));}));
 button?.addEventListener('click',()=>input?.click());input?.addEventListener('change',()=>{importFile(input.files?.[0]);input.value='';});
+document.querySelector('#cancelMeshImport')?.addEventListener('click',()=>cancelPendingImport());
 if(!globalThis.__boxlabObjectManager)window.addEventListener('boxlab-object-manager-ready',()=>{},{once:true});
-globalThis.__boxlabImportMesh={version:VERSION,weldEditableMesh,parseEditableOBJ,geometryToEditableMesh,importedMeshes,mergeEditableMeshes,reconstructImportedQuads,parseGLBPassthrough,topologySignature,geometrySignature};
+globalThis.__boxlabImportMesh={version:VERSION,cancelPending:cancelPendingImport,weldEditableMesh,parseEditableOBJ,geometryToEditableMesh,importedMeshes,mergeEditableMeshes,reconstructImportedQuads,parseGLBPassthrough,topologySignature,geometrySignature};

@@ -13,8 +13,8 @@ iPad-first polygon modeller / Nomad companion: Import → Clean → Model → UV
 Standalone iPad compilation and Rust migration parked. Keep the separate prototype and web distribution independent.
 - R1 Offline reliability (.1462 user PASS, 24 Dec): first NOM export with network disabled, explicit checksum-verified offline editor downloads, coherent update staging and safe manual switch. User confirmed direct Open In while offline. .1463 adds explicit online/offline native-file share action with original fallback; Cris passed .1463 at 21:18 AEST.
 - R2 Project safety (.1462 user PASS, 24 Dec): bounded local recovery, atomic prior draft retention, explicit restore/discard, never claim a Safari download reached Files. Keep native project codec and explicit Files save.
-- R3 Performance: .1464 user PASS: exact UV raster and gutter optimization, measured 2.25–2.68× for tested padded rasters. .1465 dense Retopo reference ray index with exact Three parity; profile dense editable selection/modifiers next. Device budgets before WASM/Rust.
-- R4 Interchange: test stale async imports and scene replacement; clearer export compatibility summary; whole multi-object workflows.
+- R3 Performance: .1464 user PASS: exact UV raster and gutter optimization, measured 2.25–2.68× for tested padded rasters. .1465 user PASS: dense Retopo reference ray index with exact Three parity; remaining dense editable selection/modifiers profiling must avoid previously rejected cage optimization. Device budgets before WASM/Rust.
+- R4 Interchange: .1466 guarded stale imports, native Open races, actual NOM/GLB compatibility check and 19-part Christmas Lantern; device pending. Continue complete real-project workflows and measured multi-object import/display cost.
 - R5 UV/paint: expand verified UV/paint retention through modifiers, resolution budgets and transformed map coordinates based on real fixtures.
 - R6 Precision/reuse: units, consistent real dimensions/grid/snap; reusable user-authored components/assemblies, investigate editable untouched Add+ parameters.
 - R7 Retopo: real dense-reference response, curved patch and symmetry evidence before expansion.

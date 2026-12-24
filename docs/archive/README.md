@@ -41,3 +41,7 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 ## TEST_CHECKLIST.md through .1450
 
 - [Exact snapshot](2026-12-21-build-1450/TEST_CHECKLIST.md), prior blob `cef04f3e7e6a3185cfeb72d10145d8d0b90604fd` from main `6b5960cf2fd89f13d6326234b38ecd9ec789e2a3`. Rotated at the root size budget; protected obligations remain active.
+
+## Checklist through .1465
+
+- [Exact prior checklist](2026-12-24-build-1465/TEST_CHECKLIST.md), original blob `3c1d2b4a8620c1fc8e2726764e324a2d9e2ab25f` at main `e1985d44f025c95283f34b95bb8489fb14323610`. All scoped gates remain protected.

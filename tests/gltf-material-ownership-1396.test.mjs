@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {glbOwnerRuntime} from './helpers/glb-owner-runtime.mjs';
 import {fixture,container} from './helpers/gltf-assembly-fixture.mjs';
 export async function throughFile(file,{expected=3}={}){
- const r=glbOwnerRuntime();r.c.loadGLTF(file);
+ const r=glbOwnerRuntime();r.c.importFile(file);
  for(let i=0;i<100&&r.added.length<expected&&!r.status().includes('failed');i++)await new Promise(resolve=>setTimeout(resolve,5));
  assert.equal(r.added.length,expected,r.status());return r;
 }

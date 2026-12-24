@@ -138,3 +138,27 @@ test('1014 mesh chooser has no native type filter; original dispatcher still rej
  const r=importRuntime();await r.c.importFile({name:'Notes.txt',size:3,arrayBuffer:()=>{throw Error('must not read');}});
  assert.equal(r.added.length,0);assert.match(r.c.status.textContent,/choose an OBJ, GLB, GLTF or NOM file/);
 });
+
+test('1466 original File NOM request keeps kind through an async read and never retargets a newer import',async()=>{
+ const input=bytes('raw'),r=importRuntime();let release,reading;
+ const waiting=new Promise(resolve=>reading=resolve);
+ const old=r.c.importFile({name:'Old.nom',size:input.length,arrayBuffer:()=>{reading();return new Promise(resolve=>release=resolve);}});
+ await waiting;r.c.importKind='reference';
+ await r.c.importFile({name:'New.nom',size:input.length,arrayBuffer:async()=>input.buffer});
+ assert.equal(r.added.length,2);assert(r.added.every(o=>o.locked&&o.kind==='reference'));const receipt=r.c.status.textContent;
+ release(input.buffer);await old;assert.equal(r.added.length,2);assert.equal(r.c.status.textContent,receipt);
+ const r2=importRuntime();let release2,reading2;const waiting2=new Promise(resolve=>reading2=resolve);
+ const one=r2.c.importFile({name:'Latched.nom',size:input.length,arrayBuffer:()=>{reading2();return new Promise(resolve=>release2=resolve);}});
+ await waiting2;r2.c.importKind='reference';release2(input.buffer);await one;
+ assert.equal(r2.added.length,2);assert(r2.added.every(o=>!o.locked&&o.kind==='editable'));
+});
+test('1466 pending NOM cannot add into a replaced project or a different modelling mode',async()=>{
+ const input=bytes('raw');
+ for(const mutate of [r=>r.c.__boxlabObjectManager.projectIdentity={},r=>r.c.__boxlabSelectionBridge.mode=()=> 'vertex',r=>r.c.cancelPendingImport()]){
+  const r=importRuntime();r.c.__boxlabObjectManager.projectIdentity={};r.c.__boxlabSelectionBridge={mode:()=> 'object'};
+  let release,reading;const waiting=new Promise(resolve=>reading=resolve);
+  const task=r.c.importFile({name:'Late.nom',size:input.length,arrayBuffer:()=>{reading();return new Promise(resolve=>release=resolve);}});
+  await waiting;mutate(r);release(input.buffer);await task;
+  assert.equal(r.added.length,0);assert.match(r.c.status.textContent,/Import cancelled/);
+ }
+});

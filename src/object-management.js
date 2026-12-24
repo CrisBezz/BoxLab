@@ -284,9 +284,17 @@ function captureValidatedProject(){
 }
 async function openBasicProject(file,output){
  if(!file)return;
+ // A late Files read must not replace a newer Open or a different project.
+ const revision=openBasicProject.revision=(openBasicProject.revision||0)+1;
+ const projectIdentity=manager()?.projectIdentity;
+ const current=()=>revision===openBasicProject.revision;
+ const sameProject=()=>manager()?.projectIdentity===projectIdentity;
  try{
   if(!/\.boxlab(?:\.json)?$/i.test(file.name)||file.size>96*1024*1024)throw Error('Choose a .boxlab project (or Safari-suffixed .boxlab.json) smaller than 96 MB');
-  const text=await file.text(),receipt={},incoming=validateProjectText(text,file.size,receipt);
+  const text=await file.text();
+  if(!current())return;
+  if(!sameProject()){output.textContent='Open cancelled · current project changed';return;}
+  const receipt={},incoming=validateProjectText(text,file.size,receipt);
   const response=window.confirm('Replace the CURRENT BoxLab scene with '+incoming.objects.length+' objects from '+file.name+'?\n\nThis clears the current scene and Undo history. Save your current project first.');
   if(!response){output.textContent='Open cancelled · current scene unchanged';return;}
   const recovery=globalThis.__boxlabProjectRecovery;
@@ -294,7 +302,7 @@ async function openBasicProject(file,output){
   applyProjectSnapshot(incoming,file.name);
   recovery?.projectOpened?.(recoveryBlob);
   output.textContent='Opened .boxlab · '+incoming.objects.length+' objects · Undo history reset.'+(incoming.objects.some(o=>o.colourPaint)?' Colour paint preserved; Studio / Solid / UV Image display requires matching Base UVs.':'')+(incoming.objects.some(o=>o.roughnessPaint)?' Roughness data preserved.':'')+(incoming.objects.some(o=>o.metalnessPaint)?' Metalness data preserved.':'')+(incoming.objects.some(o=>o.opacityPaint)?' Opacity data preserved.':'');
- }catch(error){output.textContent='Open refused · '+(error?.message||error);}
+ }catch(error){if(current())output.textContent=sameProject()?'Open refused · '+(error?.message||error):'Open cancelled · current project changed';}
 }
 function validateProjectText(text,size,receipt=null){
   const source=JSON.parse(text);

@@ -839,6 +839,7 @@ function resetAll() {
   };
   initial.glbPassthrough=createNativeUVCandidate(initial.mesh,'box');
   objects = [initial];
+  globalThis.__boxlabImportMesh?.cancelPending?.('Import cancelled • project reset');
   activeId = initial.id;
   restoreSettings(initial.settings);
   forceRender();
@@ -1211,6 +1212,7 @@ function initialize() {
         try { restoreSettings(previous.settings);forceRender();renderOutliner(); } catch {}
         return false;
       }
+      globalThis.__boxlabImportMesh?.cancelPending?.('Import cancelled • project changed');
       return true;
     },
     addMesh(mesh, name = 'Object', options = {}) { return addObject(mesh, name, options); },
@@ -1269,6 +1271,8 @@ function initialize() {
     refreshOutliner() { renderOutliner(); },
     activeObject, // Stored identity for display readers; does not save mesh/history.
     get activeId() { return activeId; },
+    // Identity changes only on full scene replacement/reset; no save or clone.
+    get projectIdentity() { return objects; },
     groupMetadata,
     get objects() { saveActive(); return objects; },
     get soloId() { return soloId; }

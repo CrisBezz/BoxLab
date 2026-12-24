@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1465",
+      "url": "./src/drawer-ui.js?v=0.36.18.1466",
       "target": "src/drawer-ui.js",
-      "sha256": "b3dfc3a81b2675715ad3d808ce5e01fcceb2563fc0bf626082ab7b161371f2b3"
+      "sha256": "ec5effac7a527654b39c7f4e99363c20fb922f57c350e42e9895921ad59bd866"
     },
     {
       "owner": "index.html",
@@ -204,9 +204,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/export-as-panel.js?v=0.36.18.1463",
+      "url": "./src/export-as-panel.js?v=0.36.18.1466",
       "target": "src/export-as-panel.js",
-      "sha256": "c75255ed6b251e732891e752f5e1556c3487c528145282de1f65f732d70985fa",
+      "sha256": "01ed281540918ddb97db81f69d3828b2c86a0f70939ca20c4281b5cb0d2fb21d",
       "sourceVersion": "0.36.18.892"
     },
     {
@@ -259,9 +259,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/import-mesh.js?v=0.36.18.1400",
+      "url": "./src/import-mesh.js?v=0.36.18.1466",
       "target": "src/import-mesh.js",
-      "sha256": "4647963765c056f61f11e6e0ee117c08514763e6a0d5f710360a726894654cca",
+      "sha256": "9848ecd6f03511b0600ae1dbe9a020d2d54be6f205f721f5231d28bb099acc0d",
       "sourceVersion": "0.36.18.882"
     },
     {
@@ -323,15 +323,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-object.js?v=0.36.18.1392",
+      "url": "./src/multi-object.js?v=0.36.18.1466",
       "target": "src/multi-object.js",
-      "sha256": "9326549df5a4eb1206543961ccb68fb90744aff63e7a0c6731a9f2dfda73e024"
+      "sha256": "9f10b4d16bac53570961b2df6321b492f4ec2b68341f6d8996c787664b2638e4"
     },
     {
       "owner": "index.html",
-      "url": "./src/object-management.js?v=0.36.18.1462",
+      "url": "./src/object-management.js?v=0.36.18.1466",
       "target": "src/object-management.js",
-      "sha256": "acc82bd2df47764b3a93e94d1da349ae13ffefeb7c8beeb786790787a3086ae8"
+      "sha256": "32bd4b08eedfafa9c6e3c4e73e25cb0580c976aa257086a38c6a1f28d6b8c50b"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1465",
+      "url": "./src/release-version.js?v=0.36.18.1466",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1465",
+      "url": "./face-workflow-layout.js?v=0.36.18.1466",
       "target": "src/face-workflow-layout.js",
-      "sha256": "b650391fdde7d8652db8ed4b460df9f253390b1d952f6fde6c8556c8f7570738"
+      "sha256": "2a2a57f6d7a3b4c61e4203eea46efa8c20ae439ffdcbce58ea40ca456e803cb5"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -919,9 +919,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./object-management.js?v=0.36.18.1462",
+      "url": "./object-management.js?v=0.36.18.1466",
       "target": "src/object-management.js",
-      "sha256": "acc82bd2df47764b3a93e94d1da349ae13ffefeb7c8beeb786790787a3086ae8"
+      "sha256": "32bd4b08eedfafa9c6e3c4e73e25cb0580c976aa257086a38c6a1f28d6b8c50b"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1465",
+      "url": "./release-version.js?v=0.36.18.1466",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -2774,9 +2774,9 @@
     },
     {
       "owner": "evaluations/uv-paint/lab.js",
-      "url": "../../src/export-as-panel.js?v=0.36.18.1463",
+      "url": "../../src/export-as-panel.js?v=0.36.18.1466",
       "target": "src/export-as-panel.js",
-      "sha256": "c75255ed6b251e732891e752f5e1556c3487c528145282de1f65f732d70985fa"
+      "sha256": "01ed281540918ddb97db81f69d3828b2c86a0f70939ca20c4281b5cb0d2fb21d"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -2810,9 +2810,9 @@
     },
     {
       "owner": "evaluations/uv-paint/index.html",
-      "url": "./lab.js?v=0.36.18.1463",
+      "url": "./lab.js?v=0.36.18.1466",
       "target": "evaluations/uv-paint/lab.js",
-      "sha256": "db41130b9d66806aa93ae82be5a7721235e24cbcd9f02f8c6b5c290bc49e748f"
+      "sha256": "c3750bb98ad5346430d888da3f5d300686d9e42bec93ce76f4791ff124580262"
     },
     {
       "owner": "index.html",
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1465",
+      "url": "./src/shell-comparison.js?v=0.36.18.1466",
       "target": "src/shell-comparison.js",
-      "sha256": "acc317d88c2062c6500d7f495a31268fa9f966be5bf253ec96f345b68ad062bc"
+      "sha256": "3ac78368cbed8535ea39c77c5c2bcdc73cd156436b549fa1086b858cc0102f09"
     },
     {
       "owner": "src/main.js",

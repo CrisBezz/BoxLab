@@ -936,10 +936,60 @@ nomadOpenButton.textContent='Open in Nomad';
 nomadOpenButton.title='Share the native .nom file with Nomad Sculpt';
 nomadOpenButton.className='export-secondary';
 shareButton.insertAdjacentElement('afterend',nomadOpenButton);
-let preparedNomad=null,nomadGeneration=0;
+// An explicit compatibility check uses the actual verified builders, never a
+// parallel material classifier. No file is saved/shared; results are scoped to
+// the checked visible snapshot and the selected Base/Evaluated setting.
+const compatibilityButton=document.createElement('button');
+compatibilityButton.type='button';compatibilityButton.id='checkExportCompatibility';
+compatibilityButton.textContent='Check NOM / GLB';compatibilityButton.className='export-secondary';
+const compatibilityResult=document.createElement('small');
+compatibilityResult.id='exportCompatibilityResult';compatibilityResult.className='panel-note';
+compatibilityResult.setAttribute('role','status');compatibilityResult.style.whiteSpace='pre-line';
+compatibilityResult.hidden=true;
+nomadOpenButton.insertAdjacentElement('afterend',compatibilityButton);
+compatibilityButton.insertAdjacentElement('afterend',compatibilityResult);
+let preparedNomad=null,nomadGeneration=0,checkingCompatibility=false;
+function compatibilityNotice(message){
+  compatibilityResult.hidden=!message;compatibilityResult.textContent=message;
+}
+async function checkExportCompatibility(){
+  if(checkingCompatibility||exportButton?.disabled||shareButton.disabled||nomadOpenButton.disabled)return;
+  const scene=objects();
+  if(!scene.length){compatibilityNotice('No visible editable objects to check.');return;}
+  checkingCompatibility=true;
+  compatibilityButton.disabled=shareButton.disabled=nomadOpenButton.disabled=true;
+  if(exportButton)exportButton.disabled=true;
+  const generation=nomadGeneration,subd=geometry==='subd',lines=[(subd?'Evaluated':'Base')+' • '+scene.length+' visible editable object(s) • references/hidden excluded'];
+  const current=()=>generation===nomadGeneration;
+  const show=()=>{if(current())compatibilityNotice(lines.join('\n'));};
+  try{
+    // Copy using the existing export snapshot owner, including paint. Each
+    // builder then performs its usual validation, allocation and byte checks.
+    compatibilityNotice(lines[0]+'\nChecking NOM and GLB…');
+    const snapshot=capturePaintExportObjects(scene);
+    try{
+      const result=await buildNOM(snapshot,subd);
+      const warnings=[...(result.warnings||[]),...(result.materialWarnings||[]),...(result.omittedOcclusionObjects||[]).map(name=>name+': AO omitted; use GLB')];
+      lines.push('NOM • '+(warnings.length?'Ready with warnings':'Ready')+' • '+result.count+' object(s), '+(result.uvObjects||0)+' with UVs'+(warnings.length?'\n'+warnings.join('\n'):''));
+    }catch(error){lines.push('NOM • Cannot export: '+(error?.message||error));}
+    if(!current())return;
+    show();
+    try{
+      const result=await buildGLB(snapshot,subd);
+      lines.push('GLB • Verified • '+result.verification.objects+' object(s), '+result.uvRestoredCount+' with UVs'+(result.importedCount?' • '+result.importedCount+' imported finish(es)':''));
+    }catch(error){lines.push('GLB • Cannot export: '+(error?.message||error));}
+    lines.push('Checked snapshot only. No file downloaded.');show();
+  }catch(error){if(current())compatibilityNotice('Check failed • '+(error?.message||error));}
+  finally{
+    checkingCompatibility=false;compatibilityButton.disabled=shareButton.disabled=nomadOpenButton.disabled=false;
+    if(exportButton)exportButton.disabled=false;
+  }
+}
+compatibilityButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void checkExportCompatibility();});
 function clearNomadHandoff(){
   nomadGeneration++;preparedNomad=null;
   nomadOpenButton.textContent='Open in Nomad';
+  compatibilityNotice('');
 }
 function nomadShareMime(blob,name){
   if(!(navigator.share&&typeof File!=='undefined'))return null;

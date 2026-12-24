@@ -10,7 +10,7 @@ import {nativeMaterialMaps,canExportNomadSolidWithoutUVs} from '../src/nomad-exp
 test('1398 an authored solid must not cover default faces in a mixed imported GLB mesh',async()=>{
  const data=JSON.parse(fs.readFileSync(new URL('./fixtures/mixed-default-finish-1398.gltf',import.meta.url),'utf8'));
  const runtime=glbOwnerRuntime();
- runtime.c.loadGLTF(Object.assign(new Blob([container(data)]),{name:'Mixed hardware.glb'}));
+ runtime.c.importFile(Object.assign(new Blob([container(data)]),{name:'Mixed hardware.glb'}));
  for(let i=0;i<100&&!runtime.added.length&&!runtime.status().includes('failed');i++)await new Promise(resolve=>setTimeout(resolve,5));
  assert.equal(runtime.added.length,1,runtime.status());
  const [{glbPassthrough:p}]=runtime.added;
