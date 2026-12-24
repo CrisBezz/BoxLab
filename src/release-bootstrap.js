@@ -17,6 +17,13 @@
     .then(data => {
       const latest = String(data?.version || '').trim();
       if (!latest || latest === running) return;
+      // An explicitly prepared release is coherent; updates go through the
+      // Offline panel instead of a forced redirect to a mixed cache generation.
+      const pinned=new URL(window.location.href).searchParams.get('offline-release');
+      if(pinned===running&&globalThis.navigator?.serviceWorker?.controller)return;
+      // A late manifest response must not discard an editor with edits.
+      const recovery=globalThis.__boxlabProjectRecovery;
+      if(recovery?.blocksReload?.()||(!recovery&&globalThis.__boxlabObjectManager))return;
 
       const target = new URL(window.location.href);
       // GitHub Pages advertises a ten-minute HTML cache. A directory reload can

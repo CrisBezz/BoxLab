@@ -145,6 +145,10 @@ jobs:
         run: node scripts/sweep-finish-headless-1347.mjs
       - name: Test Add primitives gallery through touch and Pencil
         run: node scripts/add-gallery-headless-1354.mjs
+      - name: Test coherent offline release download, relaunch and update
+        run: node scripts/offline-headless-1462.mjs
+      - name: Test native project recovery and failure handling
+        run: node scripts/project-recovery-headless-1462.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

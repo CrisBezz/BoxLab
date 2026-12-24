@@ -53,10 +53,15 @@ function reportNomad(message,detail=message){
   if(status)status.textContent=message;
   if(note){note.hidden=false;note.textContent=detail;}
 }
-let nomadTemplatePromise=null;
+let nomadTemplatePromise=null,nomadTemplateReady=false;
+function primeNomadTemplate(){
+  if(!nomadTemplatePromise)nomadTemplatePromise=fetch(new URL('./templates/nomad-tube.nom',import.meta.url)).then(response=>{if(!response.ok)throw Error('Nomad template could not be loaded');return response.arrayBuffer();}).then(bytes=>{nomadTemplateReady=true;return bytes;}).catch(error=>{nomadTemplatePromise=null;nomadTemplateReady=false;throw error;});
+  return nomadTemplatePromise;
+}
+// Load while the editor is online, including before the first NOM export.
+if(typeof window!=='undefined'&&typeof fetch==='function')primeNomadTemplate().catch(()=>{});
 async function buildNOM(sceneObjects,subd=false){
-  if(!nomadTemplatePromise)nomadTemplatePromise=fetch(new URL('./templates/nomad-tube.nom',import.meta.url)).then(response=>{if(!response.ok)throw Error('Nomad template could not be loaded');return response.arrayBuffer();}).catch(error=>{nomadTemplatePromise=null;throw error;});
-  return buildNomadProjectWithMaps(sceneObjects,nomadTemplatePromise,{subd,name:cleanName(nameInput?.value),allowGeometryFallback:true});
+  return buildNomadProjectWithMaps(sceneObjects,primeNomadTemplate(),{subd,name:cleanName(nameInput?.value),allowGeometryFallback:true});
 }
 async function exportNomad(){
   if(shareButton.disabled)return;
@@ -954,4 +959,4 @@ setActive(formatButtons,'exportFormat',format);
 setActive(geometryButtons,'exportGeometry',geometry);
 updateNote();
 
-globalThis.__boxlabExportAs={version:VERSION,exportAs,shareOpenIn,exportNomad,buildNOM,buildGLB,verifyGLB,patchNomadFaceGroupGLB,buildUVPreviewGeometry,topologySignature,geometrySignature,maxUVPreviewCorners:MAX_UV_PREVIEW_CORNERS,get format(){return format;},get geometry(){return geometry;}};
+globalThis.__boxlabExportAs={version:VERSION,exportAs,shareOpenIn,exportNomad,buildNOM,buildGLB,verifyGLB,patchNomadFaceGroupGLB,buildUVPreviewGeometry,topologySignature,geometrySignature,maxUVPreviewCorners:MAX_UV_PREVIEW_CORNERS,get nomadTemplateReady(){return nomadTemplateReady;},get format(){return format;},get geometry(){return geometry;}};

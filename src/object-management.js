@@ -1,6 +1,7 @@
 import {gizmoIcons} from './gizmo-corner-controls.js?v=0.36.18.1317';
 import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1340';
 import {EditableMesh} from './mesh.js';
+import {installProjectRecovery} from './project-recovery.js?v=0.36.18.1462';
 const list=document.querySelector('#outlinerList');
 const drawer=document.querySelector('#objectsDrawer .drawer-content');
 const duplicateButton=document.querySelector('#outlinerDuplicateBtn');
@@ -246,6 +247,19 @@ function exportBasicProject(button,output){
  button.disabled=true;
  let url=null;
  try{
+  const {blob,data}=captureValidatedProject();
+  url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=projectFileName();
+  document.body.appendChild(a);a.click();a.remove();
+  globalThis.__boxlabProjectRecovery?.downloadRequested?.();
+  output.textContent='.boxlab download requested · '+data.objects.length+' objects · UV / imported GLB / colour resources included; Undo history not included. Use Open .boxlab from Files to restore it.';
+ }catch(error){output.textContent='Save refused · '+(error?.message||error);}
+ finally{
+  button.disabled=false;
+  if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }
+}
+function captureValidatedProject(){
   manager()?.saveActive?.();
   const scene=captureScene();
   // Imported GLB/native UV payloads are encoded by the codec; other resource owners remain unsupported.
@@ -266,25 +280,28 @@ function exportBasicProject(button,output){
   const blob=new Blob([text],{type:'application/octet-stream'});
   const limit=restored.objects.some(o=>o.colourPaint?.version>=2&&o.colourPaint.width===1024&&o.colourPaint.height===1024)?96:32;
   if(blob.size>limit*1024*1024)throw Error('Project exceeds the '+limit+' MB Open limit');
-  url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download=projectFileName();
-  document.body.appendChild(a);a.click();a.remove();
-  output.textContent='.boxlab download requested · '+data.objects.length+' objects · UV / imported GLB / colour resources included; Undo history not included. Use Open .boxlab from Files to restore it.';
- }catch(error){output.textContent='Save refused · '+(error?.message||error);}
- finally{
-  button.disabled=false;
-  if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
- }
+  return {blob,data,name:projectFileName()};
 }
 async function openBasicProject(file,output){
  if(!file)return;
  try{
   if(!/\.boxlab(?:\.json)?$/i.test(file.name)||file.size>96*1024*1024)throw Error('Choose a .boxlab project (or Safari-suffixed .boxlab.json) smaller than 96 MB');
-  const source=JSON.parse(await file.text());
+  const text=await file.text(),receipt={},incoming=validateProjectText(text,file.size,receipt);
+  const response=window.confirm('Replace the CURRENT BoxLab scene with '+incoming.objects.length+' objects from '+file.name+'?\n\nThis clears the current scene and Undo history. Save your current project first.');
+  if(!response){output.textContent='Open cancelled · current scene unchanged';return;}
+  const recovery=globalThis.__boxlabProjectRecovery;
+  const recoveryBlob=recovery?new Blob([receipt.canonical],{type:'application/octet-stream'}):null;
+  applyProjectSnapshot(incoming,file.name);
+  recovery?.projectOpened?.(recoveryBlob);
+  output.textContent='Opened .boxlab · '+incoming.objects.length+' objects · Undo history reset.'+(incoming.objects.some(o=>o.colourPaint)?' Colour paint preserved; Studio / Solid / UV Image display requires matching Base UVs.':'')+(incoming.objects.some(o=>o.roughnessPaint)?' Roughness data preserved.':'')+(incoming.objects.some(o=>o.metalnessPaint)?' Metalness data preserved.':'')+(incoming.objects.some(o=>o.opacityPaint)?' Opacity data preserved.':'');
+ }catch(error){output.textContent='Open refused · '+(error?.message||error);}
+}
+function validateProjectText(text,size,receipt=null){
+  const source=JSON.parse(text);
   const incoming=decodeBoxlabScene(source,(v,f,c,g)=>new EditableMesh(v,f,c,g));
   // Eligibility follows validated resources, never a filename or unchecked flag.
   const limit=incoming.objects.some(o=>o.colourPaint?.version>=2&&o.colourPaint.width===1024&&o.colourPaint.height===1024)?96:32;
-  if(file.size>limit*1024*1024)throw Error('Project exceeds the '+limit+' MB Open limit');
+  if(size>limit*1024*1024)throw Error('Project exceeds the '+limit+' MB Open limit');
   if(incoming.objects.some(o=>o.materials||o.textures))
    throw Error('Rich-resource projects are not supported by basic Open');
   const ids=new Set(incoming.objects.map(o=>o.id));
@@ -292,12 +309,16 @@ async function openBasicProject(file,output){
    throw Error('Invalid or duplicate object IDs');
   if(incoming.objects.some(o=>!['editable','reference'].includes(o.kind)||o.kind==='reference'&&!o.locked))
    throw Error('Invalid object kind or unlocked reference');
-  if(JSON.stringify(encodeBoxlabScene(incoming))!==JSON.stringify(source))
+  const canonical=JSON.stringify(source);
+  if(JSON.stringify(encodeBoxlabScene(incoming))!==canonical)
    throw Error('Project data failed round-trip validation');
   if(incoming.objects.some(o=>o.sourceId)&&!manager()?.validateBasicProjectLinks?.(incoming.objects))
    throw Error('Linked instance data failed validation');
-  const response=window.confirm('Replace the CURRENT BoxLab scene with '+incoming.objects.length+' objects from '+file.name+'?\n\nThis clears the current scene and Undo history. Save your current project first.');
-  if(!response){output.textContent='Open cancelled · current scene unchanged';return;}
+  if(receipt)receipt.canonical=canonical;
+  return incoming;
+}
+function applyProjectSnapshot(incoming,name){
+  const ids=new Set(incoming.objects.map(o=>o.id));
   globalThis.__boxlabRetopo?.close?.();
   const managerApi=manager();
   if(!managerApi?.replaceBasicProjectScene?.(incoming.objects,incoming.activeId))
@@ -309,9 +330,8 @@ async function openBasicProject(file,output){
   updateUI();
   globalThis.__boxlabRetopo?.resumeSaved?.();
   const nameInput=globalThis.document?.querySelector?.('#exportFileName');
-  if(nameInput)nameInput.value=file.name.replace(/\.boxlab(?:\.json)?$/i,'');
-  output.textContent='Opened .boxlab · '+incoming.objects.length+' objects · Undo history reset.'+(incoming.objects.some(o=>o.colourPaint)?' Colour paint preserved; Studio / Solid / UV Image display requires matching Base UVs.':'')+(incoming.objects.some(o=>o.roughnessPaint)?' Roughness data preserved.':'')+(incoming.objects.some(o=>o.metalnessPaint)?' Metalness data preserved.':'')+(incoming.objects.some(o=>o.opacityPaint)?' Opacity data preserved.':'');
- }catch(error){output.textContent='Open refused · '+(error?.message||error);}
+  if(nameInput)nameInput.value=name.replace(/\.boxlab(?:\.json)?$/i,'');
+  return true;
 }
 function installProjectAudit(){
  const menu=document.querySelector('#fileMenu .top-file-content');
@@ -341,6 +361,7 @@ function installProjectAudit(){
  input.addEventListener('change',()=>{const file=input.files?.[0];input.value='';void openBasicProject(file,output);});
  (menu.querySelector('#fileProjectActions')||menu).append(open,save,input,output);
  (menu.querySelector('#fileProjectCheck')||menu).append(button,snapshotOutput);
+ installProjectRecovery({capture:captureValidatedProject,restore:async(blob,name,ready)=>{const incoming=validateProjectText(await blob.text(),blob.size);if(!ready())throw Error('Scene changed while reading recovery copy');return applyProjectSnapshot(incoming,name);},menu,summary:document.querySelector('#fileMenu summary'),list});
 }
 globalThis.__boxlabProjectSnapshotAudit={version:'0.36.18.828',inspect:auditProjectSnapshot};
 function initialize(){if(globalThis.__boxlabObjectSelectionRuntime?.initialized)return true;if(!manager()||!drawer||!list)return false;globalThis.__boxlabObjectSelectionRuntime={initialized:true,owner:toolbarOwner};buildToolbar();selectedIds=new Set(activeId()==null?[]:[activeId()]);installCaptureHandlers();installObserver();updateUI();globalThis.__boxlabObjectSelection={__authoritative:true,owner:toolbarOwner,get ids(){return new Set(selectedIds);},get multi(){return multiEnabled;},invert(seed=[...selectedIds]){const have=new Set(seed);multiEnabled=true;selectedIds=new Set(objects().filter(o=>o.visible!==false&&!have.has(o.id)).map(o=>o.id));updateUI();},get wholeGroupId(){return selectedWholeGroupId();},select(ids=[]){multiEnabled=true;selectedIds=new Set(ids);updateUI();},single(id=activeId()){multiEnabled=false;selectedIds=new Set(id==null?[]:[id]);updateUI();},clear(){selectedIds.clear();updateUI();},refresh(){updateUI();}};globalThis.__boxlabObjectGroups={groupSelection,ungroupSelection,selectGroup,renameGroup,refresh:updateUI,label:groupLabel,members:groupMembers,completeSelectedGroupIds:selectedCompleteGroupIds};installHistoryBridge();installProjectAudit();return true;}

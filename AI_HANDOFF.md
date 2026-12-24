@@ -1,8 +1,9 @@
 # BoxLab current handoff
-Updated 2026-12-21 | .1397–.1456 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
+Updated 2026-12-24 | .1397–.1456 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
-- .1461 bakes bounded shared/tiled imported UVs into a unique atlas with Repeat/Mirror/Clamp and top-first image orientation. .1456 user PASS, .1461 pending. Source resolution, samplers and strict destination/paint/normal guards retained.
+- .1462 R1/R2: explicit File → Offline workspace prepares a checksum-verified coherent release; no automatic switch under edits, offline NOM donor preloaded, previous complete release retained on failed update. File → Local recovery stores up to three validated local drafts (128 MiB aggregate), explicit Restore/Discard, no external-save confirmation inferred. Tested Chromium offline and recovery; iPad verdict pending.
+- .1461 user PASS (22 Dec). Bounded shared/tiled imported UV destination atlas; Repeat/Mirror/Clamp and top-first image orientation. Strict source/destination/material guards retained. Standalone compilation and Rust parked.
 - .1398 preserves authored/default face finishes through GLB and Save/Open; source-scale checks require separate locked pads.
 - .1395–.1397 in one test bundle: distinguish actual glTF assembly nodes from primitives, bind the correct GLB/glTF mesh and node resources even with reordered or repeated nodes, and retain self-contained JSON glTF PNG/JPEG resources in the existing material owner. External sidecars are not retained by this path. Extended File test checks seven parts and three non-interchangeable colour maps.
 - .1394 includes .1393 opaque solid GLB materials in NOM. Under the existing stale-UV warning, keep supported unpainted solid GLB and native NOM materials, without changing the original project. A five-part File test covers painted, solid GLB and plain parts. .1392 saved NOM materials reopen, with one common assembly placement; user PASS.
@@ -37,10 +38,9 @@ Updated 2026-12-21 | .1397–.1456 user PASS; .1392 assembly and .1391 painted h
 - Intermittent right-side visibility previously reported, not conclusively diagnosed; preserve existing diagnostic/stability path. Reopen only on fresh evidence.
 
 ## Next work
-M11 is closed. Continue iPad/Nomad reliability at verified gaps after the [device check](TEST_CHECKLIST.md).
+M11 closed; R1/R2 offline and recovery bundle; see [roadmap](ROADMAP.md) and [device check](TEST_CHECKLIST.md) before R3 performance.
 
-.1305 Group1 inward corner user PASS is protected: six longitudinal quad walls, no transverse edges; accept the connectivity-based result only on matching two-way displayed-surface coverage, area and volume, otherwise retain .1279. See TEST_CHECKLIST for fixtures and gates.
-.1308 UV entry from selected edges and session-local Quick Sets A/B/C user PASS. .1310 clean asymmetric Group1 A/B inward shoulder user PASS: 19 vertices/16 faces, diagonal direction and no transverse partitions. Preserve its actual-owner fixture and .1305 exact connected result. .1311 extends those same A/B/C Quick Sets through optional `.boxlab` project data. The original selection owner exports only slots still matching object identity/topology and rebinds on Open; the existing project codec validates slot, mode, indices and exact face layout. Older projects keep the same format/roundtrip; stale or malformed sets refuse atomically. User PASS. .1312 added bounded named selections but user FAIL: the saved name could not be chosen. .1313 corrects native select ordering in the same owner; user PASS. .1314 extends original Flip Edge to safe planar same-group two-quad spin; user PASS. Material similarity remains unscheduled because EditableMesh lacks per-face material slots.
+.1305 Group1 and .1310 inward corner, .1308 seam/Quick Sets, .1311 A/B/C persistence, .1313 named selection picker fix, .1314 Quad Spin PASSes are protected. Exact contracts: TEST_CHECKLIST and archive; material similarity needs per-face material slots.
 
 ## Reading
 Read the active docs and use docs/DEVELOPMENT_REFERENCE.md to find older protected cases.
