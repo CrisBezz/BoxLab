@@ -1,4 +1,4 @@
-import {beginRetopoSurfaceSlide} from './retopo-surface.js?v=0.36.18.1330';
+import {beginRetopoSurfaceSlide} from './retopo-surface.js?v=0.36.18.1465';
 
 // Only the linked, visible retopo reference can drive the centre-puck gesture.
 // This setting is not saved into a project and does not arm a canvas tool.

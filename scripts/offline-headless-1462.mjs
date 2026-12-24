@@ -13,6 +13,14 @@ const changed=new Map([
  ['version.json',Buffer.from(JSON.stringify({version:vB})+'\n')],
  ['src/fonts/helvetiker_regular.typeface.json',Buffer.concat([await fs.readFile(path.join(root,'src/fonts/helvetiker_regular.typeface.json')),Buffer.from('\n  ')])]
 ]);
+// The synthetic B must mirror real release pin propagation, including the
+// Face workflow's secondary release-version import. Otherwise B loads both
+// old and new module URLs and races legacy footer writers unnecessarily.
+for(const [file] of original.assets){
+ if(!file.startsWith('src/')||!file.endsWith('.js'))continue;
+ const text=await fs.readFile(path.join(root,file),'utf8');
+ if(text.includes(vA))changed.set(file,Buffer.from(text.replaceAll(vA,vB)));
+}
 const next={...original,version:vB,assets:original.assets.map(([file,hash,size])=>changed.has(file)?[file,crypto.createHash('sha256').update(changed.get(file)).digest('hex'),changed.get(file).length]:[file,hash,size])};
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 let version=vA,fail=false,offline=false,denied=0,donorFetched=0;
@@ -51,7 +59,8 @@ try{
  const download=async sel=>{await menu();const[dl]=await Promise.all([page.waitForEvent('download'),page.locator(sel).tap()]);const bytes=await fs.readFile(await dl.path());await close();return bytes;};
  const note=page.locator('[data-offline-note]');
  const prepare=async ok=>{await menu();await page.locator('[data-offline-prepare]').tap();await note.filter({hasText:ok?/Offline ready|New build downloaded/:/Download not completed/}).waitFor({timeout:240000});console.log('Preparation:',await note.textContent());};
- const opened=async v=>{await menu();await page.locator('[data-offline-open]').tap();console.log('Open requested',v);await page.waitForURL(u=>u.searchParams.get('offline-release')===v,{waitUntil:'commit'});await page.waitForFunction(v=>globalThis.__boxlabLoadedShellVersion===v&&globalThis.__boxlabObjectManager?.activeObject?.(),v);};
+ const opened=async v=>{await menu();await page.locator('[data-offline-open]').tap();console.log('Open requested',v);await page.waitForURL(u=>u.searchParams.get('offline-release')===v,{waitUntil:'commit'});await page.waitForLoadState('load');
+ await page.waitForFunction(v=>globalThis.__boxlabLoadedShellVersion===v&&globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabReleaseVersion?.version===v&&document.querySelector('#appVersion')?.textContent==='v'+v&&document.title==='BoxLab v'+v,v);};
  await boot();console.log('Online editor boot PASS');
  await page.waitForFunction(()=>globalThis.__boxlabExportAs?.nomadTemplateReady);
  assert(donorFetched>0);

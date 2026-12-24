@@ -95,6 +95,8 @@ jobs:
         run: node scripts/modelling-workflow-headless-1190.mjs
       - name: Test Retopo surface editing and Undo/Redo in the real browser
         run: node scripts/retopo-headless-1209.mjs
+      - name: Test dense reference surface picking through File and Pencil
+        run: node scripts/retopo-dense-headless-1465.mjs
       - name: Test first component mode and hover in the real browser
         run: node scripts/first-component-mode-headless-1255.mjs
       - name: Test downloaded flat and curved Relax projects through Open

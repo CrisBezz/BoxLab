@@ -1,5 +1,62 @@
 import * as THREE from 'three';
 
+// Dense immutable reference: index the exact Float32 render triangles, not
+// polygon approximations. Leaves retain original faceIndex and delegate to
+// Three's existing double-sided Ray.intersectTriangle / Triangle.getNormal.
+// No global raycast patch, unrelated editable picking or source mutation.
+const DENSE_REF_TRIANGLES=4096,LEAF_TRIANGLES=16;
+function createDenseTriangleIndex(position){
+  const n=position.count/3;
+  const order=Uint32Array.from({length:n},(_,i)=>i);
+  const centers=new Float64Array(n*3),data=position.array;
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++)centers[i*3+k]=(data[i*9+k]+data[i*9+3+k]+data[i*9+6+k])/3;
+  const build=(start,end)=>{
+    let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+    for(let j=start;j<end;j++){
+      const offset=order[j]*9;
+      for(let k=0;k<9;k+=3){
+        const x=data[offset+k],y=data[offset+k+1],z=data[offset+k+2];
+        minX=Math.min(minX,x);minY=Math.min(minY,y);minZ=Math.min(minZ,z);
+        maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);maxZ=Math.max(maxZ,z);
+      }
+    }
+    // Conservative tolerance at coplanar/shared-edge and thin boxes;
+    // the leaf intersection remains exact and rejects false positives.
+    const eps=Math.max(1,Math.abs(minX),Math.abs(minY),Math.abs(minZ),Math.abs(maxX),Math.abs(maxY),Math.abs(maxZ))*1e-12;
+    const box=new THREE.Box3(new THREE.Vector3(minX-eps,minY-eps,minZ-eps),new THREE.Vector3(maxX+eps,maxY+eps,maxZ+eps));
+    if(end-start<=LEAF_TRIANGLES)return {box,start,end};
+    const dx=maxX-minX,dy=maxY-minY,dz=maxZ-minZ;
+    const axis=dx>=dy&&dx>=dz?0:dy>=dz?1:2;
+    order.subarray(start,end).sort((a,b)=>centers[a*3+axis]-centers[b*3+axis]||a-b);
+    const middle=(start+end)>>>1;
+    return {box,left:build(start,middle),right:build(middle,end)};
+  };
+  const root=build(0,n),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),p=new THREE.Vector3(),boxHit=new THREE.Vector3(),localRay=new THREE.Ray(),identity=new THREE.Matrix4();
+  function raycast(raycaster){
+    // Mesh.raycast applies inverse matrixWorld even for an identity mesh.
+    // Preserve its direction normalization and world-distance arithmetic.
+    const ray=localRay.copy(raycaster.ray).applyMatrix4(identity);
+    let nearest=null,best=Infinity,bestIndex=Infinity;
+    const visit=node=>{
+      if(!ray.intersectBox(node.box,boxHit))return;
+      if(node.left){visit(node.left);visit(node.right);return;}
+      for(let j=node.start;j<node.end;j++){
+        const index=order[j],i=index*3;
+        a.fromBufferAttribute(position,i);b.fromBufferAttribute(position,i+1);c.fromBufferAttribute(position,i+2);
+        if(!ray.intersectTriangle(a,b,c,false,p))continue;
+        p.applyMatrix4(identity);
+        const distance=raycaster.ray.origin.distanceTo(p);
+        // Three sorts by distance, retaining original triangle order on ties.
+        if(distance<raycaster.near||distance>raycaster.far||distance>best||distance===best&&index>=bestIndex)continue;
+        best=distance;bestIndex=index;
+        nearest={distance,point:p.clone(),faceIndex:index,face:{normal:THREE.Triangle.getNormal(a,b,c,new THREE.Vector3())}};
+      }
+    };
+    visit(root);return nearest;
+  }
+  return {raycast};
+}
+
 // Reference picker is independent of the editable mesh and owns its resources.
 // Reuse EditableMesh's existing render triangulation; never edit the source.
 export function createRetopoSurface(mesh,{trackShells=false}={}){
@@ -9,7 +66,12 @@ export function createRetopoSurface(mesh,{trackShells=false}={}){
   const geometry=mesh.triangulatedGeometry(),material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   const body=new THREE.Mesh(geometry,material),raycaster=new THREE.Raycaster();
   body.updateMatrixWorld(true);
-  let disposed=false,shells=null;
+  let disposed=false,shells=null,dense=null;
+  if(triangles>=DENSE_REF_TRIANGLES){
+    const p=geometry.getAttribute("position");
+    if(!geometry.index&&p?.itemSize===3&&p.count===triangles*3&&p.array.every(Number.isFinite))dense=createDenseTriangleIndex(p);
+  }
+  const pointer=new THREE.Vector2();
   function indexShells(){
     // Only true manifold polygon edges join reference shells. The picker uses
     // EditableMesh's existing fan order, including its render-only diagonals.
@@ -32,23 +94,23 @@ export function createRetopoSurface(mesh,{trackShells=false}={}){
     triangleCount:triangles,
     hit(camera,rect,x,y,withShell=trackShells===true){
       if(disposed||!rect.width||!rect.height||!Number.isFinite(x)||!Number.isFinite(y))return null;
-      raycaster.setFromCamera(new THREE.Vector2((x-rect.left)/rect.width*2-1,-((y-rect.top)/rect.height*2-1)),camera);
-      const hit=raycaster.intersectObject(body,false)[0];
+      raycaster.setFromCamera(pointer.set((x-rect.left)/rect.width*2-1,-((y-rect.top)/rect.height*2-1)),camera);
+      const hit=dense?dense.raycast(raycaster):raycaster.intersectObject(body,false)[0];
       if(!hit)return null;
       if(withShell&&!shells)indexShells();
       const normal=hit.face.normal.clone();
       if(normal.dot(raycaster.ray.direction)>0)normal.negate();
       return {point:hit.point.clone(),normal,distance:hit.distance,...(withShell?{shell:shells[hit.faceIndex]}:{})};
     },
-    dispose(){if(disposed)return;disposed=true;geometry.dispose();material.dispose();}
+    dispose(){if(disposed)return;disposed=true;dense=null;shells=null;geometry.dispose();material.dispose();}
   };
 }
 
 export function nearestRetopoVertex(mesh,camera,rect,x,y,hit,radius=16,surface=null){
   if(!hit)return null;
-  let best=null;
+  let best=null;const p=new THREE.Vector3();
   for(let i=0;i<mesh.vertices.length;i++){
-    const v=mesh.vertices[i],p=v.clone().project(camera);
+    const v=mesh.vertices[i];p.copy(v).project(camera);
     if(p.z< -1||p.z>1)continue;
     const pixels=Math.hypot(rect.left+(p.x*.5+.5)*rect.width-x,rect.top+(-p.y*.5+.5)*rect.height-y);
     if(pixels>radius||(best&&pixels>=best.pixels))continue;
