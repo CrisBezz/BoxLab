@@ -577,7 +577,9 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepS
     return{...entry,mesh:next,cornerUVs:nextUVs,cornerTangents:nextTangents,cornerColors:nextColors,morphTargets:nextMorphTargets,morphWeights:entry.morphWeights||[],glbPassthrough:passthrough};
   });
   const options={kind:isReference?'reference':'editable',locked:isReference,enterObjectMode:!isReference,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}};
-  meshes.forEach((entry,index)=>manager.addMesh(entry.mesh,format==='NOM'?(entry.name||baseName):meshes.length===1?baseName:`${baseName} • ${entry.name||index+1}`,{...options,...(entry.visible!=null?{visible:entry.visible}:{}),glbPassthrough:entry.glbPassthrough||null}));
+  const additions=meshes.map((entry,index)=>({mesh:entry.mesh,name:format==='NOM'?(entry.name||baseName):meshes.length===1?baseName:`${baseName} • ${entry.name||index+1}`,options:{...options,...(entry.visible!=null?{visible:entry.visible}:{}),glbPassthrough:entry.glbPassthrough||null}}));
+  if(manager.addImportedMeshes)manager.addImportedMeshes(additions);
+  else additions.forEach(({mesh,name,options})=>manager.addMesh(mesh,name,options));
   const preserved=!isReference&&meshes.some(entry=>entry.polygonPreserved);
   const groupCount=[...new Set(meshes.flatMap(entry=>entry.mesh.faceGroups||[]).filter(Boolean))].length;
   const uvCount=meshes.filter(entry=>entry.glbPassthrough?.uvCorners?.some(Boolean)).length;

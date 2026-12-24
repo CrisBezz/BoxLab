@@ -123,6 +123,8 @@ jobs:
         run: node scripts/gltf-import-scale-headless-1369.mjs
       - name: Test delayed File import, cancellation and native Open races
         run: node scripts/import-safety-headless-1466.mjs
+      - name: Test batched multi-part assembly imports against original serial path
+        run: node scripts/import-assembly-headless-1467.mjs
       - name: Verify Christmas Lantern NOM and GLB compatibility through File
         run: node scripts/export-compatibility-headless-1466.mjs
       - name: Test connected Vertex, Edge and Face Falloff through touch Gizmo

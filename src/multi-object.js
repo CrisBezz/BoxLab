@@ -610,11 +610,11 @@ function nextDuplicateName(name) {
   return candidate;
 }
 
-function addObject(mesh, name = 'Cube', options = {}) {
-  saveActive();
+function addObject(mesh, name = 'Cube', options = {}, staged = null) {
+  if(!staged)saveActive();
   const object = {
-    id: nextId++,
-    name: uniqueName(name),
+    id: staged?staged.nextId++:nextId++,
+    name: staged?staged.uniqueName(name):uniqueName(name),
     mesh: mesh.clone(),
     visible: options.visible !== false,
     locked: options.kind === 'reference' ? true : !!options.locked,
@@ -633,6 +633,7 @@ function addObject(mesh, name = 'Cube', options = {}) {
   if(options.sourceId)object.sourceId=options.sourceId;
   if(Array.isArray(options.instanceMatrix)&&options.instanceMatrix.length===16)object.instanceMatrix=[...options.instanceMatrix];
   if(options.origin)object.origin={...options.origin};
+  if(staged){staged.records.push(object);return object;}
   objects.push(object);
   if (!object.locked) {
     activateObject(object.id);
@@ -642,6 +643,48 @@ function addObject(mesh, name = 'Cube', options = {}) {
     renderOutliner();
   }
   return object;
+}
+
+// File assemblies share a single final activation/render. Do not activate
+// transient parts: each active rebuild walks every inactive object again.
+// Use the ordinary record factory and the original final activation owner.
+function addImportedMeshes(entries) {
+  if(!entries.length)return [];
+  if(entries.length===1||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabRetopo?.active||
+     globalThis.__boxlabUVWorkspace?.active)
+    return entries.map(({mesh,name,options})=>addObject(mesh,name,options));
+  const names=new Set(objects.map(o=>o.name));
+  const staged={records:[],nextId,uniqueName(base){
+    let name=base,i=2;
+    while(names.has(name))name=base+' '+i++;
+    names.add(name);return name;
+  }};
+  // All clones are prepared before scene mutation; a failed clone consumes
+  // neither IDs nor names and cannot leave a half-imported assembly.
+  for(const {mesh,name,options} of entries)addObject(mesh,name,options,staged);
+  const lastEditable=staged.records.findLastIndex(o=>!o.locked);
+  // The serial path initialized default origins for intermediate parts when
+  // Object mode was active. Preserve that saved metadata without a viewport
+  // activation, through the existing origin owner (never invent a pivot).
+  let objectMode=currentMode()==='object';
+  for(let i=0;i<lastEditable;i++){
+    const object=staged.records[i];
+    if(object.locked)continue;
+    if(objectMode)globalThis.__boxlabObjectOrigins?.originFor?.(object,object.mesh);
+    if(entries[i].options.enterObjectMode!==false)objectMode=true;
+  }
+  if(lastEditable<0)saveActive();
+  for(const object of staged.records)objects.push(object);
+  nextId=staged.nextId;
+  if(lastEditable>=0){
+    const object=staged.records[lastEditable];
+    activateObject(object.id);
+    if(entries[lastEditable].options.enterObjectMode!==false)enterObjectMode();
+  }else{
+    forceRender();
+    renderOutliner();
+  }
+  return staged.records;
 }
 
 // Keep the current Base geometry. Balloon recipes are only outline-editor
@@ -1216,6 +1259,7 @@ function initialize() {
       return true;
     },
     addMesh(mesh, name = 'Object', options = {}) { return addObject(mesh, name, options); },
+    addImportedMeshes,
     activate(id) { return activateObject(id); },
     pickObject(event, options) { return pickViewportObject(event, options); },
     joinObjects(ids) { return joinObjects(ids); },
