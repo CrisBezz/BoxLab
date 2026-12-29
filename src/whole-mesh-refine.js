@@ -1,3 +1,4 @@
+import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {refineWholeMeshPass} from './component-refine-brush-core.js?v=0.36.18.1342';
 
 // Optional fields: absent or zero is the established Base path.
@@ -15,16 +16,49 @@ export function refinementSettings(settings={}){
 }
 export const hasMeshRefinement=settings=>!!(percent(settings?.meshRelax)||percent(settings?.meshSmooth));
 
-export function meshRefinementBlock(object,mesh){
+const nativeKeys=new Set(['version','source','uvTopologySignature','uvCorners']);
+const hasPaint=o=>!!(o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint);
+const validNativeUV=(o,m)=>{
+  const p=o.glbPassthrough,u=p?.uvCorners;
+  return p?.version===1&&p.source==='boxlab'&&Object.keys(p).every(k=>nativeKeys.has(k))&&
+    p.uvTopologySignature===meshTopologySignature(m)&&Array.isArray(u)&&u.length===m.faces.length&&
+    u.every((f,i)=>Array.isArray(f)&&f.length===m.faces[i].length&&f.every(c=>Array.isArray(c)&&c.length===2&&c.every(v=>Number.isFinite(v)&&Number.isFinite(Math.fround(v)))));
+};
+function validPaint(o){
+  const colour=o.colourPaint,scalars=['roughness','metalness','opacity'];
+  const binding=r=>typeof r.binding==='string'&&/^[a-f0-9]{64}$/.test(r.binding)&&r.rowOrder==='uv-v0-first';
+  const colourOK=!colour||([1,2,3].includes(colour.version)&&colour.channel==='baseColor'&&colour.colorSpace==='srgb'&&binding(colour)&&
+    [512,1024].includes(colour.width)&&colour.height===colour.width&&colour.pixels instanceof Uint8Array&&colour.pixels.length===colour.width*colour.height*4);
+  return colourOK&&scalars.every(k=>{const r=o[k+'Paint'];return !r||(
+    r.version===1&&r.channel===k&&r.colorSpace==='linear'&&r.pixelType==='r8'&&binding(r)&&
+    [r.width,r.height].every(n=>Number.isInteger(n)&&n>=16&&n<=512)&&r.pixels instanceof Uint8Array&&r.pixels.length===r.width*r.height);
+  });
+}
+// The new UV path is strictly position-only; topology-changing stacks are
+// a separate milestone. A user may bake or zero this preview before enabling them.
+export function nativeRefinementStackBlock(object,settings=object?.settings){
+  return object?.glbPassthrough?.source==='boxlab'&&hasMeshRefinement(settings)
+    ?'Bake or reset Relax / Smooth before enabling Mirror or Subdivision on this UV object.':'';
+}
+export function meshRefinementBlock(object,mesh,{allowNativeUV=true,settings=object?.settings}={}){
   if(!object||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile)
     return 'Select one unlocked, independent Base mesh.';
   if(!mesh?.faces?.length||!mesh?.vertices?.length)return 'Select a mesh with faces.';
   if(mesh.faces.length>8000||mesh.vertices.length>8000)return 'Limited to 8,000 faces and 8,000 vertices.';
   if(mesh.faces.reduce((n,f)=>n+f.length,0)>32000)return 'Limited to 32,000 face corners.';
   if(mesh.looseEdges?.size||mesh.looseVertices?.size)return 'Finish or remove loose points and edges first.';
-  if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||
-     object.glbPassthrough||object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||mesh.materialSlots)
+  if(object.normalPaint||object.paint||object.materials||object.textures||mesh.uvs||mesh.faceUVs||mesh.uvLayers||mesh.materialSlots)
     return 'Whole-mesh refinement needs an unpainted mesh with no UVs or imported maps.';
+  if(object.glbPassthrough||hasPaint(object)){
+    if(!allowNativeUV||object.glbPassthrough?.source!=='boxlab')
+      return 'Whole-mesh refinement needs an unpainted mesh with no UVs or imported maps.';
+    if(!validNativeUV(object,mesh))return 'Whole-mesh refinement needs complete, matching native UVs.';
+    if(mesh.faces.reduce((n,f)=>n+f.length,0)>20000)return 'Native UV refinement is limited to 20,000 face corners.';
+    if(settings?.subd||Object.values(settings?.mirror||{}).some(Boolean))
+      return 'Turn off Mirror and Subdivision before refining this UV object.';
+    if(hasPaint(object)&&(!validPaint(object)||object.glbPassthrough.uvCorners.some(f=>f.some(c=>c.some(v=>v<0||v>1)))))
+      return 'Whole-mesh refinement needs supported native paint in the 0–1 UV tile.';
+  }
   return '';
 }
 function wholePasses(mesh,kind,count){
@@ -41,7 +75,7 @@ function applyPasses(mesh,kind,amount){
   return full.settled?full.mesh:partialPass(full.mesh,kind,amount%100);
 }
 export function refineMeshForModifiers(mesh,object,settings=object?.settings){
-  if(!hasMeshRefinement(settings)||meshRefinementBlock(object,mesh))return mesh;
+  if(!hasMeshRefinement(settings)||meshRefinementBlock(object,mesh,{settings}))return mesh;
   let result=mesh;
   const changes=refinementSettings(settings);
   if(changes.meshRelax)result=applyPasses(result,'relax',changes.meshRelax);
@@ -74,7 +108,7 @@ export function createRefinementCache(){
   let source=null,signature=null;
   const relax=stageCache('relax'),smooth=stageCache('smooth');
   return (mesh,object,settings=object?.settings)=>{
-    if(!hasMeshRefinement(settings)||meshRefinementBlock(object,mesh)){
+    if(!hasMeshRefinement(settings)||meshRefinementBlock(object,mesh,{settings})){
       source=signature=null;relax.clear();smooth.clear();return mesh;
     }
     const {meshRelax=0,meshSmooth=0}=refinementSettings(settings);

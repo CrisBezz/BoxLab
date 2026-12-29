@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {makeSurfaceIslandGeometry,colourSurfaceIslands,surfaceUVDelta,surfaceUVPoint,surfaceIslandEditBlock} from '../src/uv-surface-islands.js';
+import {rotateImportedUVPoint} from '../src/imported-uv-inspection.js';
+test('surface island geometry honors reordered polygon provenance and never modifies source',()=>{
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0,2,0,0,3,0,0,2,1,0],3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,.3,0,0,.3,.5,.5,.8,.5,.5,.8],2));geometry.setIndex([3,4,5,0,1,2]);geometry.userData.boxlabTriangleFaces=[1,0];let disposed=0;geometry.addEventListener('dispose',()=>disposed++);const report={faceIslands:[0,1]};
+ const g=makeSurfaceIslandGeometry({}, {},report,()=>geometry);assert.equal(disposed,1);assert.deepEqual(g.userData.boxlabTriangleFaces,[1,0]);assert.deepEqual(Array.from(g.attributes.position.array),[2,0,0,3,0,0,2,1,0,0,0,0,1,0,0,0,1,0]);colourSurfaceIslands(g,report,1);const c=g.getAttribute('chartColor');assert(c.getX(0)>c.getX(3));assert.equal(c.getX(0),c.getX(2));assert.equal(c.getX(3),c.getX(5));g.dispose();
+});
+test('draft direct manipulation uses same rotation and centre rules as native UV editing',()=>{
+ const point=[.2,.3],centre=[.5,.4];assert.deepEqual(surfaceUVPoint(point,centre,surfaceUVDelta('move',10,-20,100)),[.30000000000000004,.5]);assert.deepEqual(surfaceUVPoint(point,centre,surfaceUVDelta('rotate',25,0,100)),rotateImportedUVPoint(point,centre,90));const op=surfaceUVDelta('scale',0,-20,100);assert.deepEqual(surfaceUVPoint(point,centre,op),[centre[0]+(point[0]-centre[0])*op.factor,centre[1]+(point[1]-centre[1])*op.factor]);assert(surfaceUVDelta('scale',0,1e6,1).factor>0);
+});
+test('direct transforms deliberately refuse paint, imported/material data, and evaluated geometry',()=>{
+ const native={glbPassthrough:{source:'boxlab',version:1,uvCorners:[],uvTopologySignature:'x'},kind:'editable'},r={state:'ready',mappedFaces:1,faces:1};assert.equal(surfaceIslandEditBlock(native,{},r),'');for(const p of ['colourPaint','roughnessPaint','metalnessPaint','opacityPaint','normalPaint'])assert.match(surfaceIslandEditBlock({...native,[p]:{}},{},r),/Painted/);assert.match(surfaceIslandEditBlock({...native,settings:{subd:true}},{},r),/modifiers/);assert.match(surfaceIslandEditBlock({...native,glbPassthrough:{...native.glbPassthrough,source:'glb'}},{},r),/view-only/);assert.match(surfaceIslandEditBlock({...native,glbPassthrough:{...native.glbPassthrough,images:[{}]}},{},r),/view-only/);
+});

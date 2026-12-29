@@ -34,14 +34,17 @@ function variantsForAxes(axes){
   return variants;
 }
 
-export function applyMirror(mesh,axes={x:false,y:false,z:false}){
-  if(!axes.x&&!axes.y&&!axes.z) return mesh.clone();
+// The existing display evaluator and UV-bearing bake share the same face
+// generation, winding, weld and dedup order. Only the latter checks whether
+// the dropped duplicate face would lose a corner UV or face-group binding.
+function evaluateMirror(mesh,axes,cornerUVs=null){
+  if(!axes.x&&!axes.y&&!axes.z) return {mesh:mesh.clone(),cornerUVs};
 
   const vertices=[];
   const faces=[];
   const faceGroups=[];
   const vertexMap=new Map();
-  const faceKeys=new Set();
+  const faceKeys=new Map(),outputUVs=cornerUVs?[]:null;
 
   const getVertexIndex=v=>{
     const key=vertexKey(v);
@@ -60,14 +63,38 @@ export function applyMirror(mesh,axes={x:false,y:false,z:false}){
         const v=new THREE.Vector3(source.x*variant.x,source.y*variant.y,source.z*variant.z);
         return getVertexIndex(v);
       });
-      if(variant.reflections%2===1) transformed.reverse();
+      const reversed=variant.reflections%2===1;
+      if(reversed) transformed.reverse();
+      const group=mesh.faceGroups?.[sourceFaceIndex]??null;
+      const uv=cornerUVs?cornerUVs[sourceFaceIndex].map(p=>[...p]):null;
+      if(uv&&reversed)uv.reverse();
+      if(uv&&new Set(transformed).size!==transformed.length)throw Error('Mirror weld collapses a UV face.');
       const key=canonicalFaceKey(transformed);
-      if(faceKeys.has(key)) continue;
-      faceKeys.add(key);
+      if(faceKeys.has(key)){
+        if(uv){
+          const fi=faceKeys.get(key),previous=faces[fi],points=outputUVs[fi];
+          if(faceGroups[fi]!==group||transformed.some((id,i)=>{
+            const other=points[previous.indexOf(id)];
+            return !other||uv[i][0]!==other[0]||uv[i][1]!==other[1];
+          }))throw Error('Mirror has coincident faces with different UVs or facegroups.');
+        }
+        continue;
+      }
+      faceKeys.set(key,faces.length);
       faces.push(transformed);
-      faceGroups.push(mesh.faceGroups?.[sourceFaceIndex]??null);
+      faceGroups.push(group);
+      if(uv)outputUVs.push(uv);
     }
   }
 
-  return new EditableMesh(vertices,faces,null,faceGroups);
+  return {mesh:new EditableMesh(vertices,faces,null,faceGroups),cornerUVs:outputUVs};
+}
+
+export function applyMirror(mesh,axes={x:false,y:false,z:false}){
+  return evaluateMirror(mesh,axes).mesh;
+}
+
+export function applyMirrorWithCornerUVs(mesh,axes,cornerUVs){
+  if(!Array.isArray(cornerUVs)||cornerUVs.length!==mesh.faces.length||cornerUVs.some((face,i)=>!Array.isArray(face)||face.length!==mesh.faces[i].length||face.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))))throw Error('Mirror needs complete face-corner UVs.');
+  return evaluateMirror(mesh,axes,cornerUVs.map(face=>face.map(p=>[...p])));
 }

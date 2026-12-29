@@ -1,0 +1,89 @@
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {EditableMesh} from '../src/mesh.js';
+import {createNativeUVCandidate} from '../src/imported-uv-edit.js';
+import {encodeBoxlabScene} from '../src/boxlab-project-codec.js';
+import {subdBaseForUV} from '../src/uv-subd-preparation.js';
+import {mirrorBaseForUV} from '../src/uv-mirror-preparation.js';
+import {meshTopologySignature as signature} from '../src/mesh-topology-signature.js';
+import {readNomadProject} from '../src/nomad-export-core.js';
+import {decodeGLB} from '../tests/helpers/glb-owner-runtime.mjs';
+
+const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm'};
+const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+try{
+ const sample=JSON.parse(await fs.readFile(path.join(root,'tests/fixtures/modifier-bake-1334.boxlab'),'utf8')),raw=sample.objects[0],mesh=new EditableMesh(raw.mesh.vertices,raw.mesh.faces,new Map(raw.mesh.creases),raw.mesh.faceGroups);
+ const payload=createNativeUVCandidate(mesh,'box');
+ assert(payload);
+ // Non-default authoring distinguishes retention from recreating a box projection.
+ payload.uvCorners=payload.uvCorners.map(face=>face.map(([u,v])=>[u*.83+.071,v*.87+.053]));
+ const object={...raw,name:'Native UV bake panel',mesh,glbPassthrough:payload};
+ const generated=Buffer.from(JSON.stringify(encodeBoxlabScene({...sample,objects:[object]})));
+ const bytes=await fs.readFile(path.join(root,'tests/fixtures/native-uv-bake-r5.boxlab'));assert.deepEqual(bytes,generated);
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const page=await browser.newPage({viewport:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];
+ page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
+ page.setDefaultTimeout(30000);let allowMirror=false,confirmations=0;
+ page.on('dialog',dialog=>{if(dialog.message().startsWith('Keep native UVs when baking Mirror?')){confirmations++;return allowMirror?dialog.accept():dialog.dismiss();}return dialog.accept();});
+ const origin='http://127.0.0.1:'+server.address().port;
+ await page.goto(origin);
+ await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs);
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+ const open=async buffer=>{
+  await page.locator('#projectOpenBasicInput').setInputFiles({name:'Native UV bake panel.boxlab',mimeType:'application/octet-stream',buffer});
+  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab'));
+  await page.waitForFunction(()=>__boxlabObjectManager.activeObject()?.name==='Native UV bake panel');
+ };
+ const bake=page.locator('#bakeModifiersBtn');
+ const showModifiers=async()=>{
+  await page.locator('#selectionModes [data-mode="object"]').tap();
+  await page.waitForFunction(()=>__boxlabSelectionBridge.mode()==='object');
+  if(!await page.locator('#objectBrowserPanel').isVisible())await page.locator('#objectBrowserBtn').tap();
+  if(!await page.locator('#modifiersDrawer').evaluate(x=>x.open))await page.locator('#modifiersDrawer > summary').tap();
+  await bake.waitFor({state:'visible'});
+ };
+ const mirror=page.locator('label:has(input[data-mirror-axis="x"])'),subd=page.locator('label:has(#subdToggle)');
+ const snap=()=>page.evaluate(()=>{
+  const s=__boxlabBridgeState,m=s.mesh,o=__boxlabObjectManager.activeObject(),body=s.root.children.find(x=>x.userData.kind==='body');
+  return {faces:m.faces,vertices:m.vertices.map(v=>v.toArray()),groups:m.faceGroups,uv:o.glbPassthrough,display:Array.from(body.geometry.getAttribute('position').array),mirror:document.querySelector('[data-mirror-axis="x"]').checked,subd:document.querySelector('#subdToggle').checked,undo:__boxlabHistory.undoStack.length};
+ });
+ let final;
+ for(const [mirrorOn,subdOn,faces] of [[true,false,10],[false,true,20],[true,true,40]]){
+  await open(bytes);await showModifiers();
+  if(mirrorOn)await mirror.tap();
+  if(subdOn)await subd.tap();
+  await page.waitForFunction(()=>document.querySelector('#bakeModifiersBtn').getAttribute('aria-disabled')==='false');
+  const preview=await snap();assert.deepEqual(preview.uv,payload);
+  if(mirrorOn){
+   allowMirror=false;const count=confirmations;await bake.tap();
+   assert.equal(confirmations,count+1);assert.deepEqual(await snap(),preview);
+   allowMirror=true;
+  }
+  const opts={retainNativeUVs:true,shareMirroredUVs:mirrorOn};
+  const staged={...object,settings:{...object.settings,subd:subdOn,mirror:{x:mirrorOn},subdLevel:1}};
+  const expected=(subdOn?subdBaseForUV:mirrorBaseForUV)(staged,mesh,signature,opts);assert(expected.ok,expected.reason);
+  await bake.tap();const baked=await snap();
+  assert.equal(baked.faces.length,faces);assert.equal(baked.subd,false);assert.equal(baked.mirror,false);assert.equal(baked.undo,preview.undo+1);
+  assert.deepEqual(baked.display,preview.display);assert.deepEqual(baked.uv,expected.payload);
+  await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),preview);
+  await page.locator('#redoBtn').tap();assert.deepEqual(await snap(),baked);
+  final=baked;
+ }
+ const menu=async()=>{if(!await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
+ const closeMenu=async()=>{if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
+ const download=async selector=>{await menu();const [f]=await Promise.all([page.waitForEvent('download'),page.locator(selector).tap()]);const out=await fs.readFile(await f.path());await closeMenu();return out;};
+ const saved=await download('#projectSaveBasicBtn');await open(saved);
+ assert.deepEqual(await snap(),{...final,undo:0});
+ await menu();await page.locator('#exportFormat [data-export-format="glb"]').tap();await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
+ const glb=await download('#exportAsBtn'),{json}=decodeGLB(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.byteLength));
+ assert(Number.isInteger(json.meshes[0].primitives[0].attributes.TEXCOORD_0));
+ const nom=await download('#exportShareBtn'),parsed=readNomadProject(nom),m=parsed.json.meshes[0];
+ const field=key=>new DataView(parsed.bin.buffer,parsed.bin.byteOffset+m[key].offset,m[key].length),ids=field('faces_uv'),uv=field('uvs');
+ final.uv.uvCorners.forEach((face,fi)=>face.forEach((p,i)=>{const ui=ids.getInt32(fi*16+i*4,true);p.forEach((v,k)=>assert.equal(uv.getFloat32(ui*8+k*4,true),Math.fround(v)));}));
+ assert.deepEqual(errors,[]);
+ console.log('Native UV Mirror cancel/confirm, SubD, combined exact displayed geometry, corner payload, Undo/Redo, actual File Save/Open and GLB/NOM export PASS');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -48,6 +48,22 @@ try{
  await page.locator('#redoBtn').tap();assert.deepEqual(await snap(),second);
  await toggle.tap();const off=await snap();assert.equal(off.mirror,false);assert.equal(off.line,false);assert.equal(off.triangles,4);assert.deepEqual(off.verts,second.verts);
  await toggle.tap();assert.deepEqual(await snap(),second);
+ // Direct face Erase works on the editable half and previews its evaluated copy.
+ await page.locator('#retopoErase').tap();
+ const center=await page.evaluate(()=>{
+  const {mesh,camera}=__boxlabBridgeState,r=document.querySelector('#viewport').getBoundingClientRect(),p=mesh.faceCenter(1).project(camera);
+  return {x:r.left+r.width*(p.x+1)/2,y:r.top+r.height*(1-p.y)/2};
+ });
+ const erase=(type)=>page.evaluate(({type,center})=>document.querySelector('#viewport').dispatchEvent(new PointerEvent(type,{
+  bubbles:true,cancelable:true,pointerType:'pen',pointerId:51,isPrimary:true,button:0,buttons:type==='pointerup'?0:1,
+  pressure:type==='pointerup'?0:.5,clientX:center.x,clientY:center.y})),{type,center});
+ await erase('pointerdown');assert.equal(await page.locator('#retopoQuadGuide polygon').count(),2);
+ assert.deepEqual(await snap(),second);await erase('pointerup');
+ const erased=await snap();assert.equal(erased.faces.length,1);assert.equal(erased.triangles,4);assert.equal(erased.mirror,true);
+ assert.deepEqual(erased.ref,second.ref);assert.equal(erased.edges,7);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),second);
+ await page.locator('#redoBtn').tap();assert.deepEqual(await snap(),erased);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),second);
  await page.locator('#retopoDone').tap();assert.equal((await snap()).line,false);
  const saved=await page.evaluate(async()=>{
   const {encodeBoxlabScene}=await import('./src/boxlab-project-codec.js?v=0.36.18.1229');

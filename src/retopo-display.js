@@ -1,4 +1,4 @@
-import {applyMirror} from './mirror.js?v=0.12';
+import {applyMirror} from './mirror.js?v=0.36.18.1468';
 import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';

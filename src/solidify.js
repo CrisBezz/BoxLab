@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applyMirror } from './mirror.js?v=0.12';
+import { applyMirror } from './mirror.js?v=0.36.18.1468';
 import { analyzeSolidifyInput, solidifyOpenMesh } from './solidify-core.js?v=0.36.18.374';
 
 const objectTools=document.querySelector('.mode-tools[data-mode-tools="object"]');

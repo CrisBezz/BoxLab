@@ -10,7 +10,7 @@ import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 // src/nomadBalloonExport.js + nomadBalloonExport097.js; validated donor copied intact.
 // BoxLab adapter writes editable polygon meshes, not MeshUtilz procedural Tubes.
 import * as THREE from 'three';
-import {resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1361';
+import {resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1468';
 const enc=new TextEncoder(),dec=new TextDecoder(),clone=value=>structuredClone(value);
 const DATA_FIELDS=['vertices','uvs','faces','faces_uv','faces_group','normals','colors','materials'];
 const u64=(dv,o)=>Number(dv.getBigUint64(o,true)),w64=(dv,o,n)=>dv.setBigUint64(o,BigInt(n),true);

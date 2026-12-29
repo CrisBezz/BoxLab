@@ -6,7 +6,7 @@ import {paintTargetKey} from './paint-target.js?v=0.36.18.1340';
 import {createPaintLayerList} from './paint-layer-list.js?v=0.36.18.1075';
 import {importPaintAlpha} from './paint-alpha-source.js?v=0.36.18.929';
 import {bindPaintColourControls} from './paint-colour-controls.js?v=0.36.18.915';
-import {createViewportPainter} from './viewport-paint-core.js?v=0.36.18.1340';
+import {createViewportPainter} from './viewport-paint-core.js?v=0.36.18.1468';
 import {brushSettings} from '../evaluations/uv-paint/paint-core.js?v=0.36.18.1074';
 import {PAINT_BLEND_MODES} from './paint-blend-modes.js?v=0.36.18.903';
 import {importResizedPaintImage as importPaintImage,PAINT_IMAGE_INPUT_MAX_BYTES} from './paint-image-source.js?v=0.36.18.1070';
@@ -317,6 +317,7 @@ async function open(restore=null){let instance;try{
  const ids=globalThis.__boxlabObjectSelection?.ids;if(ids?.size>1)throw Error('Select one object for UV Paint');if(ids?.size===1&&!ids.has(manager()?.activeId))throw Error('Activate the selected object first');
  if(globalThis.__boxlabSelectionBridge?.mode?.()!=='object')document.querySelector('#selectionModes [data-mode="object"]')?.click();
  manager()?.saveActive?.();
+ if(target()?.settings?.meshRelax>0||target()?.settings?.meshSmooth>0)throw Error('Bake or reset Relax / Smooth before painting');
  try{paintTargetKey(target(),target()?.mesh,globalThis.__boxlabExportAs);}
  catch(error){
   close();const notice='Valid UVs required for UV Paint. '+error.message;

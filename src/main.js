@@ -1,4 +1,4 @@
-import {createRefinementCache,hasMeshRefinement,meshRefinementBlock} from './whole-mesh-refine.js?v=0.36.18.1361';
+import {createRefinementCache,hasMeshRefinement,meshRefinementBlock,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {addKeepShapeEdges,removeKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {bindViewportSizing} from './viewport-sizing.js?v=0.36.18.1005';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { EditableMesh } from './mesh.js?v=0.12';
 import { subdivide, subdivideWithCornerUVs, directionalSubdCheck } from './subdivision.js?v=0.36.18.1340';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1340';
 const subdDisplayCache=createSubdDisplayCache(subdivide,applyMirror,subdivideWithCornerUVs);
-import { applyMirror } from './mirror.js?v=0.12';
+import { applyMirror } from './mirror.js?v=0.36.18.1468';
 import { downloadOBJ } from './export.js?v=0.12';
 import { History } from './history.js?v=0.12';
 import { nearestCrossObjectSnap, componentSnapDelta } from './cross-object-snap-core.js?v=0.36.18.325';
@@ -341,13 +341,13 @@ function selectAllCurrent(){setDirectTool(null);if(selectionMode==='object')sele
 function clearGroup(group){const disposed=new Set();while(group.children.length){const child=group.children.pop();if(child.children?.some(c=>['boxlab-keep-shape-edges','boxlab-refinement-preview-edges'].includes(c.userData?.kind)))removeKeepShapeEdges(child);globalThis.__boxlabRenderModes?.clear?.(child);if(child.isInstancedMesh)child.dispose();if(child.geometry&&child.geometry!==group.userData?.activeSubdGeometry?.geometry&&!disposed.has(child.geometry)){disposed.add(child.geometry);child.geometry.dispose();}if(child.material?.userData?.disposable)child.material.dispose();}}
 const refineBaseDisplay=createRefinementCache();
 function refinementInputs(){
- return {meshRelax:document.querySelector('#wholeMeshRelax')?.value,meshSmooth:document.querySelector('#wholeMeshSmooth')?.value};
+ return {meshRelax:document.querySelector('#wholeMeshRelax')?.value,meshSmooth:document.querySelector('#wholeMeshSmooth')?.value,subd:subdEnabled,mirror:mirrorAxes};
 }
 function refinementBase(){
  return refineBaseDisplay(mesh,globalThis.__boxlabObjectManager?.activeObject?.(),refinementInputs());
 }
 function refinementPreviewActive(){
- return hasMeshRefinement(refinementInputs())&&!meshRefinementBlock(globalThis.__boxlabObjectManager?.activeObject?.(),mesh);
+ return hasMeshRefinement(refinementInputs())&&!meshRefinementBlock(globalThis.__boxlabObjectManager?.activeObject?.(),mesh,{settings:refinementInputs()});
 }
 function modifiedBaseMesh(evaluated=mesh){return applyMirror(evaluated,mirrorAxes);}
 function activeMirrorAxes(){return Object.keys(mirrorAxes).filter(a=>mirrorAxes[a]);}
@@ -574,6 +574,7 @@ globalThis.__boxlabFirstComponentSelection={choose:chooseFirstComponentMode,prev
 // Existing background tap owner runs before canvas consumers, without consuming events.
 function beginBackgroundTap(event){
   if(globalThis.__boxlabVertexTweak?.active||globalThis.__boxlabKnifeTool?.armed?.())return;
+  if(globalThis.__boxlabUVSurfaceSeams?.active||globalThis.__boxlabUVSurfaceIslands?.active)return;
   if(globalThis.__boxlabFacegroupStroke?.selecting)return;
   globalThis.__boxlabFirstComponentSelection?.choose?.(event);
   if(backgroundHold&&backgroundHold.pointerId!==event.pointerId)cancelBackgroundHold('secondary-contact');
@@ -594,7 +595,7 @@ function beginBackgroundTap(event){
   gestureDebug('BACKGROUND TAP DOWN',{pid:event.pointerId,pointer:event.pointerType,mode:selectionMode,lasso:!!globalThis.__boxlabLasso?.isArmed?.(),direct:directTool});
 }
 window.addEventListener('pointerdown',beginBackgroundTap,true);
-canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;if(globalThis.__boxlabKnifeTool?.armed?.())return;if(globalThis.__boxlabFacegroupStroke?.selecting)return;if(globalThis.__boxlabViewportPaint?.active)return;if(backgroundTap&&backgroundTap.pointerId!==event.pointerId)backgroundTap.cancelled=true;if(document.querySelector('#extrudeBtn.boxlab-direct-stable,#insetBtn.boxlab-direct-stable')&&(!globalThis.__boxlabFaceValueViewportSession?.active?.()||pick(event)))return;
+canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;if(globalThis.__boxlabKnifeTool?.armed?.())return;if(globalThis.__boxlabUVSurfaceSeams?.active||globalThis.__boxlabUVSurfaceIslands?.active)return;if(globalThis.__boxlabFacegroupStroke?.selecting)return;if(globalThis.__boxlabViewportPaint?.active)return;if(backgroundTap&&backgroundTap.pointerId!==event.pointerId)backgroundTap.cancelled=true;if(document.querySelector('#extrudeBtn.boxlab-direct-stable,#insetBtn.boxlab-direct-stable')&&(!globalThis.__boxlabFaceValueViewportSession?.active?.()||pick(event)))return;
  if(globalThis.__boxlabDirectBevel?.faceActive?.())return;
  if(directTool==='addVertex'&&event.isPrimary){const center=new THREE.Vector3();mesh.vertices.forEach(v=>center.add(v));if(mesh.vertices.length)center.multiplyScalar(1/mesh.vertices.length);const point=rayPlanePoint(event,screenPlaneAt(center));if(!point)return;history.push(mesh);const vertex=mesh.addLooseVertex(point);if(vertex===null)return;selectionMode='vertex';selection=makeSelection('vertex',[vertex],vertex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();return;}
  if(directTool==='vertexBevel'&&event.isPrimary){const hit=pickKind(event,'vertex');if(!hit)return;drag={kind:'vertexBevel',pointerId:event.pointerId,vertexIndex:hit.index,startX:event.clientX,width:Number(document.querySelector('#vertexBevelWidth').value||20),startMesh:mesh.clone(),preview:false,armed:false};controls.enabled=false;canvas.setPointerCapture(event.pointerId);return;}
@@ -781,6 +782,7 @@ window.addEventListener('pointerup',event=>{
 window.addEventListener('pointercancel',event=>{if(backgroundHold?.pointerId===event.pointerId){clearTimeout(backgroundHold.timer);backgroundHold=null;}if(backgroundTap?.pointerId===event.pointerId)backgroundTap=null;backgroundSelectionTap.reset('pointer-cancel');},true);
 // Pencil orbit owner already distinguishes taps from navigation drags.
 window.addEventListener('boxlab-pencil-background-tap',event=>{
+  if(globalThis.__boxlabUVSurfaceSeams?.active||globalThis.__boxlabUVSurfaceIslands?.active)return;
   if(globalThis.__boxlabViewportPaint?.active)return; // Paint uses the original window-capture tap completion above.
   if(globalThis.__boxlabFacegroupStroke?.selecting)return;
   if(globalThis.__boxlabToolBackgroundExit?.ownsPoint?.(event.detail))return;
@@ -886,6 +888,7 @@ directionalSubd.addEventListener('change',event=>{
  // Only the explicit checkbox invokes preview; restoring an object's saved
  // values dispatches from the section and must not turn on either modifier.
  if(event.target.id==='subdSeparateAxes'&&event.target.checked){
+  if(refuseNativeRefinementStack(event))return;
   subdEnabled=document.getElementById('subdToggle').checked=true;
   subdFlat=document.getElementById('subdFlatToggle').checked=true;
  }
@@ -894,7 +897,17 @@ directionalSubd.addEventListener('change',event=>{
 });
 directionalSubd.addEventListener('input',readDirectionalSlider);
 syncDirectionalSubd();
-document.querySelectorAll('[data-mirror-axis]').forEach(input=>input.addEventListener('change',()=>{mirrorAxes[input.dataset.mirrorAxis]=input.checked;renderMesh();}));document.querySelector('#alignMirrorBtn').addEventListener('click',alignObjectToMirrorPlanes);document.querySelector('#subdToggle').addEventListener('change',e=>{subdEnabled=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#subdFlatToggle').addEventListener('change',e=>{subdFlat=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#cageToggle').addEventListener('change',e=>{showCage=e.target.checked;renderMesh();});document.querySelector('#subdLevel').addEventListener('input',e=>{subdLevel=Number(e.target.value);document.querySelector('#subdLevelOut').textContent=String(subdLevel);renderMesh();});
+function refuseNativeRefinementStack(event){
+ // Project activation restores complete settings through synthetic changes;
+ // the evaluator protects those independently instead of rewriting saved state.
+ if(!event.isTrusted||!event.target.checked)return false;
+ const reason=nativeRefinementStackBlock(globalThis.__boxlabObjectManager?.activeObject?.(),refinementInputs());
+ if(!reason)return false;
+ event.target.checked=false;
+ document.querySelector('#selectionStatus').textContent=reason;
+ return true;
+}
+document.querySelectorAll('[data-mirror-axis]').forEach(input=>input.addEventListener('change',event=>{if(refuseNativeRefinementStack(event))return;mirrorAxes[input.dataset.mirrorAxis]=input.checked;renderMesh();}));document.querySelector('#alignMirrorBtn').addEventListener('click',alignObjectToMirrorPlanes);document.querySelector('#subdToggle').addEventListener('change',e=>{if(refuseNativeRefinementStack(e))return;subdEnabled=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#subdFlatToggle').addEventListener('change',e=>{subdFlat=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#cageToggle').addEventListener('change',e=>{showCage=e.target.checked;renderMesh();});document.querySelector('#subdLevel').addEventListener('input',e=>{subdLevel=Number(e.target.value);document.querySelector('#subdLevelOut').textContent=String(subdLevel);renderMesh();});
 globalThis.__boxlabSelectionBridge={mode:()=>selectionMode,has:(type,index)=>selectionHas(type,index),indices:()=>selectionIndices(),pick:(type,event)=>type==='object'?pickObject(event):pickKind(event,type),pickObject:(event)=>pickObject(event),pickHits:(type,event,options)=>pickKindHits(event,type,options),toggle:(type,index)=>{if(selectionMode!==type||!Number.isInteger(index))return false;toggleSelection({type,index});renderMesh();return true;},set:(type,indices,primary=null)=>{if(selectionMode!==type)return false;selection=makeSelection(type,indices,primary);renderMesh();return true;},add:(type,index)=>{if(selectionMode!==type||selectionHas(type,index))return false;const current=selection?.type===type?selectionIndices():[];selection=makeSelection(type,[...current,index],index);renderMesh();return true;}};
 document.querySelector('#undoBtn').addEventListener('click',doUndo);document.querySelector('#redoBtn').addEventListener('click',doRedo);document.querySelector('#resetBtn').addEventListener('click',()=>{setDirectTool(null);clearLoopSlide();clearSelection();const resetAll=globalThis.__boxlabObjectManager?.resetAll;if(!resetAll?.()){history.clear();mesh=EditableMesh.cube(1);}renderMesh();});document.querySelector('#exportBaseBtn').addEventListener('click',()=>downloadOBJ(modifiedBaseMesh(refinementBase()),`BoxLab-v${VERSION}-base.obj`));document.querySelector('#exportSubdBtn').addEventListener('click',()=>downloadOBJ(modifiedSubdMesh(),`BoxLab-v${VERSION}-subd${subdLevel}.obj`));
 bindViewportSizing({element:wrap,resize});function animate(){requestAnimationFrame(animate);const perf=globalThis.__boxlabPerformance,frameStart=perf?.start();const controlsStart=perf?.start();controls.update();perf?.callback?.('main-controls',controlsStart);

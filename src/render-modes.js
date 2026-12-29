@@ -1,4 +1,4 @@
-import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1332';
+import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1468';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
@@ -239,7 +239,7 @@ function applyMode(body){
   if(mode==='studio'){body.castShadow=true;body.receiveShadow=true;body.material=inactive?studioInactiveMaterial:studioMaterial;addBackface(body);}
   else if(mode==='uvchecker'||mode==='uvimage'){
     const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId);
-    const settings=object?.settings||{},mesh=inactive?object?.mesh:bridge()?.mesh;
+    const settings=object?.settings||{},mesh=body.userData.boxlabRefinedDisplay||(inactive?object?.mesh:bridge()?.mesh);
     const eligible=object&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&object.kind!=='reference'&&!settings.subd&&!Object.values(settings.mirror||{}).some(Boolean);
     body.material=frontOnly(original);
     const previewStart=perf?.start();let preview;
@@ -286,7 +286,7 @@ function applyMode(body){
     }
     if(object?.glbPassthrough?.source==='nomad'&&object.visible!==false&&body.visible!==false&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&(regularPreview||subdPreview?.payload?.source==='nomad')){const previewStart=perf?.start();try{createUVImageOverlay(body,subdPreview?.mesh||(inactive?object.mesh:bridge()?.mesh),subdPreview?.payload||object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,allowNativeSolid:!object.colourPaint&&!object.roughnessPaint&&!object.metalnessPaint&&!object.opacityPaint});}finally{perf?.stage?.('uv-preview',previewStart);}}
   }
-  if(['studio','solid','uvimage'].includes(mode)){const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId);if(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint){const previewStart=perf?.start();try{createCommittedPaintSurface(body,object,inactive?object.mesh:bridge()?.mesh);}finally{perf?.stage?.('paint-preview',previewStart);}}}
+  if(['studio','solid','uvimage'].includes(mode)){const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId);if(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint){const previewStart=perf?.start();try{createCommittedPaintSurface(body,object,body.userData.boxlabRefinedDisplay||(inactive?object.mesh:bridge()?.mesh));}finally{perf?.stage?.('paint-preview',previewStart);}}}
   }finally{perf?.stage?.('render-mode',perfStart);}
 }
 

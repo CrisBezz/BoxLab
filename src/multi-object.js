@@ -1,5 +1,5 @@
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
-import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1361';
+import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import * as THREE from 'three';
@@ -7,8 +7,8 @@ import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1339';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1340';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1468';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1468';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1340';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1340';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
@@ -403,6 +403,8 @@ function updateLockUI() {
 
 function setObjectSubd(object,next){
   if(!object||object.kind==='reference')return false;
+  const reason=next&&nativeRefinementStackBlock(object);
+  if(reason){if(status)status.textContent=reason;return false;}
   globalThis.__boxlabObjectHistory?.checkpoint?.();
   const enabled=!!next;
   if(object.id===activeId){
@@ -1271,7 +1273,7 @@ function initialize() {
     convertBalloonToMesh,
     bakeMeshRefinement() {
       const object=activeObject(),live=state()?.mesh,settings=captureSettings();
-      const blocked=meshRefinementBlock(object,live);
+      const blocked=meshRefinementBlock(object,live,{settings});
       if(blocked)return {ok:false,reason:blocked};
       const next=refineMeshForModifiers(live,object,settings);
       if(next===live)return {ok:false,reason:'No movable vertices at these settings.'};
@@ -1282,11 +1284,11 @@ function initialize() {
       restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
       return {ok:true};
     },
-    applyMirrorForUV() {
+    applyMirrorForUV(options) {
       const object=activeObject(),live=state()?.mesh;
       if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
       saveActive();
-      const result=mirrorBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature);if(!result.ok)return result;
+      const result=mirrorBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature,options);if(!result.ok)return result;
       const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
       if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready'};
       replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();if(result.payload)object.glbPassthrough=result.payload;
@@ -1294,11 +1296,11 @@ function initialize() {
       restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
       return {ok:true};
     },
-    applySubdForUV() {
+    applySubdForUV(options) {
       const object=activeObject(),live=state()?.mesh;
       if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
       saveActive();
-      const result=subdBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature);if(!result.ok)return result;
+      const result=subdBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature,options);if(!result.ok)return result;
       const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
       if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready'};
       replaceMeshInPlace(live,result.mesh);object.mesh=result.mesh.clone();if(result.payload)object.glbPassthrough=result.payload;

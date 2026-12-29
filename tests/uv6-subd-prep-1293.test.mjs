@@ -26,6 +26,6 @@ test('1293 refuses unsupported provenance, paint, linked objects, UV ownership a
  const manager=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');
  assert.match(panel,/id="meshHealthUVApplySubd"/);
  assert.match(panel,/m\.applySubdForUV\(\)/);
- assert.match(manager,/const result=subdBaseForUV\(object,live,globalThis\.__boxlabExportAs\?\.topologySignature\)/);
+ assert.match(manager,/const result=subdBaseForUV\(object,live,globalThis\.__boxlabExportAs\?\.topologySignature,options\)/);
  assert.match(manager,/object\.settings=cloneSettings\(\{\.\.\.object\.settings,subd:false,mirror:\{x:false,y:false,z:false\}\}\)/);
 });

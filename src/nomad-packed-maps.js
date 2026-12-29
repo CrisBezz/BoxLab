@@ -1,9 +1,9 @@
-import {resolveExportMesh} from './scene-obj-export-core.js?v=0.36.18.1361';
+import {resolveExportMesh} from './scene-obj-export-core.js?v=0.36.18.1468';
 import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage} from './paint-export.js?v=0.36.18.1401';
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs,hasGLBTransparency} from './nomad-export-core.js?v=0.36.18.1446';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs,hasGLBTransparency} from './nomad-export-core.js?v=0.36.18.1468';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;

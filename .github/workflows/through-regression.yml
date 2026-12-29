@@ -151,6 +151,16 @@ jobs:
         run: node scripts/gizmo-exact-expression-headless.mjs
       - name: Test UV Relax, island framing and stretch through touch and native Open
         run: node scripts/uv-relax-headless-1345.mjs
+      - name: Test direct on-model UV seams and native unwrap
+        run: node scripts/uv-surface-seams-headless.mjs
+      - name: Test direct surface island move scale rotate and cancellation
+        run: node scripts/uv-surface-islands-headless-1468.mjs
+      - name: Test native painted whole mesh refinement and NOM GLB parity
+        run: node scripts/whole-mesh-native-headless.mjs
+      - name: Test native UV preserving Mirror and SubD Bake
+        run: node scripts/native-modifier-uv-bake-headless-r5.mjs
+      - name: Test direct Retopo Pencil Erase transaction
+        run: node scripts/retopo-erase-headless.mjs
       - name: Test Sweep finish taper and sections through Pencil and touch
         run: node scripts/sweep-finish-headless-1347.mjs
       - name: Test Add primitives gallery through touch and Pencil

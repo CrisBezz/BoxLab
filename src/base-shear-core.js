@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {transformEditableMesh} from './instance-core.js?v=0.36.18.343';
-import {meshRefinementBlock,hasMeshRefinement} from './whole-mesh-refine.js?v=0.36.18.1361';
+import {meshRefinementBlock,hasMeshRefinement} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 export const SHEAR_LIMIT=60;
 const axes=['x','y','z'];
@@ -10,7 +10,7 @@ export function baseShearBlock(object,mesh){
  if(!object||object.visible===false||object.retopoReferenceId)return 'Select a visible independent Base mesh.';
  const p=object.glbPassthrough;
  const nativeUV=p?.version===1&&p.source==='boxlab'&&Array.isArray(p.uvCorners)&&Object.keys(p).every(k=>plainKeys.has(k));
- const block=meshRefinementBlock(nativeUV?{...object,glbPassthrough:null}:object,mesh);
+ const block=meshRefinementBlock(nativeUV?{...object,glbPassthrough:null}:object,mesh,{allowNativeUV:false});
  if(block)return block.replace('Whole-mesh refinement needs an unpainted mesh with no UVs or imported maps.','Deform Base supports plain meshes and native UVs without paint or imported maps.');
  if(nativeUV&&p.uvTopologySignature!==meshTopologySignature(mesh))return 'This object’s UVs no longer match its Base.';
  const s=object.settings;

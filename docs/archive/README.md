@@ -45,3 +45,7 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 ## Checklist through .1465
 
 - [Exact prior checklist](2026-12-24-build-1465/TEST_CHECKLIST.md), original blob `3c1d2b4a8620c1fc8e2726764e324a2d9e2ab25f` at main `e1985d44f025c95283f34b95bb8489fb14323610`. All scoped gates remain protected.
+
+## Core documents through .1467
+
+- [Exact current-state, queue, checklist and development history](2026-12-25-build-1467/README.md), rotated for the final quality programme. All scoped gates remain protected.
