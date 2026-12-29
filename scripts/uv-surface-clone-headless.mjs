@@ -3,7 +3,7 @@ const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'t
 const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
- browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error'&&/Shader Error|VALIDATE_STATUS/.test(e.text()))errors.push(e.text());});page.on('dialog',d=>d.accept());page.setDefaultTimeout(30000);
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:Number(process.env.BOXLAB_CLONE_VIEW_WIDTH||1366),height:Number(process.env.BOXLAB_CLONE_VIEW_HEIGHT||900)},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error'&&/Shader Error|VALIDATE_STATUS/.test(e.text()))errors.push(e.text());});page.on('dialog',d=>d.accept());page.setDefaultTimeout(30000);
  const origin='http://127.0.0.1:'+server.address().port;await page.goto(origin);await page.waitForFunction(()=>globalThis.__boxlabUVSurfaceIslands&&globalThis.__boxlabObjectManager?.activeObject?.());
  await page.locator('#selectionModes [data-mode="object"]').tap();
  await page.locator('#uvModeBtn').tap();
@@ -32,6 +32,16 @@ try{
  await tap(3,0);assert.match(await button('clone-status').textContent(),/adjacency|correspondence/);assert(await button('clone-apply').isDisabled());assert.deepEqual(await grid(),baseline);
  await tap(3,3);assert.match(await button('clone-status').textContent(),/Matched 2 face/);assert.equal(await markers(),4);
  const preview=await grid();assert.notDeepEqual(preview,baseline);assert.deepEqual(await state(),before);
+ // The UV tools use a fixed-width right dock with an existing wide action
+ // rail. A long explicit overlap-confirmation label must not obscure Original.
+ const layout=await page.evaluate(()=>{
+   const session=document.querySelector('#meshHealthSession'),body=session.querySelector('.ts-wide-body'),rail=session.querySelector('.ts-wide-actions');
+   const original=session.querySelector('[data-island="clone-original"]');
+   if(!body||!rail)return {separate:true,hit:true};
+   const a=body.getBoundingClientRect(),b=rail.getBoundingClientRect(),c=original.getBoundingClientRect();
+   return {separate:a.right<=b.left+.5,hit:original.contains(document.elementFromPoint(c.x+c.width/2,c.y+c.height/2)),body:a.width,rail:b.width};
+ });
+ assert(layout.separate&&layout.hit,JSON.stringify(layout));
  await button('clone-original').tap();assert.deepEqual(await grid(),baseline);
  await button('clone-original').tap();assert.deepEqual(await grid(),preview);
  await button('clone-cancel').tap();assert.deepEqual(await grid(),baseline);assert.equal(await markers(),0);assert.deepEqual(await state(),before);

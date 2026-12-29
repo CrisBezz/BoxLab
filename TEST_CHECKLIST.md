@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1472 — in UV Surface islands Clone review, Original and shared-UV Apply and Cancel remain reachable beside each other on the right, including narrow viewport; longer explanatory labels wrap. Same preview, overlap confirmation and one undo.
 - [ ] .1471 — painted native UV with live Relax/Smooth: attempting Mirror, SubD or separate axes refuses before changing settings. Paint follows preview unchanged; Bake or Reset then enable the topology modifier. Normal native and painted Bake flows still work.
 - [ ] .1470 — matching UV charts practice: UV → Surface islands · 3D → pick source → Clone UVs. Pencil select corresponding directed corners on left/right patch. Wrong orientation refused; preview, Original, Cancel, explicitly Apply shared overlap, exact other chart/model and Undo.
 - [ ] .1470 — Retopo practice: Pin visible junction, Move, adjust radius then Pencil drag another connected vertex. Cyan weight preview; pinned and disconnected vertices remain fixed; finger orbit, Cancel, Undo/Redo, Save/Open.
