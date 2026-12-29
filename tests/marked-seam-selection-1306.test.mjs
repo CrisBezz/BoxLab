@@ -50,3 +50,22 @@ test('1307 real UV seam owner exposes marks after Mark UV Seams and clears them'
  assert.equal(context.__boxlabUVTools.getMarkedEdges(object,mesh).length,0);
  selected=[999];assert.equal(vm.runInContext('editSeamMarks(true)',context),false);
 });
+test('1473 marker owner exports independent object identity, restores matching topology only and drops stale guides',()=>{
+ const source=fs.readFileSync(new URL('../src/mesh-health.js',import.meta.url),'utf8');
+ const marks=source.slice(source.indexOf('const markedUVSeams='),source.indexOf('const seamActions='));
+ const owner=source.slice(source.indexOf('const uvNotice=panel.querySelector'),source.indexOf('const facegroupUVFlow='));
+ const mesh=EditableMesh.cube(),object={id:1,mesh},other={id:2,mesh:mesh.clone()};
+ const context={WeakMap,Map,Set,JSON,document:{createElement:()=>({})},panel:{querySelector:()=>({})},close(){},
+  activeObject:()=>object,liveMesh:()=>mesh,currentMode:()=>'edge',setStatus(){},
+  __boxlabSelectionBridge:{mode:()=>'edge',indices:()=>[mesh.edges().findIndex(e=>e.faces.length===2)]}};
+ vm.createContext(context);vm.runInContext(marks+'\n'+owner,context);
+ const api=context.__boxlabUVTools;
+ assert(vm.runInContext('editSeamMarks(true)',context));
+ const saved=api.exportSeamGuides([object,other]);assert.equal(saved.length,1);assert.equal(saved[0].objectId,1);
+ assert.equal(api.getMarkedEdges(other,other.mesh).length,0);
+ const reopened={id:1,mesh:mesh.clone()};api.importSeamGuides(saved,[reopened,other]);
+ assert.deepEqual(JSON.stringify(api.getMarkedEdges(reopened,reopened.mesh)),JSON.stringify(saved[0].edges));
+ reopened.mesh.faces.reverse();assert.equal(api.exportSeamGuides([reopened]).length,0);
+ assert.equal(api.getMarkedEdges(reopened,reopened.mesh).length,0);
+ object.sourceId=2;assert.equal(api.exportSeamGuides([object,other]).length,0);
+});

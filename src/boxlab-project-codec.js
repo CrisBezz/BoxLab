@@ -24,6 +24,33 @@ function checkedQuickSelections(entries,objects){
   return{objectId:object.id,slot,mode,indices:[...indices],topology};
  });
 }
+// Seam guide metadata is optional and never changes native UV values.
+function checkedSeamGuides(entries,objects){
+ if(entries==null)return undefined;
+ if(!Array.isArray(entries)||entries.length>objects.length)throw Error('Invalid UV seam guides');
+ const byId=new Map(objects.map(o=>[o.id,o])),seen=new Set();
+ return entries.map(entry=>{
+  const object=byId.get(entry?.objectId),mesh=object?.mesh,edges=entry?.edges;
+  if(!mesh||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||seen.has(object.id)||!Array.isArray(edges)||!edges.length||edges.length>mesh.faces.reduce((n,f)=>n+f.length,0))throw Error('Invalid UV seam guide object or count');
+  seen.add(object.id);
+  const topology=`${mesh.vertices.length}:${JSON.stringify(mesh.faces)}`;
+  if(entry.topology!==topology)throw Error('UV seam guide topology changed');
+  const incidence=new Map();
+  for(const face of mesh.faces){
+   const local=new Set();
+   for(let i=0;i<face.length;i++){const a=face[i],b=face[(i+1)%face.length];if(a!==b)local.add(a<b?`${a}:${b}`:`${b}:${a}`);}
+   for(const key of local)incidence.set(key,(incidence.get(key)||0)+1);
+  }
+  const unique=new Set();
+  const checked=edges.map(pair=>{
+   if(!Array.isArray(pair)||pair.length!==2||pair.some(v=>!Number.isInteger(v)||v<0||v>=mesh.vertices.length)||pair[0]===pair[1])throw Error('Invalid UV seam guide edge');
+   const [a,b]=pair,key=a<b?`${a}:${b}`:`${b}:${a}`;
+   if(unique.has(key)||incidence.get(key)!==2)throw Error('UV seam guide edge must be a unique shared mesh edge');
+   unique.add(key);return [a,b];
+  });
+  return {objectId:object.id,topology,edges:checked};
+ });
+}
 export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
  if(!snapshot||!Array.isArray(snapshot.objects))throw Error('Scene has no objects');
  if(!snapshot.objects.length&&(snapshot.activeId!=null||snapshot.selected?.length))throw Error('Empty scene cannot have an active object or selection');
@@ -47,7 +74,8 @@ export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
  });
  const colourVersion=paint.pooled?5:paint.images?4:paint.layered?3:paint.resources.length?2:1;
  const quickSelections=checkedQuickSelections(snapshot.quickSelections,snapshot.objects);
- const scene={...(roughness.resources.length?{roughnessPaintPool:roughness.resources,colourPaintVersion:colourVersion}:{}),...(paint.pooled?{colourPaintBytePool:paint.bytePool}:{}),...(pool?.images.length?{glbImagePool:pool.images}:{}),...(paint.resources.length?{colourPaintPool:paint.resources}:{}),format:'boxlab',version:roughness.resources.length?6:colourVersion,activeId:snapshot.activeId,selected:[...(snapshot.selected||[])],multi:!!snapshot.multi,groups:plain(snapshot.groups),...(quickSelections?.length?{quickSelections}:{}),...(Object.hasOwn(snapshot,'lengthUnit')?{lengthUnit:validateProjectUnit(snapshot.lengthUnit)}:{}),objects};
+ const uvSeamGuides=checkedSeamGuides(snapshot.uvSeamGuides,snapshot.objects);
+ const scene={...(roughness.resources.length?{roughnessPaintPool:roughness.resources,colourPaintVersion:colourVersion}:{}),...(paint.pooled?{colourPaintBytePool:paint.bytePool}:{}),...(pool?.images.length?{glbImagePool:pool.images}:{}),...(paint.resources.length?{colourPaintPool:paint.resources}:{}),format:'boxlab',version:roughness.resources.length?6:colourVersion,activeId:snapshot.activeId,selected:[...(snapshot.selected||[])],multi:!!snapshot.multi,groups:plain(snapshot.groups),...(quickSelections?.length?{quickSelections}:{}),...(uvSeamGuides?.length?{uvSeamGuides}:{}),...(Object.hasOwn(snapshot,'lengthUnit')?{lengthUnit:validateProjectUnit(snapshot.lengthUnit)}:{}),objects};
  const base=metalness.resources.length?{...scene,version:7,paintProjectVersion:scene.version,metalnessPaintPool:metalness.resources}:scene;
  return opacity.resources.length?{...base,version:8,opacityBaseVersion:base.version,opacityPaintPool:opacity.resources}:base;
 }
@@ -80,7 +108,8 @@ export function decodeBoxlabScene(data,makeMesh){
  });
  paint.finish();roughness.finish();metalness.finish();opacity.finish();
  const quickSelections=checkedQuickSelections(data.quickSelections,objects);
- const result={activeId:data.activeId,selected:[...(data.selected||[])],multi:!!data.multi,groups:plain(data.groups),...(quickSelections?.length?{quickSelections}:{}),...(Object.hasOwn(data,'lengthUnit')?{lengthUnit:validateProjectUnit(data.lengthUnit)}:{}),objects};
+ const uvSeamGuides=checkedSeamGuides(data.uvSeamGuides,objects);
+ const result={activeId:data.activeId,selected:[...(data.selected||[])],multi:!!data.multi,groups:plain(data.groups),...(quickSelections?.length?{quickSelections}:{}),...(uvSeamGuides?.length?{uvSeamGuides}:{}),...(Object.hasOwn(data,'lengthUnit')?{lengthUnit:validateProjectUnit(data.lengthUnit)}:{}),objects};
  // Open's exact roundtrip validation must retain legacy inline resource encoding.
  Object.defineProperty(result,'__boxlabInlineGLB',{value:pool===null});return result;
 }

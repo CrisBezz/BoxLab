@@ -3,7 +3,7 @@ const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'t
 const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
- browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:1194,height:834},hasTouch:true,isMobile:true,deviceScaleFactor:1}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:1194,height:834},hasTouch:true,isMobile:true,deviceScaleFactor:1,acceptDownloads:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>globalThis.__boxlabUVSurfaceSeams&&globalThis.__boxlabObjectHistory&&globalThis.__boxlabExportAs);
  await page.locator('#uvModeBtn').tap();
  const get=n=>page.locator(`[data-surface-seams="${n}"]`);
@@ -49,10 +49,27 @@ try{
  assert.match(await page.locator('[data-autouv="status"]').textContent(),/2 marked seams in magenta/);
  assert.equal((await state()).uv,initial.uv);assert.equal((await state()).paint,initial.paint);
  await page.locator('[data-autouv="cancel"]').tap();assert.equal((await state()).uv,initial.uv);
- await page.locator('[data-autouv="seams"]').tap();await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden,{},{timeout:60000});
+ // Marked seam plan survives File download and reload independently of UV Apply.
+ await page.locator('#meshHealthClose').tap();
+ const menu=async()=>{if(!await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
+ const save=async()=>{await menu();const pending=page.waitForEvent('download');await page.locator('#projectSaveBasicBtn').tap();return fs.readFile(await (await pending).path());};
+ const saved=await save(),data=JSON.parse(saved);assert.equal(data.uvSeamGuides.length,1);
+ assert.deepEqual(data.uvSeamGuides[0].edges.map(p=>p.slice().sort((a,b)=>a-b).join(':')).sort(),['4:7','6:7']);
+ await page.reload();await page.waitForFunction(()=>globalThis.__boxlabUVSurfaceSeams&&globalThis.__boxlabUVTools&&globalThis.__boxlabObjectManager);
+ assert.deepEqual((await state()).marks,[]);
+ page.on('dialog',d=>d.accept());await menu();await page.locator('#projectOpenBasicInput').setInputFiles({name:'Marked seams.boxlab',mimeType:'application/octet-stream',buffer:saved});
+ await page.waitForFunction(()=>__boxlabUVTools.getMarkedEdges().length===2);
+ assert.deepEqual((await state()).marks,['4:7','6:7']);
+ assert.deepEqual(await save(),saved,'exact guide project bytes after re-open');
+ if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();
+ await page.locator('#uvModeBtn').tap();await get('start').tap();
+ assert.match(await get('status').textContent(),/2 marked shared edges/);
+ await get('clear').tap();assert.deepEqual((await state()).marks,[]);assert.equal((await state()).uv,initial.uv);
+ await get('undo').tap();assert.deepEqual((await state()).marks,['4:7','6:7']);
+ await get('preview').tap();await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden,{},{timeout:60000});
  await page.locator('[data-autouv="apply"]').tap();
  after=await state();assert.notEqual(after.uv,initial.uv);assert.equal(after.geometry,initial.geometry);assert.equal(after.paint,initial.paint);
  // The real unwrap Apply owns scene history; seam planning left it unchanged.
  await page.locator('#meshHealthClose').tap();await page.locator('#undoBtn').tap();assert.equal((await state()).uv,initial.uv);
- assert.deepEqual(errors,[]);console.log('PASS Pencil two actual edges, visible draft, mark/erase/undo/cancel, finger orbit, real private unwrap preview/cancel and apply/scene Undo');
+ assert.deepEqual(errors,[]);console.log('PASS Save/Open with exact editable UV guides; Pencil two actual edges, visible draft, mark/erase/undo/cancel, finger orbit, real private unwrap preview/cancel and apply/scene Undo');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

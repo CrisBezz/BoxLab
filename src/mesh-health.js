@@ -1,11 +1,11 @@
 import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1472';
-import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1468';
+import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1473';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource} from './uv-island-refine.js?v=0.36.18.1208';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1470';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1470';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1470';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1473';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1473';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1473';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1339';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -30,10 +30,10 @@ stitchUVButton.id='stitchUVEdgeBtn';stitchUVButton.type='button';stitchUVButton.
 stitchUVButton.title='Join two flat UV islands across one selected seam and repack; clear paint first';
 document.querySelector('.mode-tools[data-mode-tools="edge"]')?.appendChild(stitchUVButton);
 stitchUVButton.addEventListener('click',stitchSelectedUVEdge);
-// These are session-local unwrap guides, keyed to the active object's topology.
+// Unwrap guides are keyed to the active object and exact indexed topology.
 const markedUVSeams=new WeakMap();
 function seamMarks(object,mesh){
- const key=JSON.stringify(mesh.faces),saved=markedUVSeams.get(object);
+ const key=`${mesh.vertices.length}:${JSON.stringify(mesh.faces)}`,saved=markedUVSeams.get(object);
  if(saved?.key===key)return saved.edges;
  const edges=new Map();markedUVSeams.set(object,{key,edges});return edges;
 }
@@ -660,6 +660,30 @@ globalThis.__boxlabMeshHealth={version:VERSION,analyze:analyzeMeshHealth,repair,
 const uvNotice=panel.querySelector('#uvToolsNotice');
 globalThis.__boxlabUVTools={
  getMarkedEdges:(object=activeObject(),mesh=liveMesh())=>object&&mesh?[...seamMarks(object,mesh).values()]:[],
+ exportSeamGuides(objects){
+  const out=[];
+  for(const object of objects||[]){
+   const mesh=object.mesh,saved=markedUVSeams.get(object);
+   if(!mesh||!saved?.edges.size||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile)continue;
+   const topology=`${mesh.vertices.length}:${JSON.stringify(mesh.faces)}`;
+   if(saved.key!==topology)continue;
+   const shared=new Set(mesh.edges().filter(e=>e.faces.length===2).map(e=>e.a<e.b?`${e.a}:${e.b}`:`${e.b}:${e.a}`));
+   const edges=[...saved.edges].filter(([k])=>shared.has(k)).map(([,pair])=>[...pair]);
+   if(edges.length)out.push({objectId:object.id,topology,edges});
+  }
+  return out;
+ },
+ importSeamGuides(entries,objects){
+  // File codec validates all entries before a scene is replaced.
+  for(const object of objects||[])markedUVSeams.delete(object);
+  const byId=new Map((objects||[]).map(o=>[o.id,o]));
+  for(const entry of entries||[]){
+   const object=byId.get(entry.objectId);if(!object?.mesh)continue;
+   const key=`${object.mesh.vertices.length}:${JSON.stringify(object.mesh.faces)}`;
+   if(key!==entry.topology)continue;
+   markedUVSeams.set(object,{key,edges:new Map(entry.edges.map(([a,b])=>[a<b?`${a}:${b}`:`${b}:${a}`,[a,b]]))});
+  }
+ },
  open({notice=''}={}){
   launch({uvOnly:true});if(!active||!uvOnly)return false;
   const count=seamMarks(activeObject(),liveMesh()).size;

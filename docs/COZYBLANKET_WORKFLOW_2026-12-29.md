@@ -32,3 +32,5 @@
 - R3/R4: native device performance profile in existing monitor, dense model/interchange actual fixtures, local glTF sidecar resources and source origin. Optimize measured bottlenecks only.
 - R8: separate Helios render setup persistence, independent size/aspect/quality, clean image capture, compact touch-first polish, actual project examples and final release reliability.
 - Nendo/Silo rollout closed M11, optional material-based selection/Face Hinge/scripting not mandatory. Sculta stays separate; Foil not a replacement for BoxLabUV. Native compilation/Rust and full automatic quad remesh/true displacement remain parked.
+
+- .1473 completion: the current direct Pencil seam guide plan is retained by native project/recovery Save/Open for the exact independent object topology, with reversible Clear all guides. UV geometry and maps remain independent until actual unwrap Apply.

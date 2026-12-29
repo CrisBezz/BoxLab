@@ -1,6 +1,6 @@
 import {projectUnit,setProjectUnit} from './project-units.js?v=0.36.18.1470';
 import {gizmoIcons} from './gizmo-corner-controls.js?v=0.36.18.1317';
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1470';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1473';
 import {EditableMesh} from './mesh.js';
 import {installProjectRecovery} from './project-recovery.js?v=0.36.18.1462';
 const list=document.querySelector('#outlinerList');
@@ -273,6 +273,7 @@ function captureValidatedProject(){
   if(scene.objects.some(o=>o.sourceId)&&!manager()?.validateBasicProjectLinks?.(scene.objects))
    throw Error('Linked instance data failed validation');
   scene.quickSelections=globalThis.__boxlabSelectionSetPolish?.exportQuick?.()||[];
+  scene.uvSeamGuides=globalThis.__boxlabUVTools?.exportSeamGuides?.(manager()?.objects)||[];
   if(projectUnit()!=='model')scene.lengthUnit=projectUnit();
   const data=encodeBoxlabScene(scene);
   const text=JSON.stringify(data);
@@ -336,6 +337,7 @@ function applyProjectSnapshot(incoming,name){
   setProjectUnit(incoming.lengthUnit??'model');
   globalThis.__boxlabTotalGizmo?.resetTransient?.({hideFloat:true});
   globalThis.__boxlabSelectionSetPolish?.importQuick?.(incoming.quickSelections||[]);
+  globalThis.__boxlabUVTools?.importSeamGuides?.(incoming.uvSeamGuides||[],managerApi.objects);
   restoreGroupMetadata(incoming,incoming.objects);
   multiEnabled=!!incoming.multi;
   selectedIds=new Set(incoming.selected.filter(id=>ids.has(id)));
