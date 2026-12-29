@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1471 — painted native UV with live Relax/Smooth: attempting Mirror, SubD or separate axes refuses before changing settings. Paint follows preview unchanged; Bake or Reset then enable the topology modifier. Normal native and painted Bake flows still work.
 - [ ] .1470 — matching UV charts practice: UV → Surface islands · 3D → pick source → Clone UVs. Pencil select corresponding directed corners on left/right patch. Wrong orientation refused; preview, Original, Cancel, explicitly Apply shared overlap, exact other chart/model and Undo.
 - [ ] .1470 — Retopo practice: Pin visible junction, Move, adjust radius then Pencil drag another connected vertex. Cyan weight preview; pinned and disconnected vertices remain fixed; finger orbit, Cancel, Undo/Redo, Save/Open.
 - [ ] .1470 — metric architecture practice: Gizmo dimension/precision panel units model/mm/cm/m. Move exact physical distance, Set size, inspect actual dimensions; rotate/scale unchanged; Add+ frame width/height/depth/thickness in chosen units, type exact, preview/Apply/Cancel. Grid labels show physical spacing; save/open preserves units without geometry rescale.

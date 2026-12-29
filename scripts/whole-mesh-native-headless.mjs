@@ -22,8 +22,19 @@ try{
  await smooth.tap({position:{x:(await smooth.boundingBox()).width*.80,y:5}});await relax.tap({position:{x:(await relax.boundingBox()).width*.60,y:5}});await waitPaint();
  await page.waitForFunction(()=>__boxlabBridgeState.root.children.find(o=>o.userData.kind==='body')?.userData.boxlabRefinedDisplay);
  const live=await snapshot();assert(live.correct);assert.deepEqual(live.base,base.base);assert.notDeepEqual(live.verts,base.verts);assert.deepEqual(live.uv,base.uv);assert.deepEqual(live.bindings,base.bindings);assert.notDeepEqual(live.positions,base.positions);
+ // Simulate a scene-state observer between native checkbox input and change.
+ // Before the guard ran in change, the checked DOM state could be saved by
+ // an input/click observer while rendering still used the previous modifier.
+ await page.evaluate(()=>window.addEventListener('input',e=>{
+   if(e.target.matches('#subdToggle,#subdSeparateAxes,[data-mirror-axis]'))void __boxlabObjectManager.objects;
+ },true));
  // Refusal of a topology-changing preview must not lose the whole-mesh amount.
  await page.locator('label:has(#subdToggle)').tap();assert.equal(await page.locator('#subdToggle').isChecked(),false);await waitPaint();assert.deepEqual(await snapshot(),live);
+ const mirror=page.locator('label:has([data-mirror-axis="x"])');
+ await mirror.tap();assert.equal(await page.locator('[data-mirror-axis="x"]').isChecked(),false);await waitPaint();assert.deepEqual(await snapshot(),live);
+ await page.locator('label:has(#subdSeparateAxes)').tap();assert.equal(await page.locator('#subdSeparateAxes').isChecked(),false);await waitPaint();assert.deepEqual(await snapshot(),live);
+ // Keyboard activation must also refuse before the transient input is published.
+ await page.locator('#subdToggle').focus();await page.keyboard.press('Space');assert.equal(await page.locator('#subdToggle').isChecked(),false);await waitPaint();assert.deepEqual(await snapshot(),live);
  // Paint entry is refused before placing the interactive surface on the Base.
  await page.evaluate(()=>__boxlabViewportPaint.open());assert.match(await page.locator('#selectionStatus').textContent(),/Bake or reset Relax \/ Smooth/);
  assert.deepEqual(await snapshot(),live);

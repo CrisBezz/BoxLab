@@ -908,6 +908,19 @@ function refuseNativeRefinementStack(event){
  return true;
 }
 document.querySelectorAll('[data-mirror-axis]').forEach(input=>input.addEventListener('change',event=>{if(refuseNativeRefinementStack(event))return;mirrorAxes[input.dataset.mirrorAxis]=input.checked;renderMesh();}));document.querySelector('#alignMirrorBtn').addEventListener('click',alignObjectToMirrorPlanes);document.querySelector('#subdToggle').addEventListener('change',e=>{if(refuseNativeRefinementStack(e))return;subdEnabled=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#subdFlatToggle').addEventListener('change',e=>{subdFlat=e.target.checked;syncDirectionalSubd();renderMesh();});document.querySelector('#cageToggle').addEventListener('change',e=>{showCage=e.target.checked;renderMesh();});document.querySelector('#subdLevel').addEventListener('input',e=>{subdLevel=Number(e.target.value);document.querySelector('#subdLevelOut').textContent=String(subdLevel);renderMesh();});
+// Checkbox pre-activation temporarily changes checked *before* click and
+// fires input before change. Cancel the trusted click at capture, before any
+// observer can persist that temporary modifier value. Keep the change guard
+// for other activation paths and synthetic project restoration unchanged.
+window.addEventListener('click',event=>{
+ const input=event.target;
+ if(!event.isTrusted||!input.matches?.('#subdToggle,#subdSeparateAxes,[data-mirror-axis]')||!input.checked)return;
+ const reason=nativeRefinementStackBlock(globalThis.__boxlabObjectManager?.activeObject?.(),refinementInputs());
+ if(!reason)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ document.querySelector('#selectionStatus').textContent=reason;
+},true);
 globalThis.__boxlabSelectionBridge={mode:()=>selectionMode,has:(type,index)=>selectionHas(type,index),indices:()=>selectionIndices(),pick:(type,event)=>type==='object'?pickObject(event):pickKind(event,type),pickObject:(event)=>pickObject(event),pickHits:(type,event,options)=>pickKindHits(event,type,options),toggle:(type,index)=>{if(selectionMode!==type||!Number.isInteger(index))return false;toggleSelection({type,index});renderMesh();return true;},set:(type,indices,primary=null)=>{if(selectionMode!==type)return false;selection=makeSelection(type,indices,primary);renderMesh();return true;},add:(type,index)=>{if(selectionMode!==type||selectionHas(type,index))return false;const current=selection?.type===type?selectionIndices():[];selection=makeSelection(type,[...current,index],index);renderMesh();return true;}};
 document.querySelector('#undoBtn').addEventListener('click',doUndo);document.querySelector('#redoBtn').addEventListener('click',doRedo);document.querySelector('#resetBtn').addEventListener('click',()=>{setDirectTool(null);clearLoopSlide();clearSelection();const resetAll=globalThis.__boxlabObjectManager?.resetAll;if(!resetAll?.()){history.clear();mesh=EditableMesh.cube(1);}renderMesh();});document.querySelector('#exportBaseBtn').addEventListener('click',()=>downloadOBJ(modifiedBaseMesh(refinementBase()),`BoxLab-v${VERSION}-base.obj`));document.querySelector('#exportSubdBtn').addEventListener('click',()=>downloadOBJ(modifiedSubdMesh(),`BoxLab-v${VERSION}-subd${subdLevel}.obj`));
 bindViewportSizing({element:wrap,resize});function animate(){requestAnimationFrame(animate);const perf=globalThis.__boxlabPerformance,frameStart=perf?.start();const controlsStart=perf?.start();controls.update();perf?.callback?.('main-controls',controlsStart);
