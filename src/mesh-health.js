@@ -1,11 +1,11 @@
-import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1468';
+import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1469';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1468';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource} from './uv-island-refine.js?v=0.36.18.1208';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1464';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1464';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1464';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1469';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1469';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1469';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1339';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -16,8 +16,8 @@ import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {relaxNativeUVIsland,autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1339';
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1420';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1339';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1468';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1468';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1469';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1469';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -702,6 +702,41 @@ globalThis.__boxlabUVSurfaceIslands=installUVSurfaceIslands({
   if(blocked)return {ok:false,reason:blocked};
   const history=globalThis.__boxlabObjectHistory,scope={island,payload:context.payload};
   const result=op.kind==='move'?moveImportedUV(object,mesh,signature,history,op.u,op.v,scope):op.kind==='scale'?scaleImportedUV(object,mesh,signature,history,op.factor,scope):rotateImportedUVByAngle(object,mesh,signature,history,op.degrees,scope);
+  if(result.ok&&result.changed){renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
+  return result;
+ },
+ previewRefinement:(island,context)=>{
+  const object=activeObject(),mesh=liveMesh(),payload=object?.glbPassthrough,owner=globalThis.__boxlabExportAs;
+  const current=()=>active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&activeObject()===object&&liveMesh()===mesh&&object?.glbPassthrough===payload&&globalThis.__boxlabUVSurfaceIslands?.active&&globalThis.__boxlabUVSurfaceIslands.selectedIsland===island;
+  const blocked=()=>surfaceIslandEditBlock(object,mesh,inspectImportedUV(mesh,payload,owner?.topologySignature))||autoUnwrapTargetError(object,mesh,owner?.topologySignature);
+  if(islandRefinementJob||!current()||context.object!==object||context.mesh!==mesh||context.payload!==payload)return {reason:'Select the UV island again.'};
+  const refusal=blocked();if(refusal)return {reason:refusal};
+  let job,valid=true;
+  try{
+   const marks=[...seamMarks(object,mesh).values()],marksKey=JSON.stringify(marks),fingerprint=autoUVFingerprint(mesh),original=JSON.stringify(payload);
+   const fresh=()=>valid&&current()&&!blocked()&&fingerprint===autoUVFingerprint(mesh)&&original===JSON.stringify(payload)&&marksKey===JSON.stringify([...seamMarks(object,mesh).values()]);
+   const plan=prepareIslandRefinement(mesh,payload,island,owner,marks);
+   plan.patch.packing={rotate:uvDetails.querySelector('[data-autouv="rotate"]')?.checked!==false};
+   job=startAutoUnwrapJob(plan.patch);islandRefinementJob=job;
+   const promise=job.promise.then(candidate=>{
+    if(islandRefinementJob!==job||!fresh())throw Error('Island changed; preview it again.');
+    const layout=fitRefinedIsland(plan,payload.uvCorners,candidate);
+    return {layout,chartCount:candidate.chartCount,markedCount:plan.markedCount,apply:()=>{
+     if(!fresh())return {ok:false,reason:'Island changed; preview it again.'};
+     const result=commitAutoUnwrapUV(object,mesh,owner.topologySignature,globalThis.__boxlabObjectHistory,layout);
+     if(result.ok&&result.changed){valid=false;renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
+     return result;
+    }};
+   }).finally(()=>{if(islandRefinementJob===job)islandRefinementJob=null;});
+   return {promise,cancel(){valid=false;job.cancel();if(islandRefinementJob===job)islandRefinementJob=null;}};
+  }catch(error){return {reason:error.message};}
+ },
+ relaxUV:(settings,island,context)=>{
+  const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;
+  if(!active||!uvOnly||object!==context.object||mesh!==context.mesh||object.glbPassthrough!==context.payload)return {reason:'Object changed; select the island again.'};
+  const report=inspectImportedUV(mesh,context.payload,signature),blocked=surfaceIslandEditBlock(object,mesh,report);
+  if(blocked)return {reason:blocked};
+  const result=relaxNativeUVIsland(object,mesh,signature,globalThis.__boxlabObjectHistory,{island,payload:context.payload},settings);
   if(result.ok&&result.changed){renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
   return result;
  },notice:setStatus

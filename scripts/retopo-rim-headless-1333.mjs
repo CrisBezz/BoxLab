@@ -31,6 +31,18 @@ try{
  })),{type,p});
  const base=await snap();
  assert.equal(base.tris,24);assert.equal(base.mirror,true);assert.equal(base.link,1);
+ // A real bowed-rim anchor is protected by both brushes; the reflected marker
+ // describes native Mirror, while only the authored point is selectable.
+ const pin=await at(9);
+ await page.locator('#retopoPin').tap();await pen('pointerdown',pin);await pen('pointerup',pin);
+ assert.equal(await page.locator('#retopoPinGuide [data-pin="9"]').count(),2);
+ for(const tool of ['Smooth','Relax']){
+  await page.locator('#retopo'+tool).tap();await pen('pointerdown',pin);
+  assert.deepEqual((await snap()).verts[9],base.verts[9],tool+' respects manually pinned rim');
+  await pen('pointerup',pin);assert.deepEqual(await snap(),base);
+  assert.equal(await page.locator('#retopoPinGuide [data-pin="9"]').count(),2);
+ }
+ await page.locator('#retopoClearPins').tap();assert.equal(await page.locator('#retopoPinGuide [data-pin]').count(),0);
  for(const tool of ['Smooth','Relax']){
   await page.locator('#retopo'+tool).tap();
   const p=await at(9),q={x:p.x+4,y:p.y+3};

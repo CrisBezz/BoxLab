@@ -76,17 +76,19 @@ export function createPaintSurface(body,geometry,texture,{renderer=globalThis.__
  surface.userData.boxlabColourPaintDispose=dispose;source.addEventListener('dispose',dispose);body.add(surface);
  return {surface,showMaterial,replaceChannelTexture(next){texture.dispose();texture=next;material.map=next;material.needsUpdate=true;},showChannel(){if(!disposed)surface.material=material;},show(){if(!disposed){surface.visible=true;for(const child of [...body.children])child.userData?.boxlabUVImageDispose?.();body.material=hidden;for(const child of [...body.children])if(child.userData?.boxlabBackfaceCue){body.remove(child);child.material?.dispose?.();}}},dispose,get disposed(){return disposed;}};
 }
-export function createCommittedPaintSurface(body,object,mesh,owner=globalThis.__boxlabExportAs){
+export function createCommittedPaintSurface(body,object,mesh,owner=globalThis.__boxlabExportAs,evaluated=null){
  const resource=object?.colourPaint,roughness=object?.roughnessPaint,metalness=object?.metalnessPaint,opacity=object?.opacityPaint;if(!resource&&!roughness&&!metalness&&!opacity)return null;
  if(resource&&(![512,1024].includes(resource.width)||resource.height!==resource.width))return null;
- let key,geometry,scalar,metal,alpha;try{key=paintTargetKey(object,mesh,owner);if(roughness)scalar=copyRoughnessResource(roughness);if(metalness)metal=copyMetalnessResource(metalness);if(opacity)alpha=copyOpacityResource(opacity);geometry=owner.buildUVPreviewGeometry(mesh,object.glbPassthrough,{faceIndices:true});if(!geometry)return null;}catch{return null;}
+ const bindingObject=()=>evaluated?{...object,settings:{...object.settings,subd:false,mirror:{}}}:object;
+ const sourcePayload=object.glbPassthrough;
+ let key,geometry,scalar,metal,alpha;try{key=paintTargetKey(bindingObject(),mesh,owner);if(roughness)scalar=copyRoughnessResource(roughness);if(metalness)metal=copyMetalnessResource(metalness);if(opacity)alpha=copyOpacityResource(opacity);geometry=owner.buildUVPreviewGeometry(evaluated?.mesh||mesh,evaluated?.payload||object.glbPassthrough,{faceIndices:true});if(!geometry)return null;}catch{return null;}
  const display=createPaintSurface(body,geometry,paintTexture(resource?.pixels||new Uint8Array([255,255,255,255]),resource?resource.width:1),{materialFactors:importedPaintColourSource(object.glbPassthrough)});display.surface.visible=false;
  display.ready=paintTargetDigest(key).then(binding=>{
   if(display.disposed)return;
-  if(object.colourPaint!==resource||object.roughnessPaint!==roughness||object.metalnessPaint!==metalness||object.opacityPaint!==opacity||paintTargetKey(object,mesh,owner)!==key){display.dispose();return;}
+  if(object.colourPaint!==resource||object.roughnessPaint!==roughness||object.metalnessPaint!==metalness||object.opacityPaint!==opacity||object.glbPassthrough!==sourcePayload||paintTargetKey(bindingObject(),mesh,owner)!==key){display.dispose();return;}
   const colourValid=resource?.binding===binding,roughnessValid=scalar?.binding===binding,metalnessValid=metal?.binding===binding,opacityValid=alpha?.binding===binding;
   // Do not show a stale channel with a valid neighbour. Scalar-only uses white.
-  if(resource&&!colourValid||!colourValid&&!roughnessValid&&!metalnessValid&&!opacityValid){display.dispose();return;}
+  if(evaluated&&((resource&&!colourValid)||(roughness&&!roughnessValid)||(metalness&&!metalnessValid)||(opacity&&!opacityValid))||resource&&!colourValid||!colourValid&&!roughnessValid&&!metalnessValid&&!opacityValid){display.dispose();return;}
   // Committed colour is albedo, including image/AO composites. Use the same
   // scene-lit material even without scalar maps; Channel stays an editing view.
   display.showMaterial(colourValid?resource.pixels:null,roughnessValid?scalar:null,false,metalnessValid?metal:null,false,opacityValid?{resource:alpha,rgba:false}:null);

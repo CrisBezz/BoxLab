@@ -1,6 +1,7 @@
 // Direct 3D island inspection and UV-only Pencil gestures. The existing
 // face-corner inspector, preview geometry and transaction owner remain canonical.
 import * as THREE from 'three';
+import {describeUVRelaxStretch,measureUVStretch} from './uv-stretch-metric.js?v=0.36.18.1346';
 import {inspectImportedUV,importedUVIslandCentre,rotateImportedUVPoint} from './imported-uv-inspection.js?v=0.36.18.951';
 const COLORS=['#65d5f5','#b69aff','#8fe3a5','#f7cf72','#f39ac5','#82b3ff','#8de3d7','#d19bec'];
 export function surfaceIslandEditBlock(object,mesh,report){
@@ -33,7 +34,7 @@ export function makeSurfaceIslandGeometry(mesh,payload,report,buildGeometry){
   if(!Array.isArray(faceIds)||faceIds.length!==indexed.index.count/3||faceIds.some(fi=>!Number.isInteger(report.faceIslands[fi])))return null;
   const g=indexed.toNonIndexed();g.clearGroups();
   if(g.getAttribute('position').count!==faceIds.length*3||!g.getAttribute('uv')){g.dispose();return null;}
-  g.userData.boxlabTriangleFaces=[...faceIds];g.setAttribute('chartColor',new THREE.Float32BufferAttribute(new Float32Array(faceIds.length*9),3));
+  g.userData.boxlabTriangleFaces=[...faceIds];g.userData.boxlabTriangleVertices=[...(indexed.userData.boxlabTriangleVertices||[])];g.setAttribute('chartColor',new THREE.Float32BufferAttribute(new Float32Array(faceIds.length*9),3));
   return g;
  }finally{indexed.dispose();}
 }
@@ -41,6 +42,19 @@ export function colourSurfaceIslands(geometry,report,selected=null){
  const a=geometry.getAttribute('chartColor'),ids=geometry.userData.boxlabTriangleFaces,colors=COLORS.map(v=>new THREE.Color(v)),selectedColor=new THREE.Color('#ffd478');
  for(let t=0;t<ids.length;t++){const id=report.faceIslands[ids[t]],c=id===selected?selectedColor:colors[id%colors.length];for(let i=0;i<3;i++)a.setXYZ(t*3+i,c.r,c.g,c.b);}
  a.needsUpdate=true;
+}
+// Match each rendered triangle corner to its original polygon corner, not
+// by position (overlapping UVs or coincident geometry can be ambiguous).
+export function surfaceRelaxGrid(geometry,mesh,corners){
+ const ids=geometry.userData.boxlabTriangleFaces,verts=geometry.userData.boxlabTriangleVertices,uv=geometry.getAttribute('uv');
+ if(!ids||verts?.length!==uv.count||ids.length*3!==uv.count)return null;
+ const out=new Float32Array(uv.array.length);
+ for(let k=0;k<verts.length;k++){
+  const fi=ids[Math.floor(k/3)],face=mesh.faces[fi],j=face?.indexOf(verts[k]),p=corners[fi]?.[j];
+  if(!p||face.lastIndexOf(verts[k])!==j||p.length!==2||!p.every(Number.isFinite)||!p.every(v=>Number.isFinite(Math.fround(v))))return null;
+  out[k*2]=p[0];out[k*2+1]=p[1];
+ }
+ return out;
 }
 function seamPositions(mesh,payload,report){
  const out=[],same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
@@ -53,23 +67,60 @@ function seamPositions(mesh,payload,report){
  return out;
 }
 function formatOp(op){return op.kind==='move'?('Move '+op.u.toFixed(3)+', '+op.v.toFixed(3)):op.kind==='scale'?('Scale '+op.factor.toFixed(2)+'×'):('Rotate '+op.degrees.toFixed(1)+'°');}
-export function installUVSurfaceIslands({details,launch,getContext,commit,notice=()=>{}}){
+export function installUVSurfaceIslands({details,launch,getContext,commit,previewRefinement=()=>({reason:"Re-unwrap unavailable."}),relaxUV=()=>({reason:"Relax not available."}),notice=()=>{}}){
  const group=document.createElement('section');group.className='uv-menu-group';group.dataset.uvSurfaceIslands='true';group.hidden=true;
- group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
+ group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax">Relax UV island</button><button type="button" data-island="refine">Re-unwrap</button></div><div data-island="refine-panel" hidden><div data-island="refine-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="refine-original" aria-pressed="false">Original</button><button type="button" data-island="refine-cancel">Cancel</button><button type="button" data-island="refine-apply">Apply</button></div></div><div data-island="relax-panel" hidden><label>Relax strength <input type="range" data-island="relax-strength" aria-label="Relax strength" min="0" max="100" value="50" style="width:100%;min-height:36px"></label><div data-island="relax-feedback" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="relax-original" aria-pressed="false">Original</button><button type="button" data-island="relax-cancel">Cancel</button><button type="button" data-island="relax-apply">Apply</button></div></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
  details.prepend(group);
- const style=document.createElement('style');style.textContent='#meshHealthUVDetails.uv-surface-islands-open > :not([data-uv-surface-islands]):not(summary){display:none!important} #meshHealthUVDetails [data-uv-surface-islands][hidden]{display:none!important} #meshHealthUVDetails [data-uv-surface-islands] button[aria-pressed=true]{background:#335d80;border-color:#72bfff;color:white}';document.head.append(style);
- const status=group.querySelector('[data-island="status"]'),tools=[...group.querySelectorAll('[aria-pressed]')],clear=group.querySelector('[data-island="clear"]');
+ const style=document.createElement('style');style.textContent='#meshHealthUVDetails.uv-surface-islands-open > :not([data-uv-surface-islands]):not(summary){display:none!important} #meshHealthUVDetails [data-uv-surface-islands][hidden]{display:none!important} #meshHealthUVDetails [data-island="relax-panel"][hidden], #meshHealthUVDetails [data-island="refine-panel"][hidden]{display:none!important} #meshHealthUVDetails [data-uv-surface-islands] button[aria-pressed=true]{background:#335d80;border-color:#72bfff;color:white}';document.head.append(style);
+ const status=group.querySelector('[data-island="status"]'),tools=[...group.querySelectorAll('[data-island="select"],[data-island="move"],[data-island="scale"],[data-island="rotate"]')],clear=group.querySelector('[data-island="clear"]');
+ const control=id=>group.querySelector('[data-island="'+id+'"]'),relaxButton=control('relax'),relaxPanel=control('relax-panel'),relaxStrength=control('relax-strength'),relaxFeedback=control('relax-feedback'),relaxOriginal=control('relax-original'),relaxApply=control('relax-apply');
+ const refineButton=control('refine'),refinePanel=control('refine-panel'),refineStatus=control('refine-status'),refineOriginal=control('refine-original'),refineApply=control('refine-apply');
+ let relax=null,refinement=null;
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
  let ctx=null,report=null,overlay=null,lines=null,sourceBody=null,baseUV=null,selectedFace=null,mode='select',stroke=null,scheduled=false;
  const active=()=>!!ctx;
  const selected=()=>selectedFace===null?null:report?.faceIslands[selectedFace]??null;
  function message(extra=''){
   const id=selected(),blocked=ctx?surfaceIslandEditBlock(ctx.object,ctx.mesh,report):'';
-  status.textContent=(id===null?'Pencil: tap a visible UV island.':`Island ${id+1} of ${report.islandCount} · ${mode==='select'?'Choose Move, Scale or Rotate.':mode==='move'?'Drag on selected island to slide its checker grid.':mode==='scale'?'Drag up/down to change UV scale.':'Drag left/right to rotate UVs.'}`)+(blocked?' '+blocked:'')+(extra?' '+extra:'');
+  status.textContent=(id===null?'Pencil: tap a visible UV island.':`Island ${id+1} of ${report.islandCount} · ${refinement?'Review a local unwrap.':relax?'Preview checker redistribution.':mode==='select'?'Choose Move, Scale, Rotate or Relax.':mode==='move'?'Drag on selected island to slide its checker grid.':mode==='scale'?'Drag up/down to change UV scale.':'Drag left/right to rotate UVs.'}`)+(blocked?' '+blocked:'')+(extra?' '+extra:'');
   for(const b of tools){b.disabled=b.dataset.island!=='select'&&(id===null||!!blocked);b.setAttribute('aria-pressed',String(b.dataset.island===mode));}
-  clear.disabled=id===null;
+  clear.disabled=id===null||!!relax||!!refinement;relaxButton.disabled=refineButton.disabled=id===null||!!blocked||!!relax||!!refinement;for(const b of tools)if(relax||refinement)b.disabled=true;
+ }
+ function restoreGrid(){if(overlay&&baseUV){const uv=overlay.geometry.getAttribute('uv');uv.array.set(baseUV);uv.needsUpdate=true;}}
+ function finishRelax(){relax=null;relaxPanel.hidden=true;relaxOriginal.setAttribute('aria-pressed','false');restoreGrid();}
+ function drawRelax(){
+  if(!relax||!overlay)return;
+  const {sample,original}=relax,uv=overlay.geometry.getAttribute('uv');
+  uv.array.set(original||!sample?.changed?baseUV:relax.grid);uv.needsUpdate=true;
+ }
+ function sampleRelax(){
+  if(!relax)return;
+  const settings={amount:Number(relaxStrength.value)/100,pins:[]};
+  const sample=relax.plan.sample(settings.amount,settings.pins);
+  relax.settings=settings;relax.sample=sample;relax.grid=sample.changed?surfaceRelaxGrid(overlay.geometry,ctx.mesh,sample.uvCorners):null;
+  if(sample.changed&&!relax.grid)relax.sample={reason:'Preview corner mapping could not be verified.'};
+  relaxApply.disabled=!relax.sample.changed;
+  const after=relax.sample.reason?null:relax.sample.changed?measureUVStretch(ctx.mesh,{...ctx.payload,uvCorners:sample.uvCorners},report,{island:relax.island}):relax.before;
+  relaxFeedback.textContent=relax.sample.reason||('Outline fixed · '+describeUVRelaxStretch(relax.before,after)+(sample.changed?'':' · No change.'));
+  drawRelax();
+ }
+ function setSeams(payload,chartReport){
+  if(!lines)return;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(seamPositions(ctx.mesh,payload,chartReport),3));lines.geometry.dispose();lines.geometry=g;
+ }
+ function drawRefine(){
+  if(!refinement||!overlay||!refinement.result)return;
+  const uv=overlay.geometry.getAttribute('uv'),r=refinement;
+  uv.array.set(r.original?baseUV:r.grid);uv.needsUpdate=true;
+  setSeams(r.original?ctx.payload:r.payload,r.original?report:r.report);
+ }
+ function finishRefine(){
+  if(!refinement)return;
+  refinement.job.cancel();refinement=null;refinePanel.hidden=true;refineOriginal.setAttribute('aria-pressed','false');
+  restoreGrid();if(ctx&&report)setSeams(ctx.payload,report);
  }
  function detach(){
+  finishRefine();finishRelax();
   if(overlay){overlay.removeFromParent();overlay.geometry.dispose();overlay.material.dispose();overlay=null;}
   if(lines){lines.removeFromParent();lines.geometry.dispose();lines.material.dispose();lines=null;}
   sourceBody=null;baseUV=null;
@@ -130,7 +181,7 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,notice
   if(!active()||e.target!==ctx.canvas)return;
   if(e.pointerType==='touch'){restoreStroke();message();return;}if(!e.isPrimary||!['pen','mouse'].includes(e.pointerType)||e.button!==0)return;
   const face=pick(e);if(face===null)return;
-  consume(e);const prior=selected();selectedFace=face;colourSurfaceIslands(overlay.geometry,report,selected());
+  consume(e);if(relax||refinement)return;const prior=selected();selectedFace=face;colourSurfaceIslands(overlay.geometry,report,selected());
   if(prior!==selected()||mode==='select'||surfaceIslandEditBlock(ctx.object,ctx.mesh,report)){mode='select';message();return;}
   const ids=report.faceIslands.flatMap((id,fi)=>id===selected()?[fi]:[]),centre=importedUVIslandCentre(ctx.object.glbPassthrough.uvCorners,ids);if(!centre)return;
   const rect=ctx.canvas.getBoundingClientRect();stroke={id:e.pointerId,x:e.clientX,y:e.clientY,face,selection:selected(),centre,size:Math.min(rect.width,rect.height),kind:mode,canvas:ctx.canvas,controls:ctx.controls,enabled:ctx.controls?.enabled,moved:false,payload:ctx.payload};
@@ -150,6 +201,51 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,notice
   const result=commit(s.operation,s.selection,now);if(result?.ok){const next=getContext(),body=next&&visibleBody(next);if(!next||!body){close();return;}selectedFace=s.face;if(rebuild(next,body))message(result.changed?'UV edit applied · Undo to restore.':'No UV change.');}else message(result?.reason||'UV edit refused.');
  }
  function cancel(e){if(!stroke||e&&e.pointerId!==undefined&&e.pointerId!==stroke.id)return;if(e&&e.pointerId!==undefined)consume(e);restoreStroke();message('Cancelled.');}
+ relaxButton.addEventListener('click',()=>{
+  if(!active()||relaxButton.disabled)return;
+  restoreStroke();
+  const island=selected(),plan=relaxUV(undefined,island,ctx);
+  if(!plan?.sample){message(plan?.reason||'Relax unavailable.');return;}
+  relax={plan,island,context:ctx,before:measureUVStretch(ctx.mesh,ctx.payload,report,{island}),original:false};
+  relaxPanel.hidden=false;relaxStrength.value='50';message('Adjust strength; Apply only when ready.');sampleRelax();
+ });
+ relaxStrength.addEventListener('input',sampleRelax);
+ relaxOriginal.addEventListener('click',()=>{if(!relax)return;relax.original=!relax.original;relaxOriginal.setAttribute('aria-pressed',String(relax.original));drawRelax();});
+ control('relax-cancel').addEventListener('click',()=>{finishRelax();message('Relax cancelled.');});
+ relaxApply.addEventListener('click',()=>{
+  if(!relax||relaxApply.disabled)return;
+  const now=getContext(),r=relax;
+  if(!now||now.object!==r.context.object||now.mesh!==r.context.mesh||now.payload!==r.context.payload){close();return;}
+  const result=relaxUV(r.settings,r.island,r.context);
+  if(result?.ok&&result.changed){const next=getContext(),body=next&&visibleBody(next);if(!next||!body){close();return;}if(rebuild(next,body))message('UV island relaxed · Undo to restore.');}
+  else relaxFeedback.textContent=result?.reason||'No UV change.';
+ });
+ refineButton.addEventListener('click',async()=>{
+  if(!active()||refineButton.disabled)return;
+  restoreStroke();
+  const island=selected(),job=previewRefinement(island,ctx);
+  if(!job?.promise){message(job?.reason||'Re-unwrap unavailable.');return;}
+  const r=refinement={job,original:false,context:ctx};
+  refinePanel.hidden=false;refineStatus.textContent='Calculating local unwrap…';refineOriginal.disabled=refineApply.disabled=true;message();
+  try{
+   const result=await job.promise;if(refinement!==r)return;
+   const payload={...ctx.payload,uvCorners:result.layout.uvCorners},nextReport=inspectImportedUV(ctx.mesh,payload,ctx.owner.topologySignature,{includeEdgeOwners:true}),grid=surfaceRelaxGrid(overlay.geometry,ctx.mesh,payload.uvCorners);
+   if(!grid||nextReport.state!=='ready'||nextReport.missingFaces)throw Error('Could not verify surface preview.');
+   Object.assign(r,{result,payload,report:nextReport,grid});
+   refineStatus.textContent=`${result.chartCount} resulting patch(es) · ${result.markedCount} marked seam(s) · neighboring islands retained`;
+   refineOriginal.disabled=refineApply.disabled=false;drawRefine();
+  }catch(error){if(refinement===r){finishRefine();message(error.message);}}
+ });
+ refineOriginal.addEventListener('click',()=>{if(!refinement?.result)return;refinement.original=!refinement.original;refineOriginal.setAttribute('aria-pressed',String(refinement.original));drawRefine();});
+ control('refine-cancel').addEventListener('click',()=>{finishRefine();message('Re-unwrap cancelled.');});
+ refineApply.addEventListener('click',()=>{
+  if(!refinement?.result||refineApply.disabled)return;
+  const r=refinement,now=getContext();
+  if(!now||now.object!==r.context.object||now.mesh!==r.context.mesh||now.payload!==r.context.payload){close();return;}
+  const result=r.result.apply();
+  if(result?.ok&&result.changed){const next=getContext(),body=next&&visibleBody(next);if(!next||!body){close();return;}if(rebuild(next,body))message('UV island re-unwrapped · Undo to restore.');}
+  else{finishRefine();message(result?.reason||'No UV change.');}
+ });
  for(const b of tools)b.addEventListener('click',()=>{restoreStroke();mode=b.dataset.island;message();});
  clear.addEventListener('click',()=>{restoreStroke();selectedFace=null;mode='select';colourSurfaceIslands(overlay.geometry,report,null);message();});
  group.querySelector('[data-island="done"]').addEventListener('click',close);launch.addEventListener('click',open);

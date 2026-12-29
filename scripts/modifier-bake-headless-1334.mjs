@@ -7,8 +7,9 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;
  await page.goto(origin);await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.());
  const sampleName='modifier-bake-1334.boxlab',sample=await page.request.get(origin+'/tests/fixtures/'+sampleName);assert(sample.ok());
- let confirmReset=false,resetDialogs=0;
+ let confirmReset=false,resetDialogs=0,mirrorDialogs=0;
  page.on('dialog',d=>{
+  if(d.message().startsWith('Keep native UVs when baking Mirror?')){mirrorDialogs++;return d.dismiss();}
   if(d.message().startsWith('Remove all UVs and paint')){
    resetDialogs++;return confirmReset?d.accept():d.dismiss();
   }
@@ -133,9 +134,10 @@ try{
  await mirror.tap();await subd.tap();
  const original=await snap(),originalData=await resources();
  assert.equal(originalData.pixel,218);assert(originalData.uv?.length);
- assert(await bake.isDisabled());assert(await remove.isEnabled());
- const blockedBake=await bake.boundingBox();assert(blockedBake);
- await page.touchscreen.tap(blockedBake.x+blockedBake.width/2,blockedBake.y+blockedBake.height/2);
+ // Valid native paint can now be retained on shared projected UVs. Cancel
+ // that bake explicitly, then continue testing the separate destructive reset.
+ assert(await bake.isEnabled());assert(await remove.isEnabled());
+ const beforeMirrorDialogs=mirrorDialogs;await bake.tap();assert.equal(mirrorDialogs,beforeMirrorDialogs+1);
  assert.deepEqual(await resources(),originalData);assert.deepEqual(await snap(),original);assert.equal(resetDialogs,0);
  await remove.tap();
  assert.equal(resetDialogs,1);assert.deepEqual(await resources(),originalData);assert.deepEqual(await snap(),original);

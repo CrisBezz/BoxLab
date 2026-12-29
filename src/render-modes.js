@@ -1,10 +1,12 @@
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1469';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1469';
 import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1468';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
-import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1340';
+import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1469';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1446';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
@@ -286,7 +288,19 @@ function applyMode(body){
     }
     if(object?.glbPassthrough?.source==='nomad'&&object.visible!==false&&body.visible!==false&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&(regularPreview||subdPreview?.payload?.source==='nomad')){const previewStart=perf?.start();try{createUVImageOverlay(body,subdPreview?.mesh||(inactive?object.mesh:bridge()?.mesh),subdPreview?.payload||object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,allowNativeSolid:!object.colourPaint&&!object.roughnessPaint&&!object.metalnessPaint&&!object.opacityPaint});}finally{perf?.stage?.('uv-preview',previewStart);}}
   }
-  if(['studio','solid','uvimage'].includes(mode)){const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId);if(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint){const previewStart=perf?.start();try{createCommittedPaintSurface(body,object,body.userData.boxlabRefinedDisplay||(inactive?object.mesh:bridge()?.mesh));}finally{perf?.stage?.('paint-preview',previewStart);}}}
+  if(['studio','solid','uvimage'].includes(mode)){const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId);if(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint){const previewStart=perf?.start();try{const owner=globalThis.__boxlabExportAs,base=inactive?object.mesh:bridge()?.mesh;
+      const settings=object.settings||{},modified=settings.subd||Object.values(settings.mirror||{}).some(Boolean);
+      if(modified&&object.glbPassthrough?.source==='boxlab'){
+        // Reuse the baked corner evaluator as a read-only candidate, then
+        // prove that it matches the actual live body (never draw the Base).
+        const evaluator=settings.subd?subdBaseForUV:mirrorBaseForUV;
+        const result=evaluator(object,base,owner?.topologySignature,{retainNativeUVs:true,retainNativePaint:true,shareMirroredUVs:true});
+        if(result.ok){
+          const geometry=result.mesh.triangulatedGeometry(),actual=body.geometry.getAttribute('position').array,expected=geometry.getAttribute('position').array;
+          const same=actual.length===expected.length&&expected.every((v,i)=>v===actual[i]);geometry.dispose();
+          if(same)createCommittedPaintSurface(body,object,base,owner,result);
+        }
+      }else createCommittedPaintSurface(body,object,body.userData.boxlabRefinedDisplay||base);}finally{perf?.stage?.('paint-preview',previewStart);}}}
   }finally{perf?.stage?.('render-mode',perfStart);}
 }
 

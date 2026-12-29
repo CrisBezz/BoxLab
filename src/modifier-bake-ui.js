@@ -1,8 +1,9 @@
 import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1348';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1468';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1468';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1469';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1469';
 
+let paintBakePending=false;
 const drawer=document.querySelector('#modifiersDrawer');
 const status=document.querySelector('#selectionStatus');
 const bridge=()=>globalThis.__boxlabSelectionBridge;
@@ -54,7 +55,7 @@ function readTarget(){
   const axes=Object.fromEntries([...document.querySelectorAll('[data-mirror-axis]')].map(i=>[i.dataset.mirrorAxis,i.checked]));
   const mirrored=Object.values(axes).some(Boolean),subd=!!document.querySelector('#subdToggle')?.checked;
   const m=manager(),object=m?.activeObject?.(),mesh=globalThis.__boxlabBridgeState?.mesh,editMode=mode();
-  const source=sourceControls(object),nativeUV=object?.glbPassthrough?.source==='boxlab';
+  const source=sourceControls(object),nativeUV=object?.glbPassthrough?.source==='boxlab',nativePaint=nativeUV&&['colourPaint','roughnessPaint','metalnessPaint','opacityPaint'].some(f=>!!object[f]);
   let reason='';
   if(!subd&&!mirrored)reason='Turn on Mirror or Subdivision to bake it.';
   else if(globalThis.__boxlabRetopo?.active)reason='Tap Done in Retopo before baking.';
@@ -68,7 +69,7 @@ function readTarget(){
   else if(source)reason=source.bake;
   else if(mesh.looseEdges?.size||mesh.looseVertices?.size)reason='Finish or remove loose points and edges before baking.';
   else if(mirrored&&[...(mesh.creases?.values()||[])].some(v=>v>0))reason='Mirror Bake cannot retain marked creases yet.';
-  else if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint)
+  else if(object.normalPaint||!nativePaint&&(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint))
     reason='Bake is blocked to protect this object’s paint.';
   else if(mesh.uvs||mesh.faceUVs||mesh.uvLayers||(!nativeUV&&object.glbPassthrough?.uvCorners?.some(Boolean)))
     reason='Bake is blocked to protect this object’s UVs.';
@@ -80,10 +81,10 @@ function readTarget(){
     const staged={...object,settings:{...object.settings,mirror:axes,subd,
       subdLevel:Number(document.querySelector('#subdLevel')?.value||1),subdFlat:!!document.querySelector('#subdFlatToggle')?.checked,
       subdAxes:document.querySelector('#subdSeparateAxes')?.checked?[...document.querySelectorAll('[data-subd-axis]')].map(input=>Number(input.value)):null}};
-    const error=(subd?subdBaseUVError:mirrorBaseUVError)(staged,mesh,signature(),nativeUV?{retainNativeUVs:true,shareMirroredUVs:true}:undefined);
+    const error=(subd?subdBaseUVError:mirrorBaseUVError)(staged,mesh,signature(),nativeUV?{retainNativeUVs:true,shareMirroredUVs:true,retainNativePaint:nativePaint}:undefined);
     if(error)reason=humanReason(error);
   }
-  return {subd,mirrored,reason,m,id:object?.id,editMode,object,mesh,source,nativeUV};
+  return {subd,mirrored,reason,m,id:object?.id,editMode,object,mesh,source,nativeUV,nativePaint};
 }
 
 function resetTarget({object,mesh,editMode}){
@@ -266,7 +267,7 @@ function install(){
     refineHint.textContent=refinementReason||(
       sliders.some(input=>Number(input.value)>=MAX_REFINEMENT_PERCENT)?'Live preview limit reached. Bake before adding more passes.':
       'Lift and drag again to go past 100%. Each 100% adds one pass. Bake commits only Relax and Smooth.');
-    const target=readTarget(),{subd,mirrored,reason,source,object,editMode,nativeUV}=target;
+    const target=readTarget(),{subd,mirrored,reason,source,object,editMode,nativeUV,nativePaint}=target;
     const {meshRelax,meshSmooth}=refineValues();
     const stages=[];
     if(source)stages.push(source.name);
@@ -323,10 +324,10 @@ function install(){
     removeHint.textContent=reset.shown?(reset.reason||'Remove only from this object. This is a separate Undo step from Bake.'):'';
 
     button.textContent=subd?(mirrored?'Bake SubD + Mirror':'Bake Subdivision'):mirrored?'Bake Mirror':'Bake Modifiers';
-    button.setAttribute('aria-disabled',String(!!reason));
+    button.setAttribute('aria-disabled',String(!!reason||paintBakePending));
     button.style.opacity=reason?'0.72':'';
     hint.style.color=reason&&(subd||mirrored)?'#ffe0a6':'';
-    hint.textContent=reason||(nativeUV?(mirrored?'Keep native UVs; mirrored faces share the same atlas space (confirmation required). One Undo restores the preview.':'Keep native UVs and seams when baking subdivision. One Undo restores the preview.'):(subd&&mirrored?'Bake both active modifiers into the mesh. One Undo restores both.':
+    hint.textContent=paintBakePending?'Checking and retaining paint…':reason||(nativeUV?(mirrored?'Keep native UVs'+(nativePaint?' and paint':'')+'; mirrored faces share the same atlas space (confirmation required). One Undo restores the preview.':'Keep native UVs and seams'+(nativePaint?' and paint':'')+' when baking subdivision. One Undo restores the preview.'):(subd&&mirrored?'Bake both active modifiers into the mesh. One Undo restores both.':
       'Convert the preview to editable geometry. One Undo restores the modifier.'));
   }
   function queue(){
@@ -376,8 +377,9 @@ function install(){
     if(!source||sourceControlBlock(object,mode())||source.unavailable())return refresh();
     source.open();
   });
-  button.addEventListener('click',()=>{
-    const target=readTarget(),{m,subd,mirrored,reason,id,editMode,nativeUV}=target;
+  button.addEventListener('click',async()=>{
+    if(paintBakePending)return;
+    const target=readTarget(),{m,subd,mirrored,reason,id,editMode,nativeUV,nativePaint}=target;
     if(reason||m?.activeId!==id){
       refresh();
       if(status)status.textContent=reason||'Select the object to bake again.';
@@ -390,12 +392,18 @@ function install(){
       if(current.reason||current.object!==target.object||current.mesh!==target.mesh||current.subd!==subd||current.mirrored!==mirrored||!current.nativeUV)return refresh();
     }
     const options=nativeUV?{retainNativeUVs:true,shareMirroredUVs:mirrored}:undefined;
-    const result=subd?m.applySubdForUV(options):m.applyMirrorForUV(options);
+    let result;
+    if(nativePaint){
+      paintBakePending=true;refresh();
+      try{result=await m.bakeNativePaintModifiers({...options,retainNativePaint:true,isCurrent:()=>{const now=readTarget();return !now.reason&&now.object===target.object&&now.mesh===target.mesh&&now.editMode===editMode&&now.nativePaint;}});}
+      catch(error){result={ok:false,reason:error.message};}
+      finally{paintBakePending=false;}
+    }else result=subd?m.applySubdForUV(options):m.applyMirrorForUV(options);
     // A bake creates new indices. Stay in the current edit mode, but never
     // silently carry old vertex/edge/face selections onto different geometry.
     if(result?.ok&&editMode!=='object'&&bridge()?.mode?.()===editMode)bridge().set(editMode,[]);
     refresh();
-    if(status)status.textContent=result?.ok?label+' baked into editable mesh'+(nativeUV?' · native UVs retained':'')+' · Undo restores preview':
+    if(status)status.textContent=result?.ok?label+' baked into editable mesh'+(nativeUV?' · native UVs retained'+(nativePaint?' with paint':''):'')+' · Undo restores preview':
       'Bake refused · '+humanReason(result?.reason||'could not evaluate the mesh');
   });
   remove.addEventListener('click',()=>{

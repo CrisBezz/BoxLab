@@ -161,6 +161,14 @@ jobs:
         run: node scripts/native-modifier-uv-bake-headless-r5.mjs
       - name: Test direct Retopo Pencil Erase transaction
         run: node scripts/retopo-erase-headless.mjs
+      - name: Test surface island Relax using existing fixed rim and native history
+        run: node scripts/uv-surface-relax-headless.mjs
+      - name: Test local on-model island re-unwrap with real Pencil seam
+        run: node scripts/uv-surface-refine-headless.mjs
+      - name: Test Retopo temporary Pencil pins and mirrored rim
+        run: node scripts/retopo-pins-headless.mjs
+      - name: Test exact native painted Mirror and SubD Bake
+        run: node scripts/painted-modifier-uv-bake-headless-r5.mjs
       - name: Test Sweep finish taper and sections through Pencil and touch
         run: node scripts/sweep-finish-headless-1347.mjs
       - name: Test Add primitives gallery through touch and Pencil

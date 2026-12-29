@@ -1,13 +1,13 @@
 import {applyMirror,applyMirrorWithCornerUVs} from './mirror.js';
 import {importedModifierUVPayload,importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1339';
 
-import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1468';
+import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1469';
 
 // Stage the existing Mirror evaluation without touching the scene or history.
 export function mirrorBaseUVError(object,mesh,signature,options){
  const axes=object?.settings?.mirror||{},count=['x','y','z'].filter(axis=>axes[axis]).length;
  if((object?.settings?.meshRelax>0||object?.settings?.meshSmooth>0))return 'Bake or zero Relax / Smooth before baking Mirror or Subdivision.';
- if(!object||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.settings?.subd||count<1||count>3||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||object.paint||object.materials||object.textures||mesh?.uvs||mesh?.faceUVs||mesh?.uvLayers)return 'Apply Mirror for UV needs active Mirror axes on an unpainted Base mesh';
+ if(!object||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||object.settings?.subd||count<1||count>3||(!(options?.retainNativePaint&&object.glbPassthrough?.source==='boxlab')&&(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint))||object.normalPaint||object.paint||object.materials||object.textures||mesh?.uvs||mesh?.faceUVs||mesh?.uvLayers)return 'Apply Mirror for UV needs active Mirror axes on an unpainted Base mesh';
  const native=object.glbPassthrough?.source==='boxlab';
  if(native&&(mesh?.looseEdges?.size||mesh?.looseVertices?.size))return 'Finish or remove loose points and edges before baking.';
  const resourceError=native?nativeModifierUVError(object,mesh,signature,options):importedModifierUVError(object,mesh,signature);if(resourceError)return resourceError;

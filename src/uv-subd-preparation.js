@@ -2,13 +2,13 @@ import {subdivide,subdivideWithCornerUVs,directionalSubdCheck,directionalSubdLev
 import {applyMirror,applyMirrorWithCornerUVs} from './mirror.js';
 import {importedModifierUVPayload,importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1339';
 
-import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1468';
+import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1469';
 
 // Evaluate the native SubD owner privately before the scene history transaction.
 export function subdBaseUVError(object,mesh,signature,options){
  const settings=object?.settings||{},level=Number(settings.subdLevel||1),axes=['x','y','z'].filter(axis=>settings.mirror?.[axis]).length;
  if((object?.settings?.meshRelax>0||object?.settings?.meshSmooth>0))return 'Bake or zero Relax / Smooth before baking Mirror or Subdivision.';
- if(!object||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||!settings.subd||axes>3||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||object.paint||object.materials||object.textures||mesh?.uvs||mesh?.faceUVs||mesh?.uvLayers)return 'Apply SubD for UV needs an unpainted Base mesh with supported Mirror axes and no existing mesh UV channels';
+ if(!object||object.locked||object.kind==='reference'||object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile||!settings.subd||axes>3||(!(options?.retainNativePaint&&object.glbPassthrough?.source==='boxlab')&&(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint))||object.normalPaint||object.paint||object.materials||object.textures||mesh?.uvs||mesh?.faceUVs||mesh?.uvLayers)return 'Apply SubD for UV needs an unpainted Base mesh with supported Mirror axes and no existing mesh UV channels';
  const native=object.glbPassthrough?.source==='boxlab';
  if(native&&(mesh?.looseEdges?.size||mesh?.looseVertices?.size))return 'Finish or remove loose points and edges before baking.';
  const resourceError=native?nativeModifierUVError(object,mesh,signature,options):importedModifierUVError(object,mesh,signature);if(resourceError)return resourceError;

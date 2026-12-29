@@ -25,6 +25,9 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1469 — UV → Surface islands · 3D → select island → Relax: strength, live on-model checker, stretch metric, Original, Apply/Cancel, Undo. Try Re-unwrap marked local island, compare seams, Cancel/Apply, untouched neighboring chart.
+- [ ] .1469 — Retopo Pin: Pencil tap one visible vertex (amber); with Smooth/Relax on interior and rim the pin stays fixed; Mirror X displays reflected pin, tap to unpin or Clear pins. Topology change/Undo/Done clear session pins.
+- [ ] .1469 — Painted native model with complete UVs: enable Mirror or SubD, inspect live paint, Modifiers → Bake (Mirror sharing confirmation; Cancel retains original). Layered colour and supported scalar maps should remain; Save/Open, GLB/NOM, Undo/Redo. Imported texture/multi-resource and unsupported paint remain protected.
 - [ ] .1468 — UV mode → Surface seams: use the default cube or an unpainted mesh; mark two connected visible edges with Pencil. Cyan draft becomes magenta guides on release. Erase or Undo Stroke; finger orbit, cancel, Preview Seam Unwrap, Apply and Undo. The mesh/UVs do not change before Apply.
 - [ ] .1468 — UV mode → Surface islands · 3D: on a native Box UV cube, pick an island and try Move, Scale, Rotate. The coloured checker moves directly on the selected surface, other islands and mesh remain unchanged, one Undo per gesture. Done returns to regular UV tools; 2D Editor still works. Painted/imported UVs read-only here.
 - [ ] .1468 — Open [native UV bake half-panel](tests/fixtures/native-uv-bake-r5.boxlab). Modifiers: Bake Mirror, explicitly confirm sharing (Cancel retains original); check seam/UVs. Undo and try SubD / Keep Shape or combined; UVs survive native Save/Open and Base GLB/NOM.

@@ -1,3 +1,4 @@
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1469';
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
@@ -7,8 +8,8 @@ import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1468';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1468';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1469';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1469';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1340';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1340';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
@@ -1284,9 +1285,30 @@ function initialize() {
       restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
       return {ok:true};
     },
+    async bakeNativePaintModifiers(options) {
+      const object=activeObject(),live=state()?.mesh;
+      if(!object||!live||!hasNativeModifierPaint(object)||object.glbPassthrough?.source!=='boxlab')return {ok:false,reason:'Select a native painted mesh'};
+      saveActive();
+      const settings=JSON.stringify(captureSettings()),geometry=JSON.stringify({v:live.vertices.map(v=>v.toArray()),f:live.faces,c:[...live.creases],g:live.faceGroups,e:[...(live.looseEdges||[])],l:[...(live.looseVertices||[])]});
+      const payload=object.glbPassthrough,payloadJSON=JSON.stringify(payload),resources=paintFields.map(field=>object[field]);
+      const same=()=>activeObject()===object&&state()?.mesh===live&&!object.locked&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&object.glbPassthrough===payload&&JSON.stringify(payload)===payloadJSON&&paintFields.every((field,i)=>object[field]===resources[i])&&JSON.stringify(captureSettings())===settings&&JSON.stringify({v:live.vertices.map(v=>v.toArray()),f:live.faces,c:[...live.creases],g:live.faceGroups,e:[...(live.looseEdges||[])],l:[...(live.looseVertices||[])]})===geometry&&(!options.isCurrent||options.isCurrent());
+      const owner=globalThis.__boxlabExportAs,subd=object.settings.subd;
+      const evaluated=(subd?subdBaseForUV:mirrorBaseForUV)(object,live,owner?.topologySignature,options);
+      if(!evaluated.ok)return evaluated;
+      const staged=await stageNativeModifierPaint(object,live,evaluated,owner);
+      if(!staged.ok)return staged;
+      if(!same())return {ok:false,reason:'Object or live modifiers changed during Bake.'};
+      const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
+      if(!before||!sceneHistory?.checkpointSnapshot?.(before,live))return {ok:false,reason:'Scene history is not ready'};
+      replaceMeshInPlace(live,evaluated.mesh);object.mesh=evaluated.mesh.clone();object.glbPassthrough=evaluated.payload;Object.assign(object,staged.replacements);
+      object.settings=cloneSettings({...object.settings,subd:false,mirror:{x:false,y:false,z:false}});
+      restoreSettings(object.settings);saveActive();forceRender();renderOutliner();
+      return {ok:true};
+    },
     applyMirrorForUV(options) {
       const object=activeObject(),live=state()?.mesh;
       if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
+      if(hasNativeModifierPaint(object))return {ok:false,reason:'Use Modifiers → Bake to retain native paint.'};
       saveActive();
       const result=mirrorBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature,options);if(!result.ok)return result;
       const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();
@@ -1299,6 +1321,7 @@ function initialize() {
     applySubdForUV(options) {
       const object=activeObject(),live=state()?.mesh;
       if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
+      if(hasNativeModifierPaint(object))return {ok:false,reason:'Use Modifiers → Bake to retain native paint.'};
       saveActive();
       const result=subdBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature,options);if(!result.ok)return result;
       const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.();

@@ -7,7 +7,7 @@ export function nativeModifierUVError(object,mesh,signature,options){
  const payload=object?.glbPassthrough;
  if(!options?.retainNativeUVs)return 'Bake is blocked to protect this object’s UVs.';
  if(payload?.version!==1||payload.source!=='boxlab'||Object.keys(payload).some(k=>!keys.includes(k)))return 'Bake needs plain native BoxLab UVs without extra resources.';
- if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||object.paint||mesh?.materialSlots)return 'Bake is blocked to protect this object’s paint or material channels.';
+ if((!options.retainNativePaint&&(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint))||object.normalPaint||object.paint||mesh?.materialSlots)return 'Bake is blocked to protect this object’s paint or material channels.';
  if(!mesh?.faces?.length||mesh.faces.reduce((n,face)=>n+face.length,0)>20000)return 'Native UV source exceeds the preparation limit.';
  const report=inspectImportedUV(mesh,payload,signature);
  if(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length)return 'Bake needs complete matching native UVs. Undo topology changes or recreate the UVs.';
