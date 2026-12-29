@@ -1,4 +1,5 @@
-import {fitViewportGrid} from './viewport-grid.js?v=0.36.18.1190';
+import {projectUnit,displayLength,lengthUnitLabel} from './project-units.js?v=0.36.18.1470';
+import {fitViewportGrid,viewportGridIntervals} from './viewport-grid.js?v=0.36.18.1470';
 // BoxLab v0.36.18.188 — viewport ground/grid presentation polish.
 // Visual only: floor/grid/off preference; Clean View still hides grid and axes.
 const VERSION='0.36.18.188';
@@ -32,15 +33,19 @@ const groundIcons={
   off:'<path d="M3 13 12 5 21 13 12 21Z"/>'
 };
 
+function gridSizeDescription(){
+  const unit=projectUnit();
+  return `minor ${displayLength(viewportGridIntervals.minor,unit)} ${lengthUnitLabel(unit)} · major ${displayLength(viewportGridIntervals.major,unit)} ${lengthUnitLabel(unit)}`;
+}
 function syncButton(){
   const button=document.querySelector('#floorToggleBtn');if(!button)return;
-  if(!button.dataset.groundBound){button.dataset.groundBound='true';button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();cycle();});}
+  if(!button.dataset.groundBound){button.dataset.groundBound='true';button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();cycle();if(ground==='grid'){const status=document.querySelector('#selectionStatus');if(status)status.textContent='Grid · '+gridSizeDescription()+' · visual reference only';}});}
   if(button.dataset.floorState!==ground){
     button.dataset.floorState=ground;
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+groundIcons[ground]+'</svg>';
-    const label={plane:'Floor: Plane — show grid',grid:'Floor: Grid — turn off',off:'Floor: Off — show plane'}[ground];
-    button.title=label;button.setAttribute('aria-label',label);
   }
+  const label={plane:'Floor: Plane — show grid',grid:'Floor: Grid — turn off · '+gridSizeDescription(),off:'Floor: Off — show plane'}[ground];
+  button.title=label;button.setAttribute('aria-label',label);
 }
 function setGround(next){
   if(!Object.hasOwn(groundIcons,next))return ground;
@@ -94,6 +99,7 @@ function schedule(){requestAnimationFrame(apply);}
 document.addEventListener('boxlab-clean-view-change',event=>{clean=!!event.detail?.enabled;schedule();});
 document.addEventListener('boxlab-render-mode-change',event=>{mode=event.detail?.mode||mode;schedule();});
 window.addEventListener('boxlab-bridge-state',schedule);
+window.addEventListener('boxlab-project-unit-change',syncButton);
 [0,120,500,1200].forEach(delay=>setTimeout(apply,delay));
 
 syncButton();

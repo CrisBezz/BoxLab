@@ -40,3 +40,32 @@ test('typed legacy proportions are not rounded to the slider and type-in follows
  r.open('Cube');type(r,'size-x','147.2');r.click('Reset proportions');
  assert.equal(editor(r,'size-x').value,'100');
 });
+
+test('project millimetres drive exact architectural dimensions without modifying native limits or history',()=>{
+ const r=addObjectRuntime({unit:'mm'}),before=r.snapshot();r.open('Frame');
+ assert.equal(editor(r,'width').value,'1200');assert.equal(slider(r,'width').value,'1.2');assert.equal(slider(r,'width').min,'0.4');assert.equal(slider(r,'width').max,'8');
+ assert.equal(editor(r,'width').attributes['aria-label'],'Width (mm) exact value');
+ type(r,'width','1237.5');type(r,'height','2137,5');type(r,'depth','347.5','blur');type(r,'thickness','127.5');
+ assert.equal(slider(r,'width').value,'1.2375');assert.equal(slider(r,'thickness').value,'0.1275');
+ assert.equal(slider(r,'depth').attributes['aria-valuetext'],'347.5 mm');
+ assert.match(r.readout(),/1237\.5 × 2137\.5 × 347\.5 mm/);assert.deepEqual(r.snapshot(),before);
+ type(r,'width','399');assert(r.action('apply').disabled);assert.match(r.find(n=>Object.hasOwn(n.dataset,'addExactFeedback')).textContent,/400 to 8000/);
+ type(r,'width','1237.5','Escape');assert(!r.action('apply').disabled);
+ r.action('apply').click();const mesh=r.manager.objects.at(-1).mesh;
+ assert.deepEqual(mesh.vertices.map(v=>v.toArray()),makePrimitive('frame',{width:1.2375,height:2.1375,depth:.3475,thickness:.1275}).vertices.map(v=>v.toArray()));
+ r.undo();assert.deepEqual(r.snapshot(),before);
+});
+test('centimetres retain frame thickness clamp and arc/step counts, percentages stay dimensionless',()=>{
+ const r=addObjectRuntime({unit:'cm'});r.open('Frame');
+ type(r,'thickness','50');type(r,'width','40');
+ assert.equal(slider(r,'thickness').max,'0.18');assert.equal(editor(r,'thickness').value,'18');
+ r.action('cancel').click();r.open('Arch');
+ type(r,'span','200');type(r,'legs','0');type(r,'segments','14');
+ assert.equal(slider(r,'span').value,'2');assert.equal(slider(r,'segments').value,'14');
+ r.action('cancel').click();r.open('Stairs');
+ type(r,'run','230');type(r,'steps','7');assert.equal(slider(r,'run').value,'2.3');assert.equal(editor(r,'steps').value,'7');
+ r.action('cancel').click();r.open('Wedge');
+ type(r,'landing','25');assert.equal(slider(r,'landing').value,'25');
+ r.action('cancel').click();r.open('Cube');
+ type(r,'size-x','137.5');assert.equal(slider(r,'size-x').value,'137.5');assert.match(r.readout(),/137\.5 × 100 × 100 cm/);
+});

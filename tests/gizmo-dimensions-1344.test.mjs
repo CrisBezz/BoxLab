@@ -1,3 +1,4 @@
+import {sceneLength,lengthUnitLabel} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,7 +28,7 @@ test('actual exact owners resize one world dimension, protect invalid/unchanged 
  const mesh=EditableMesh.cube(2),before=mesh.clone(),history=new History(),controls={};
  const input={value:'2-2',setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];}};
  const o={id:4,kind:'editable'};let mode='object',local=null,multi=false,hidden=false;
- const probe=vm.createContext({THREE,parseTransformExpression,measureBaseSelection,factorForAxisSize,
+ const probe=vm.createContext({THREE,parseTransformExpression,sceneLength,lengthUnitLabel,measureBaseSelection,factorForAxisSize,
  state:()=>({mesh}),mode:()=>mode,currentMode:()=>mode,componentVertexIndices:()=>mesh.vertices.map((_,i)=>i),
  multiObjectTransformActive:()=>multi,selected:()=>[],tool:()=>'scale',explicitAxis:()=>null,directFaceToolActive:()=>false,
  render(){},status:{},valueInput:{value:''},lastSpec:{tool:'scale',constraint:'x'},floatInput:input,floatTitle:()=>'Scale X',

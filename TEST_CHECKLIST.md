@@ -25,6 +25,9 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1470 — matching UV charts practice: UV → Surface islands · 3D → pick source → Clone UVs. Pencil select corresponding directed corners on left/right patch. Wrong orientation refused; preview, Original, Cancel, explicitly Apply shared overlap, exact other chart/model and Undo.
+- [ ] .1470 — Retopo practice: Pin visible junction, Move, adjust radius then Pencil drag another connected vertex. Cyan weight preview; pinned and disconnected vertices remain fixed; finger orbit, Cancel, Undo/Redo, Save/Open.
+- [ ] .1470 — metric architecture practice: Gizmo dimension/precision panel units model/mm/cm/m. Move exact physical distance, Set size, inspect actual dimensions; rotate/scale unchanged; Add+ frame width/height/depth/thickness in chosen units, type exact, preview/Apply/Cancel. Grid labels show physical spacing; save/open preserves units without geometry rescale.
 - [ ] .1469 — UV → Surface islands · 3D → select island → Relax: strength, live on-model checker, stretch metric, Original, Apply/Cancel, Undo. Try Re-unwrap marked local island, compare seams, Cancel/Apply, untouched neighboring chart.
 - [ ] .1469 — Retopo Pin: Pencil tap one visible vertex (amber); with Smooth/Relax on interior and rim the pin stays fixed; Mirror X displays reflected pin, tap to unpin or Clear pins. Topology change/Undo/Done clear session pins.
 - [ ] .1469 — Painted native model with complete UVs: enable Mirror or SubD, inspect live paint, Modifiers → Bake (Mirror sharing confirmation; Cancel retains original). Layered colour and supported scalar maps should remain; Save/Open, GLB/NOM, Undo/Redo. Imported texture/multi-resource and unsupported paint remain protected.

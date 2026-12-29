@@ -124,14 +124,46 @@ export function nearestRetopoVertex(mesh,camera,rect,x,y,hit,radius=16,surface=n
   return best?.index??null;
 }
 
+// Geodesic distances follow authored polygon edges, never render diagonals
+// or the spatially close points of a disconnected patch. Visibility is a
+// traversal barrier; pins may anchor a connected region but never move.
+export function retopoMoveWeights(mesh,seed,radius,{visible=()=>true,locked=()=>false,max=24}={}){
+  if(!mesh.vertices[seed]||!Number.isFinite(radius)||radius<=0||mesh.faces.length>20000||mesh.vertices.length>24000)
+    return {reason:'Choose a smaller patch'};
+  if(locked(seed)||!visible(seed))return {reason:'Start on an unpinned visible vertex'};
+  const adjacency=new Map();
+  const add=(a,b)=>{if(!adjacency.has(a))adjacency.set(a,new Set());adjacency.get(a).add(b);};
+  for(const f of mesh.faces)for(let j=0;j<f.length;j++){const a=f[j],b=f[(j+1)%f.length];add(a,b);add(b,a);}
+  if(!adjacency.has(seed))return {reason:'Start on a triangle or quad patch'};
+  const distances=new Map([[seed,0]]),done=new Set(),queue=[[seed,0]],weights=new Map();
+  while(queue.length){
+    queue.sort((a,b)=>b[1]-a[1]||b[0]-a[0]);const [i,d]=queue.pop();
+    if(done.has(i)||d>=radius)continue;
+    done.add(i);
+    if(done.size>152)return {reason:'Reduce the Move radius'};
+    if(!visible(i))continue;
+    if(!locked(i)){
+      if(weights.size>=max)return {reason:'Reduce the Move radius'};
+      const t=d/radius;weights.set(i,1-t*t*(3-2*t));
+    }
+    for(const j of adjacency.get(i)||[]){
+      if(done.has(j))continue;
+      const next=d+mesh.vertices[i].distanceTo(mesh.vertices[j]);
+      if(next<radius&&next<(distances.get(j)??Infinity)){distances.set(j,next);queue.push([j,next]);}
+    }
+  }
+  return {weights};
+}
+
 // A private candidate per pointer update. The caller owns geometry and Undo.
 // Keep rays bounded on iPad and validate only the touched face neighbourhood.
-export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect){
+export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect,{weights=null,accept=null,sameShell=false}={}){
   const ids=[...new Set(indices)];
   if(!rect.width||!rect.height||!ids.length||ids.length>24||mesh.faces.length>20000||mesh.vertices.length>24000)
     return {reason:'Choose a smaller patch'};
   const triangles=source.faces.reduce((n,f)=>n+Math.max(0,f.length-2),0);
   if(!triangles||ids.length*triangles>240000)return {reason:'Reference or selection is too large for live surface Move'};
+  if(weights&&ids.some(i=>!Number.isFinite(weights.get(i))||weights.get(i)<=0||weights.get(i)>1))return {reason:'Invalid Move weights'};
   const selected=new Set(ids),radius=new Map(ids.map(i=>[i,Infinity])),faces=[];
   function turns(face,point){
     return face.map((i,j)=>{
@@ -163,7 +195,8 @@ export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect){
     if(!hit||hit.point.distanceTo(original)>Math.max(.00001,hit.distance*.00001)){
       surface.dispose();return {reason:'Start with the selected points on the visible reference'};
     }
-    initial.push({i,original,x,y,hit,last:hit,step:radius.get(i)});
+    if(sameShell&&initial.length&&initial[0].hit.shell!==hit.shell){surface.dispose();return {reason:'Choose points on one reference shell'};}
+    initial.push({i,original,x,y,hit,last:hit,step:radius.get(i),weight:weights?.get(i)??1});
   }
   return {
     dispose:()=>surface.dispose(),
@@ -175,10 +208,11 @@ export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect){
       }
       const next=[],positions=new Map();
       for(const v of initial){
-        const x=v.x+dx,y=v.y+dy;
+        const x=v.x+dx*v.weight,y=v.y+dy*v.weight;
         if(x<area.left||x>area.left+area.width||y<area.top||y>area.top+area.height)return null;
         const h=surface.hit(view,area,x,y);
         if(!h||h.shell!==v.hit.shell||h.normal.dot(v.last.normal)<.5||h.point.distanceTo(v.last.point)>v.step)return null;
+        if(accept&&!accept(v.original,h.point))return null;
         next.push(h);positions.set(v.i,h.point);
       }
       const at=i=>positions.get(i)||point(i);

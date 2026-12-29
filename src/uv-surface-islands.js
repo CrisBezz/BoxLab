@@ -67,24 +67,26 @@ function seamPositions(mesh,payload,report){
  return out;
 }
 function formatOp(op){return op.kind==='move'?('Move '+op.u.toFixed(3)+', '+op.v.toFixed(3)):op.kind==='scale'?('Scale '+op.factor.toFixed(2)+'×'):('Rotate '+op.degrees.toFixed(1)+'°');}
-export function installUVSurfaceIslands({details,launch,getContext,commit,previewRefinement=()=>({reason:"Re-unwrap unavailable."}),relaxUV=()=>({reason:"Relax not available."}),notice=()=>{}}){
+export function installUVSurfaceIslands({details,launch,getContext,commit,cloneUV=()=>({reason:"Clone unavailable."}),previewRefinement=()=>({reason:"Re-unwrap unavailable."}),relaxUV=()=>({reason:"Relax not available."}),notice=()=>{}}){
  const group=document.createElement('section');group.className='uv-menu-group';group.dataset.uvSurfaceIslands='true';group.hidden=true;
- group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax">Relax UV island</button><button type="button" data-island="refine">Re-unwrap</button></div><div data-island="refine-panel" hidden><div data-island="refine-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="refine-original" aria-pressed="false">Original</button><button type="button" data-island="refine-cancel">Cancel</button><button type="button" data-island="refine-apply">Apply</button></div></div><div data-island="relax-panel" hidden><label>Relax strength <input type="range" data-island="relax-strength" aria-label="Relax strength" min="0" max="100" value="50" style="width:100%;min-height:36px"></label><div data-island="relax-feedback" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="relax-original" aria-pressed="false">Original</button><button type="button" data-island="relax-cancel">Cancel</button><button type="button" data-island="relax-apply">Apply</button></div></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
+ group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax">Relax UV island</button><button type="button" data-island="refine">Re-unwrap</button></div><button type="button" data-island="clone">Clone UVs</button><div data-island="clone-panel" hidden><div data-island="clone-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clone-original" aria-pressed="false">Original</button><button type="button" data-island="clone-cancel">Cancel</button></div><button type="button" data-island="clone-apply">Apply shared / overlapping UVs</button></div><div data-island="refine-panel" hidden><div data-island="refine-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="refine-original" aria-pressed="false">Original</button><button type="button" data-island="refine-cancel">Cancel</button><button type="button" data-island="refine-apply">Apply</button></div></div><div data-island="relax-panel" hidden><label>Relax strength <input type="range" data-island="relax-strength" aria-label="Relax strength" min="0" max="100" value="50" style="width:100%;min-height:36px"></label><div data-island="relax-feedback" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="relax-original" aria-pressed="false">Original</button><button type="button" data-island="relax-cancel">Cancel</button><button type="button" data-island="relax-apply">Apply</button></div></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
  details.prepend(group);
- const style=document.createElement('style');style.textContent='#meshHealthUVDetails.uv-surface-islands-open > :not([data-uv-surface-islands]):not(summary){display:none!important} #meshHealthUVDetails [data-uv-surface-islands][hidden]{display:none!important} #meshHealthUVDetails [data-island="relax-panel"][hidden], #meshHealthUVDetails [data-island="refine-panel"][hidden]{display:none!important} #meshHealthUVDetails [data-uv-surface-islands] button[aria-pressed=true]{background:#335d80;border-color:#72bfff;color:white}';document.head.append(style);
+ const style=document.createElement('style');style.textContent='#meshHealthUVDetails.uv-surface-islands-open > :not([data-uv-surface-islands]):not(summary){display:none!important} #meshHealthUVDetails [data-uv-surface-islands][hidden]{display:none!important} #meshHealthUVDetails [data-island="relax-panel"][hidden], #meshHealthUVDetails [data-island="refine-panel"][hidden], #meshHealthUVDetails [data-island="clone-panel"][hidden]{display:none!important} #meshHealthUVDetails [data-uv-surface-islands].uv-clone-open > :not(strong):not([data-island="clone-panel"]){display:none!important} #meshHealthUVDetails [data-uv-surface-islands] button[aria-pressed=true]{background:#335d80;border-color:#72bfff;color:white}';document.head.append(style);
  const status=group.querySelector('[data-island="status"]'),tools=[...group.querySelectorAll('[data-island="select"],[data-island="move"],[data-island="scale"],[data-island="rotate"]')],clear=group.querySelector('[data-island="clear"]');
  const control=id=>group.querySelector('[data-island="'+id+'"]'),relaxButton=control('relax'),relaxPanel=control('relax-panel'),relaxStrength=control('relax-strength'),relaxFeedback=control('relax-feedback'),relaxOriginal=control('relax-original'),relaxApply=control('relax-apply');
  const refineButton=control('refine'),refinePanel=control('refine-panel'),refineStatus=control('refine-status'),refineOriginal=control('refine-original'),refineApply=control('refine-apply');
- let relax=null,refinement=null;
+ const cloneButton=control('clone'),clonePanel=control('clone-panel'),cloneStatus=control('clone-status'),cloneOriginal=control('clone-original'),cloneApply=control('clone-apply');
+ let relax=null,refinement=null,clone=null,anchorMarkers=[];
+
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
  let ctx=null,report=null,overlay=null,lines=null,sourceBody=null,baseUV=null,selectedFace=null,mode='select',stroke=null,scheduled=false;
  const active=()=>!!ctx;
  const selected=()=>selectedFace===null?null:report?.faceIslands[selectedFace]??null;
  function message(extra=''){
   const id=selected(),blocked=ctx?surfaceIslandEditBlock(ctx.object,ctx.mesh,report):'';
-  status.textContent=(id===null?'Pencil: tap a visible UV island.':`Island ${id+1} of ${report.islandCount} · ${refinement?'Review a local unwrap.':relax?'Preview checker redistribution.':mode==='select'?'Choose Move, Scale, Rotate or Relax.':mode==='move'?'Drag on selected island to slide its checker grid.':mode==='scale'?'Drag up/down to change UV scale.':'Drag left/right to rotate UVs.'}`)+(blocked?' '+blocked:'')+(extra?' '+extra:'');
+  status.textContent=(id===null?'Pencil: tap a visible UV island.':`Island ${id+1} of ${report.islandCount} · ${clone?'Clone matching charts.':refinement?'Review a local unwrap.':relax?'Preview checker redistribution.':mode==='select'?'Choose a UV edit or local refinement.':mode==='move'?'Drag on selected island to slide its checker grid.':mode==='scale'?'Drag up/down to change UV scale.':'Drag left/right to rotate UVs.'}`)+(blocked?' '+blocked:'')+(extra?' '+extra:'');
   for(const b of tools){b.disabled=b.dataset.island!=='select'&&(id===null||!!blocked);b.setAttribute('aria-pressed',String(b.dataset.island===mode));}
-  clear.disabled=id===null||!!relax||!!refinement;relaxButton.disabled=refineButton.disabled=id===null||!!blocked||!!relax||!!refinement;for(const b of tools)if(relax||refinement)b.disabled=true;
+  clear.disabled=id===null||!!relax||!!refinement||!!clone;relaxButton.disabled=refineButton.disabled=cloneButton.disabled=id===null||!!blocked||!!relax||!!refinement||!!clone;for(const b of tools)if(relax||refinement||clone)b.disabled=true;
  }
  function restoreGrid(){if(overlay&&baseUV){const uv=overlay.geometry.getAttribute('uv');uv.array.set(baseUV);uv.needsUpdate=true;}}
  function finishRelax(){relax=null;relaxPanel.hidden=true;relaxOriginal.setAttribute('aria-pressed','false');restoreGrid();}
@@ -119,8 +121,52 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,previe
   refinement.job.cancel();refinement=null;refinePanel.hidden=true;refineOriginal.setAttribute('aria-pressed','false');
   restoreGrid();if(ctx&&report)setSeams(ctx.payload,report);
  }
+ function clearAnchors(){
+  for(const marker of anchorMarkers){marker.removeFromParent();marker.geometry.dispose();marker.material.dispose();}anchorMarkers=[];
+ }
+ function markAnchor(anchor,color){
+  const f=ctx.mesh.faces[anchor.face],a=ctx.mesh.vertices[f[anchor.corner]],b=ctx.mesh.vertices[f[(anchor.corner+1)%f.length]],mid=a.clone().lerp(b,.55);
+  const point=new THREE.BufferGeometry().setFromPoints([a]),edge=new THREE.BufferGeometry().setFromPoints([a,mid]);
+  for(const marker of [new THREE.Points(point,new THREE.PointsMaterial({color,size:13,sizeAttenuation:false,depthWrite:false,depthTest:false})),new THREE.Line(edge,new THREE.LineBasicMaterial({color,depthWrite:false,depthTest:false}))]){
+   marker.name='BoxLab UV clone anchor';marker.renderOrder=30;marker.matrixAutoUpdate=false;marker.matrix.copy(overlay.matrixWorld);marker.raycast=()=>{};ctx.scene.add(marker);anchorMarkers.push(marker);
+  }
+ }
+ function finishClone(){
+  if(!clone)return;
+  clearAnchors();clone=null;clonePanel.hidden=true;group.classList.remove("uv-clone-open");cloneOriginal.setAttribute('aria-pressed','false');restoreGrid();
+  if(overlay&&report)colourSurfaceIslands(overlay.geometry,report,selected());
+ }
+ function drawClone(){
+  if(!clone?.result||!overlay)return;
+  const a=overlay.geometry.getAttribute('uv');a.array.set(clone.original?baseUV:clone.grid);a.needsUpdate=true;
+ }
+ function clonePick(face,e){
+  const f=ctx.mesh.faces[face],rect=ctx.canvas.getBoundingClientRect();
+  let best=null,dist=28,second=Infinity;
+  f.forEach((vi,j)=>{
+   const p=ctx.mesh.vertices[vi].clone().applyMatrix4(overlay.matrixWorld).project(ctx.camera);
+   const d=Math.hypot(e.clientX-(rect.left+(p.x+1)*rect.width/2),e.clientY-(rect.top+(1-p.y)*rect.height/2));
+   if(d<dist){second=dist;dist=d;best=j;}else second=Math.min(second,d);
+  });
+  if(best===null||second-dist<3){cloneStatus.textContent='Tap just inside one clear face corner (zoom for precision).';return;}
+  const anchor={face,corner:best};
+  if(!clone.source){
+   if(report.faceIslands[face]!==selected()){cloneStatus.textContent='Tap a corner of the selected source island.';return;}
+   clone.source=anchor;markAnchor(anchor,0x57deff);
+   cloneStatus.textContent='Source cyan dot/line follows face winding. Tap the corresponding corner of a different target island.';return;
+  }
+  if(clone.result)return;
+  if(report.faceIslands[face]===selected()){cloneStatus.textContent='Choose a different target island.';return;}
+  const anchors={source:clone.source,target:anchor},result=cloneUV(anchors,clone.context);
+  if(!result.ok){cloneStatus.textContent=result.reason||'Charts do not match.';return;}
+  const grid=surfaceRelaxGrid(overlay.geometry,ctx.mesh,result.uvCorners);
+  if(!grid){cloneStatus.textContent='Could not verify preview corner mapping.';return;}
+  Object.assign(clone,{anchors,result,grid,sourceState:JSON.stringify([ctx.mesh.vertices,ctx.mesh.faces,ctx.mesh.faceGroups,ctx.payload])});markAnchor(anchor,0xf7a348);
+  cloneStatus.textContent=`Matched ${result.targetFaces.length} face(s). Target now previews the exact source UV region. Apply intentionally overlaps the two islands.`;
+  cloneOriginal.disabled=cloneApply.disabled=false;drawClone();
+ }
  function detach(){
-  finishRefine();finishRelax();
+  finishClone();finishRefine();finishRelax();
   if(overlay){overlay.removeFromParent();overlay.geometry.dispose();overlay.material.dispose();overlay=null;}
   if(lines){lines.removeFromParent();lines.geometry.dispose();lines.material.dispose();lines=null;}
   sourceBody=null;baseUV=null;
@@ -181,7 +227,7 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,previe
   if(!active()||e.target!==ctx.canvas)return;
   if(e.pointerType==='touch'){restoreStroke();message();return;}if(!e.isPrimary||!['pen','mouse'].includes(e.pointerType)||e.button!==0)return;
   const face=pick(e);if(face===null)return;
-  consume(e);if(relax||refinement)return;const prior=selected();selectedFace=face;colourSurfaceIslands(overlay.geometry,report,selected());
+  consume(e);if(clone){clonePick(face,e);return;}if(relax||refinement)return;const prior=selected();selectedFace=face;colourSurfaceIslands(overlay.geometry,report,selected());
   if(prior!==selected()||mode==='select'||surfaceIslandEditBlock(ctx.object,ctx.mesh,report)){mode='select';message();return;}
   const ids=report.faceIslands.flatMap((id,fi)=>id===selected()?[fi]:[]),centre=importedUVIslandCentre(ctx.object.glbPassthrough.uvCorners,ids);if(!centre)return;
   const rect=ctx.canvas.getBoundingClientRect();stroke={id:e.pointerId,x:e.clientX,y:e.clientY,face,selection:selected(),centre,size:Math.min(rect.width,rect.height),kind:mode,canvas:ctx.canvas,controls:ctx.controls,enabled:ctx.controls?.enabled,moved:false,payload:ctx.payload};
@@ -245,6 +291,22 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,previe
   const result=r.result.apply();
   if(result?.ok&&result.changed){const next=getContext(),body=next&&visibleBody(next);if(!next||!body){close();return;}if(rebuild(next,body))message('UV island re-unwrapped · Undo to restore.');}
   else{finishRefine();message(result?.reason||'No UV change.');}
+ });
+ cloneButton.addEventListener('click',()=>{
+  if(!active()||cloneButton.disabled)return;
+  restoreStroke();clone={context:ctx,source:null,original:false};clonePanel.hidden=false;group.classList.add("uv-clone-open");cloneOriginal.disabled=cloneApply.disabled=true;
+  cloneStatus.textContent='Tap one corner of the selected source island. Choose a corresponding target corner next; the following edge fixes winding.';message();
+ });
+ cloneOriginal.addEventListener('click',()=>{if(!clone?.result)return;clone.original=!clone.original;cloneOriginal.setAttribute('aria-pressed',String(clone.original));drawClone();});
+ control('clone-cancel').addEventListener('click',()=>{finishClone();message('Clone cancelled.');});
+ cloneApply.addEventListener('click',()=>{
+  if(!clone?.result||cloneApply.disabled)return;
+  const now=getContext(),r=clone;
+  if(!now||now.object!==r.context.object||now.mesh!==r.context.mesh||now.payload!==r.context.payload){close();return;}
+  if(r.sourceState!==JSON.stringify([now.mesh.vertices,now.mesh.faces,now.mesh.faceGroups,now.payload])){finishClone();message('Chart changed; pick the anchors again.');return;}
+  const result=cloneUV(r.anchors,r.context,true);
+  if(result?.ok&&result.changed){const next=getContext(),body=next&&visibleBody(next);if(!next||!body){close();return;}selectedFace=r.anchors.target.face;if(rebuild(next,body))message('Shared UVs applied · Undo to restore.');}
+  else{finishClone();message(result?.reason||'No UV change.');}
  });
  for(const b of tools)b.addEventListener('click',()=>{restoreStroke();mode=b.dataset.island;message();});
  clear.addEventListener('click',()=>{restoreStroke();selectedFace=null;mode='select';colourSurfaceIslands(overlay.geometry,report,null);message();});

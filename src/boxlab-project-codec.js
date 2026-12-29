@@ -1,3 +1,4 @@
+import {validateProjectUnit} from './project-units.js?v=0.36.18.1470';
 import {createProjectOpacityPool,decodeProjectOpacityPool} from './project-opacity-resources.js?v=0.36.18.1075';
 import {createProjectMetalnessPool,decodeProjectMetalnessPool} from './project-metalness-resources.js?v=0.36.18.1075';
 import {createProjectRoughnessPool,decodeProjectRoughnessPool} from './project-roughness-resources.js?v=0.36.18.1075';
@@ -46,7 +47,7 @@ export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
  });
  const colourVersion=paint.pooled?5:paint.images?4:paint.layered?3:paint.resources.length?2:1;
  const quickSelections=checkedQuickSelections(snapshot.quickSelections,snapshot.objects);
- const scene={...(roughness.resources.length?{roughnessPaintPool:roughness.resources,colourPaintVersion:colourVersion}:{}),...(paint.pooled?{colourPaintBytePool:paint.bytePool}:{}),...(pool?.images.length?{glbImagePool:pool.images}:{}),...(paint.resources.length?{colourPaintPool:paint.resources}:{}),format:'boxlab',version:roughness.resources.length?6:colourVersion,activeId:snapshot.activeId,selected:[...(snapshot.selected||[])],multi:!!snapshot.multi,groups:plain(snapshot.groups),...(quickSelections?.length?{quickSelections}:{}),objects};
+ const scene={...(roughness.resources.length?{roughnessPaintPool:roughness.resources,colourPaintVersion:colourVersion}:{}),...(paint.pooled?{colourPaintBytePool:paint.bytePool}:{}),...(pool?.images.length?{glbImagePool:pool.images}:{}),...(paint.resources.length?{colourPaintPool:paint.resources}:{}),format:'boxlab',version:roughness.resources.length?6:colourVersion,activeId:snapshot.activeId,selected:[...(snapshot.selected||[])],multi:!!snapshot.multi,groups:plain(snapshot.groups),...(quickSelections?.length?{quickSelections}:{}),...(Object.hasOwn(snapshot,'lengthUnit')?{lengthUnit:validateProjectUnit(snapshot.lengthUnit)}:{}),objects};
  const base=metalness.resources.length?{...scene,version:7,paintProjectVersion:scene.version,metalnessPaintPool:metalness.resources}:scene;
  return opacity.resources.length?{...base,version:8,opacityBaseVersion:base.version,opacityPaintPool:opacity.resources}:base;
 }
@@ -79,7 +80,7 @@ export function decodeBoxlabScene(data,makeMesh){
  });
  paint.finish();roughness.finish();metalness.finish();opacity.finish();
  const quickSelections=checkedQuickSelections(data.quickSelections,objects);
- const result={activeId:data.activeId,selected:[...(data.selected||[])],multi:!!data.multi,groups:plain(data.groups),...(quickSelections?.length?{quickSelections}:{}),objects};
+ const result={activeId:data.activeId,selected:[...(data.selected||[])],multi:!!data.multi,groups:plain(data.groups),...(quickSelections?.length?{quickSelections}:{}),...(Object.hasOwn(data,'lengthUnit')?{lengthUnit:validateProjectUnit(data.lengthUnit)}:{}),objects};
  // Open's exact roundtrip validation must retain legacy inline resource encoding.
  Object.defineProperty(result,'__boxlabInlineGLB',{value:pool===null});return result;
 }

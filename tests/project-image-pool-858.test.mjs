@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ test('858 invalid image pool bytes and references reject before mesh constructio
 });
 test('858 actual Open accepts legacy inline and new pooled files, while corrupt pool references leave the scene untouched',async()=>{
  const source=fs.readFileSync(new URL('../src/object-management.js',import.meta.url),'utf8'),open=source.slice(source.indexOf('async function openBasicProject('),source.indexOf('\nfunction installProjectAudit('));
- for(const pooled of [false,true]){let confirms=0,replaces=0;const c={encodeBoxlabScene,decodeBoxlabScene,EditableMesh,window:{confirm:()=>{confirms++;return true;}},manager:()=>({replaceBasicProjectScene:()=>{replaces++;return true;}}),restoreGroupMetadata(){},updateUI(){}};vm.createContext(c);vm.runInContext(open,c);const data=encodeBoxlabScene(scene(),{poolImages:pooled}),out={},file=d=>({name:'Images.boxlab',size:10000,text:async()=>JSON.stringify(d)});await c.openBasicProject(file(data),out);assert.match(out.textContent,/Opened/);assert.equal(confirms,1);assert.equal(replaces,1);
+ for(const pooled of [false,true]){let confirms=0,replaces=0;const c={encodeBoxlabScene,decodeBoxlabScene,EditableMesh,window:{confirm:()=>{confirms++;return true;}},manager:()=>({replaceBasicProjectScene:()=>{replaces++;return true;}}),restoreGroupMetadata(){},updateUI(){}};vm.createContext(c);Object.assign(c,{projectUnit,setProjectUnit});vm.runInContext(open,c);const data=encodeBoxlabScene(scene(),{poolImages:pooled}),out={},file=d=>({name:'Images.boxlab',size:10000,text:async()=>JSON.stringify(d)});await c.openBasicProject(file(data),out);assert.match(out.textContent,/Opened/);assert.equal(confirms,1);assert.equal(replaces,1);
   if(pooled){data.objects[0].glbResource.payload.images[0].data.imagePoolIndex=99;await c.openBasicProject(file(data),out);assert.match(out.textContent,/Open refused/);assert.equal(confirms,1);assert.equal(replaces,1);}
  }
 });

@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -57,7 +58,7 @@ const openSource=management.slice(management.indexOf('async function openBasicPr
 function openFixture(confirm=true){
  const nameInput={value:"Previous project"};
  const calls=[];const c={document:{querySelector:()=>nameInput},encodeBoxlabScene,decodeBoxlabScene,EditableMesh,window:{confirm:()=>{calls.push('confirm');return confirm;}},manager:()=>({replaceBasicProjectScene:()=>{calls.push('replace');return true;}}),restoreGroupMetadata:()=>calls.push('groups'),updateUI:()=>calls.push('ui')};
- vm.createContext(c);vm.runInContext(openSource,c);return {c,calls,nameInput};
+ vm.createContext(c);Object.assign(c,{projectUnit,setProjectUnit});vm.runInContext(openSource,c);return {c,calls,nameInput};
 }
 function project(){return encodeBoxlabScene({activeId:40,selected:[40],groups:{names:[],collapsed:[]},objects:[{id:40,name:'Cube',settings:{mirror:{},subd:false,subdLevel:1,cage:true},mesh:EditableMesh.cube(2)}]});}
 const file=data=>({name:'Scene.BOXLAB',size:100,text:async()=>JSON.stringify(data)});
@@ -144,7 +145,7 @@ test('832 actual Save validates linked scene before requesting download',()=>{
  for(const valid of [false,true]){
   const c={captureScene:()=>scene,manager:()=>({objects:scene.objects,saveActive(){},validateBasicProjectLinks:()=>valid}),encodeBoxlabScene,decodeBoxlabScene,EditableMesh,Blob,projectFileName:()=> 'Linked.boxlab',setTimeout(){},
    URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},document:{createElement:()=>({click(){files.push(this.download);},remove(){}}),body:{appendChild(){}}}};
-  vm.createContext(c);vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('async function openBasicProject(')),c);
+  vm.createContext(c);Object.assign(c,{projectUnit,setProjectUnit});vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('async function openBasicProject(')),c);
   const button={},out={};c.exportBasicProject(button,out);assert.equal(button.disabled,false);assert.match(out.textContent,valid?/download requested/:/Save refused/);
  }
  assert.deepEqual(files,['Linked.boxlab']);

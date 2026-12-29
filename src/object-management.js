@@ -1,5 +1,6 @@
+import {projectUnit,setProjectUnit} from './project-units.js?v=0.36.18.1470';
 import {gizmoIcons} from './gizmo-corner-controls.js?v=0.36.18.1317';
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1340';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1470';
 import {EditableMesh} from './mesh.js';
 import {installProjectRecovery} from './project-recovery.js?v=0.36.18.1462';
 const list=document.querySelector('#outlinerList');
@@ -272,6 +273,7 @@ function captureValidatedProject(){
   if(scene.objects.some(o=>o.sourceId)&&!manager()?.validateBasicProjectLinks?.(scene.objects))
    throw Error('Linked instance data failed validation');
   scene.quickSelections=globalThis.__boxlabSelectionSetPolish?.exportQuick?.()||[];
+  if(projectUnit()!=='model')scene.lengthUnit=projectUnit();
   const data=encodeBoxlabScene(scene);
   const text=JSON.stringify(data);
   const restored=decodeBoxlabScene(JSON.parse(text),(v,f,c,g)=>new EditableMesh(v,f,c,g));
@@ -331,6 +333,8 @@ function applyProjectSnapshot(incoming,name){
   const managerApi=manager();
   if(!managerApi?.replaceBasicProjectScene?.(incoming.objects,incoming.activeId))
    throw Error('Scene replacement was refused; current scene unchanged');
+  setProjectUnit(incoming.lengthUnit??'model');
+  globalThis.__boxlabTotalGizmo?.resetTransient?.({hideFloat:true});
   globalThis.__boxlabSelectionSetPolish?.importQuick?.(incoming.quickSelections||[]);
   restoreGroupMetadata(incoming,incoming.objects);
   multiEnabled=!!incoming.multi;
@@ -352,7 +356,8 @@ function installProjectAudit(){
   const report=auditProjectSnapshot(),n=report.counts;
   if(report.ok){
    try{
-    const encoded=encodeBoxlabScene(captureScene());
+    const scene=captureScene();if(projectUnit()!=='model')scene.lengthUnit=projectUnit();
+    const encoded=encodeBoxlabScene(scene);
     const recovered=decodeBoxlabScene(JSON.parse(JSON.stringify(encoded)),(v,f,c,g)=>new EditableMesh(v,f,c,g));
     const again=encodeBoxlabScene(recovered);
     if(JSON.stringify(encoded)!==JSON.stringify(again))throw Error('Round-trip mismatch');

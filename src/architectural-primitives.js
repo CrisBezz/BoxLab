@@ -1,6 +1,6 @@
 import {EditableMesh} from './mesh.js';
 
-const dim=(id,label,value,min=.4,max=8,step=.05)=>({id,label:label+' (units)',value,min,max,step});
+const dim=(id,label,value,min=.4,max=8,step=.05)=>({id,label:label+' (units)',value,min,max,step,length:true});
 const count=(id,label,value,min,max,step=1)=>({id,label,value,min,max,step});
 export const architectureControls=Object.freeze({
  wedge:[dim('width','Width',1.2),dim('run','Run',2.4),dim('rise','Rise',1),count('landing','Upper landing (%)',20,0,60,5)],

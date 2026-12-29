@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -46,7 +47,7 @@ test('899 actual scene Undo/Redo and both ordinary duplicate owners share commit
 });
 test('899 original Save/Open downloads v2, restores colour bytes, and refuses corrupt incoming paint without changing scene/history',async()=>{
  const r=runtime();let blob;r.c.Blob=Blob;r.c.URL={createObjectURL:b=>{blob=b;return 'blob:test';},revokeObjectURL(){}};r.c.document.createElement=()=>({click(){},remove(){}});r.c.document.body={appendChild(){}};r.c.window={confirm:()=>true};r.c.projectFileName=()=> 'Paint.boxlab';r.c.encodeBoxlabScene=encodeBoxlabScene;r.c.decodeBoxlabScene=decodeBoxlabScene;r.c.manager=()=>r.manager;
- vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('function installProjectAudit(')),r.c);
+ Object.assign(r.c,{projectUnit,setProjectUnit});vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('function installProjectAudit(')),r.c);
  const out={},button={};r.c.exportBasicProject(button,out);assert.match(out.textContent,/download requested/);assert.equal(button.disabled,false);const text=await blob.text();assert.equal(JSON.parse(text).version,2);
  r.c.soloId=null;r.c.nextSourceId=1;vm.runInContext(multi.slice(multi.indexOf('function projectLinkedSources('),multi.indexOf('function newLinkedSource(')),r.c);
  await r.c.openBasicProject({name:'Paint.boxlab',size:blob.size,text:async()=>text},out);assert.match(out.textContent,/Opened/);assert.equal(r.c.sceneObjects.find(o=>o.id===3).colourPaint.pixels[0],43);

@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit,sceneLength,displayLength,lengthUnitLabel} from './project-units.js?v=0.36.18.1470';
 import {measureBaseSelection,factorForAxisSize} from './gizmo-dimensions.js?v=0.36.18.1344';
 import {parseTransformExpression} from './transform-expression.js?v=0.36.18.1343';
 import {bindRadialMove} from './radial-move.js?v=0.36.18.1134';
@@ -801,6 +802,11 @@ floatPalette.innerHTML=`
   <button type="button" class="tfi-apply">Apply</button>
   <div class="tfi-measure" hidden aria-label="Base mesh dimensions"></div>
   <button type="button" class="tfi-size" hidden aria-pressed="false">Set size</button>
+  <label class="tfi-units">Project length units
+   <select aria-label="Project length unit" title="Display and exact Gizmo and architectural Add+ lengths. 1 scene unit = 1 metre. No mesh rescaling.">
+    <option value="model">Model units</option><option value="mm">Millimetres (mm)</option><option value="cm">Centimetres (cm)</option><option value="m">Metres (m)</option>
+   </select>
+  </label>
 `;
 viewportWrap?.append(floatPalette);
 const floatLabel=floatPalette.querySelector('.tfi-label');
@@ -808,6 +814,7 @@ const floatInput=floatPalette.querySelector('.tfi-input');
 const floatApply=floatPalette.querySelector('.tfi-apply');
 const floatMeasure=floatPalette.querySelector('.tfi-measure');
 const floatSize=floatPalette.querySelector('.tfi-size');
+const floatUnits=floatPalette.querySelector('.tfi-units select');
 let sizeMode=false,sizeObjectId=null,measurementOnly=false;
 let floatHideTimer=null;
 
@@ -818,7 +825,7 @@ function floatTitle(spec){
   return `${tool} ${constraint}`.trim();
 }
 function floatPlaceholder(spec){
-  return spec?.tool==='rotate'?'Degrees':spec?.tool==='scale'?'Factor':'Distance';
+  return spec?.tool==='rotate'?'Degrees':spec?.tool==='scale'?'Factor':projectUnit()==='model'?'Distance':`Distance (${lengthUnitLabel()})`;
 }
 function canMeasure(){
   const object=globalThis.__boxlabObjectManager?.activeObject?.();
@@ -840,14 +847,14 @@ function sizeTarget(spec,measure){
   const span=measure?.spans?.['xyz'.indexOf(axis)];
   return Number.isFinite(span)&&span>1e-9?{id:o.id,axis}:null;
 }
-function measureNumber(v){return String(Number(v.toPrecision(6)));}
+function measureNumber(v){const n=displayLength(v);return n===null?'Out of range':String(Number(n.toPrecision(6)));}
 function updateFloatMeasure(spec){
   const measure=baseMeasure();
   floatMeasure.hidden=!measure;
   if(measure){
     const [x,y,z]=measure.spans.map(measureNumber),mode=currentMode();
     const extra=measure.length!==null?' · '+(mode==='edge'?'Edge':'Distance')+' '+measureNumber(measure.length):'';
-    floatMeasure.textContent=`Base · X ${x}  Y ${y}  Z ${z}${extra}`;
+    floatMeasure.textContent=`Base · X ${x}  Y ${y}  Z ${z}${extra} · ${lengthUnitLabel()}`;
   }
   const target=sizeTarget(spec,measure);
   floatSize.hidden=!target;
@@ -862,7 +869,8 @@ function showMeasureOnly(){
   if(floatMeasure.hidden)return;
   measurementOnly=true;
   sizeMode=false;
-  floatLabel.textContent='Measure (model units)';
+  floatLabel.textContent=`Measure (${lengthUnitLabel()})`;
+  floatUnits.value=projectUnit();
   floatInput.hidden=true;
   floatApply.textContent='Done';
   floatPalette.dataset.measureOnly='true';
@@ -879,6 +887,7 @@ function showFloatInput(spec,{focus=false}={}){
   delete floatPalette.dataset.measureOnly;
   floatSize.setAttribute('aria-pressed','false');
   floatLabel.textContent=floatTitle(spec);
+  floatUnits.value=projectUnit();
   floatInput.placeholder=floatPlaceholder(spec);
   updateFloatMeasure(spec);
   floatInput.value='';
@@ -902,10 +911,11 @@ function commitFloatInput(){
     return;
   }
   floatInput.removeAttribute('aria-invalid');
-  let resolved=value;
+  let resolved=sizeMode||lastSpec.tool==='move'?sceneLength(value):value;
+  if(resolved===null){floatInput.setAttribute('aria-invalid','true');if(status)status.textContent='Length is outside the supported numeric range.';return;}
   if(sizeMode){
     const measure=baseMeasure(),target=sizeTarget(lastSpec,measure);
-    resolved=target&&target.id===sizeObjectId?factorForAxisSize(measure,target.axis,value):null;
+    resolved=target&&target.id===sizeObjectId?factorForAxisSize(measure,target.axis,resolved):null;
     if(resolved===null){
       floatInput.setAttribute('aria-invalid','true');
       if(status)status.textContent='Set size needs a positive target and a nonzero world axis on one unmodified object.';
@@ -921,7 +931,7 @@ function commitFloatInput(){
   if(ok){
     const legacy=document.querySelector('#transformValue');
     if(legacy)legacy.value='';
-    if(status)status.textContent=sizeMode?`Size ${lastSpec.constraint.toUpperCase()} • ${value} model units`:`${floatTitle(lastSpec)} exact • ${value}${lastSpec.tool==='rotate'?'°':lastSpec.tool==='scale'?'×':''}`;
+    if(status)status.textContent=sizeMode?`Size ${lastSpec.constraint.toUpperCase()} • ${value} ${lengthUnitLabel()}`:`${floatTitle(lastSpec)} exact • ${value}${lastSpec.tool==='rotate'?'°':lastSpec.tool==='scale'?'×':` ${lengthUnitLabel()}`}`;
     hideFloatInput();
   }else{
     floatInput.select?.();
@@ -937,9 +947,20 @@ floatSize.addEventListener('click',event=>{
   sizeMode=!sizeMode;
   floatSize.setAttribute('aria-pressed',String(sizeMode));
   floatLabel.textContent=sizeMode?'Size '+lastSpec.constraint.toUpperCase():floatTitle(lastSpec);
-  floatInput.placeholder=sizeMode?'Model units':floatPlaceholder(lastSpec);
+  floatInput.placeholder=sizeMode?(projectUnit()==='model'?'Model units':lengthUnitLabel()):floatPlaceholder(lastSpec);
   floatInput.value='';
   floatInput.removeAttribute('aria-invalid');
+});
+floatUnits.addEventListener('change',()=>{
+  // Do not reinterpret a partially typed value after changing its units.
+  setProjectUnit(floatUnits.value);
+  globalThis.__boxlabProjectRecovery?.noteChange?.();
+  floatInput.value='';
+  floatInput.removeAttribute('aria-invalid');
+  if(measurementOnly)floatLabel.textContent=`Measure (${lengthUnitLabel()})`;
+  if(!measurementOnly)floatInput.placeholder=sizeMode?(projectUnit()==='model'?'Model units':lengthUnitLabel()):floatPlaceholder(lastSpec);
+  updateFloatMeasure(measurementOnly?null:lastSpec);
+  if(status)status.textContent=`Project lengths: ${lengthUnitLabel()} · geometry unchanged. Physical units use 1 scene unit = 1 metre.`;
 });
 floatInput?.addEventListener('click',event=>{event.stopPropagation();focusFloatInput();});
 floatInput?.addEventListener('input',()=>floatInput.removeAttribute('aria-invalid'));
@@ -1100,6 +1121,8 @@ style.textContent=`
 #transformFloatInput[data-measure-only] .tfi-apply{grid-column:3}
 #transformFloatInput .tfi-input[hidden]{display:none}
 #transformFloatInput .tfi-measure{grid-column:1/-1;font-size:11px;line-height:1.3;color:#bbc8d8;white-space:normal;pointer-events:none}
+#transformFloatInput .tfi-units{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:#bbc8d8}
+#transformFloatInput .tfi-units select{min-height:34px;max-width:132px;border:1px solid rgba(255,255,255,.2);border-radius:6px;color:inherit;background:#202833;font-size:11px;touch-action:manipulation}
 #transformFloatInput .tfi-size{grid-column:1/-1;min-height:36px;margin:0;padding:3px 7px;font-size:11px;border-radius:6px;touch-action:manipulation}
 #transformFloatInput .tfi-size[aria-pressed="true"]{background:#dceafa;color:#102035}
 #transformFloatInput .tfi-measure[hidden],#transformFloatInput .tfi-size[hidden]{display:none}

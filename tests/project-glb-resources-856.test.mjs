@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,7 +17,7 @@ function runtime(confirm=true,fail=false){
  vm.createContext(c);const method=source.slice(source.indexOf('    replaceBasicProjectScene('),source.indexOf('\n    addMesh(',source.indexOf('    replaceBasicProjectScene('))).trim().replace(/,$/,'');
  const copy=source.slice(source.indexOf('function cloneLooseValue('),source.indexOf('\nfunction captureSettings(')),links=source.slice(source.indexOf('function projectLinkedSources('),source.indexOf('function newLinkedSource('));
  vm.runInContext(copy+links+'\nconst api={'+method+'};globalThis.replace=api.replaceBasicProjectScene;',c);c.manager=()=>({objects:c.objects,saveActive(){},validateBasicProjectLinks:()=>true,replaceBasicProjectScene:c.replace});
- vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('\nfunction installProjectAudit(')),c);
+ Object.assign(c,{projectUnit,setProjectUnit});vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('\nfunction installProjectAudit(')),c);
  return {c,h,live,old,get blob(){return blob;}};
 }
 test('856 codec preserves opaque imported payload and exact binary bytes through JSON; plain v1 remains byte-compatible',()=>{

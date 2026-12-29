@@ -119,6 +119,46 @@ try{
  assert.match(await dimensions.textContent(),/Edge [0-9]/);
  await palette.getByRole('button',{name:'Done'}).tap();
  console.log('Total Gizmo dimensions: base spans and two-vertex distance, exact world-axis Set size, invalid target and one Undo passed');
+
+ // R6.1 physical length display is a project preference, not geometry or history.
+ await page.locator('#selectionModes [data-mode="object"]').tap();
+ await page.waitForFunction(()=>{const hub=document.querySelector('#totalGizmo');return __boxlabSelectionBridge.mode()==='object'&&!hub.hidden&&hub.dataset.mode==='object'&&hub.dataset.hubState==='transform';});
+ await invoke('.tg-handle.tg-axis.tg-x','tap');
+ const units=palette.getByRole('combobox',{name:'Project length unit'});
+ const modelBefore=await snapshot();
+ await units.selectOption('mm');assert.deepEqual(await snapshot(),modelBefore);
+ assert.equal(await field.getAttribute('placeholder'),'Distance (mm)');
+ assert.match(await dimensions.textContent(),/· mm$/);
+ await field.fill('125/2');await field.press('Enter');await field.waitFor({state:'hidden'});
+ near((await snapshot()).xyz,modelBefore.xyz.map(([x,y,z])=>[x+.0625,y,z]));
+ assert.equal((await snapshot()).undo,modelBefore.undo+1);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snapshot(),modelBefore);
+ await invoke('.tg-handle.tg-scale-node.tg-x','tap');
+ assert.equal(await units.inputValue(),'mm','Undo must not reset units');
+ await units.selectOption('cm');await size.tap();
+ const beforePhysicalSize=await snapshot();await field.fill('300');await field.press('Enter');await field.waitFor({state:'hidden'});
+ assert(Math.abs(spans((await snapshot()).xyz)[0]-3)<1e-8);
+ assert.equal((await snapshot()).undo,beforePhysicalSize.undo+1);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snapshot(),beforePhysicalSize);
+ await invoke('.tg-handle.tg-scale-node.tg-x','tap');
+ await units.selectOption('m');assert.equal(await field.getAttribute('placeholder'),'Factor');
+ const beforeFactor=await snapshot();await field.fill('2');await field.press('Enter');await field.waitFor({state:'hidden'});
+ assert(Math.abs(spans((await snapshot()).xyz)[0]-2*spans(beforeFactor.xyz)[0])<1e-8);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snapshot(),beforeFactor);
+ await invoke('.tg-handle.tg-arc.tg-z','pen');assert.equal(await field.getAttribute('placeholder'),'Degrees');
+ await field.press('Escape');
+ const menu=async()=>{if(!await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
+ const closeMenu=async()=>{if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
+ await menu();const [saved]=await Promise.all([page.waitForEvent('download'),page.locator('#projectSaveBasicBtn').tap()]);
+ const text=await fs.readFile(await saved.path(),'utf8'),data=JSON.parse(text);assert.equal(data.lengthUnit,'m');
+ await closeMenu();await invoke('.tg-handle.tg-axis.tg-x','tap');await units.selectOption('cm');await field.press('Escape');
+ page.on('dialog',d=>d.accept());await menu();
+ await page.locator('#projectOpenBasicInput').setInputFiles({name:'Metric.boxlab',mimeType:'application/octet-stream',buffer:Buffer.from(text)});
+ await page.waitForFunction(()=>document.querySelector('#projectAuditResult')?.textContent.startsWith('Opened .boxlab'));
+ await closeMenu();await page.waitForFunction(()=>{const hub=document.querySelector('#totalGizmo');return __boxlabSelectionBridge.mode()==='object'&&!hub.hidden&&hub.dataset.mode==='object';});await invoke('.tg-handle.tg-axis.tg-x','tap');
+ assert.equal(await units.inputValue(),'m');assert.equal(await field.getAttribute('placeholder'),'Distance (m)');near((await snapshot()).xyz,beforeFactor.xyz);
+ await field.press('Escape');
+ console.log('R6.1 actual browser mm/cm/m exact lengths, Set size, dimension display, factor/degrees, Undo and project reopen PASS');
  assert.deepEqual(errors,[]);
  console.log('Total Gizmo exact calculations: stationary Touch/Pencil and unchanged drags, object/component exact values, Cancel, and one Undo passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -169,6 +169,12 @@ jobs:
         run: node scripts/retopo-pins-headless.mjs
       - name: Test exact native painted Mirror and SubD Bake
         run: node scripts/painted-modifier-uv-bake-headless-r5.mjs
+      - name: Test direct UV Clone with explicit oriented chart correspondence
+        run: node scripts/uv-surface-clone-headless.mjs
+      - name: Test connected Retopo Pencil Move with pin and shell guards
+        run: node scripts/retopo-connected-move-headless.mjs
+      - name: Test physical Add architecture lengths and project unit grid readout
+        run: node scripts/add-physical-units-headless.mjs
       - name: Test Sweep finish taper and sections through Pencil and touch
         run: node scripts/sweep-finish-headless-1347.mjs
       - name: Test Add primitives gallery through touch and Pencil

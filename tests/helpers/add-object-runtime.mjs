@@ -1,3 +1,4 @@
+import {sceneLength,displayLength,lengthUnitLabel} from '../../src/project-units.js';
 import {createNativeUVCandidate} from '../../src/imported-uv-edit.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -9,7 +10,7 @@ const source=fs.readFileSync(new URL('../../src/primitive-ui.js',import.meta.url
 const font=JSON.parse(fs.readFileSync(new URL('../../src/fonts/helvetiker_regular.typeface.json',import.meta.url),'utf8'));
 // Actual Add controller, factory, font and Object history. DOM/layout/picking and
 // manager are controlled doubles; no whole-app browser/touch claim.
-export function addObjectRuntime({deferred=false,fontOK=true}={}){
+export function addObjectRuntime({deferred=false,fontOK=true,unit='model'}={}){
  const scene=booleanSceneRuntime(),c=scene.c,events=[],draws=[];
  function element(tag='div'){
   const e={tagName:tag.toUpperCase(),children:[],dataset:{},style:{},listeners:new Map(),attributes:{},disabled:false,value:'',textContent:'',
@@ -24,7 +25,7 @@ export function addObjectRuntime({deferred=false,fontOK=true}={}){
  const body=element(),wrap=element(),add=element('button'),status=element();body.append(wrap,add,status);
  const doc=element(),win=element();doc.body=body;doc.createElement=element;doc.querySelector=s=>({'#viewportWrap':wrap,'#outlinerAddBtn':add,'#selectionStatus':status}[s]||null);
  let resolve;const pending=new Promise(r=>resolve=r),response={ok:fontOK,json:async()=>font};
- Object.assign(c,{document:doc,window:win,createNativeUVCandidate,makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit,makeTextObject,fitAddObjectToUnitCube,scaleAddObject,
+ Object.assign(c,{projectUnit:()=>unit,sceneLength,displayLength,lengthUnitLabel,document:doc,window:win,createNativeUVCandidate,makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit,makeTextObject,fitAddObjectToUnitCube,scaleAddObject,
   placeToolSessionPanel:p=>{p.style.left='50%';p.style.top='12px';},
   fetch:()=>deferred?pending:Promise.resolve(response),Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type){this.type=type;}},
   __boxlabObjectSelection:{single(id){c.selectedIds=new Set([id]);}}

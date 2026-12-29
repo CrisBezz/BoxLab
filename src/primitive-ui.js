@@ -1,6 +1,7 @@
+import {projectUnit,sceneLength,displayLength,lengthUnitLabel} from './project-units.js?v=0.36.18.1470';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1339';
 import './curve-profile-ui.js?v=0.36.18.1389';
-import { makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit } from './primitive-factory.js?v=0.36.18.1356';
+import { makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit } from './primitive-factory.js?v=0.36.18.1470';
 import { makeTextObject } from './text-object-core.js?v=0.36.18.771';
 import { placeToolSessionPanel } from './tool-session-panel-position.js?v=0.36.18.732';
 import { createAddObjectPreview,createAddShapeCard } from './add-object-preview.js?v=0.36.18.1355';
@@ -17,12 +18,21 @@ function panel(title){closeMenu();const p=node('div');p.className='boxlab-primit
 function button(parent,text,fn){const b=node('button',text);b.type='button';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});parent.append(b);return b;}
 function showSettings(type,gallery){
  const dimensions=Object.hasOwn(architectureControls,type)?architectureControls[type]:null;
+ // Freeze the unit context while this private preview is open. Sliders and the
+ // primitive factory continue to use their original canonical scene lengths.
+ const unit=projectUnit(),physical=unit!=='model';
+ const shownLength=value=>physical?String(Number(displayLength(Number(value),unit).toFixed(4))):String(value);
  const text=type==='text',spec=text?{x:4,y:1,minX:1,minY:1,xLabel:'X · Curve detail',yLabel:'Y · Depth bands'}:primitiveDensity[type],p=panel('Add '+label(type));
  const body=node('div');body.style.display='grid';body.style.gap='8px';p.append(body);const inputs={},editors=new Map(),errors=new Map();let fieldHost=body;
  p.dataset.addParams='true';
  button(p,'‹ Back to shapes',()=>buildMenu(gallery)).dataset.addAction='back';
  function syncExact(name){
-  const entry=editors.get(name);if(entry&&!errors.has(name))entry.input.value=inputs[name].value;
+  const entry=editors.get(name);
+  if(entry){
+   const value=entry.length?shownLength(inputs[name].value):inputs[name].value;
+   if(!errors.has(name))entry.input.value=value;
+   if(entry.length&&physical)inputs[name].setAttribute('aria-valuetext',value+' '+unit);
+  }
  }
  function exactError(name,message=''){
   const entry=editors.get(name);
@@ -30,7 +40,7 @@ function showSettings(type,gallery){
   entry.input.setAttribute('aria-invalid',String(!!message));
   feedback.textContent=errors.values().next().value??'';
  }
- function field(name,title,kind,value,min,max,{step=1,whole=false}={}){
+ function field(name,title,kind,value,min,max,{step=1,whole=false,length=false}={}){
   const ranged=kind==='range',row=node(ranged?'div':'label'),caption=node('span',title),input=node('input');
   input.type=kind;input.dataset.addSetting=name;input.setAttribute('aria-label',title);
   if(min!==undefined)input.min=String(min);if(max!==undefined)input.max=String(max);
@@ -43,15 +53,15 @@ function showSettings(type,gallery){
   exact.autocomplete='off';exact.spellcheck=false;exact.maxLength=12;exact.dataset.addExact=name;
   exact.setAttribute('aria-label',title+' exact value');exact.title='Tap to type an exact value';
   Object.assign(exact.style,{width:'68px',padding:'4px',boxSizing:'border-box',textAlign:'right',fontSize:'16px',minHeight:'32px'});
-  row.append(exact);editors.set(name,{input:exact,step});syncExact(name);
+  row.append(exact);editors.set(name,{input:exact,step,length});syncExact(name);
   function settle(){
    if(menu!==p)return false;
-   const raw=exact.value.trim().replace(',','.'),n=Number(raw),lo=Number(input.min),hi=Number(input.max);
+   const raw=exact.value.trim().replace(',','.'),typed=Number(raw),n=length&&physical?sceneLength(typed,unit):typed,lo=Number(input.min),hi=Number(input.max);
    const number=/^(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/.test(raw);
    const aligned=!whole||(Number.isInteger(n)&&(n-lo)%step===0);
-   if(!number||n<lo||n>hi||!aligned){
+   if(!number||n===null||n<lo||n>hi||!aligned){
     const rule=whole?(step===1?'a whole number':'an even number'):'a number (up to 4 decimal places)';
-    exactError(name,`${title}: enter ${rule} from ${lo} to ${hi}.`);
+    exactError(name,`${title}: enter ${rule} from ${length?shownLength(lo):lo} to ${length?shownLength(hi):hi}.`);
     apply.disabled=true;return false;
    }
    if(String(n)===input.value&&!errors.has(name)){syncExact(name);return true;}
@@ -94,8 +104,9 @@ function showSettings(type,gallery){
   Object.assign(form.style,{display:'grid',gap:'6px',flex:'1 1 240px',minWidth:'0',alignContent:'start'});
   Object.assign(previewHost.style,{display:'grid',gap:'5px',flex:'1 1 240px',minWidth:'0'});
   pair.append(form,previewHost);body.append(pair);fieldHost=form;
-  for(const {id,label,value,min,max,step} of dimensions){
-   const input=field(id,label,'range',value,min,max,{step,whole:id==='steps'||id==='segments'});
+  for(const {id,label,value,min,max,step,length} of dimensions){
+   const title=length&&physical?label.replace('(units)',`(${unit})`):label;
+   const input=field(id,title,'range',value,min,max,{step,whole:id==='steps'||id==='segments',length});
    Object.assign(input.parentElement.style,{gridTemplateColumns:'minmax(82px,1fr) minmax(55px,1.5fr) auto'});
    input.style.width='100%';
   }
@@ -124,7 +135,7 @@ function showSettings(type,gallery){
   }
  }
  preview=createAddObjectPreview(previewHost,{controls:true});
- p.append(node('small',dimensions?'Dimensions are the final mesh size.':text?'Fits within 1 × 1 × 1 · proportions preserved':'Starts at unit size · proportions scale the live preview'));
+ p.append(node('small',dimensions?(physical?`Final mesh dimensions in ${lengthUnitLabel(unit)} · 1 scene unit = 1 metre.`:'Dimensions are the final mesh size.'):text?'Fits within 1 × 1 × 1 · proportions preserved':'Starts at unit size · proportions scale the live preview'));
  const count=node('small');count.setAttribute('role','status');
  const feedback=node('small');feedback.dataset.addExactFeedback='';feedback.setAttribute('aria-live','polite');feedback.style.color='#ffd493';
  p.append(count,feedback);
@@ -158,7 +169,7 @@ function showSettings(type,gallery){
   if(text)return '';
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(const v of mesh.vertices)['x','y','z'].forEach((k,i)=>{lo[i]=Math.min(lo[i],v[k]);hi[i]=Math.max(hi[i],v[k]);});
-  return ' · '+hi.map((x,i)=>Number((x-lo[i]).toFixed(dimensions?4:3))).join(' × ')+' units';
+  return ' · '+hi.map((x,i)=>{const span=x-lo[i];return physical?shownLength(span):Number(span.toFixed(dimensions?4:3));}).join(' × ')+' '+(physical?unit:'units');
  }
  function update(){try{const mesh=reshape(build());preview?.setMesh(mesh);count.textContent=`${mesh.faces.length} faces · ${mesh.vertices.length} vertices`+sizeLabel(mesh);apply.disabled=errors.size>0;}catch(e){preview?.setMesh(null);count.textContent=e.message;apply.disabled=true;}}
  document.querySelector('#viewportWrap').append(p);placeToolSessionPanel(p);update();

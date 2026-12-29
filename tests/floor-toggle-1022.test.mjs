@@ -1,11 +1,13 @@
+import {displayLength,lengthUnitLabel} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from 'three';
-import {fitViewportGrid} from '../src/viewport-grid.js';
+import {fitViewportGrid,viewportGridIntervals} from '../src/viewport-grid.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 function fixture(ready=true){
+ let unit='model';
  const scene=new THREE.Scene();scene.background=new THREE.Color();
  const rig=new THREE.Group();rig.name='BoxLab Studio Realtime';scene.add(rig);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(),new THREE.MeshStandardMaterial());floor.userData.boxlabStudioFloor=true;rig.add(floor);
@@ -14,10 +16,10 @@ function fixture(ready=true){
  const events=new Map(),frames=[],timers=[],button={dataset:{},attributes:{},listeners:[],setAttribute(k,v){this.attributes[k]=v;},addEventListener(type,fn){this.listeners.push(fn);}};
  let studio=true;
  const document={querySelector:q=>q==='#floorToggleBtn'?button:q==='#viewportRenderLooks button[data-render="studio"].active'&&studio?{}:null,addEventListener:(type,fn)=>{const list=events.get(type)||[];list.push(fn);events.set(type,list);},createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})})};
- const ctx={fitViewportGrid,THREE,document,__boxlabBridgeState:ready?{scene}:null,window:{addEventListener:document.addEventListener},requestAnimationFrame:fn=>frames.push(fn),setTimeout:fn=>timers.push(fn)};
- vm.createContext(ctx);vm.runInContext(read('src/ground-polish.js').replace(/^import[^\n]+\n/,''),ctx);
+ const ctx={projectUnit:()=>unit,displayLength,lengthUnitLabel,viewportGridIntervals,fitViewportGrid,THREE,document,__boxlabBridgeState:ready?{scene}:null,window:{addEventListener:document.addEventListener},requestAnimationFrame:fn=>frames.push(fn),setTimeout:fn=>timers.push(fn)};
+ vm.createContext(ctx);vm.runInContext(read('src/ground-polish.js').replace(/^import[^\n]+\n/gm,''),ctx);
  const api=ctx.__boxlabGroundPolish;
- return{ctx,scene,rig,floor,grid,axes,body,button,api,frames,timers,mode(next){studio=next==='studio';rig.visible=studio;for(const fn of events.get('boxlab-render-mode-change')||[])fn({detail:{mode:next}});while(frames.length)frames.shift()();},clean(enabled){ctx.__boxlabCleanView={enabled};for(const fn of events.get('boxlab-clean-view-change')||[])fn({detail:{enabled}});while(frames.length)frames.shift()();},polish(){vm.runInContext('(function(){'+read('src/studio-polish.js').replace(/^import[^\n]+\n/,'')+'})();',ctx);ctx.__boxlabStudioPolish.apply();},contact(){return rig.getObjectByName('BoxLab Studio Contact Shadow');}};
+ return{changeUnit(next){unit=next;for(const fn of events.get('boxlab-project-unit-change')||[])fn({});},ctx,scene,rig,floor,grid,axes,body,button,api,frames,timers,mode(next){studio=next==='studio';rig.visible=studio;for(const fn of events.get('boxlab-render-mode-change')||[])fn({detail:{mode:next}});while(frames.length)frames.shift()();},clean(enabled){ctx.__boxlabCleanView={enabled};for(const fn of events.get('boxlab-clean-view-change')||[])fn({detail:{enabled}});while(frames.length)frames.shift()();},polish(){vm.runInContext('(function(){'+read('src/studio-polish.js').replace(/^import[^\n]+\n/,'')+'})();',ctx);ctx.__boxlabStudioPolish.apply();},contact(){return rig.getObjectByName('BoxLab Studio Contact Shadow');}};
 }
 test('1022 actual button cycles plane/grid/off/plane, with matching icon, no extra listener or scene/history mutation',()=>{
  const f=fixture(),before=f.body.matrix.toArray(),originalCount=f.scene.children.length;
@@ -59,4 +61,13 @@ test('1179 grid faces all six orthographic views and restores the original 3D gr
  }
  camera.isOrthographicCamera=false;controls.dispatchEvent({type:'change'});assert(f.grid.position.equals(f.floor.getWorldPosition(new THREE.Vector3())));assert(f.grid.quaternion.equals(new THREE.Quaternion()));assert(f.grid.visible);assert(!f.floor.visible);
  f.api.setGround('plane');assert(f.floor.visible);assert(!f.grid.visible);f.api.setGround('off');assert(!f.floor.visible);assert(!f.grid.visible);
+});
+
+test('R6.1 physical grid label follows the existing unchanged grid geometry',()=>{
+ const f=fixture();f.api.setGround('grid');const geometry=f.grid.geometry,positions=geometry.getAttribute('position').array.slice();
+ assert.match(f.button.title,/minor 0.1 model units · major 1 model units/);
+ for(const [unit,minor,major] of [['mm',100,1000],['cm',10,100],['m',.1,1]]){
+  f.changeUnit(unit);assert(f.button.title.includes(`minor ${minor} ${unit} · major ${major} ${unit}`));assert.equal(f.grid.geometry,geometry);
+  assert.deepEqual(geometry.getAttribute('position').array,positions);
+ }
 });

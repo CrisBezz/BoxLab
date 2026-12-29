@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ function startRuntime(){
  // complete original owner. No replacement geometry or UV generator in this fixture.
  const a=source.indexOf('function initialize()'),b=source.indexOf('  installRenderObserver();',a);
  vm.runInContext(source.slice(a,b)+'return true;}',c);assert(c.initialize());
- vm.runInContext(source.slice(source.indexOf('function resetAll()'),source.indexOf('function setPointer(')),c);
+ Object.assign(c,{projectUnit,setProjectUnit});vm.runInContext(source.slice(source.indexOf('function resetAll()'),source.indexOf('function setPointer(')),c);
  return {c,h,live};
 }
 test('939 startup and Reset use original unit cube with complete six-island UVs and no added history',()=>{

@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import * as THREE from 'three';
 import {EditableMesh} from '../src/mesh.js';import {captureColourResource} from '../src/paint-resource.js';
 import {captureLayeredColourResource,capturePaintResource} from '../src/paint-layer-resource.js';
@@ -41,7 +42,7 @@ test('904 original scene checkpoints, single/Multi Duplicate and UndoRedo preser
 });
 test('904 original Save/Open downloads editable v3 and corrupt-layer or renderer failure keeps current scene/history',async()=>{
  const r=runtime();let blob;r.c.Blob=Blob;r.c.URL={createObjectURL:b=>{blob=b;return 'blob:test';},revokeObjectURL(){}};r.c.document.createElement=()=>({click(){},remove(){}});r.c.document.body={appendChild(){}};r.c.window={confirm:()=>true};r.c.projectFileName=()=> 'Layered.boxlab';r.c.encodeBoxlabScene=encodeBoxlabScene;r.c.decodeBoxlabScene=decodeBoxlabScene;r.c.manager=()=>r.manager;
- vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('function installProjectAudit(')),r.c);
+ Object.assign(r.c,{projectUnit,setProjectUnit});vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('function installProjectAudit(')),r.c);
  const out={};r.c.exportBasicProject({},out);assert.match(out.textContent,/download requested/);const text=await blob.text();assert.equal(JSON.parse(text).version,3);const resource=r.manager.objects.find(o=>o.id===3).colourPaint;await r.c.openBasicProject({name:'Layered.boxlab',size:blob.size,text:async()=>text},out);assert.match(out.textContent,/Opened/);assert.deepEqual(r.manager.objects.find(o=>o.id===3).colourPaint,resource);
  const before=r.c.sceneObjects;r.h.push(r.c.__boxlabBridgeState.mesh);const tokens=[...r.h.undoStack],bad=JSON.parse(text);bad.colourPaintPool[0].layers.layers[0].mask.data.data='bad';await r.c.openBasicProject({name:'Bad.boxlab',size:100,text:async()=>JSON.stringify(bad)},out);assert.match(out.textContent,/Open refused/);assert.equal(r.c.sceneObjects,before);assert.deepEqual(r.h.undoStack,tokens);
  const incoming=decodeBoxlabScene(JSON.parse(text),make),kept=r.manager.objects.find(o=>o.id===3).colourPaint;r.c.forceRender=()=>{throw Error('render setup failed');};assert.equal(r.manager.replaceBasicProjectScene(incoming.objects,incoming.activeId),false);assert.equal(r.c.sceneObjects,before);assert.equal(r.manager.objects.find(o=>o.id===3).colourPaint,kept);assert.deepEqual(r.h.undoStack,tokens);

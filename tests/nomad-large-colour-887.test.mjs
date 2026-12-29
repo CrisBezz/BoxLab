@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -41,7 +42,7 @@ test('887 selected UV/project repeat and ACTUAL File NOMAD download retain the l
 });
 test('887 large pooled .boxlab resources reopen through ACTUAL Open without regex stack overflow; strict padding/alphabet/canonical-byte checks remain',async()=>{
  const a=fixture(),b={...a,id:2,name:'Shared large colour'},file=encodeBoxlabScene({activeId:1,selected:[1],objects:[{...a,kind:'editable'},{...b,kind:'editable'}]}),encoded=JSON.stringify(file),factory=(...args)=>new EditableMesh(...args);assert(Buffer.byteLength(encoded)<32*MB);const loaded=decodeBoxlabScene(JSON.parse(encoded),factory);assert.equal(hash(loaded.objects[0].glbPassthrough.images[0].data),hash(a.glbPassthrough.images[0].data));assert.equal(loaded.objects[0].glbPassthrough.images[0].data,loaded.objects[1].glbPassthrough.images[0].data);
- let replaces=0;const text=fs.readFileSync(new URL('../src/object-management.js',import.meta.url),'utf8'),c={encodeBoxlabScene,decodeBoxlabScene,EditableMesh,window:{confirm:()=>true},manager:()=>({replaceBasicProjectScene:()=>{replaces++;return true;}}),restoreGroupMetadata(){},updateUI(){}};vm.createContext(c);vm.runInContext(text.slice(text.indexOf('async function openBasicProject('),text.indexOf('\nfunction installProjectAudit(')),c);const status={};await c.openBasicProject({name:'Large.boxlab',size:Buffer.byteLength(encoded),text:async()=>encoded},status);assert.match(status.textContent,/Opened/);assert.equal(replaces,1);
+ let replaces=0;const text=fs.readFileSync(new URL('../src/object-management.js',import.meta.url),'utf8'),c={encodeBoxlabScene,decodeBoxlabScene,EditableMesh,window:{confirm:()=>true},manager:()=>({replaceBasicProjectScene:()=>{replaces++;return true;}}),restoreGroupMetadata(){},updateUI(){}};vm.createContext(c);Object.assign(c,{projectUnit,setProjectUnit});vm.runInContext(text.slice(text.indexOf('async function openBasicProject('),text.indexOf('\nfunction installProjectAudit(')),c);const status={};await c.openBasicProject({name:'Large.boxlab',size:Buffer.byteLength(encoded),text:async()=>encoded},status);assert.match(status.textContent,/Opened/);assert.equal(replaces,1);
  for(const [data,byteLength] of [['!!!!',3],['A===',1],['AA=A',2],['AB==',1],['AAB=',2],['AA\n=',1],['AA==',2],['AAA=',1]])assert.throws(()=>decodeProjectGLBImagePool([{encoding:'base64',data,byteLength}]),/Invalid GLB image/);
  for(const [data,byteLength] of [['',0],['AA==',1],['AQI=',2],['AQID',3]])assert.equal(decodeProjectGLBImagePool([{encoding:'base64',data,byteLength}])[0].length,byteLength);
 });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { EditableMesh } from './mesh.js';
-import { architectureControls,makeArchitecturalPrimitive } from './architectural-primitives.js?v=0.36.18.1356';
-export { architectureControls,archFrameThicknessLimit } from './architectural-primitives.js?v=0.36.18.1356';
+import { architectureControls,makeArchitecturalPrimitive } from './architectural-primitives.js?v=0.36.18.1470';
+export { architectureControls,archFrameThicknessLimit } from './architectural-primitives.js?v=0.36.18.1470';
 
 function ringVertices(vertices, y, radius, segments, phase = 0) {
   const ring = [];

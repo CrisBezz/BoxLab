@@ -1,3 +1,4 @@
+import {projectUnit,setProjectUnit} from '../src/project-units.js';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import * as THREE from 'three';
 import {captureColourResource} from '../src/paint-resource.js';
 import {capturePaintImageLayer} from '../src/paint-image-layer.js';
@@ -45,7 +46,7 @@ test('908 original single/Multi Duplicate and global history share image resourc
 });
 test('908 actual File Save/Open retains editable images and masks; corrupt source and renderer failure preserve committed scene/history',async()=>{
  const r=runtime();await attach(r);let blob;r.c.Blob=Blob;r.c.URL={createObjectURL:b=>{blob=b;return 'blob:test';},revokeObjectURL(){}};r.c.document.createElement=()=>({click(){},remove(){}});r.c.document.body={appendChild(){}};r.c.window={confirm:()=>true};r.c.projectFileName=()=> 'Images.boxlab';r.c.encodeBoxlabScene=encodeBoxlabScene;r.c.decodeBoxlabScene=decodeBoxlabScene;r.c.manager=()=>r.manager;
- vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('function installProjectAudit(')),r.c);const out={};r.c.exportBasicProject({},out);const text=await blob.text(),before=r.target().colourPaint;assert.equal(JSON.parse(text).version,4);await r.c.openBasicProject({name:'Images.boxlab',size:blob.size,text:async()=>text},out);assert.match(out.textContent,/Opened/);assert.deepEqual(r.target().colourPaint,before);
+ Object.assign(r.c,{projectUnit,setProjectUnit});vm.runInContext(management.slice(management.indexOf('function exportBasicProject('),management.indexOf('function installProjectAudit(')),r.c);const out={};r.c.exportBasicProject({},out);const text=await blob.text(),before=r.target().colourPaint;assert.equal(JSON.parse(text).version,4);await r.c.openBasicProject({name:'Images.boxlab',size:blob.size,text:async()=>text},out);assert.match(out.textContent,/Opened/);assert.deepEqual(r.target().colourPaint,before);
  const kept=r.c.sceneObjects;r.h.push(r.c.__boxlabBridgeState.mesh);const history=[...r.h.undoStack],bad=JSON.parse(text);bad.colourPaintPool[0].layers.layers[0].image.source.encoded.data='bad';await r.c.openBasicProject({name:'Bad.boxlab',size:100,text:async()=>JSON.stringify(bad)},out);assert.match(out.textContent,/Open refused/);assert.equal(r.c.sceneObjects,kept);assert.deepEqual(r.h.undoStack,history);
  const loaded=decodeBoxlabScene(JSON.parse(text),make);r.c.forceRender=()=>{throw Error('render fail');};assert.equal(r.manager.replaceBasicProjectScene(loaded.objects,loaded.activeId),false);assert.equal(r.c.sceneObjects,kept);assert.deepEqual(r.h.undoStack,history);
 });

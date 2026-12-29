@@ -1,3 +1,4 @@
+import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1262';
 import {planUVRelax} from './uv-relax.js?v=0.36.18.1345';
 import {planFacegroupSeams,unwrapFacegroupCharts} from './facegroup-uv-core.js?v=0.36.18.1000';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
@@ -319,6 +320,72 @@ export function relaxNativeUVIsland(object,mesh,signature,history,scope,settings
  if(next.state!=='ready'||next.faceIslands.some((id,i)=>id!==report.faceIslands[i]))return refuse('Relax would change UV island connectivity.');
  const result=commitNativeUV(object,mesh,signature,history,sample.uvCorners);
  return {...result,selectedFaces:plan.faces};
+}
+// Explicit oriented anchors remove the ambiguity of matching symmetric charts.
+// Traverse only UV-joined manifold half-edges and require a complete bijection
+// of polygon cycles and mesh vertices. No geometric nearest-neighbour guessing.
+export function cloneNativeUVIsland(object,mesh,signature,history,scope,{apply=false,share=false}={}){
+ const fail=reason=>({ok:false,reason}),error=nativeUVTargetError(object,mesh,signature);
+ if(error)return fail(error);
+ const payload=object.glbPassthrough;
+ if(payload!==scope?.payload||payload?.source!=='boxlab'||Object.keys(payload).some(k=>!['version','source','uvTopologySignature','uvCorners'].includes(k)))return fail('Choose current native UVs.');
+ if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||object.paint)return fail('Clone is for unpainted native UVs.');
+ const faces=mesh.faces,uvs=payload.uvCorners;
+ if(faces.length>512||faces.reduce((n,f)=>n+f.length,0)>2048)return fail('Clone supports up to 512 faces / 2048 corners.');
+ const report=inspectImportedUV(mesh,payload,signature,{includeEdgeOwners:true});
+ if(report.state!=='ready'||report.missingFaces||report.outsideCorners||report.nonManifoldEdges)return fail('Clone needs complete manifold UVs in tile 0–1.');
+ const overlap=measureUVOverlap(payload,report,{pairLimit:24000});
+ if(overlap?.state!=='ready'||overlap.faces)return fail('Clone needs an initially non-overlapping UV layout.');
+ const {source,target}=scope;
+ const valid=a=>Number.isInteger(a?.face)&&Number.isInteger(a?.corner)&&faces[a.face]?.length>a.corner&&a.corner>=0;
+ if(!valid(source)||!valid(target))return fail('Choose an explicit source and target corner.');
+ const sIsland=report.faceIslands[source.face],tIsland=report.faceIslands[target.face];
+ if(sIsland===tIsland)return fail('Choose a different target island.');
+ const sFaces=report.faceIslands.flatMap((id,i)=>id===sIsland?[i]:[]),tFaces=report.faceIslands.flatMap((id,i)=>id===tIsland?[i]:[]);
+ if(sFaces.length!==tFaces.length)return fail('Islands must have matching face counts.');
+ const members=new Set([...sFaces,...tFaces]);
+ for(const fi of members){
+  const poly=faces[fi],uv=uvs[fi];
+  if(poly.length<3||poly.length>4||new Set(poly).size!==poly.length)return fail('Clone supports triangle and quad charts.');
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),sign=Math.sign(cross(...uv.slice(0,3)));
+  if(!sign||uv.some((_,j)=>sign*cross(uv[j],uv[(j+1)%uv.length],uv[(j+2)%uv.length])<=1e-12||sign*cross(...[uv[j],uv[(j+1)%uv.length],uv[(j+2)%uv.length]].map(p=>p.map(Math.fround)))<=1e-12))return fail('Clone needs non-collapsed convex UV faces.');
+ }
+ const sv=new Set(sFaces.flatMap(fi=>faces[fi])),tv=new Set(tFaces.flatMap(fi=>faces[fi]));
+ if(sv.size!==tv.size||[...sv].some(v=>tv.has(v)))return fail('Choose distinct charts with matching vertex counts and no shared mesh vertices.');
+ const mod=(x,n)=>(x%n+n)%n,same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+ const adjacent=(fi,j)=>{
+  const f=faces[fi],a=f[j],b=f[(j+1)%f.length],uses=report.edgeOwners.get(a<b?a+':'+b:b+':'+a);
+  if(uses?.length!==2)return null;
+  const other=uses.find(u=>u.fi!==fi);
+  if(!other||other.a!==b||other.b!==a)return false;
+  return same(uvs[fi][j],uvs[other.fi][(other.i+1)%faces[other.fi].length])&&same(uvs[fi][(j+1)%f.length],uvs[other.fi][other.i])?other:null;
+ };
+ const forward=new Map(),backward=new Map(),vertexMap=new Map(),vertexBack=new Map(),pending=[[source.face,target.face,source.corner,target.corner]],corners=uvs.slice();
+ for(let q=0;q<pending.length;q++){
+  const [sf,tf,sc,tc]=pending[q],a=faces[sf],b=faces[tf];
+  if(report.faceIslands[sf]!==sIsland||report.faceIslands[tf]!==tIsland||a.length!==b.length)return fail('Chart polygon cycles do not match.');
+  const n=a.length,offset=mod(tc-sc,n);
+  if(forward.has(sf)){const prev=forward.get(sf);if(prev.tf!==tf||prev.offset!==offset)return fail('Inconsistent oriented face correspondence.');continue;}
+  if(backward.has(tf))return fail('Chart mapping is not one-to-one.');
+  forward.set(sf,{tf,offset});backward.set(tf,sf);
+  corners[tf]=new Array(n);
+  for(let j=0;j<n;j++){
+   const k=mod(j+offset,n),x=a[j],y=b[k];
+   if(vertexMap.has(x)&&vertexMap.get(x)!==y||vertexBack.has(y)&&vertexBack.get(y)!==x)return fail('Inconsistent chart vertex correspondence.');
+   vertexMap.set(x,y);vertexBack.set(y,x);corners[tf][k]=uvs[sf][j].slice();
+   const sa=adjacent(sf,j),ta=adjacent(tf,k);
+   if(sa===false||ta===false||!!sa!==!!ta)return fail('Chart seams or oriented edge adjacency differ.');
+   if(sa)pending.push([sa.fi,ta.fi,sa.i,ta.i]);
+  }
+ }
+ if(forward.size!==sFaces.length||backward.size!==tFaces.length||vertexMap.size!==sv.size)return fail('Could not prove the complete chart correspondence.');
+ const next=inspectImportedUV(mesh,{...payload,uvCorners:corners},signature);
+ if(next.state!=='ready'||next.faceIslands.some((id,i)=>id!==report.faceIslands[i]))return fail('Clone would join or split an existing chart.');
+ const shared=measureUVOverlap({...payload,uvCorners:corners},next,{pairLimit:24000});
+ if(shared?.state!=='ready'||shared.faces!==sFaces.length+tFaces.length)return fail('Could not verify only the selected chart overlap.');
+ if(!apply)return {ok:true,uvCorners:corners,sourceFaces:sFaces,targetFaces:tFaces};
+ if(!share)return fail('Confirm intentionally shared / overlapping UVs.');
+ return {...commitNativeUV(object,mesh,signature,history,corners),targetFaces:tFaces};
 }
 // Only createNativeUVCandidate can access this token. Scene projections still
 // require their original checkpoint; creation stages a private payload before Add.
