@@ -1,6 +1,6 @@
-import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1475';
+import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1476';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1473';
-import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource} from './uv-island-refine.js?v=0.36.18.1208';
+import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1476';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
 import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1474';
@@ -745,6 +745,32 @@ globalThis.__boxlabUVSurfaceIslands=installUVSurfaceIslands({
   const result=run(object,globalThis.__boxlabObjectHistory);
   if(result.ok&&result.changed){manager()?.saveActive?.();renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
   return result;
+ },
+ curvedStitch:(pair,context)=>{
+  const object=activeObject(),mesh=liveMesh(),payload=object?.glbPassthrough,owner=globalThis.__boxlabExportAs;
+  const current=()=>active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&activeObject()===object&&liveMesh()===mesh&&object.glbPassthrough===payload&&globalThis.__boxlabUVSurfaceIslands?.active;
+  const blocked=()=>surfaceIslandEditBlock(object,mesh,inspectImportedUV(mesh,payload,owner?.topologySignature))||autoUnwrapTargetError(object,mesh,owner?.topologySignature);
+  if(islandRefinementJob||!current()||context.object!==object||context.mesh!==mesh||context.payload!==payload)return {reason:'Choose the seam again.'};
+  const refusal=blocked();if(refusal)return {reason:refusal};
+  let job,valid=true;
+  try{
+   const marks=[...seamMarks(object,mesh).values()],marksKey=JSON.stringify(marks),fingerprint=autoUVFingerprint(mesh),original=JSON.stringify(payload);
+   const fresh=()=>valid&&current()&&!blocked()&&fingerprint===autoUVFingerprint(mesh)&&original===JSON.stringify(payload)&&marksKey===JSON.stringify([...seamMarks(object,mesh).values()]);
+   const stitch=prepareCurvedStitch(mesh,payload,pair,owner,marks);
+   stitch.plan.patch.packing={rotate:uvDetails.querySelector('[data-autouv="rotate"]')?.checked!==false};
+   job=startAutoUnwrapJob(stitch.plan.patch);islandRefinementJob=job;
+   const promise=job.promise.then(result=>{
+    if(islandRefinementJob!==job||!fresh())throw Error('Seam changed; preview it again.');
+    const fit=fitCurvedStitch(stitch,result);
+    return {...fit,apply:()=>{
+     if(!fresh())return {ok:false,reason:'Seam changed; preview it again.'};
+     const result=commitAutoUnwrapUV(object,mesh,owner.topologySignature,globalThis.__boxlabObjectHistory,fit.layout);
+     if(result.ok&&result.changed){valid=false;manager()?.saveActive?.();renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
+     return result;
+    }};
+   }).finally(()=>{if(islandRefinementJob===job)islandRefinementJob=null;});
+   return {promise,cancel(){valid=false;job.cancel();if(islandRefinementJob===job)islandRefinementJob=null;}};
+  }catch(error){return {reason:error.message};}
  },
  cloneUV:(anchors,context,apply=false)=>{
   const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;

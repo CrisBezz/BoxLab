@@ -1,4 +1,5 @@
 import {inspectImportedUV,importedUVIslandBounds} from './imported-uv-inspection.js?v=0.36.18.951';
+import {measureUVStretch} from './uv-stretch-metric.js?v=0.36.18.1346';
 import {prepareAutoUnwrapMesh,validateAutoUnwrapResult,validateMarkedUVSeams} from './auto-unwrap-core.js?v=0.36.18.1200';
 
 // Group labels are part of the legacy signature. Reuse corners only when
@@ -45,7 +46,7 @@ export function prepareFacegroupRefinement(mesh,payload,group,owner,markedEdges=
  return prepareRefinementFaces(mesh,payload,faces,owner,markedEdges);
 }
 
-function prepareRefinementFaces(mesh,payload,faces,owner,markedEdges){
+function prepareRefinementFaces(mesh,payload,faces,owner,markedEdges,guideTogether=false){
  const bounds=importedUVIslandBounds(payload.uvCorners,faces);
  if(!(bounds.maxU>bounds.minU&&bounds.maxV>bounds.minV))throw Error('Selected island has no usable UV area');
  const vertexIDs=new Map(),vertices=[];
@@ -64,7 +65,7 @@ function prepareRefinementFaces(mesh,payload,faces,owner,markedEdges){
   const key=x<y?x+':'+y:y+':'+x;
   return edgeUses.get(key)===2?[[x,y]]:[];
  });
- return {faces,bounds,markedCount:patchMarks.length,full:prepareAutoUnwrapMesh(mesh,owner),patch:prepareAutoUnwrapMesh({vertices,faces:patchFaces},owner,{markedEdges:patchMarks})};
+ return {faces,bounds,markedCount:patchMarks.length,full:prepareAutoUnwrapMesh(mesh,owner),patch:prepareAutoUnwrapMesh({vertices,faces:patchFaces,...(guideTogether?{faceGroups:patchFaces.map(()=>'stitch')}: {})},owner,{markedEdges:patchMarks,guided:guideTogether})};
 }
 
 export function fitRefinedIsland(plan,original,result){
@@ -84,4 +85,53 @@ export function fitRefinedIsland(plan,original,result){
  validateAutoUnwrapResult(plan.full,{uvCorners});
  validateMarkedUVSeams(plan.patch,plan.faces.map(face=>uvCorners[face]));
  return {uvCorners};
+}
+
+// Explicit curved stitch only: re-unwrap the exact two adjacent charts, never
+// silently merge another boundary or re-pack unrelated islands.
+const stitchEdgeKey=([a,b])=>a<b?`${a}:${b}`:`${b}:${a}`;
+function joinedEdge(uv,uses){
+ const [a,b]=uses,points=o=>{const f=uv[o.fi];return o.a<o.b?[f[o.i],f[(o.i+1)%f.length]]:[f[(o.i+1)%f.length],f[o.i]];};
+ const p=points(a),q=points(b);return p.every((v,i)=>v.every((n,j)=>n===q[i][j]));
+}
+export function prepareCurvedStitch(mesh,payload,pair,owner,markedEdges=[]){
+ const report=inspectImportedUV(mesh,payload,owner.topologySignature,{includeEdgeOwners:true});
+ if(report.state!=='ready'||report.missingFaces||report.outsideCorners||report.nonManifoldEdges||!Array.isArray(pair)||pair.length!==2||pair.some(id=>!Number.isInteger(id)))throw Error('Curved Stitch requires complete valid unpainted 0–1 UVs and one manifold seam');
+ const key=stitchEdgeKey(pair),uses=report.edgeOwners.get(key);
+ if(uses?.length!==2||uses[0].a!==uses[1].b||uses[0].b!==uses[1].a)throw Error('Choose one shared manifold UV seam');
+ const ids=uses.map(o=>report.faceIslands[o.fi]),chosen=new Set(ids);
+ if(chosen.size!==2)throw Error('Choose a seam between two separate islands');
+ if(markedEdges.some(e=>stitchEdgeKey(e)===key))throw Error('Selected seam is a saved guide: erase its guide before stitching');
+ const faces=report.faceIslands.flatMap((id,fi)=>chosen.has(id)?[fi]:[]),target=new Set(faces),seams=[],edges=[];
+ for(const [k,owners] of report.edgeOwners){
+  if(owners.length!==2)continue;
+  const [a,b]=owners,joined=joinedEdge(payload.uvCorners,owners);
+  if(k!==key&&chosen.has(report.faceIslands[a.fi])&&chosen.has(report.faceIslands[b.fi])&&report.faceIslands[a.fi]!==report.faceIslands[b.fi])throw Error('The islands share multiple edges; stitch the complete interface in a later workflow');
+  if(k!==key&&!joined&&target.has(a.fi)&&target.has(b.fi))seams.push([a.a,a.b]);
+  edges.push({key:k,owners,joined});
+ }
+ const marks=[...seams,...markedEdges];
+ const plan=prepareRefinementFaces(mesh,payload,faces,owner,marks,true);
+ // Existing full validator must also accept the starting layout. This avoids
+ // imposing a new layout on unrelated overlapped or collapsed charts.
+ validateAutoUnwrapResult(plan.full,{uvCorners:payload.uvCorners});
+ const before=measureUVStretch(mesh,payload,report);
+ if(before?.state!=='ready')throw Error('Could not establish baseline UV stretch');
+ return {plan,key,edges,report,ids,before,mesh,payload,owner};
+}
+export function fitCurvedStitch(stitch,result){
+ if(result.chartCount!==1)throw Error('The solver could not unfold these islands into one safe chart');
+ const {plan,key,edges,report,ids,before,mesh,payload,owner}=stitch,layout=fitRefinedIsland(plan,payload.uvCorners,result);
+ const candidate={...payload,uvCorners:layout.uvCorners};
+ const after=inspectImportedUV(mesh,candidate,owner.topologySignature,{includeEdgeOwners:true});
+ if(after.state!=='ready'||after.islandCount!==report.islandCount-1)throw Error('Curved Stitch did not create exactly one merged chart');
+ for(const e of edges)if(joinedEdge(layout.uvCorners,e.owners)!==(e.key===key?true:e.joined))throw Error('Curved Stitch would alter an unselected UV connection');
+ const target=new Set(plan.faces);
+ if(layout.uvCorners.some((f,i)=>!target.has(i)&&f!==payload.uvCorners[i]))throw Error('Curved Stitch altered another chart');
+ const stretch=measureUVStretch(mesh,candidate,after);
+ const merged=after.faceIslands[plan.faces[0]],originalRatio=Math.max(...ids.map(id=>before.byIsland[id])),ratio=stretch?.byIsland?.[merged];
+ // This explicitly allows a small amount of shape-changing re-unwrap, but
+ // refuses a high-stretch result. Uniform atlas scaling is not distortion.
+ if(stretch?.state!=='ready'||!Number.isFinite(ratio)||ratio>Math.min(3,Math.max(1.5,originalRatio*1.25)))throw Error('Curved Stitch would introduce excessive UV stretch');
+ return {layout,payload:candidate,islandCount:after.islandCount,stretchBefore:originalRatio,stretchAfter:ratio};
 }

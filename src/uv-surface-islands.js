@@ -68,9 +68,9 @@ function seamPositions(mesh,payload,report){
  return out;
 }
 function formatOp(op){return op.kind==='move'?('Move '+op.u.toFixed(3)+', '+op.v.toFixed(3)):op.kind==='scale'?('Scale '+op.factor.toFixed(2)+'×'):('Rotate '+op.degrees.toFixed(1)+'°');}
-export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV=()=>({reason:"Cut/Stitch unavailable."}),cloneUV=()=>({reason:"Clone unavailable."}),previewRefinement=()=>({reason:"Re-unwrap unavailable."}),relaxUV=()=>({reason:"Relax not available."}),notice=()=>{}}){
+export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV=()=>({reason:"Cut/Stitch unavailable."}),curvedStitch=()=>({reason:"Curved Stitch unavailable."}),cloneUV=()=>({reason:"Clone unavailable."}),previewRefinement=()=>({reason:"Re-unwrap unavailable."}),relaxUV=()=>({reason:"Relax not available."}),notice=()=>{}}){
  const group=document.createElement('section');group.className='uv-menu-group';group.dataset.uvSurfaceIslands='true';group.hidden=true;
- group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax">Relax UV island</button><button type="button" data-island="refine">Re-unwrap</button></div><button type="button" data-island="clone">Clone UVs</button><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="cut">Cut UVs</button><button type="button" data-island="stitch">Stitch UVs</button></div><div data-island="edge-panel" hidden><div data-island="edge-status" role="status"></div><button type="button" data-island="edge-clear">Clear draft</button><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="edge-original" aria-pressed="false">Original</button><button type="button" data-island="edge-cancel">Cancel</button><button type="button" data-island="edge-apply">Apply</button></div></div><div data-island="clone-panel" hidden><div data-island="clone-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clone-original" aria-pressed="false">Original</button><button type="button" data-island="clone-cancel">Cancel</button></div><button type="button" data-island="clone-apply">Apply shared / overlapping UVs</button></div><div data-island="refine-panel" hidden><div data-island="refine-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="refine-original" aria-pressed="false">Original</button><button type="button" data-island="refine-cancel">Cancel</button><button type="button" data-island="refine-apply">Apply</button></div></div><div data-island="relax-panel" hidden><label>Relax strength <input type="range" data-island="relax-strength" aria-label="Relax strength" min="0" max="100" value="50" style="width:100%;min-height:36px"></label><div data-island="relax-feedback" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="relax-original" aria-pressed="false">Original</button><button type="button" data-island="relax-cancel">Cancel</button><button type="button" data-island="relax-apply">Apply</button></div></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
+ group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax">Relax UV island</button><button type="button" data-island="refine">Re-unwrap</button></div><button type="button" data-island="clone">Clone UVs</button><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="cut">Cut UVs</button><button type="button" data-island="stitch">Stitch UVs</button></div><button type="button" data-island="curved-stitch">Curved Stitch / Re-unwrap</button><div data-island="edge-panel" hidden><div data-island="edge-status" role="status"></div><button type="button" data-island="edge-clear">Clear draft</button><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="edge-original" aria-pressed="false">Original</button><button type="button" data-island="edge-cancel">Cancel</button><button type="button" data-island="edge-apply">Apply</button></div></div><div data-island="clone-panel" hidden><div data-island="clone-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clone-original" aria-pressed="false">Original</button><button type="button" data-island="clone-cancel">Cancel</button></div><button type="button" data-island="clone-apply">Apply shared / overlapping UVs</button></div><div data-island="refine-panel" hidden><div data-island="refine-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="refine-original" aria-pressed="false">Original</button><button type="button" data-island="refine-cancel">Cancel</button><button type="button" data-island="refine-apply">Apply</button></div></div><div data-island="relax-panel" hidden><label>Relax strength <input type="range" data-island="relax-strength" aria-label="Relax strength" min="0" max="100" value="50" style="width:100%;min-height:36px"></label><div data-island="relax-feedback" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="relax-original" aria-pressed="false">Original</button><button type="button" data-island="relax-cancel">Cancel</button><button type="button" data-island="relax-apply">Apply</button></div></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
  details.prepend(group);
  const style=document.createElement('style');style.textContent='#meshHealthUVDetails.uv-surface-islands-open > :not([data-uv-surface-islands]):not(summary){display:none!important} #meshHealthUVDetails [data-uv-surface-islands][hidden]{display:none!important} #meshHealthUVDetails [data-island="relax-panel"][hidden], #meshHealthUVDetails [data-island="refine-panel"][hidden], #meshHealthUVDetails [data-island="clone-panel"][hidden]{display:none!important} #meshHealthUVDetails [data-uv-surface-islands].uv-clone-open > :not(strong):not([data-island="clone-panel"]){display:none!important} #meshHealthUVDetails [data-uv-surface-islands] button[aria-pressed=true]{background:#335d80;border-color:#72bfff;color:white}';// The shared wide layout moves terminal actions to a separate rail. Unlike
  // the normal floating wide tools, the UV host is a fixed-width right dock:
@@ -98,7 +98,7 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
  const control=id=>group.querySelector('[data-island="'+id+'"]'),relaxButton=control('relax'),relaxPanel=control('relax-panel'),relaxStrength=control('relax-strength'),relaxFeedback=control('relax-feedback'),relaxOriginal=control('relax-original'),relaxApply=control('relax-apply');
  const refineButton=control('refine'),refinePanel=control('refine-panel'),refineStatus=control('refine-status'),refineOriginal=control('refine-original'),refineApply=control('refine-apply');
  const cloneButton=control('clone'),clonePanel=control('clone-panel'),cloneStatus=control('clone-status'),cloneOriginal=control('clone-original'),cloneApply=control('clone-apply');
- const cutButton=control('cut'),stitchButton=control('stitch'),edgePanel=control('edge-panel'),edgeStatus=control('edge-status'),edgeOriginal=control('edge-original'),edgeApply=control('edge-apply');
+ const cutButton=control('cut'),stitchButton=control('stitch'),curvedStitchButton=control('curved-stitch'),edgePanel=control('edge-panel'),edgeStatus=control('edge-status'),edgeOriginal=control('edge-original'),edgeApply=control('edge-apply');
  let edgeEdit=null,edgeStroke=null,edgeMarker=null;
  let relax=null,refinement=null,clone=null,anchorMarkers=[];
 
@@ -110,7 +110,7 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
   const id=selected(),blocked=ctx?surfaceIslandEditBlock(ctx.object,ctx.mesh,report):'';
   status.textContent=(id===null?'Pencil: tap a visible UV island.':`Island ${id+1} of ${report.islandCount} · ${clone?'Clone matching charts.':refinement?'Review a local unwrap.':relax?'Preview checker redistribution.':mode==='select'?'Choose a UV edit or local refinement.':mode==='move'?'Drag on selected island to slide its checker grid.':mode==='scale'?'Drag up/down to change UV scale.':'Drag left/right to rotate UVs.'}`)+(blocked?' '+blocked:'')+(extra?' '+extra:'');
   for(const b of tools){b.disabled=b.dataset.island!=='select'&&(id===null||!!blocked);b.setAttribute('aria-pressed',String(b.dataset.island===mode));}
-  cutButton.disabled=stitchButton.disabled=!!blocked||!!edgeEdit||!!relax||!!refinement||!!clone;clear.disabled=id===null||!!relax||!!refinement||!!clone||!!edgeEdit;relaxButton.disabled=refineButton.disabled=cloneButton.disabled=id===null||!!blocked||!!relax||!!refinement||!!clone;for(const b of tools)if(relax||refinement||clone||edgeEdit)b.disabled=true;
+  cutButton.disabled=stitchButton.disabled=curvedStitchButton.disabled=!!blocked||!!edgeEdit||!!relax||!!refinement||!!clone;clear.disabled=id===null||!!relax||!!refinement||!!clone||!!edgeEdit;relaxButton.disabled=refineButton.disabled=cloneButton.disabled=id===null||!!blocked||!!relax||!!refinement||!!clone;for(const b of tools)if(relax||refinement||clone||edgeEdit)b.disabled=true;
  }
  function restoreGrid(){if(overlay&&baseUV){const uv=overlay.geometry.getAttribute('uv');uv.array.set(baseUV);uv.needsUpdate=true;}}
  function finishRelax(){relax=null;relaxPanel.hidden=true;relaxOriginal.setAttribute('aria-pressed','false');restoreGrid();}
@@ -217,21 +217,21 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
   markEdgeDraft();
  }
  function clearEdgeCandidate(){
-  if(!edgeEdit)return;edgeEdit.result=null;edgeEdit.original=false;edgeOriginal.disabled=edgeApply.disabled=true;edgeOriginal.setAttribute('aria-pressed','false');
+  if(!edgeEdit)return;edgeEdit.job?.cancel();edgeEdit.job=null;edgeEdit.result=null;edgeEdit.original=false;edgeOriginal.disabled=edgeApply.disabled=true;edgeOriginal.setAttribute('aria-pressed','false');
  }
  function finishEdge(){
-  releaseEdgeStroke();eraseEdgeMarker();if(!edgeEdit)return;edgeEdit.picker.dispose();edgeEdit=null;edgePanel.hidden=true;group.classList.remove('uv-edge-open');edgeOriginal.setAttribute('aria-pressed','false');
+  releaseEdgeStroke();eraseEdgeMarker();if(!edgeEdit)return;edgeEdit.job?.cancel();edgeEdit.picker.dispose();edgeEdit=null;edgePanel.hidden=true;group.classList.remove('uv-edge-open');edgeOriginal.setAttribute('aria-pressed','false');
   restoreGrid();if(overlay&&report){setSeams(ctx.payload,report);colourSurfaceIslands(overlay.geometry,report,selected());}
  }
  function startEdge(kind){
   if(!ctx||edgeEdit||surfaceIslandEditBlock(ctx.object,ctx.mesh,report))return;restoreStroke();
   edgeEdit={kind,context:ctx,pairs:new Map(),picker:createSurfaceSeamPicker(ctx.mesh,ctx.canvas),fingerprint:edgeFingerprint(ctx),original:false};
-  group.classList.add('uv-edge-open');edgePanel.hidden=false;clearEdgeCandidate();edgeStatus.textContent=kind==='cut'?'Pencil along shared edges; complete a boundary-to-boundary cut or loop. Lift to preview.':'Pencil tap one seam between two coplanar flat UV islands.';
+  group.classList.add('uv-edge-open');edgePanel.hidden=false;clearEdgeCandidate();edgeStatus.textContent=kind==='cut'?'Pencil along shared edges; complete a boundary-to-boundary cut or loop. Lift to preview.':kind==='curved-stitch'?'Tap one shared seam between two islands. Re-unwrap changes the UV shape; review the checker and stretch before Apply.':'Pencil tap one seam between two coplanar flat UV islands.';
  }
  function sampleEdge(e){
   if(!edgeEdit||!edgeStroke||pick(e)===null)return;
   const pair=edgeEdit.picker.pick(e,ctx.camera,sourceBody);if(!pair)return;
-  if(edgeEdit.kind==='stitch'&&edgeStroke.pairs.size)return;
+  if(edgeEdit.kind!=='cut'&&edgeStroke.pairs.size)return;
   edgeStroke.pairs.set(surfaceSeamKey(pair),pair);
  }
  function previewEdge(){
@@ -247,8 +247,20 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
   }
   edgeStatus.textContent=candidate?.reason||'No UV change. Choose a different shared edge.';drawEdge();
  }
+ async function previewCurvedStitch(){
+  const r=edgeEdit;if(!r)return;clearEdgeCandidate();const job=curvedStitch([...r.pairs.values()][0],r.context);
+  if(!job?.promise){edgeStatus.textContent=job?.reason||'Curved Stitch unavailable.';drawEdge();return;}
+  r.job=job;edgeStatus.textContent='Re-unwrapping two adjacent islands…';drawEdge();
+  try{
+   const result=await job.promise;if(edgeEdit!==r||r.job!==job)return;
+   const nextReport=inspectImportedUV(ctx.mesh,result.payload,ctx.owner.topologySignature,{includeEdgeOwners:true}),grid=surfaceRelaxGrid(overlay.geometry,ctx.mesh,result.payload.uvCorners);
+   if(!grid||nextReport.state!=='ready'||nextReport.missingFaces)throw Error('Could not verify curved-stitch preview.');
+   Object.assign(r,{result,report:nextReport,grid});edgeOriginal.disabled=edgeApply.disabled=false;
+   edgeStatus.textContent=`Curved Stitch preview · ${report.islandCount} → ${nextReport.islandCount} islands · stretch ${result.stretchBefore.toFixed(2)}× → ${result.stretchAfter.toFixed(2)}× · other charts retained`;drawEdge();
+  }catch(error){if(edgeEdit===r&&r.job===job){clearEdgeCandidate();edgeStatus.textContent=error.message;drawEdge();}}
+ }
  function edgeDown(e){
-  if(edgeEdit.result){consume(e);return;}
+  if(edgeEdit.result||edgeEdit.job){consume(e);return;}
   if(pick(e)===null)return;consume(e);
   edgeStroke={id:e.pointerId,canvas:ctx.canvas,controls:ctx.controls,enabled:ctx.controls?.enabled,pairs:new Map(),x:e.clientX,y:e.clientY};
   if(edgeStroke.controls)edgeStroke.controls.enabled=false;
@@ -263,19 +275,19 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
  function edgeUp(e){
   if(edgeStroke?.id!==e.pointerId)return;consume(e);if(edgeEdit.kind==='cut')sampleEdge(e);
   const d=releaseEdgeStroke();if(!d.pairs.size){drawEdge();return;}
-  if(edgeEdit.kind==='stitch')edgeEdit.pairs.clear();
+  if(edgeEdit.kind!=='cut')edgeEdit.pairs.clear();
   for(const [key,pair] of d.pairs)edgeEdit.pairs.set(key,pair);
-  previewEdge();
+  if(edgeEdit.kind==='curved-stitch')void previewCurvedStitch();else previewEdge();
  }
  cutButton.addEventListener('click',()=>startEdge('cut'));
- stitchButton.addEventListener('click',()=>startEdge('stitch'));
+ stitchButton.addEventListener('click',()=>startEdge('stitch'));curvedStitchButton.addEventListener('click',()=>startEdge('curved-stitch'));
  control('edge-clear').addEventListener('click',()=>{if(!edgeEdit)return;releaseEdgeStroke();edgeEdit.pairs.clear();clearEdgeCandidate();drawEdge();edgeStatus.textContent='Draft cleared · draw shared edges again.';});
  control('edge-cancel').addEventListener('click',()=>{finishEdge();message('Cut/Stitch cancelled.');});
  edgeOriginal.addEventListener('click',()=>{if(!edgeEdit?.result)return;edgeEdit.original=!edgeEdit.original;edgeOriginal.setAttribute('aria-pressed',String(edgeEdit.original));drawEdge();});
  edgeApply.addEventListener('click',()=>{
   const r=edgeEdit,now=getContext();if(!r?.result||edgeApply.disabled)return;
   if(!now||now.object!==r.context.object||now.mesh!==r.context.mesh||now.payload!==r.context.payload||edgeFingerprint(now)!==r.fingerprint){close();return;}
-  const result=edgeUV(r.kind,[...r.pairs.values()],r.context,r.result.payload);
+  const result=r.kind==='curved-stitch'?r.result.apply():edgeUV(r.kind,[...r.pairs.values()],r.context,r.result.payload);
   if(result?.ok&&result.changed){const next=getContext(),body=next&&visibleBody(next);if(!next||!body){close();return;}if(rebuild(next,body))message('UV cut/stitch applied · Undo to restore.');}
   else{finishEdge();message(result?.reason||'No UV change.');}
  });

@@ -191,6 +191,12 @@ jobs:
         run: node scripts/object-join-uv-headless.mjs
       - name: Test direct Pencil UV Cut and Stitch preview with exact Undo
         run: node scripts/uv-surface-cut-stitch-headless.mjs
+      - name: Test curved UV Stitch worker, exact adjacent charts and scene history
+        run: node scripts/uv-surface-curved-stitch-headless.mjs
+      - name: Test direct Retopo edge extension with Mirror and pins
+        run: node scripts/retopo-extend-edge-headless.mjs
+      - name: Test direct Retopo bridge between open boundary edges
+        run: node scripts/retopo-bridge-edge-headless.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

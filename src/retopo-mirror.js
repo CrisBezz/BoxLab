@@ -54,12 +54,12 @@ export function createRetopoMirrorLine(mesh){
  const point=new THREE.Vector3();
  return {
   line,
-  snap(hit,surface,camera,rect,x,y){
+  snap(hit,surface,camera,rect,x,y,railReach=13){
    if(!hit||!rect.width||!rect.height)return null;
    // Screen distance is necessary for touch/pen ergonomics; world distance
    // prevents jumping through a silhouette to a similarly positioned rear seam.
    const shifted=hit.point.clone().project(camera);
-   const reach=13,worldReach=shifted.clone().setX(shifted.x+2*reach/rect.width).unproject(camera).distanceTo(hit.point)*2;
+   const reach=Math.max(13,Math.min(96,railReach)),worldReach=shifted.clone().setX(shifted.x+2*reach/rect.width).unproject(camera).distanceTo(hit.point)*2;
    let best=null;
    for(const segment of segments){
     segment.closestPointToPoint(hit.point,true,point);
