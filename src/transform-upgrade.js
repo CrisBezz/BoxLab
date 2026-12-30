@@ -252,7 +252,11 @@ if(g.slide){
   render();if(status)status.textContent='Move · Following Reference';
   return;
 }
-if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;if(!g.weights)globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const inferred=applyReferenceInference(g,delta,event);delta=inferred.delta;g.snap=inferred.snap;moveTargets(g.mesh,g.indices,delta,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{delta});if(status)status.textContent=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${g.snap?` • Reference ${g.snap.type}`:''}`;}else if(g.t==='scale'){
+if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;if(!g.weights)globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const gridAmount=g.axis&&g.gizmoOwned&&['x','y','z'].includes(g.gizmoConstraint)
+  ?globalThis.__boxlabProjectGrid?.snapAmount?.(axisAmount(g,d)):null;
+const gridSnapped=Number.isFinite(gridAmount);
+const inferred=gridSnapped?{delta:axisVector(g.axis,g).multiplyScalar(gridAmount),snap:null}:applyReferenceInference(g,delta,event);
+if(gridSnapped)clearRefVisual();delta=inferred.delta;g.snap=inferred.snap;moveTargets(g.mesh,g.indices,delta,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{delta});if(status)status.textContent=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${gridSnapped?' • Grid increment':g.snap?` • Reference ${g.snap.type}`:''}`;}else if(g.t==='scale'){
   clearRefVisual();
   let gestureAmount;
   if(g.gizmoOwned&&g.axis){

@@ -1,6 +1,6 @@
-import {projectUnit,setProjectUnit} from './project-units.js?v=0.36.18.1470';
+import {projectUnit,setProjectUnit} from './project-units.js?v=0.36.18.1478';
 import {gizmoIcons} from './gizmo-corner-controls.js?v=0.36.18.1317';
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1474';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1478';
 import {EditableMesh} from './mesh.js';
 import {installProjectRecovery} from './project-recovery.js?v=0.36.18.1462';
 const list=document.querySelector('#outlinerList');
@@ -283,6 +283,7 @@ function captureValidatedProject(){
   scene.quickSelections=globalThis.__boxlabSelectionSetPolish?.exportQuick?.()||[];
   scene.uvSeamGuides=globalThis.__boxlabUVTools?.exportSeamGuides?.(manager()?.objects)||[];
   if(projectUnit()!=='model')scene.lengthUnit=projectUnit();
+  const gridPrecision=globalThis.__boxlabProjectGrid?.get?.();if(gridPrecision&&(gridPrecision.step!==.1||gridPrecision.snap))scene.gridPrecision=gridPrecision;
   const data=encodeBoxlabScene(scene);
   const text=JSON.stringify(data);
   const restored=decodeBoxlabScene(JSON.parse(text),(v,f,c,g)=>new EditableMesh(v,f,c,g));
@@ -343,6 +344,7 @@ function applyProjectSnapshot(incoming,name){
   if(!managerApi?.replaceBasicProjectScene?.(incoming.objects,incoming.activeId))
    throw Error('Scene replacement was refused; current scene unchanged');
   setProjectUnit(incoming.lengthUnit??'model');
+  globalThis.__boxlabProjectGrid?.set?.(incoming.gridPrecision);
   globalThis.__boxlabTotalGizmo?.resetTransient?.({hideFloat:true});
   globalThis.__boxlabSelectionSetPolish?.importQuick?.(incoming.quickSelections||[]);
   globalThis.__boxlabUVTools?.importSeamGuides?.(incoming.uvSeamGuides||[],managerApi.objects);
@@ -367,6 +369,7 @@ function installProjectAudit(){
   if(report.ok){
    try{
     const scene=captureScene();if(projectUnit()!=='model')scene.lengthUnit=projectUnit();
+    const gridPrecision=globalThis.__boxlabProjectGrid?.get?.();if(gridPrecision&&(gridPrecision.step!==.1||gridPrecision.snap))scene.gridPrecision=gridPrecision;
     const encoded=encodeBoxlabScene(scene);
     const recovered=decodeBoxlabScene(JSON.parse(JSON.stringify(encoded)),(v,f,c,g)=>new EditableMesh(v,f,c,g));
     const again=encodeBoxlabScene(recovered);

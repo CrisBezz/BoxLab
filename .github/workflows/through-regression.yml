@@ -199,6 +199,10 @@ jobs:
         run: node scripts/retopo-bridge-edge-headless.mjs
       - name: Test Retopo Space rim with pinned boundary vertices and Mirror
         run: node scripts/retopo-space-rim-headless.mjs
+      - name: Test project grid precision and incremental axis Move in actual browser
+        run: node scripts/project-grid-precision-headless.mjs
+      - name: Test portable user component save and additive native Open
+        run: node scripts/component-library-headless.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

@@ -1,5 +1,5 @@
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1474';
-import {setProjectUnit} from './project-units.js?v=0.36.18.1470';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1478';
+import {setProjectUnit} from './project-units.js?v=0.36.18.1478';
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
@@ -900,6 +900,7 @@ function resetAll() {
   objects = [initial];
   globalThis.__boxlabImportMesh?.cancelPending?.('Import cancelled • project reset');
   setProjectUnit('model');
+  globalThis.__boxlabProjectGrid?.set?.();
   globalThis.__boxlabTotalGizmo?.resetTransient?.({hideFloat:true});
   activeId = initial.id;
   restoreSettings(initial.settings);
