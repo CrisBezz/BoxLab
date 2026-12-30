@@ -9,7 +9,7 @@ export function modifierSettingsCompatible(objects=[]){
   if(objects.length<2)return true;
   if(objects.some(o=>(o.settings?.meshRelax>0||o.settings?.meshSmooth>0)))return false;
   const sig=o=>JSON.stringify({
-    mirror:{x:!!o?.settings?.mirror?.x,y:!!o?.settings?.mirror?.y,z:!!o?.settings?.mirror?.z},
+    mirror:{x:o?.settings?.mirror?.x||false,y:o?.settings?.mirror?.y||false,z:o?.settings?.mirror?.z||false},
     subd:!!o?.settings?.subd,
     subdFlat:!!o?.settings?.subd&&!!o?.settings?.subdFlat,
     subdAxes:o?.settings?.subd&&o?.settings?.subdFlat?o.settings.subdAxes??null:null,

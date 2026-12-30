@@ -1,3 +1,4 @@
+import {mirrorInputValue} from './mirror.js';
 import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1481';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1481';
@@ -52,7 +53,7 @@ function sourceControlBlock(object,editMode){
 }
 
 function readTarget(){
-  const axes=Object.fromEntries([...document.querySelectorAll('[data-mirror-axis]')].map(i=>[i.dataset.mirrorAxis,i.checked]));
+  const axes=Object.fromEntries([...document.querySelectorAll('[data-mirror-axis]')].map(i=>[i.dataset.mirrorAxis,mirrorInputValue(i)]));
   const mirrored=Object.values(axes).some(Boolean),subd=!!document.querySelector('#subdToggle')?.checked;
   const m=manager(),object=m?.activeObject?.(),mesh=globalThis.__boxlabBridgeState?.mesh,editMode=mode();
   const source=sourceControls(object),nativeUV=object?.glbPassthrough?.source==='boxlab',nativePaint=nativeUV&&['colourPaint','roughnessPaint','metalnessPaint','opacityPaint'].some(f=>!!object[f]);

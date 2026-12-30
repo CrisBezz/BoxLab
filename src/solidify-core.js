@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {applyMirror} from './mirror.js';
+import {applyMirror,mirrorOffset} from './mirror.js';
 
 const EPS=1e-9;
 const NORMAL_MATCH=0.999999;
@@ -7,10 +7,10 @@ const MAX_MITER=25;
 const edgeKey=(a,b)=>a<b?`${a}:${b}`:`${b}:${a}`;
 function activeSymmetryAxes(axes={}){return ['x','y','z'].filter(axis=>!!axes?.[axis]);}
 function axisCoord(v,axis){return axis==='x'?v.x:axis==='y'?v.y:v.z;}
-function zeroAxis(v,axis){if(axis==='x')v.x=0;else if(axis==='y')v.y=0;else v.z=0;return v;}
-function vertexOnSymmetryPlane(v,axis){return Math.abs(axisCoord(v,axis))<=1e-7;}
+function placeOnAxis(v,axis,offset=0){if(axis==='x')v.x=offset;else if(axis==='y')v.y=offset;else v.z=offset;return v;}
+function vertexOnSymmetryPlane(v,axis,offset=0){return Math.abs(axisCoord(v,axis)-offset)<=1e-7;}
 function edgeOnSymmetryPlane(mesh,edge,axes){
-  return activeSymmetryAxes(axes).some(axis=>vertexOnSymmetryPlane(mesh.vertices[edge.a],axis)&&vertexOnSymmetryPlane(mesh.vertices[edge.b],axis));
+  return activeSymmetryAxes(axes).some(axis=>vertexOnSymmetryPlane(mesh.vertices[edge.a],axis,mirrorOffset(axes[axis]))&&vertexOnSymmetryPlane(mesh.vertices[edge.b],axis,mirrorOffset(axes[axis])));
 }
 
 function cloneState(mesh){
@@ -182,7 +182,7 @@ export function solidifyOpenMesh(mesh,thickness=0.2,{symmetryAxes=null}={}){
   try{
     for(let i=0;i<count;i++){
       const inner=mesh.vertices[i].clone().add(offsets.vectors[i]);
-      for(const axis of activeAxes)if(vertexOnSymmetryPlane(mesh.vertices[i],axis))zeroAxis(inner,axis);
+      for(const axis of activeAxes)if(vertexOnSymmetryPlane(mesh.vertices[i],axis,mirrorOffset(symmetryAxes[axis])))placeOnAxis(inner,axis,mirrorOffset(symmetryAxes[axis]));
       mesh.vertices.push(inner);
     }
     const originalFaces=mesh.faces.map(f=>[...f]);

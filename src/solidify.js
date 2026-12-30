@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { applyMirror } from './mirror.js?v=0.36.18.1468';
-import { analyzeSolidifyInput, solidifyOpenMesh } from './solidify-core.js?v=0.36.18.374';
+import { applyMirror,mirrorInputValue } from './mirror.js?v=0.36.18.1486';
+import { analyzeSolidifyInput, solidifyOpenMesh } from './solidify-core.js?v=0.36.18.1486';
 
 const objectTools=document.querySelector('.mode-tools[data-mode-tools="object"]');
 const button=document.querySelector('#solidifyBtn');
@@ -36,7 +36,7 @@ function manager(){return globalThis.__boxlabObjectManager;}
 function mesh(){return globalThis.__boxlabBridgeState?.mesh||null;}
 function activeMirrorAxes(){
   const axes={x:false,y:false,z:false};
-  document.querySelectorAll('[data-mirror-axis]').forEach(input=>{axes[input.dataset.mirrorAxis]=!!input.checked;});
+  document.querySelectorAll('[data-mirror-axis]').forEach(input=>{axes[input.dataset.mirrorAxis]=mirrorInputValue(input);});
   return axes;
 }
 function hasMirror(axes=activeMirrorAxes()){return !!(axes.x||axes.y||axes.z);}

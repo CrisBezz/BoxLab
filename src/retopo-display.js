@@ -1,4 +1,4 @@
-import {applyMirror} from './mirror.js?v=0.36.18.1468';
+import {applyMirror} from './mirror.js?v=0.36.18.1486';
 import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -164,13 +164,13 @@ export function applyRetopoDisplay(body, id, mesh, session) {
   // native Mirror owner for the retopo-specific polygon edge overlay.
   let ghost=null;
   if(session.mirrorFor?.(id)){
-    const axis=session.mirrorAxisFor?.(id)||'x';
+    const axis=session.mirrorAxisFor?.(id)||'x',offset=session.mirrorPositionFor?.(id)||0;
     // Loose construction dots have no face in the modifier, so show their
     // reflection as a non-interactive guide only, never a second vertex.
     const points=[];
     for(const index of mesh.looseVertices||[]){
       const v=mesh.vertices[index];
-      if(v&&Math.abs(v[axis])>1e-7){const reflected=v.clone();reflected[axis]=-reflected[axis];points.push(...reflected.toArray());}
+      if(v&&Math.abs(v[axis]-offset)>1e-7){const reflected=v.clone();reflected[axis]=2*offset-reflected[axis];points.push(...reflected.toArray());}
     }
     if(points.length){
       const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3));
@@ -178,7 +178,7 @@ export function applyRetopoDisplay(body, id, mesh, session) {
       ghost.name='Retopo mirrored loose guides';ghost.renderOrder=92;ghost.raycast=()=>{};
       body.add(ghost);
     }
-    mesh=applyMirror(mesh,{[axis]:true});
+    mesh=applyMirror(mesh,{[axis]:offset||true});
   }
   function cleanupGhost(){if(ghost){body.remove(ghost);ghost.geometry.dispose();}}
   const segments = mesh.edges();

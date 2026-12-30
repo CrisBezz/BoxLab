@@ -1,5 +1,5 @@
 import { EditableMesh } from './mesh.js';
-import { analyzeSolidifyInput, solidifyOpenMesh, __solidifyInternals } from './solidify-core.js?v=0.36.18.374';
+import { analyzeSolidifyInput, solidifyOpenMesh, __solidifyInternals } from './solidify-core.js?v=0.36.18.1486';
 
 function cloneInto(target,source){
   target.vertices=source.vertices.map(v=>v.clone());

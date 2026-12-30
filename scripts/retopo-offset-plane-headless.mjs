@@ -1,0 +1,53 @@
+import fs from 'node:fs/promises';import http from 'node:http';import path from 'node:path';import assert from 'node:assert/strict';import {chromium} from 'playwright';import {readNomadProject} from '../src/nomad-export-core.js';import {decodeGLB} from '../tests/helpers/glb-owner-runtime.mjs';
+const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm'};
+const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(file!==root&&!file.startsWith(root+path.sep))throw Error();if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');let bytes=await fs.readFile(file);if(file===path.join(root,'index.html'))bytes=Buffer.from(bytes.toString().replaceAll('https://cdn.jsdelivr.net/npm/three@0.179.1/','/node_modules/three/'));res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+try{
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage({viewport:{width:1366,height:900},hasTouch:true,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(30000);
+ const origin='http://127.0.0.1:'+server.address().port;
+ await page.goto(origin);await page.waitForFunction(()=>globalThis.__boxlabSelectionBridge&&globalThis.__boxlabTotalGizmo&&globalThis.__boxlabObjectManager?.activeObject?.());
+
+ page.on('dialog',d=>d.accept());const open=async(name,buffer)=>{await page.locator('#projectOpenBasicInput').setInputFiles({name,mimeType:'application/octet-stream',buffer});await page.waitForFunction(()=>/Opened|failed|Failed|Invalid|refus/i.test(document.querySelector('#projectAuditResult').textContent));assert.match(await page.locator('#projectAuditResult').textContent(),/^Opened .boxlab/);await page.waitForFunction(()=>__boxlabRetopo.active&&__boxlabRetopo.retopoId===2);};
+ const orient=async a=>{await page.locator('#viewModes > summary').tap();await page.locator(`#viewModesPanel button[data-view="${a==='z'?'right':'front'}"]`).tap();if(await page.locator('#viewModes').evaluate(n=>n.open))await page.locator('#viewModes > summary').tap();await page.evaluate(()=>__boxlabBridgeState.camera.userData.boxlabProjection.set(true,4));await page.waitForTimeout(100);};
+ const snap=()=>page.evaluate(()=>{const s=__boxlabBridgeState,m=__boxlabObjectManager,o=m.activeObject(),body=s.root?.children.find(c=>c.userData.kind==='body');return {verts:s.mesh.vertices.map(v=>v.toArray()),faces:s.mesh.faces,groups:s.mesh.faceGroups,ref:JSON.stringify(m.getObject(1).mesh),steps:__boxlabHistory.undoStack.length,axes:o.settings.mirror,triangles:body?.geometry.getAttribute('position').count/3,edges:body?.children.find(c=>c.isLineSegments2)?.geometry.getAttribute('instanceStart').count??0};});
+ const project=coords=>page.evaluate(coords=>{const {camera,mesh}=__boxlabBridgeState,r=document.querySelector('#viewport').getBoundingClientRect();return coords.map(v=>{const p=mesh.vertices[0].clone().set(...v).project(camera);return {x:r.left+r.width*(p.x+1)/2,y:r.top+r.height*(1-p.y)/2};});},coords);
+ const session=await page.context().newCDPSession(page),contact=(type,p)=>session.send('Input.dispatchMouseEvent',{type,pointerType:'pen',x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:type==='mouseMoved'?0:1,force:type==='mouseReleased'?0:.6});
+ const tap=async p=>{await contact('mousePressed',p);await contact('mouseReleased',p);},trace=async pts=>{await contact('mousePressed',pts[0]);for(const p of pts.slice(1))await contact('mouseMoved',p);};
+ const toggle=page.locator('#retopoMirrorX'),select=page.locator('#retopoMirrorAxis');const menu=async()=>{if(!await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};const closeMenu=async()=>{if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};const download=async selector=>{await menu();const [f]=await Promise.all([page.waitForEvent('download'),page.locator(selector).tap()]);const out=await fs.readFile(await f.path());await closeMenu();return out;};
+
+ const fixture=JSON.parse(await(await page.request.get(origin+'/tests/fixtures/retopo-mirror-y-practice.boxlab')).text());
+ const objects=fixture.objects;delete fixture.objects;fixture.lengthUnit='mm';fixture.objects=objects;fixture.objects.forEach(o=>o.mesh.vertices=o.mesh.vertices.map(([x,y,z])=>[4+y*2/1.8,-x,z]));
+ const other=structuredClone(fixture.objects[1]);other.id=3;other.name='Hidden comparison patch';other.visible=false;delete other.retopoReferenceId;fixture.objects.push(other);
+ await open('offset-reference.boxlab',Buffer.from(JSON.stringify(fixture)));
+ await orient('x');
+ await page.evaluate(()=>{const {camera,controls}=__boxlabBridgeState;camera.position.x+=4-controls.target.x;controls.target.x=4;controls.update();camera.updateMatrixWorld();});
+ await toggle.tap();assert.equal(await toggle.getAttribute('aria-pressed'),'false','origin plane must refuse an entirely offset reference');
+ assert.match(await page.locator('#selectionStatus').textContent(),/usable X=0/);
+ await page.locator('#retopoPlaneCentre').tap();assert.equal(await page.locator('#retopoPlaneOffset').inputValue(),'4000');
+ await page.locator('#retopoPlaneOffset').fill('4100');await page.locator('#retopoPlaneOffset').press('Tab');await page.locator('#retopoPlaneOffset').fill('4000');await page.locator('#retopoPlaneOffset').press('Tab');
+ await toggle.tap();assert.equal(await toggle.getAttribute('aria-pressed'),'true');assert(await select.isDisabled());
+ await page.waitForFunction(()=>!!__boxlabBridgeState.scene.getObjectByName('Retopo X centre line')?.visible);
+ const initial=await snap();assert.equal(initial.axes.x,4);assert.equal(initial.triangles,16);assert.equal(initial.verts.filter(v=>v[0]===4).length,2);
+ const pts=await project(initial.verts.slice(0,5));await page.locator('#retopoPin').tap();await tap(pts[2]);assert.equal(await page.locator('#retopoPin').textContent(),'Pin (1)');await page.waitForFunction(()=>document.querySelectorAll('#retopoPinGuide [data-reflected]').length===1);
+ await page.locator('#retopoSpaceRim').tap();await trace(pts);await page.waitForFunction(()=>document.querySelectorAll('#retopoQuadGuide [data-rim]').length===10);await contact('mouseReleased',pts[4]);const spaced=await snap();assert.equal(spaced.steps,initial.steps+1);assert.deepEqual(spaced.faces,initial.faces);assert.equal(spaced.ref,initial.ref);assert.equal(spaced.verts[4][0],4);
+ await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),initial);await page.locator('#redoBtn').tap();assert.deepEqual(await snap(),spaced);
+ await toggle.tap();assert.equal(await select.isDisabled(),false);assert.deepEqual((await snap()).verts,spaced.verts);assert.equal((await snap()).axes.x,false);await toggle.tap();assert.deepEqual(await snap(),spaced);
+ await page.locator('#retopoDone').tap();
+ await page.evaluate(()=>{__boxlabObjectManager.activate(3);});
+ assert.equal(await page.locator('[data-mirror-axis="x"]').isChecked(),false);
+ await page.evaluate(()=>{__boxlabObjectManager.activate(2);});
+ assert.equal(await page.locator('[data-mirror-axis="x"]').evaluate(i=>i.dataset.mirrorOffset),'4');
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
+ const saved=await download('#projectSaveBasicBtn');await open('offset-saved.boxlab',saved);assert.equal(await select.inputValue(),'x');assert.equal(await page.locator('#retopoPlaneOffset').inputValue(),'4000');assert.equal(await toggle.getAttribute('aria-pressed'),'true');const reopened=await snap();assert.deepEqual(reopened.verts,spaced.verts);assert.deepEqual(reopened.faces,spaced.faces);assert.equal(reopened.ref,spaced.ref);await page.locator('#retopoDone').tap();
+ await menu();await page.locator('#exportFormat [data-export-format="glb"]').tap();await page.locator('#exportGeometry [data-export-geometry="base"]').tap();const glb=await download('#exportAsBtn'),g=decodeGLB(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.byteLength));assert.equal(g.json.meshes.length,1);const pos=g.json.accessors[g.json.meshes[0].primitives[0].attributes.POSITION];assert(pos.min[0]>2&&pos.min[0]<4&&pos.max[0]>4&&pos.max[0]<6);assert(Math.abs(pos.min[0]+pos.max[0]-8)<1e-6);
+ const nom=readNomadProject(await download('#exportShareBtn'));assert.equal(nom.json.meshes.length,1);const m=nom.json.meshes[0],view=new DataView(nom.bin.buffer,nom.bin.byteOffset+m.vertices.offset,m.vertices.length),values=Array.from({length:m.vertices.length/12},(_,i)=>view.getFloat32(i*12,true));assert(values.some(v=>v<4)&&values.some(v=>v>4));assert.equal(m.faces.length/16,spaced.faces.length*2);assert.equal(values.filter(v=>Math.abs(v-4)<1e-7).length,2);assert.equal(values.length,spaced.verts.length*2-2);
+ await page.locator('#selectionModes [data-mode="object"]').tap();
+ if(!await page.locator('#objectBrowserPanel').isVisible())await page.locator('#objectBrowserBtn').tap();
+ if(!await page.locator('#modifiersDrawer').evaluate(x=>x.open))await page.locator('#modifiersDrawer > summary').tap();
+ await page.waitForFunction(()=>document.querySelector('#bakeModifiersBtn').getAttribute('aria-disabled')==='false');
+ await page.locator('#bakeModifiersBtn').tap();const baked=await snap();
+ assert.equal(baked.axes.x,false);assert.equal(baked.faces.length,spaced.faces.length*2);assert.equal(baked.verts.length,spaced.verts.length*2-2);assert.equal(baked.ref,spaced.ref);
+ await page.locator('#undoBtn').tap();const unbaked=await snap();assert.equal(unbaked.axes.x,4);assert.deepEqual(unbaked.faces,spaced.faces);assert.deepEqual(unbaked.verts,spaced.verts);
+ console.log('Offset world-space X=4 GLB/NOM welded mesh, pin, rim, history, Save/Open PASS');
+ assert.deepEqual(errors,[]);console.log('Actual offset Retopo workflow PASS');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}

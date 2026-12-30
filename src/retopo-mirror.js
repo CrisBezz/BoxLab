@@ -7,24 +7,24 @@ import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 // owns the generated mesh, winding, seam weld, evaluated display and export.
 const EPS=1e-7,MAX_SEGMENTS=4096;
 const axes=['x','y','z'];
-export const onRetopoMirror=(point,axis='x')=>axes.includes(axis)&&Math.abs(point[axis])<=EPS;
-export function retopoHalfSide(mesh,axis='x'){
- if(!axes.includes(axis))return null;
+export const onRetopoMirror=(point,axis='x',offset=0)=>axes.includes(axis)&&Math.abs(point[axis]-offset)<=EPS;
+export function retopoHalfSide(mesh,axis='x',offset=0){
+ if(!axes.includes(axis)||!Number.isFinite(offset)||Math.abs(offset)>1e6)return null;
  let side=0;
  for(const v of mesh.vertices){
   if(!Number.isFinite(v[axis]))return null;
-  if(onRetopoMirror(v,axis))continue;
-  const next=Math.sign(v[axis]);
+  if(onRetopoMirror(v,axis,offset))continue;
+  const next=Math.sign(v[axis]-offset);
   if(side&&side!==next)return null;
   side=next;
  }
  return side;
 }
-export function retopoMirrorCompatible(mesh,axis='x'){
- return retopoHalfSide(mesh,axis)!==null&&mesh.faces.every(f=>f.some(i=>!onRetopoMirror(mesh.vertices[i],axis)));
+export function retopoMirrorCompatible(mesh,axis='x',offset=0){
+ return retopoHalfSide(mesh,axis,offset)!==null&&mesh.faces.every(f=>f.some(i=>!onRetopoMirror(mesh.vertices[i],axis,offset)));
 }
-function sectionOnAxis(mesh,axis){
- const others=axes.filter(a=>a!==axis),on=v=>onRetopoMirror(v,axis),zero=p=>{p[axis]=0;return p;};
+function sectionOnAxis(mesh,axis,offset){
+ const others=axes.filter(a=>a!==axis),on=v=>onRetopoMirror(v,axis,offset),zero=p=>{p[axis]=offset;return p;};
  const segments=[],keys=new Set(),key=p=>others.map(a=>p[a]).map(n=>Math.round(n/EPS)).join(':');
  for(const f of mesh.faces)for(let i=1;i<f.length-1;i++){
   // Same triangle fan as the actual reference picker, not a second mesh cut.
@@ -34,8 +34,8 @@ function sectionOnAxis(mesh,axis){
   for(let j=0;j<3;j++){
    const a=tri[j],b=tri[(j+1)%3];
    if(on(a))hits.set(key(a),zero(a.clone()));
-   else if(!on(b)&&Math.sign(a[axis])!==Math.sign(b[axis])){
-    const p=zero(a.clone().lerp(b,a[axis]/(a[axis]-b[axis])));
+   else if(!on(b)&&Math.sign(a[axis]-offset)!==Math.sign(b[axis]-offset)){
+    const p=zero(a.clone().lerp(b,(a[axis]-offset)/(a[axis]-b[axis])));
     hits.set(key(p),p);
    }
   }
@@ -46,9 +46,9 @@ function sectionOnAxis(mesh,axis){
  }
  return segments;
 }
-export function createRetopoMirrorLine(mesh,axis='x'){
- if(!axes.includes(axis))return null;
- const segments=sectionOnAxis(mesh,axis);
+export function createRetopoMirrorLine(mesh,axis='x',offset=0){
+ if(!axes.includes(axis)||!Number.isFinite(offset)||Math.abs(offset)>1e6)return null;
+ const segments=sectionOnAxis(mesh,axis,offset);
  if(!segments?.length)return null;
  const geometry=new LineSegmentsGeometry().setPositions(segments.flatMap(s=>[...s.start.toArray(),...s.end.toArray()]));
  const material=new LineMaterial({color:0x68edcc,linewidth:2,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,transparent:true,opacity:.7});

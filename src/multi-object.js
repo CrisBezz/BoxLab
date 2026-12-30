@@ -1,4 +1,4 @@
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1482';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1486';
 import {setProjectUnit} from './project-units.js?v=0.36.18.1478';
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1468';
@@ -8,11 +8,11 @@ import * as THREE from 'three';
 import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.1368';
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
-import { applyMirror } from './mirror.js';
+import { applyMirror,mirrorOffset,mirrorInputValue } from './mirror.js';
 import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1481';
 import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1481';
-import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1340';
-import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1474';
+import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1486';
+import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1486';
 import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1481';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
@@ -118,7 +118,7 @@ function captureSettings() {
   const subdAxes=document.querySelector('#subdSeparateAxes')?.checked?[...document.querySelectorAll('[data-subd-axis]')].map(input=>Number(input.value)):null;
   const meshRelax=Number(document.querySelector('#wholeMeshRelax')?.value)||0,
     meshSmooth=Number(document.querySelector('#wholeMeshSmooth')?.value)||0;
-  document.querySelectorAll('[data-mirror-axis]').forEach(input => { mirror[input.dataset.mirrorAxis] = !!input.checked; });
+  document.querySelectorAll('[data-mirror-axis]').forEach(input => { mirror[input.dataset.mirrorAxis] = mirrorInputValue(input); });
   return {
     mirror,
     subd: !!document.querySelector('#subdToggle')?.checked,
@@ -140,8 +140,9 @@ function restoreSettings(settings) {
     if(input)writeRefinementRange(input,refinementSettings(settings)[key]||0);
   }
   document.querySelectorAll('[data-mirror-axis]').forEach(input => {
-    const next = !!settings.mirror?.[input.dataset.mirrorAxis];
-    if (input.checked === next) return;
+    const value=settings.mirror?.[input.dataset.mirrorAxis],next=!!value,offset=String(mirrorOffset(value)||0);
+    if (input.checked===next&&(input.dataset.mirrorOffset||'0')===offset) return;
+    input.dataset.mirrorOffset=offset;
     input.checked = next;
     input.dispatchEvent(new Event('change', { bubbles:true }));
   });

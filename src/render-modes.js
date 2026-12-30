@@ -1,12 +1,12 @@
 import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1481';
 import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1481';
-import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1479';
+import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1486';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
-import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1482';
+import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1486';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1446';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';

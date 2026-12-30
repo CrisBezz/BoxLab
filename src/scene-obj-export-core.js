@@ -1,6 +1,6 @@
 import {refineMeshForModifiers} from './whole-mesh-refine.js?v=0.36.18.1468';
 import {subdivide} from './subdivision.js?v=0.36.18.1340';
-import {applyMirror} from './mirror.js?v=0.36.18.1468';
+import {applyMirror} from './mirror.js?v=0.36.18.1486';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.444';
 
 function fmt(value){return Number(Number(value).toFixed(6)).toString();}

@@ -6,7 +6,7 @@ import {createProjectRoughnessPool,decodeProjectRoughnessPool} from './project-r
 // Versioned, non-destructive BoxLab scene codec foundation.
 // Explicitly refuse resources not yet representable, rather than losing them.
 import {encodeProjectGLB,decodeProjectGLB,createProjectGLBImagePool,decodeProjectGLBImagePool} from './project-glb-resources.js?v=0.36.18.1033';
-import {evaluateArray} from './live-array-core.js?v=0.36.18.1474';
+import {evaluateArray} from './live-array-core.js?v=0.36.18.1486';
 import {createProjectPaintPool,decodeProjectPaintPool,paintOwner} from './project-paint-resources.js?v=0.36.18.1095';
 const plain=value=>value==null?null:JSON.parse(JSON.stringify(value));
 function checkedQuickSelections(entries,objects){
@@ -61,6 +61,12 @@ export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
  const objects=snapshot.objects.map(o=>{
   if(o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint)paintOwner(o);
   const m=o.mesh;
+  // Nonzero numeric mirror axes are world-space section coordinates. Refuse
+  // malformed/out-of-range offsets rather than loading a different origin plane.
+  for(const axis of ['x','y','z']){
+   const value=o.settings?.mirror?.[axis];
+   if(value!==undefined&&typeof value!=='boolean'&&(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1e6))throw Error('Invalid mirror plane position');
+  }
   if(o.glbPassthrough&&o.sourceId)throw Error('Linked imported GLB projects are not supported yet');
   if(o.arrayRecipe)evaluateArray(o.arrayRecipe);
   if(!m||!Array.isArray(m.vertices)||!Array.isArray(m.faces))throw Error('Missing editable mesh');
@@ -99,6 +105,12 @@ export function decodeBoxlabScene(data,makeMesh){
   const glb=o.glbResource?decodeProjectGLB(o.glbResource,pool):null;
   if(Object.hasOwn(o,'architectureRecipe'))validateArchitectureRecipe(o.architectureRecipe);
   const m=o.mesh;
+  // Nonzero numeric mirror axes are world-space section coordinates. Refuse
+  // malformed/out-of-range offsets rather than loading a different origin plane.
+  for(const axis of ['x','y','z']){
+   const value=o.settings?.mirror?.[axis];
+   if(value!==undefined&&typeof value!=='boolean'&&(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1e6))throw Error('Invalid mirror plane position');
+  }
   if(!m||!Array.isArray(m.vertices)||!Array.isArray(m.faces))throw Error('Missing mesh data');
   if(m.vertices.some(v=>!Array.isArray(v)||v.length!==3||v.some(n=>!Number.isFinite(n))))throw Error('Invalid vertex');
   if(m.faces.some(f=>!Array.isArray(f)||f.length<3||f.some(i=>!Number.isInteger(i)||i<0||i>=m.vertices.length)))throw Error('Invalid face');

@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { EditableMesh } from './mesh.js';
 
 const EPS=1e-6;
+// Boolean true remains the legacy origin plane. A finite nonzero number
+// is an enabled world-space plane; false (or absent) is disabled.
+export const mirrorOffset=value=>typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=1e6?value:0;
+export const mirrorInputValue=input=>input.checked?(mirrorOffset(Number(input.dataset?.mirrorOffset))||true):false;
 
 function vertexKey(v){
   const q=n=>Math.round(n/EPS);
@@ -61,6 +65,7 @@ function evaluateMirror(mesh,axes,cornerUVs=null){
       const transformed=sourceFace.map(index=>{
         const source=mesh.vertices[index];
         const v=new THREE.Vector3(source.x*variant.x,source.y*variant.y,source.z*variant.z);
+        for(const axis of ['x','y','z'])if(variant[axis]===-1&&mirrorOffset(axes[axis]))v[axis]+=2*mirrorOffset(axes[axis]);
         return getVertexIndex(v);
       });
       const reversed=variant.reflections%2===1;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { analyzeShellInput, shellClosedMesh } from './shell-core.js?v=0.36.18.377';
+import { analyzeShellInput, shellClosedMesh } from './shell-core.js?v=0.36.18.1486';
 
 const faceTools=document.querySelector('.mode-tools[data-mode-tools="face"]');
 const status=document.querySelector('#selectionStatus');

@@ -1,7 +1,7 @@
 // One active display result only. Kernels remain supplied by the native owner.
 // Direct component edits do not carry a universal revision, so compare exact inputs.
 function inputs(mesh, level, axes, cornerUVs = null, flat = false, directional = null) {
-  const values = [level, !!axes.x, !!axes.y, !!axes.z, mesh.vertices.length, !!cornerUVs, flat, ...(flat&&Array.isArray(directional)?directional:[])];
+  const values = [level, axes.x||false, axes.y||false, axes.z||false, mesh.vertices.length, !!cornerUVs, flat, ...(flat&&Array.isArray(directional)?directional:[])];
   for (const v of mesh.vertices) values.push(v.x, v.y, v.z);
   values.push(mesh.faces.length);
   for (const face of mesh.faces) {
