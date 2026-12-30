@@ -209,6 +209,10 @@ jobs:
         run: node scripts/project-grid-precision-headless.mjs
       - name: Test portable user component save and additive native Open
         run: node scripts/component-library-headless.mjs
+      - name: Test local component gallery and independent right drawer
+        run: node scripts/component-gallery-headless.mjs
+      - name: Test untouched architectural recipe reopening and persistence
+        run: node scripts/architecture-reopen-headless.mjs
       - name: Test Retopo Mirror Y Z, orthographic visibility, native welding and exports
         run: node scripts/retopo-axis-selector-headless.mjs
       - run: npm test

@@ -1,3 +1,4 @@
+import {editableArchitectureRecipe,validateArchitectureRecipe} from './architectural-recipe.js?v=0.36.18.1482';
 import {projectUnit,sceneLength,displayLength,lengthUnitLabel} from './project-units.js?v=0.36.18.1478';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1481';
 import './curve-profile-ui.js?v=0.36.18.1389';
@@ -16,13 +17,24 @@ function closeMenu(){preview?.dispose();preview=null;menu?.remove();menu=null;}
 function fontData(){if(!fontPromise)fontPromise=fetch(new URL('./fonts/helvetiker_regular.typeface.json?v=0.36.18.771',import.meta.url)).then(r=>{if(!r.ok)throw new Error('Text font could not load; try again');return r.json();}).catch(e=>{fontPromise=null;throw e;});return fontPromise;}
 function panel(title){closeMenu();const p=node('div');p.className='boxlab-primitive-menu';p.id='primitiveAddPanel';Object.assign(p.style,{zIndex:'2000',padding:'10px',border:'1px solid #ffffff29',borderRadius:'12px',background:'rgba(24,27,33,.98)',boxShadow:'0 14px 36px #0006'});p.append(node('strong',title));menu=p;return p;}
 function button(parent,text,fn){const b=node('button',text);b.type='button';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});parent.append(b);return b;}
-function showSettings(type,gallery){
+function activeArchitecture(){
+ const m=manager(),object=m?.activeObject?.();
+ if(!object||document.querySelector('#selectionModes button.active')?.dataset?.mode!=='object'||globalThis.__boxlabObjectSelection?.multi||
+ globalThis.__boxlabToolSession?.current?.()||globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabMeshHealth?.active||globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||globalThis.__boxlabFaceDirect?.active?.()||globalThis.__boxlabVertexTweak?.active)return null;
+ m.saveActive?.();
+ if(m.objects.some(o=>o.id!==object.id&&(o.retopoReferenceId===object.id||o.booleanRecipe?.aId===object.id||o.booleanRecipe?.bId===object.id)))return null;
+ if(globalThis.__boxlabSelectionSetPolish?.exportQuick?.().some(e=>e.objectId===object.id)||
+ globalThis.__boxlabUVTools?.exportSeamGuides?.(m.objects).some(e=>e.objectId===object.id))return null;
+ const recipe=editableArchitectureRecipe(object);
+ return recipe?{object,recipe}:null;
+}
+function showSettings(type,gallery,edit=null){
  const dimensions=Object.hasOwn(architectureControls,type)?architectureControls[type]:null;
  // Freeze the unit context while this private preview is open. Sliders and the
  // primitive factory continue to use their original canonical scene lengths.
  const unit=projectUnit(),physical=unit!=='model';
  const shownLength=value=>physical?String(Number(displayLength(Number(value),unit).toFixed(4))):String(value);
- const text=type==='text',spec=text?{x:4,y:1,minX:1,minY:1,xLabel:'X · Curve detail',yLabel:'Y · Depth bands'}:primitiveDensity[type],p=panel('Add '+label(type));
+ const text=type==='text',spec=text?{x:4,y:1,minX:1,minY:1,xLabel:'X · Curve detail',yLabel:'Y · Depth bands'}:primitiveDensity[type],p=panel((edit?'Edit ':'Add ')+label(type));
  const body=node('div');body.style.display='grid';body.style.gap='8px';p.append(body);const inputs={},editors=new Map(),errors=new Map();let fieldHost=body;
  p.dataset.addParams='true';
  button(p,'‹ Back to shapes',()=>buildMenu(gallery)).dataset.addAction='back';
@@ -107,11 +119,12 @@ function showSettings(type,gallery){
   for(const {id,label,value,min,max,step,length} of dimensions){
    const title=length&&physical?label.replace('(units)',`(${unit})`):label;
    const input=field(id,title,'range',value,min,max,{step,whole:id==='steps'||id==='segments',length});
+   if(edit){input.step='any';input.value=String(edit.recipe.params[id]);syncExact(id);}
    Object.assign(input.parentElement.style,{gridTemplateColumns:'minmax(82px,1fr) minmax(55px,1.5fr) auto'});
    input.style.width='100%';
   }
   if(type==='frame'){
-   const row=node('label');infill=node('input');infill.type='checkbox';infill.dataset.addSetting='infill';
+   const row=node('label');infill=node('input');infill.type='checkbox';infill.dataset.addSetting='infill';infill.checked=!!edit?.recipe.params.infill;
    infill.setAttribute('aria-label','Add infill panel');row.append(infill,node('span','Add infill panel'));form.append(row);
    infill.addEventListener('change',update);
   }
@@ -142,10 +155,21 @@ function showSettings(type,gallery){
  const apply=button(p,'Apply',()=>{
    if(errors.size)return;
    let mesh,uv;try{mesh=build();uv=withUV?.checked?createNativeUVCandidate(mesh,uvProjection):null;reshape(mesh);}catch(e){count.textContent=e.message;return;}
-   const m=manager(),h=globalThis.__boxlabObjectHistory,before=h?.capture?.();if(!m?.addMesh||!before){count.textContent='Object creation is not ready; try again';return;}
-   const created=m.addMesh(mesh,text?word.value.trim():label(type),{enterObjectMode:true,...(uv?{glbPassthrough:uv,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}}:{})});if(!created){count.textContent='Object could not be created';return;}
-   globalThis.__boxlabObjectSelection?.single?.(created.id);h.checkpointSnapshot(before);
-   if(status)status.textContent=`${text?'Text':label(type)} added • ${mesh.faces.length} faces${uv?' • UVs ready':''}`;closeMenu();
+   const m=manager(),h=globalThis.__boxlabObjectHistory; m?.saveActive?.();
+   const current=edit?activeArchitecture():null;
+   if(edit&&(!current||current.object!==edit.object||JSON.stringify(current.recipe)!==JSON.stringify(edit.recipe))){count.textContent='Original Base was changed; edit cancelled. Close this preview.';apply.disabled=true;return;}
+   const before=h?.capture?.();if(!m?.addMesh||!before){count.textContent='Object creation is not ready; try again';return;}
+   const recipe=dimensions?validateArchitectureRecipe({version:1,type,params:{...Object.fromEntries(dimensions.map(({id})=>[id,Number(inputs[id].value)])),...(type==='frame'?{infill:!!infill.checked}:{})}}):null;
+   let created;
+   if(edit){
+    if(JSON.stringify(recipe)===JSON.stringify(edit.recipe)){closeMenu();return;}
+    if(!m.replaceActiveMesh(mesh)){count.textContent='Object could not be changed';return;}
+    created=edit.object;
+   }else created=m.addMesh(mesh,text?word.value.trim():label(type),{enterObjectMode:true,...(uv?{glbPassthrough:uv,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}}:{})});
+   if(!created){count.textContent='Object could not be created';return;}
+   if(recipe)created.architectureRecipe=recipe;
+   globalThis.__boxlabObjectSelection?.single?.(created.id);h.checkpointSnapshot(before,edit?before.objects.find(o=>o.id===before.activeId)?.mesh:undefined);
+   if(status)status.textContent=`${text?'Text':label(type)} ${edit?'updated':'added'} • ${mesh.faces.length} faces${uv?' • UVs ready':''}`;closeMenu();
  });apply.dataset.addAction='apply';
  button(p,'Cancel',closeMenu).dataset.addAction='cancel';
  function build(){
@@ -192,6 +216,11 @@ function buildMenu({scrollTop=0}={}){
  button(p,'Curve',()=>{closeMenu();globalThis.__boxlabCurveProfile?.open?.();}).dataset.specialObject='curve-profile';
  button(p,'Balloon',()=>{closeMenu();globalThis.__boxlabCurveProfile?.open?.(false,true);}).dataset.specialObject='balloon';
  const active=manager()?.objects.find(o=>o.id===manager()?.activeId);
+ if(active?.architectureRecipe){
+  const edit=activeArchitecture(),b=button(p,'Edit '+label(active.architectureRecipe.type)+' parameters',()=>{const current=activeArchitecture();if(current)showSettings(current.recipe.type,{scrollTop:p.scrollTop},current);});
+  b.dataset.specialObject='edit-architecture';b.disabled=!edit;
+  if(!edit)p.append(node('small','Parameters unavailable for changed, moved, mapped, painted or evaluated meshes, or saved selections/guides/dependencies.'));
+ }
  if(globalThis.__boxlabCurveProfile?.eligible?.())button(p,active?.curveProfile?.output==='balloon'?'Edit Balloon':'Edit Curve',()=>{closeMenu();globalThis.__boxlabCurveProfile.open(true);}).dataset.specialObject='edit-curve';
  button(p,'Revolve Profile',()=>{window.dispatchEvent(new CustomEvent('boxlab-add-revolve-profile'));closeMenu();}).dataset.specialObject='revolve-profile';
  button(p,'Sweep',()=>{window.dispatchEvent(new CustomEvent('boxlab-add-sweep-path'));closeMenu();}).dataset.specialObject='sweep-path';

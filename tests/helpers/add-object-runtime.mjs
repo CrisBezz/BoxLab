@@ -1,3 +1,4 @@
+import {editableArchitectureRecipe,validateArchitectureRecipe} from "../../src/architectural-recipe.js";
 import {sceneLength,displayLength,lengthUnitLabel} from '../../src/project-units.js';
 import {createNativeUVCandidate} from '../../src/imported-uv-edit.js';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ export function addObjectRuntime({deferred=false,fontOK=true,unit='model'}={}){
  const body=element(),wrap=element(),add=element('button'),status=element();body.append(wrap,add,status);
  const doc=element(),win=element();doc.body=body;doc.createElement=element;doc.querySelector=s=>({'#viewportWrap':wrap,'#outlinerAddBtn':add,'#selectionStatus':status}[s]||null);
  let resolve;const pending=new Promise(r=>resolve=r),response={ok:fontOK,json:async()=>font};
- Object.assign(c,{projectUnit:()=>unit,sceneLength,displayLength,lengthUnitLabel,document:doc,window:win,createNativeUVCandidate,makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit,makeTextObject,fitAddObjectToUnitCube,scaleAddObject,
+ Object.assign(c,{projectUnit:()=>unit,sceneLength,displayLength,lengthUnitLabel,document:doc,window:win,createNativeUVCandidate,makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit,makeTextObject,fitAddObjectToUnitCube,scaleAddObject,editableArchitectureRecipe,validateArchitectureRecipe,
   placeToolSessionPanel:p=>{p.style.left='50%';p.style.top='12px';},
   fetch:()=>deferred?pending:Promise.resolve(response),Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type){this.type=type;}},
   __boxlabObjectSelection:{single(id){c.selectedIds=new Set([id]);}}
