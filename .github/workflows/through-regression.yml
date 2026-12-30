@@ -183,6 +183,8 @@ jobs:
         run: node scripts/add-gallery-headless-1354.mjs
       - name: Test coherent offline release download, relaunch and update
         run: node scripts/offline-headless-1462.mjs
+      - name: Test actual clean online release return and opened-project protection
+        run: node scripts/release-online-return-headless.mjs
       - name: Test native project recovery and failure handling
         run: node scripts/project-recovery-headless-1462.mjs
       - name: Test direct Nomad sharing and unchanged download through File
@@ -229,10 +231,20 @@ jobs:
         run: node scripts/retopo-reference-visibility-headless.mjs
       - name: Original NOM colour SubD bake
         run: node scripts/imported-colour-subd-bake-headless.mjs
+      - name: Five-map native NOM SubD Bake continuity
+        run: node scripts/imported-mapped-subd-bake-headless.mjs
+      - name: Direct Pencil surface UV island snap
+        run: node scripts/uv-surface-snap-headless.mjs
       - name: Helios sized PNG output
         run: node scripts/helios-render-output-headless.mjs
       - name: Compact Retopo workflow to UV and exports
         run: node scripts/retopo-focus-workflow-headless.mjs
+      - name: Pencil projected Retopo patch clone
+        run: node scripts/retopo-clone-headless.mjs
+      - name: Mirrored Retopo patch clone on compact tablet
+        run: CLONE_MIRROR=1 RETOPO_SMALL=1 node scripts/retopo-clone-headless.mjs
+      - name: Dense whole-mesh refinement parity through actual modifier UI
+        run: node scripts/dense-refine-pass-headless.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

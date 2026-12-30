@@ -1,4 +1,4 @@
-import {createRefinementCache,hasMeshRefinement,meshRefinementBlock,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1468';
+import {createRefinementCache,hasMeshRefinement,meshRefinementBlock,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1490';
 import {addKeepShapeEdges,removeKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {bindViewportSizing} from './viewport-sizing.js?v=0.36.18.1005';
 import * as THREE from 'three';

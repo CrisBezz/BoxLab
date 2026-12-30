@@ -13,3 +13,11 @@ test('draft direct manipulation uses same rotation and centre rules as native UV
 test('direct transforms deliberately refuse paint, imported/material data, and evaluated geometry',()=>{
  const native={glbPassthrough:{source:'boxlab',version:1,uvCorners:[],uvTopologySignature:'x'},kind:'editable'},r={state:'ready',mappedFaces:1,faces:1};assert.equal(surfaceIslandEditBlock(native,{},r),'');for(const p of ['colourPaint','roughnessPaint','metalnessPaint','opacityPaint','normalPaint'])assert.match(surfaceIslandEditBlock({...native,[p]:{}},{},r),/Painted/);assert.match(surfaceIslandEditBlock({...native,settings:{subd:true}},{},r),/modifiers/);assert.match(surfaceIslandEditBlock({...native,glbPassthrough:{...native.glbPassthrough,source:'glb'}},{},r),/view-only/);assert.match(surfaceIslandEditBlock({...native,glbPassthrough:{...native.glbPassthrough,images:[{}]}},{},r),/view-only/);
 });
+
+test('optional surface UV snap quantizes the same preview and commit delta without changing the free gesture',()=>{
+ assert.deepEqual(surfaceUVDelta('move',11,-12,100,true),{kind:'move',u:.125,v:.125});
+ assert.deepEqual(surfaceUVDelta('move',11,-12,100),{kind:'move',u:.11,v:.12});
+ assert.deepEqual(surfaceUVDelta('rotate',13,0,100,true),{kind:'rotate',degrees:45});
+ assert.equal(surfaceUVDelta('scale',0,-10,100,true).factor,1.375);
+ assert.equal(surfaceUVDelta('scale',0,10000,100,true).factor,.125);
+});

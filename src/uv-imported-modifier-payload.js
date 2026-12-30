@@ -1,7 +1,7 @@
 import {autoUnwrapTargetError} from './imported-uv-edit.js?v=0.36.18.1481';
 
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
-import {validateNomadResource,nomadColourSurfaceSource} from './nomad-material-resource.js?v=0.36.18.1033';
+import {validateNomadResource,nomadColourSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1033';
 
 // Only opt-in Modifier Bake may preserve a mapped import. Auto Unwrap keeps
 // its separate protected texture-free preparation path.
@@ -14,7 +14,9 @@ export function importedColourSubdError(object,mesh,signature){
  const report=inspectImportedUV(mesh,p,signature);
  if(report.state!=='ready'||report.missingFaces||report.mappedFaces!==mesh.faces.length)return 'Bake needs complete matching imported UVs.';
  const m=p.nomadMaterial,t=m.textures?.color;
- if(Object.keys(m.textures||{}).length!==1||!t||p.images.length!==1||t.index!==0)return 'Only a single native NOM colour map is supported; other maps remain protected.';
+ const slots=Object.keys(m.textures||{});
+ if(!t||slots.some(k=>!['color','normal','emissive','roughness','metalness'].includes(k)))return 'Only standard native NOM colour, normal, emissive, roughness and metalness maps are supported.';
+ if(new Set(slots.map(k=>m.textures[k].index)).size!==p.images.length)return 'Bake needs exactly the referenced native images.';
  const colour=nomadColourSurfaceSource(p);
  // Baseline native colour sampling in both the existing NOM and GLB export
  // owners. Unsupported projection/transform/alpha/PBR variants stay guarded.
@@ -22,10 +24,23 @@ export function importedColourSubdError(object,mesh,signature){
     ![-1,0,1,undefined].includes(m.two_sided)||![0,false,undefined].includes(m.use_color_opacity)||
     (!Array.isArray(m.color??[1,1,1])||(m.color??[1,1,1]).length!==3||(m.color??[1,1,1]).some(v=>v!==1))||colour.repeat.some(v=>v!==1)||colour.offset.some(v=>v!==0)||colour.rotation!==0||
     (t.wrapS??'repeat')!=='repeat'||(t.wrapT??'repeat')!=='repeat'||(t.minFilter??'auto')!=='auto'||(t.magFilter??'auto')!=='auto')return 'Bake currently needs a standard opaque UV colour texture, without custom mapping.';
- const data=colour.choice.data;
- if(colour.choice.mime!=='image/png'||data.length<33)return 'Imported colour Bake currently supports RGB/RGBA PNG textures.';
- const png=new DataView(data.buffer,data.byteOffset,data.byteLength);
- if(png.getUint32(8)!==13||png.getUint32(12)!==0x49484452||[png.getUint32(16),png.getUint32(20)].some(n=>n<1||n>2048)||data[24]!==8||![2,6].includes(data[25])||data[28]!==0)return 'Bake currently supports non-interlaced 8-bit RGB/RGBA PNG textures up to 2048 pixels.';
+ const maps=nomadPBRSurfaceSources(p,colour),sizes={};
+ // Match existing native Lit/GLB material constraints. No mapping transform,
+ // opacity, tangent convention conversion or resampling at Bake.
+ if(slots.includes('normal')&&((m.factorNormal??1)>8||m.normal_neg_y===true||m.flip_y===true)||
+    slots.includes('emissive')&&(m.factorEmissiveStrength??1)!==1)return 'Bake needs the standard native normal and emissive conventions.';
+ for(const slot of slots){
+  const texture=m.textures[slot],source=slot==='color'?colour:maps[slot];
+  if(!source||source.repeat.some(v=>v!==1)||source.offset.some(v=>v!==0)||source.rotation!==0||
+    (texture.wrapS??'repeat')!=='repeat'||(texture.wrapT??'repeat')!=='repeat'||(texture.minFilter??'auto')!=='auto'||(texture.magFilter??'auto')!=='auto')return 'Bake needs all maps to use standard UV mapping and sampling.';
+  const data=source.choice.data,scalar=slot==='roughness'||slot==='metalness';
+  if(source.choice.mime!=='image/png'||data.length<33)return 'Imported mapped Bake supports PNG textures only.';
+  const png=new DataView(data.buffer,data.byteOffset,data.byteLength),max=scalar?1024:2048,min=scalar?16:1;
+  const size=[png.getUint32(16),png.getUint32(20)];
+  if(png.getUint32(8)!==13||png.getUint32(12)!==0x49484452||size.some(n=>n<min||n>max)||data[24]!==8||!(scalar?[0]:[2,6]).includes(data[25])||data[26]||data[27]||data[28])return 'Bake needs standard non-interlaced 8-bit PNG maps (RGB/RGBA or grayscale scalar).';
+  sizes[slot]=size;
+ }
+ if(sizes.roughness&&sizes.metalness&&sizes.roughness.some((n,i)=>n!==sizes.metalness[i]))return 'Bake needs equal-size roughness and metalness maps for lossless GLB packing.';
  return null;
 }
 

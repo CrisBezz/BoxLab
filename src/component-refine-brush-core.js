@@ -1,13 +1,13 @@
 // One native Base-mesh brush kernel. Relax redistributes tangentially;
 // Smooth also rounds along the normal. No topology or UV changes.
 const MAX_VERTICES=8000;
-export function createRefineBrushPlan(mesh){
+export function createRefineBrushPlan(mesh,triangleCache=null){
  const vertices=mesh?.vertices,faces=mesh?.faces;
  if(!vertices?.length||vertices.length>MAX_VERTICES||!faces?.length||faces.length>8000)return null;
  const bendCosines=new Float64Array(vertices.length).fill(1);
- const neighbors=vertices.map(()=>[]),incident=vertices.map(()=>[]),rails=vertices.map(()=>[]),normals=faces.map(face=>{
+ const neighbors=vertices.map(()=>[]),incident=vertices.map(()=>[]),rails=vertices.map(()=>[]),normals=faces.map((face,faceIndex)=>{
   const origin=vertices[face[0]],normal=origin.clone().set(0,0,0);
-  for(let i=1;i+1<face.length;i++)normal.add(vertices[face[i]].clone().sub(origin).cross(vertices[face[i+1]].clone().sub(origin)));
+  for(let i=1;i+1<face.length;i++)normal.add(triangleCache?triangleCache[faceIndex][i-1]:vertices[face[i]].clone().sub(origin).cross(vertices[face[i+1]].clone().sub(origin)));
   return normal.normalize();
  }),fixed=new Set();
  for(const {a,b,faces:owners} of mesh.edges()){
@@ -24,14 +24,15 @@ export function createRefineBrushPlan(mesh){
  return {neighbors,incident,fixed,rails,bendCosines};
 }
 function triangle(a,b,c){return b.clone().sub(a).cross(c.clone().sub(a));}
-function refinementDelta(mesh,plan,source,index,{kind,strength,view,weight=1}){
+function refinementDelta(mesh,plan,source,index,{kind,strength,view,weight=1,triangleCache=null}){
   const p=source[index],adjacent=plan.neighbors[index],faces=plan.incident[index];
   const normal=p.clone().set(0,0,0),mean=p.clone().set(0,0,0);
   let distance=Infinity;
   for(const j of adjacent){mean.add(source[j]);distance=Math.min(distance,p.distanceTo(source[j]));}
   if(!(distance>1e-8))return null;
   for(const fi of faces){
-   const [a,...rest]=mesh.faces[fi].map(i=>source[i]);for(let i=0;i+1<rest.length;i++)normal.add(triangle(a,rest[i],rest[i+1]));
+   if(triangleCache){for(const t of triangleCache[fi])normal.add(t);}
+   else{const [a,...rest]=mesh.faces[fi].map(i=>source[i]);for(let i=0;i+1<rest.length;i++)normal.add(triangle(a,rest[i],rest[i+1]));}
   }
   if(normal.lengthSq()<1e-16)return null;
   normal.normalize();
@@ -89,19 +90,24 @@ export function applyRefineBrushDab(mesh,plan,weights,{kind,strength=.5,view=nul
 // single triangle audit checks the combined result. No Pencil/view/dab caps.
 export function refineWholeMeshPass(mesh,kind,strength){
  if(!(strength>0))return mesh;
- const plan=createRefineBrushPlan(mesh);
- if(!plan)return mesh;
+ // The pass never mutates its input. Cache its raw fan-triangle normals
+ // once, retaining the original ordered summation for exact Float64 parity.
+ // Do not persist the cache across a pass, brush dab, or scene change.
+ if(!mesh?.vertices?.length||mesh.vertices.length>MAX_VERTICES||!mesh?.faces?.length||mesh.faces.length>8000)return mesh;
  const source=mesh.vertices;
+ const triangleCache=mesh.faces.length>=2048&&mesh.faces.reduce((n,f)=>n+f.length,0)<=32000?mesh.faces.map(face=>{const triangles=[];for(let i=1;i+1<face.length;i++)triangles.push(triangle(source[face[0]],source[face[i]],source[face[i+1]]));return triangles;}):null;
+ const plan=createRefineBrushPlan(mesh,triangleCache);
+ if(!plan)return mesh;
  const deltas=source.map((p,i)=>plan.fixed.has(i)||plan.neighbors[i].length<3||plan.incident[i].length<3
-   ?null:refinementDelta(mesh,plan,source,i,{kind,strength}));
+   ?null:refinementDelta(mesh,plan,source,i,{kind,strength,triangleCache}));
  if(!deltas.some(Boolean))return mesh;
  let scale=1;
  for(let attempt=0;attempt<6;attempt++,scale*=.5){
   const positions=source.map((p,i)=>deltas[i]?p.clone().addScaledVector(deltas[i],scale):p);
-  const valid=mesh.faces.every(face=>{
+  const valid=mesh.faces.every((face,fi)=>{
    if(!face.some(i=>deltas[i]))return true;
    for(let i=1;i+1<face.length;i++){
-    const [a,b,c]=[face[0],face[i],face[i+1]],before=triangle(source[a],source[b],source[c]);
+    const [a,b,c]=[face[0],face[i],face[i+1]],before=triangleCache?triangleCache[fi][i-1]:triangle(source[a],source[b],source[c]);
     if(before.lengthSq()<1e-20||triangle(positions[a],positions[b],positions[c]).dot(before)<before.lengthSq()*.25)return false;
    }
    return true;

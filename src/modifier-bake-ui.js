@@ -1,8 +1,8 @@
 import {mirrorInputValue} from './mirror.js';
-import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1468';
-import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1488';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1488';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1488';
+import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1490';
+import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1490';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1490';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1490';
 
 let paintBakePending=false;
 const drawer=document.querySelector('#modifiersDrawer');
@@ -330,7 +330,7 @@ function install(){
     button.setAttribute('aria-disabled',String(!!reason||paintBakePending));
     button.style.opacity=reason?'0.72':'';
     hint.style.color=reason&&(subd||mirrored)?'#ffe0a6':'';
-    hint.textContent=paintBakePending?'Checking and retaining paint…':reason||(importedColour?'Bake Subdivision with the original NOM colour image and UVs. One Undo restores the preview.':nativeUV?(mirrored?'Keep native UVs'+(nativePaint?' and paint':'')+'; mirrored faces share the same atlas space (confirmation required). One Undo restores the preview.':'Keep native UVs and seams'+(nativePaint?' and paint':'')+' when baking subdivision. One Undo restores the preview.'):(subd&&mirrored?'Bake both active modifiers into the mesh. One Undo restores both.':
+    hint.textContent=paintBakePending?'Checking and retaining paint…':reason||(importedColour?'Bake Subdivision with the original supported NOM maps and UVs. One Undo restores the preview.':nativeUV?(mirrored?'Keep native UVs'+(nativePaint?' and paint':'')+'; mirrored faces share the same atlas space (confirmation required). One Undo restores the preview.':'Keep native UVs and seams'+(nativePaint?' and paint':'')+' when baking subdivision. One Undo restores the preview.'):(subd&&mirrored?'Bake both active modifiers into the mesh. One Undo restores both.':
       'Convert the preview to editable geometry. One Undo restores the modifier.'));
   }
   function queue(){
@@ -406,7 +406,7 @@ function install(){
     // silently carry old vertex/edge/face selections onto different geometry.
     if(result?.ok&&editMode!=='object'&&bridge()?.mode?.()===editMode)bridge().set(editMode,[]);
     refresh();
-    if(status)status.textContent=result?.ok?label+' baked into editable mesh'+(importedColour?' · original NOM colour texture and UVs retained':nativeUV?' · native UVs retained'+(nativePaint?' with paint':''):'')+' · Undo restores preview':
+    if(status)status.textContent=result?.ok?label+' baked into editable mesh'+(importedColour?' · original NOM maps and UVs retained':nativeUV?' · native UVs retained'+(nativePaint?' with paint':''):'')+' · Undo restores preview':
       'Bake refused · '+humanReason(result?.reason||'could not evaluate the mesh');
   });
   remove.addEventListener('click',()=>{

@@ -1,5 +1,5 @@
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1488';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1488';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1490';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1490';
 import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1488';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';

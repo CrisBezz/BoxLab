@@ -1,5 +1,5 @@
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
-import {refineWholeMeshPass} from './component-refine-brush-core.js?v=0.36.18.1342';
+import {refineWholeMeshPass} from './component-refine-brush-core.js?v=0.36.18.1490';
 
 // Optional fields: absent or zero is the established Base path.
 export const MAX_REFINEMENT_PERCENT=1200;

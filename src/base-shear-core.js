@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {transformEditableMesh} from './instance-core.js?v=0.36.18.343';
-import {meshRefinementBlock,hasMeshRefinement} from './whole-mesh-refine.js?v=0.36.18.1468';
+import {meshRefinementBlock,hasMeshRefinement} from './whole-mesh-refine.js?v=0.36.18.1490';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 export const SHEAR_LIMIT=60;
 const axes=['x','y','z'];

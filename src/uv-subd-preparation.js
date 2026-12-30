@@ -1,6 +1,6 @@
 import {subdivide,subdivideWithCornerUVs,directionalSubdCheck,directionalSubdLevels} from './subdivision.js?v=0.36.18.1340';
 import {applyMirror,applyMirrorWithCornerUVs} from './mirror.js';
-import {importedModifierUVPayload,importedModifierUVError,importedColourSubdError,importedColourSubdPayload} from './uv-imported-modifier-payload.js?v=0.36.18.1488';
+import {importedModifierUVPayload,importedModifierUVError,importedColourSubdError,importedColourSubdPayload} from './uv-imported-modifier-payload.js?v=0.36.18.1490';
 
 import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1469';
 
