@@ -2,6 +2,7 @@
 Updated 2026-12-30 | .1397–.1456 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
+- .1481 on-model UV Relax Pin points: Pencil tap uniquely attributable visible interior UV nodes, white candidates/amber pins, Clear, existing strength/Original/Cancel/Apply. Session-local max128; seam/rim/ambiguous points refuse. Retopo Bridge 1:3: coarse edge to middle of explicit facing near-collinear three-edge rim, four native quads and two projected interior vertices, private preview and one transaction, original reference intact, native XYZ Mirror seam. No arbitrary ratios or generic hole triangulation. Scoped hidden-control Retopo panel fix.
 - .1480 Curved Stitch / Re-unwrap accepts a complete unmarked open, connected 1–64-edge manifold interface between exactly two unpainted native islands. Pencil trace/tap; complete chain preview, Original/Cancel/Apply, existing worker; exact unrelated UV and geometry; partial/branched/disconnected/closed/marked or excessive stretch refuse.
 - .1479 native world X/Y/Z Retopo Mirror selector (off to change), real orthographic visible picking; Move/pins/Space rim/Extend/Bridge and native welded outputs retained.
 - .1478 Grid precision and axis Move increment, exact type-in bypass; portable My Components native scene add, one Undo/Redo, fresh IDs and plain native UVs.

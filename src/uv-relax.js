@@ -17,7 +17,7 @@ export function planUVRelax(mesh,payload,report,island){
  for(const fi of faces){
   const ids=mesh.faces[fi].map((vertex,j)=>{
    const p=source[fi][j],key=`${vertex}:${p[0]}:${p[1]}`;
-   if(!keys.has(key)){keys.set(key,nodes.length);nodes.push({p,neighbours:new Set(),rim:false});}
+   if(!keys.has(key)){keys.set(key,nodes.length);nodes.push({p,vertex,neighbours:new Set(),rim:false});}
    return keys.get(key);
   });
   charts.set(fi,ids);
@@ -42,7 +42,7 @@ export function planUVRelax(mesh,payload,report,island){
  if(!nodes.some(n=>n.rim)||!nodes.some(n=>!n.rim))return fail('This island has no movable interior UV points.');
  return {
   faces,
-  points:nodes.map(({p,rim})=>({p,rim})),
+  points:nodes.map(({p,rim,vertex})=>({p,rim,vertex})),
   sample(amount,pins=[]){
    if(!Number.isFinite(amount)||amount<0||amount>1||!Array.isArray(pins)||pins.length>nodes.length||pins.some(i=>!Number.isInteger(i)||!nodes[i]||nodes[i].rim))return fail('Choose a valid Relax strength and interior pins.');
    const fixed=new Set(pins);let target=originals;

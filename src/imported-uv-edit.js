@@ -1,5 +1,5 @@
 import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1262';
-import {planUVRelax} from './uv-relax.js?v=0.36.18.1345';
+import {planUVRelax} from './uv-relax.js?v=0.36.18.1481';
 import {planFacegroupSeams,unwrapFacegroupCharts} from './facegroup-uv-core.js?v=0.36.18.1000';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {inspectImportedUV,importedUVIslandCentre,importedUVIslandBounds,rotateImportedUVPoint} from './imported-uv-inspection.js?v=0.36.18.951';

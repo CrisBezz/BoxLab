@@ -163,6 +163,8 @@ jobs:
         run: node scripts/retopo-erase-headless.mjs
       - name: Test surface island Relax using existing fixed rim and native history
         run: node scripts/uv-surface-relax-headless.mjs
+      - name: Test visible interior Pencil UV Relax pins and private preview
+        run: node scripts/uv-surface-relax-pins-headless.mjs
       - name: Test local on-model island re-unwrap with real Pencil seam
         run: node scripts/uv-surface-refine-headless.mjs
       - name: Test Retopo temporary Pencil pins and mirrored rim
@@ -199,6 +201,8 @@ jobs:
         run: node scripts/retopo-extend-edge-headless.mjs
       - name: Test direct Retopo bridge between open boundary edges
         run: node scripts/retopo-bridge-edge-headless.mjs
+      - name: Test Retopo 1 to 3 quad transition, history and native Save Open
+        run: node scripts/retopo-transition-headless.mjs
       - name: Test Retopo Space rim with pinned boundary vertices and Mirror
         run: node scripts/retopo-space-rim-headless.mjs
       - name: Test project grid precision and incremental axis Move in actual browser

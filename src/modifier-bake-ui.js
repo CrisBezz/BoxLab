@@ -1,7 +1,7 @@
 import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1468';
-import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1348';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1469';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1469';
+import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1481';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1481';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1481';
 
 let paintBakePending=false;
 const drawer=document.querySelector('#modifiersDrawer');

@@ -57,6 +57,16 @@ export function surfaceRelaxGrid(geometry,mesh,corners){
  }
  return out;
 }
+ // Only the one exact UV node at an unambiguous mesh vertex may be pinned
+ // from the model; seam copies remain distinct in the 2D Relax editor.
+export function surfaceRelaxPinCandidates(plan,mesh){
+  const counts=new Map();for(const p of plan.points)counts.set(p.vertex,(counts.get(p.vertex)||0)+1);
+  const positions=new Map(),outside=new Set(),inside=new Set(plan.faces);
+  for(const v of mesh.vertices){const key=[v.x,v.y,v.z].join(':');positions.set(key,(positions.get(key)||0)+1);}
+  mesh.faces.forEach((f,fi)=>{if(!inside.has(fi))f.forEach(v=>outside.add(v));});
+  return new Map(plan.points.flatMap((p,i)=>!p.rim&&counts.get(p.vertex)===1&&!outside.has(p.vertex)&&positions.get([mesh.vertices[p.vertex].x,mesh.vertices[p.vertex].y,mesh.vertices[p.vertex].z].join(':'))===1?[[p.vertex,i]]:[]));
+ }
+
 function seamPositions(mesh,payload,report){
  const out=[],same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
  const uv=payload.uvCorners,points=e=>{const a=uv[e.fi][e.i],b=uv[e.fi][(e.i+1)%uv[e.fi].length];return e.a<e.b?[a,b]:[b,a];};
@@ -70,7 +80,7 @@ function seamPositions(mesh,payload,report){
 function formatOp(op){return op.kind==='move'?('Move '+op.u.toFixed(3)+', '+op.v.toFixed(3)):op.kind==='scale'?('Scale '+op.factor.toFixed(2)+'×'):('Rotate '+op.degrees.toFixed(1)+'°');}
 export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV=()=>({reason:"Cut/Stitch unavailable."}),curvedStitch=()=>({reason:"Curved Stitch unavailable."}),cloneUV=()=>({reason:"Clone unavailable."}),previewRefinement=()=>({reason:"Re-unwrap unavailable."}),relaxUV=()=>({reason:"Relax not available."}),notice=()=>{}}){
  const group=document.createElement('section');group.className='uv-menu-group';group.dataset.uvSurfaceIslands='true';group.hidden=true;
- group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax">Relax UV island</button><button type="button" data-island="refine">Re-unwrap</button></div><button type="button" data-island="clone">Clone UVs</button><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="cut">Cut UVs</button><button type="button" data-island="stitch">Stitch UVs</button></div><button type="button" data-island="curved-stitch">Curved Stitch / Re-unwrap</button><div data-island="edge-panel" hidden><div data-island="edge-status" role="status"></div><button type="button" data-island="edge-clear">Clear draft</button><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="edge-original" aria-pressed="false">Original</button><button type="button" data-island="edge-cancel">Cancel</button><button type="button" data-island="edge-apply">Apply</button></div></div><div data-island="clone-panel" hidden><div data-island="clone-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clone-original" aria-pressed="false">Original</button><button type="button" data-island="clone-cancel">Cancel</button></div><button type="button" data-island="clone-apply">Apply shared / overlapping UVs</button></div><div data-island="refine-panel" hidden><div data-island="refine-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="refine-original" aria-pressed="false">Original</button><button type="button" data-island="refine-cancel">Cancel</button><button type="button" data-island="refine-apply">Apply</button></div></div><div data-island="relax-panel" hidden><label>Relax strength <input type="range" data-island="relax-strength" aria-label="Relax strength" min="0" max="100" value="50" style="width:100%;min-height:36px"></label><div data-island="relax-feedback" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="relax-original" aria-pressed="false">Original</button><button type="button" data-island="relax-cancel">Cancel</button><button type="button" data-island="relax-apply">Apply</button></div></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
+ group.innerHTML='<strong>Surface islands</strong><div class="outliner-actions" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-island="select" aria-pressed="true">Pick</button><button type="button" data-island="move" aria-pressed="false">Move UV</button><button type="button" data-island="scale" aria-pressed="false">Scale UV</button><button type="button" data-island="rotate" aria-pressed="false">Rotate UV</button></div><div class="boxlab-tool-session-subtitle" data-island="status" role="status">Tap a visible island with Pencil.</div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax">Relax UV island</button><button type="button" data-island="refine">Re-unwrap</button></div><button type="button" data-island="clone">Clone UVs</button><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="cut">Cut UVs</button><button type="button" data-island="stitch">Stitch UVs</button></div><button type="button" data-island="curved-stitch">Curved Stitch / Re-unwrap</button><div data-island="edge-panel" hidden><div data-island="edge-status" role="status"></div><button type="button" data-island="edge-clear">Clear draft</button><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="edge-original" aria-pressed="false">Original</button><button type="button" data-island="edge-cancel">Cancel</button><button type="button" data-island="edge-apply">Apply</button></div></div><div data-island="clone-panel" hidden><div data-island="clone-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clone-original" aria-pressed="false">Original</button><button type="button" data-island="clone-cancel">Cancel</button></div><button type="button" data-island="clone-apply">Apply shared / overlapping UVs</button></div><div data-island="refine-panel" hidden><div data-island="refine-status" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="refine-original" aria-pressed="false">Original</button><button type="button" data-island="refine-cancel">Cancel</button><button type="button" data-island="refine-apply">Apply</button></div></div><div data-island="relax-panel" hidden><label>Relax strength <input type="range" data-island="relax-strength" aria-label="Relax strength" min="0" max="100" value="50" style="width:100%;min-height:36px"></label><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="relax-pin" aria-pressed="false">Pin points</button><button type="button" data-island="relax-pin-clear">Clear pins</button></div><div data-island="relax-feedback" role="status"></div><div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-island="relax-original" aria-pressed="false">Original</button><button type="button" data-island="relax-cancel">Cancel</button><button type="button" data-island="relax-apply">Apply</button></div></div><div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-island="clear">Clear selection</button><button type="button" data-island="done">Done</button></div>';
  details.prepend(group);
  const style=document.createElement('style');style.textContent='#meshHealthUVDetails.uv-surface-islands-open > :not([data-uv-surface-islands]):not(summary){display:none!important} #meshHealthUVDetails [data-uv-surface-islands][hidden]{display:none!important} #meshHealthUVDetails [data-island="relax-panel"][hidden], #meshHealthUVDetails [data-island="refine-panel"][hidden], #meshHealthUVDetails [data-island="clone-panel"][hidden]{display:none!important} #meshHealthUVDetails [data-uv-surface-islands].uv-clone-open > :not(strong):not([data-island="clone-panel"]){display:none!important} #meshHealthUVDetails [data-uv-surface-islands] button[aria-pressed=true]{background:#335d80;border-color:#72bfff;color:white}';// The shared wide layout moves terminal actions to a separate rail. Unlike
  // the normal floating wide tools, the UV host is a fixed-width right dock:
@@ -93,9 +103,17 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
 #viewportWrap #meshHealthSession:has([data-uv-surface-islands].uv-edge-open) #meshHealthUVDetails{min-width:0!important;max-width:100%;overflow-wrap:anywhere}
 #viewportWrap #meshHealthSession:has([data-uv-surface-islands].uv-edge-open) button{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
 `;
+ style.textContent+=`
+#meshHealthUVDetails [data-uv-surface-islands].uv-relax-open > :not(strong):not([data-island="relax-panel"]):not([data-island="status"]){display:none!important}
+#viewportWrap #meshHealthSession[data-wide-tool-layout="true"]:has([data-uv-surface-islands].uv-relax-open){grid-template-columns:minmax(0,1fr) minmax(0,112px)!important}
+#viewportWrap #meshHealthSession:has([data-uv-surface-islands].uv-relax-open)>.ts-wide-body,
+#viewportWrap #meshHealthSession:has([data-uv-surface-islands].uv-relax-open)>.ts-wide-actions,
+#viewportWrap #meshHealthSession:has([data-uv-surface-islands].uv-relax-open) #meshHealthUVDetails{min-width:0!important;max-width:100%;overflow-wrap:anywhere}
+#viewportWrap #meshHealthSession:has([data-uv-surface-islands].uv-relax-open) button{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
+`;
  document.head.append(style);
  const status=group.querySelector('[data-island="status"]'),tools=[...group.querySelectorAll('[data-island="select"],[data-island="move"],[data-island="scale"],[data-island="rotate"]')],clear=group.querySelector('[data-island="clear"]');
- const control=id=>group.querySelector('[data-island="'+id+'"]'),relaxButton=control('relax'),relaxPanel=control('relax-panel'),relaxStrength=control('relax-strength'),relaxFeedback=control('relax-feedback'),relaxOriginal=control('relax-original'),relaxApply=control('relax-apply');
+ const control=id=>group.querySelector('[data-island="'+id+'"]'),relaxButton=control('relax'),relaxPanel=control('relax-panel'),relaxStrength=control('relax-strength'),relaxFeedback=control('relax-feedback'),relaxOriginal=control('relax-original'),relaxApply=control('relax-apply'),relaxPin=control('relax-pin'),relaxPinClear=control('relax-pin-clear');
  const refineButton=control('refine'),refinePanel=control('refine-panel'),refineStatus=control('refine-status'),refineOriginal=control('refine-original'),refineApply=control('refine-apply');
  const cloneButton=control('clone'),clonePanel=control('clone-panel'),cloneStatus=control('clone-status'),cloneOriginal=control('clone-original'),cloneApply=control('clone-apply');
  const cutButton=control('cut'),stitchButton=control('stitch'),curvedStitchButton=control('curved-stitch'),edgePanel=control('edge-panel'),edgeStatus=control('edge-status'),edgeOriginal=control('edge-original'),edgeApply=control('edge-apply');
@@ -113,7 +131,48 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
   cutButton.disabled=stitchButton.disabled=curvedStitchButton.disabled=!!blocked||!!edgeEdit||!!relax||!!refinement||!!clone;clear.disabled=id===null||!!relax||!!refinement||!!clone||!!edgeEdit;relaxButton.disabled=refineButton.disabled=cloneButton.disabled=id===null||!!blocked||!!relax||!!refinement||!!clone;for(const b of tools)if(relax||refinement||clone||edgeEdit)b.disabled=true;
  }
  function restoreGrid(){if(overlay&&baseUV){const uv=overlay.geometry.getAttribute('uv');uv.array.set(baseUV);uv.needsUpdate=true;}}
- function finishRelax(){relax=null;relaxPanel.hidden=true;relaxOriginal.setAttribute('aria-pressed','false');restoreGrid();}
+ function clearRelaxMarkers(){
+  if(!relax)return;
+  for(const marker of relax.markers){marker.removeFromParent();marker.geometry.dispose();marker.material.dispose();}
+  relax.markers=[];
+ }
+ function drawRelaxMarkers(){
+  if(!relax||!overlay)return;clearRelaxMarkers();
+  for(const pinned of [false,true]){
+   if(!pinned&&!relax.pinMode)continue;
+   const points=[...relax.editable].filter(([,i])=>relax.pins.has(i)===pinned).map(([v])=>ctx.mesh.vertices[v]);
+   if(!points.length)continue;
+   const material=new THREE.ShaderMaterial({depthTest:true,depthWrite:false,transparent:false,
+    uniforms:{tint:{value:new THREE.Color(pinned?0xffad39:0xe8faff)},size:{value:pinned?12:6}},
+    vertexShader:'uniform float size; void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position.z-=0.00001*gl_Position.w;gl_PointSize=size;}',
+    fragmentShader:'uniform vec3 tint; void main(){float r=length(gl_PointCoord-vec2(0.5));if(r>0.5)discard;gl_FragColor=vec4(r>0.4?vec3(0.1):tint,1.0);}'});
+   const marker=new THREE.Points(new THREE.BufferGeometry().setFromPoints(points),material);
+   marker.name=pinned?'BoxLab UV Relax pins':'BoxLab UV Relax pin candidates';marker.matrixAutoUpdate=false;marker.matrix.copy(overlay.matrixWorld);marker.renderOrder=31;marker.raycast=()=>{};ctx.scene.add(marker);relax.markers.push(marker);
+  }
+ }
+ function relaxPick(face,e){
+  if(!relax?.pinMode)return;
+  if(report.faceIslands[face]!==relax.island){message('Tap an interior point of the selected island.');return;}
+  const rect=ctx.canvas.getBoundingClientRect();let best=null,dist=24,second=Infinity;
+  for(const v of new Set(ctx.mesh.faces[face])){
+   const p=ctx.mesh.vertices[v].clone().applyMatrix4(overlay.matrixWorld).project(ctx.camera);
+   const d=Math.hypot(e.clientX-(rect.left+(p.x+1)*rect.width/2),e.clientY-(rect.top+(1-p.y)*rect.height/2));
+   if(d<dist){second=dist;dist=d;best=v;}else second=Math.min(second,d);
+  }
+  if(best===null||second-dist<3||!relax.editable.has(best)){message('Tap one clear interior point; the rim and ambiguous corners stay fixed.');return;}
+  const world=ctx.mesh.vertices[best].clone().applyMatrix4(overlay.matrixWorld),pr=world.clone().project(ctx.camera),x=rect.left+(pr.x+1)*rect.width/2,y=rect.top+(1-pr.y)*rect.height/2;
+  // Recheck at the projected vertex itself, rather than allowing an
+  // adjacent visible face to pick a node hidden by another surface.
+  if(pick({clientX:x,clientY:y})===null||ray.ray.distanceToPoint(world)>1e-5){message('This point is hidden; orbit to a clear view.');return;}
+  const hit=ray.intersectObject(overlay,false)[0];
+  if(!hit||hit.point.distanceTo(world)>Math.max(1e-6,world.length()*1e-6)){message('This point is hidden; orbit to a clear view.');return;}
+  const i=relax.editable.get(best);
+  if(relax.pins.has(i))relax.pins.delete(i);
+  else if(relax.pins.size<128)relax.pins.add(i);
+  else{message('Up to 128 pins per preview.');return;}
+  drawRelaxMarkers();sampleRelax();message();
+ }
+ function finishRelax(){clearRelaxMarkers();relax=null;relaxPanel.hidden=true;group.classList.remove("uv-relax-open");relaxPin.setAttribute('aria-pressed','false');relaxOriginal.setAttribute('aria-pressed','false');restoreGrid();}
  function drawRelax(){
   if(!relax||!overlay)return;
   const {sample,original}=relax,uv=overlay.geometry.getAttribute('uv');
@@ -121,13 +180,14 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
  }
  function sampleRelax(){
   if(!relax)return;
-  const settings={amount:Number(relaxStrength.value)/100,pins:[]};
+  const settings={amount:Number(relaxStrength.value)/100,pins:[...relax.pins].sort((a,b)=>a-b)};
+  relaxPinClear.disabled=!settings.pins.length;
   const sample=relax.plan.sample(settings.amount,settings.pins);
   relax.settings=settings;relax.sample=sample;relax.grid=sample.changed?surfaceRelaxGrid(overlay.geometry,ctx.mesh,sample.uvCorners):null;
   if(sample.changed&&!relax.grid)relax.sample={reason:'Preview corner mapping could not be verified.'};
   relaxApply.disabled=!relax.sample.changed;
   const after=relax.sample.reason?null:relax.sample.changed?measureUVStretch(ctx.mesh,{...ctx.payload,uvCorners:sample.uvCorners},report,{island:relax.island}):relax.before;
-  relaxFeedback.textContent=relax.sample.reason||('Outline fixed · '+describeUVRelaxStretch(relax.before,after)+(sample.changed?'':' · No change.'));
+  relaxFeedback.textContent=(settings.pins.length+' pin(s) · ')+(relax.sample.reason||('Outline fixed · '+describeUVRelaxStretch(relax.before,after)+(sample.changed?'':' · No change.')));
   drawRelax();
  }
  function setSeams(payload,chartReport){
@@ -354,7 +414,7 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
   if(!active()||e.target!==ctx.canvas)return;
   if(e.pointerType==='touch'){if(edgeStroke){releaseEdgeStroke();drawEdge();}restoreStroke();message();return;}if(!e.isPrimary||!['pen','mouse'].includes(e.pointerType)||e.button!==0)return;
   if(edgeEdit){edgeDown(e);return;}const face=pick(e);if(face===null)return;
-  consume(e);if(clone){clonePick(face,e);return;}if(relax||refinement)return;const prior=selected();selectedFace=face;colourSurfaceIslands(overlay.geometry,report,selected());
+  consume(e);if(clone){clonePick(face,e);return;}if(relax){relaxPick(face,e);return;}if(refinement)return;const prior=selected();selectedFace=face;colourSurfaceIslands(overlay.geometry,report,selected());
   if(prior!==selected()||mode==='select'||surfaceIslandEditBlock(ctx.object,ctx.mesh,report)){mode='select';message();return;}
   const ids=report.faceIslands.flatMap((id,fi)=>id===selected()?[fi]:[]),centre=importedUVIslandCentre(ctx.object.glbPassthrough.uvCorners,ids);if(!centre)return;
   const rect=ctx.canvas.getBoundingClientRect();stroke={id:e.pointerId,x:e.clientX,y:e.clientY,face,selection:selected(),centre,size:Math.min(rect.width,rect.height),kind:mode,canvas:ctx.canvas,controls:ctx.controls,enabled:ctx.controls?.enabled,moved:false,payload:ctx.payload};
@@ -379,10 +439,12 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
   restoreStroke();
   const island=selected(),plan=relaxUV(undefined,island,ctx);
   if(!plan?.sample){message(plan?.reason||'Relax unavailable.');return;}
-  relax={plan,island,context:ctx,before:measureUVStretch(ctx.mesh,ctx.payload,report,{island}),original:false};
-  relaxPanel.hidden=false;relaxStrength.value='50';message('Adjust strength; Apply only when ready.');sampleRelax();
+  relax={plan,island,context:ctx,before:measureUVStretch(ctx.mesh,ctx.payload,report,{island}),original:false,pins:new Set(),editable:surfaceRelaxPinCandidates(plan,ctx.mesh),pinMode:false,markers:[]};
+  relaxPanel.hidden=false;group.classList.add('uv-relax-open');relaxStrength.value='50';relaxPin.disabled=!relax.editable.size;relaxPin.setAttribute('aria-pressed','false');message('Adjust strength; Apply only when ready.');sampleRelax();
  });
  relaxStrength.addEventListener('input',sampleRelax);
+ relaxPin.addEventListener('click',()=>{if(!relax)return;relax.pinMode=!relax.pinMode;relaxPin.setAttribute('aria-pressed',String(relax.pinMode));drawRelaxMarkers();message(relax.pinMode?'Pencil tap a white interior point to pin or unpin.':'Adjust strength; Apply only when ready.');});
+ relaxPinClear.addEventListener('click',()=>{if(!relax)return;relax.pins.clear();drawRelaxMarkers();sampleRelax();message();});
  relaxOriginal.addEventListener('click',()=>{if(!relax)return;relax.original=!relax.original;relaxOriginal.setAttribute('aria-pressed',String(relax.original));drawRelax();});
  control('relax-cancel').addEventListener('click',()=>{finishRelax();message('Relax cancelled.');});
  relaxApply.addEventListener('click',()=>{

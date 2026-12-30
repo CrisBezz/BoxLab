@@ -28,3 +28,22 @@ test('Surface Relax existing scope guard and transaction keep neighbor UVs, sour
  object.colourPaint={};assert.match(surfaceIslandEditBlock(object,mesh,report),/Painted/);assert(relaxNativeUVIsland(object,mesh,signature,history,scope,{amount:.5,pins:[]}).reason);delete object.colourPaint;
  const result=relaxNativeUVIsland(object,mesh,signature,history,scope,{amount:.5,pins:[]});assert(result.ok&&result.changed);assert.deepEqual(object.glbPassthrough.uvCorners,sample.uvCorners);assert.equal(calls,2);
 });
+
+test('Surface Relax on-model candidate IDs preserve exact interior corners and refuse rim/seam/ambiguous nodes',async()=>{
+ const {surfaceRelaxPinCandidates}=await import('../src/uv-surface-islands.js');
+ const {readFileSync}=await import('node:fs');
+ const f=JSON.parse(readFileSync(new URL('./fixtures/uv-relax-1345.boxlab',import.meta.url),'utf8')).objects[0];
+ const mesh={vertices:f.mesh.vertices.map(v=>new THREE.Vector3(...v)),faces:f.mesh.faces};
+ const payload=f.glbResource.payload,object={glbPassthrough:payload},scope={island:0,payload},signature=()=>payload.uvTopologySignature;
+ let calls=0;const history={capture(){calls++;return {}},checkpointSnapshot(){calls++;return true}};
+ const plan=relaxNativeUVIsland(object,mesh,signature,history,scope),candidates=surfaceRelaxPinCandidates(plan,mesh);
+ assert.deepEqual([...candidates.keys()].sort(),[5,6]);
+ const sample=plan.sample(.5,[candidates.get(5)]);assert(sample.changed);
+ for(const [fi,face] of mesh.faces.entries())for(const [j,v] of face.entries()){if(v===6)assert.notDeepEqual(sample.uvCorners[fi][j],payload.uvCorners[fi][j]);else assert.deepEqual(sample.uvCorners[fi][j],payload.uvCorners[fi][j]);}
+ assert.equal(calls,0);assert.equal(object.glbPassthrough,payload);
+ assert.equal(plan.sample(1,[...candidates.values()]).changed,false);
+ assert(!surfaceRelaxPinCandidates({...plan,points:[...plan.points,{...plan.points[candidates.get(5)]}]},mesh).has(5),'separate corner copy refuses');
+ assert(!surfaceRelaxPinCandidates(plan,{...mesh,vertices:[...mesh.vertices,mesh.vertices[5].clone()]}).has(5),'coincident authored vertices refuse');
+ assert(!surfaceRelaxPinCandidates(plan,{...mesh,faces:[...mesh.faces,[5,0,3]]}).has(5),'usage by another island refuses');
+ const result=relaxNativeUVIsland(object,mesh,signature,history,scope,{amount:.5,pins:[candidates.get(5)]});assert(result.changed);assert.deepEqual(object.glbPassthrough.uvCorners,sample.uvCorners);assert.equal(calls,2);
+});
