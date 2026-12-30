@@ -1,4 +1,4 @@
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1473';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1474';
 import {setProjectUnit} from './project-units.js?v=0.36.18.1470';
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1468';
@@ -12,7 +12,7 @@ import { applyMirror } from './mirror.js';
 import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1469';
 import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1469';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1340';
-import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1340';
+import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1474';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -791,23 +791,30 @@ function makeActiveUnique() {
 
 function joinObjects(ids = []) {
   const requested = [...new Set((ids || []).map(Number).filter(Number.isFinite))];
-  let chosen = objects.filter(object => requested.includes(object.id));
-  if (chosen.length < 2) return { ok:false, reason:'Select at least two objects' };
+  const chosen = objects.filter(object => requested.includes(object.id));
+  if (chosen.length < 2 || chosen.length!==requested.length) return { ok:false, reason:'Select at least two existing objects' };
   if (chosen.some(object => object.kind === 'reference')) return { ok:false, reason:'Reference objects cannot be joined' };
   if (chosen.some(object => object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint)) return { ok:false, reason:'UV Paint objects cannot be joined yet; preserve them with .boxlab' };
   if (chosen.some(object => object.locked)) return { ok:false, reason:'Unlock selected objects before Join' };
+  if (chosen.some(object => object.visible===false)) return { ok:false, reason:'Show all selected objects before Join' };
+  if (chosen.some(object => object.booleanRecipe||object.arrayRecipe||object.curveProfile)) return { ok:false, reason:'Bake live Arrays, Booleans and Curves before Join' };
+  if (chosen.some(object => object.glbPassthrough)) return { ok:false, reason:'Join needs geometry without UVs or imported materials. Save a copy and use Remove UVs & Paint where supported first.' };
+  if (globalThis.__boxlabViewportPaint?.active || globalThis.__boxlabToolSession?.isActive?.()) return {ok:false,reason:'Finish the active tool before Join'};
 
-  let primary = chosen.find(object => object.id === activeId) || chosen[0];
-  if (primary.id !== activeId && !activateObject(primary.id)) return { ok:false, reason:'Could not activate primary object' };
-  saveActive();
-  chosen = objects.filter(object => requested.includes(object.id));
-  primary = chosen.find(object => object.id === activeId) || primary;
-  if (!modifierSettingsCompatible(chosen)) return { ok:false, reason:'Selected objects must use matching Mirror/SubD settings before Join' };
-
-  const combined = combineEditableMeshes(chosen.map(object => object.mesh));
-  if (!combined) return { ok:false, reason:'Could not combine selected meshes' };
   const live = state()?.mesh;
   if (!live) return { ok:false, reason:'No active editable mesh' };
+  saveActive();
+  const primary = chosen.find(object => object.id === activeId) || chosen[0];
+  if (!modifierSettingsCompatible(chosen)) return { ok:false, reason:'Bake or match the Mirror/SubD settings before Join' };
+  // Linked copies use already evaluated world-space geometry; source objects and
+  // nonselected linked peers must not adopt the joined vertices.
+  const inputs=chosen.map(object=>object.sourceId?evaluatedLinkedMesh(object):object.mesh);
+  if(inputs.some(m=>!m?.vertices?.length||m.vertices.some(v=>![v.x,v.y,v.z].every(Number.isFinite))||m.faces.some(f=>f.length<3||f.some(i=>!Number.isInteger(i)||i<0||i>=m.vertices.length))))return {ok:false,reason:'One selected mesh has invalid or empty geometry'};
+  const combined = combineEditableMeshes(inputs);
+  if (!combined) return { ok:false, reason:'Could not combine selected meshes' };
+  const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.(),oldMesh=live.clone();
+  if(!before||!sceneHistory?.checkpointSnapshot)return {ok:false,reason:'Scene history is not ready'};
+  if (primary.id !== activeId && !activateObject(primary.id)) return { ok:false, reason:'Could not activate primary object' };
 
   primary.mesh = combined.clone();
   detachLinkedObject(primary);
@@ -816,9 +823,11 @@ function joinObjects(ids = []) {
   const removedIds = new Set(chosen.filter(object => object.id !== primary.id).map(object => object.id));
   for (let i = objects.length - 1; i >= 0; i--) if (removedIds.has(objects[i].id)) objects.splice(i, 1);
   if (soloId && removedIds.has(soloId)) soloId = null;
+  // A join is a scene operation, not an undo of only one object's mesh.
   clearComponentSelection();
   forceRender();
   renderOutliner();
+  sceneHistory.checkpointSnapshot(before,oldMesh);
   if (status) status.textContent = `${chosen.length} objects joined • ${primary.name} remains active`;
   return { ok:true, primaryId:primary.id, removedIds:[...removedIds], objectCount:chosen.length, vertexCount:combined.vertices.length, faceCount:combined.faces.length };
 }

@@ -2,8 +2,8 @@ import {arrayNativeUVSource,arrayNativeUVResult} from './array-native-uv.js?v=0.
 import * as THREE from 'three';
 import {spatialGuideTurns} from './array-spatial-turns.js?v=0.36.18.1385';
 import {GUIDE_SIZE,GUIDE_TWIST,exactGuideAppearance,guideItemPose} from './array-guide-pose.js?v=0.36.18.1388';
-import './live-array-source-editor.js?v=0.36.18.1340';
-import {createArrayRecipe,evaluateArray,reopenArray,arrayItemMatrix} from './live-array-core.js?v=0.36.18.1340';
+import './live-array-source-editor.js?v=0.36.18.1474';
+import {createArrayRecipe,evaluateArray,reopenArray,arrayItemMatrix} from './live-array-core.js?v=0.36.18.1474';
 
 const objectTools=document.querySelector('.mode-tools[data-mode-tools="object"]');
 const status=document.querySelector('#selectionStatus');

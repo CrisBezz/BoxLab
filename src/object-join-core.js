@@ -29,7 +29,7 @@ export function combineEditableMeshes(meshes=[]){
   if(!(out.looseVertices instanceof Set))out.looseVertices=new Set(out.looseVertices||[]);
   for(let mi=1;mi<valid.length;mi++){
     const src=valid[mi],offset=out.vertices.length;
-    out.vertices.push(...src.vertices.map(v=>v.clone?v.clone():v));
+    for(const v of src.vertices)out.vertices.push(v.clone?v.clone():v);
     src.faces.forEach((face,fi)=>{
       if(!Array.isArray(face)||face.length<3)return;
       out.faces.push(face.map(i=>i+offset));

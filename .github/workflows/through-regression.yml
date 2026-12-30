@@ -185,6 +185,8 @@ jobs:
         run: node scripts/project-recovery-headless-1462.mjs
       - name: Test direct Nomad sharing and unchanged download through File
         run: node scripts/nomad-handoff-headless-1463.mjs
+      - name: Test visible Objects Multi Join with exact scene Undo and native Save Open
+        run: node scripts/object-join-headless-1474.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"
