@@ -9,8 +9,8 @@ import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror,mirrorOffset,mirrorInputValue } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1481';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1481';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1488';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1488';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1486';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1486';
 import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1481';

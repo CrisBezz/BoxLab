@@ -4,7 +4,7 @@ import {installProjection} from './logo-viewcube.js?v=0.36.18.1190';
 
 const wrap=document.querySelector('#viewportWrap');
 const status=document.querySelector('#selectionStatus');
-const HELIOS_BUNDLE='./helios-tracer.bundle.js?v=0.36.18.1190';
+const HELIOS_BUNDLE='./helios-tracer.bundle.js?v=0.36.18.1488';
 const savedMaterialMaps=new Map();
 
 let active=false;
@@ -23,6 +23,7 @@ let lastHudUpdate=0;
 let animationFrame=0;
 let resizeObserver=null;
 let savedControls=null;
+let output=null, outputFile=null, pendingEdits=0;
 
 function state(){return globalThis.__boxlabBridgeState||null;}
 function getCamera(){return state()?.camera||null;}
@@ -122,10 +123,12 @@ async function buildCurrentGLB(){
 
 function resize(interactingNow=interacting){
   if(!active||!tracer||!wrap)return;
+  if(output){if(wrap.clientWidth!==output.viewportWidth||wrap.clientHeight!==output.viewportHeight)finishOutput('Output cancelled: viewport resized.');else return;}
   tracer.resize(wrap.clientWidth,wrap.clientHeight,interactingNow);
 }
 
 function releaseTracer(){
+  if(output)finishOutput('Output cancelled: trace changed.',false);
   const old=tracer;tracer=null;camera=null;lastCameraSignature='';
   try{old?.dispose?.();}catch(error){console.warn('Helios trace cleanup failed',error);}
 }
@@ -169,12 +172,13 @@ async function rebuild(runId=generation){
 
 function scheduleRebuild(){
   if(!active)return;
+  if(output)finishOutput('Output cancelled: model changed.');
   clearTimeout(rebuildTimer);
-  rebuildTimer=setTimeout(()=>{const runId=++generation;rebuild(runId);},450);
+  rebuildTimer=setTimeout(()=>{rebuildTimer=0;const runId=++generation;rebuild(runId);},450);
 }
 
 function setInteraction(value){
-  if(!active||!tracer||interacting===value)return;
+  if(!active||!tracer||output||interacting===value)return;
   interacting=value;
   tracer.reset();
   resize(interacting);
@@ -207,7 +211,7 @@ function unbindControls(){
 }
 
 async function activate(){
-  clearTimeout(rebuildTimer);clearTimeout(settleTimer);
+  clearTimeout(rebuildTimer);rebuildTimer=0;clearTimeout(settleTimer);
   active=true;interacting=false;generation++;
   globalThis.__boxlabHeliosTraceActive=true;
   ensureHud();if(hud)hud.style.display='block';
@@ -219,14 +223,52 @@ async function activate(){
 
 function deactivate(){
   active=false;interacting=false;generation++;
-  clearTimeout(rebuildTimer);clearTimeout(settleTimer);
+  clearTimeout(rebuildTimer);rebuildTimer=0;clearTimeout(settleTimer);
   globalThis.__boxlabHeliosTraceActive=false;
   unbindControls();
   if(animationFrame){cancelAnimationFrame(animationFrame);animationFrame=0;}
   resizeObserver?.disconnect();resizeObserver=null;
   if(hud)hud.style.display='none';
   releaseTracer();
+  outputFile=null;outputNotice('');
   document.dispatchEvent(new CustomEvent('boxlab-helios-trace-state',{detail:{active:false,ready:false,state:null}}));
+}
+
+function outputNotice(text){
+  document.dispatchEvent(new CustomEvent('boxlab-helios-output-notice',{detail:{text,running:!!output,available:!!outputFile}}));
+}
+function finishOutput(text,restore=true){
+  if(!output)return;
+  output=null;
+  if(restore&&active&&tracer&&wrap){
+    tracer.resize(wrap.clientWidth,wrap.clientHeight,interacting);
+    tracer.reset();
+    publishControlState();
+  }
+  outputNotice(text);
+}
+function startOutput(width,height){
+  if(output||!tracer||!camera||!wrap)return;
+  if(rebuildTimer||pendingEdits){outputNotice('Wait for the current model or material change to settle.');return;}
+  outputFile=null;
+  clearTimeout(settleTimer);interacting=false;
+  try{
+    syncCamera();
+    const snapshot=camera.clone();
+    const orthographic=!!camera.isOrthographicCamera;
+    snapshot.aspect=width/height;
+    installProjection(snapshot).set(orthographic,camera.top-camera.bottom);
+    snapshot.zoom=camera.zoom;
+    snapshot.updateProjectionMatrix();snapshot.updateMatrixWorld(true);
+    tracer.beginOutput(width,height);
+    output={camera:snapshot,width,height,samples:0,target:tracer.getState().settings.maxSamples,
+      signature:cameraSignature(getCamera()),viewportWidth:wrap.clientWidth,viewportHeight:wrap.clientHeight};
+    outputNotice(`Tracing ${width} × ${height} • 0/${output.target} spp. Viewport will resume when finished.`);
+  }catch(error){
+    // Restore normal preview even if the exact target failed to allocate.
+    tracer.resize(wrap.clientWidth,wrap.clientHeight,interacting);tracer.reset();publishControlState();
+    outputNotice('Render output refused: '+(error?.message||String(error)));
+  }
 }
 
 function publishControlState(isReady=Boolean(tracer)){
@@ -248,6 +290,7 @@ function saveLighting(stateNow){
 async function openLighting(file){
   if(!file)return;
   const target=tracer,runId=generation;
+  pendingEdits++;
   try{
     if(file.size>LIGHTING_FILE_LIMIT)throw Error('Lighting setup is too large');
     const setup=parseLightingSetup(await file.text());
@@ -257,10 +300,17 @@ async function openLighting(file){
     lightingNotice('Lighting loaded. Materials, camera and model unchanged.');
     publishControlState();
   }catch(error){lightingNotice('Lighting refused: '+(error?.message||String(error)));}
+  finally{pendingEdits--;}
 }
 
 async function applyDockAction(detail={}){
   if(!active||!tracer)return;
+  if(detail.action==='cancel-sized-output'){finishOutput('Render output cancelled.');return;}
+  if(detail.action==='save-sized-output'&&outputFile){
+    const link=document.createElement('a');link.href=outputFile.url;link.download=outputFile.name;document.body.append(link);link.click();link.remove();return;
+  }
+  if(output)return; // Freeze all Helios edits during an explicit output.
+  if(detail.action==='sized-output'){startOutput(detail.width,detail.height);return;}
   const stateNow=tracer.getState();
   if(detail.action==='save-lighting'){try{saveLighting(stateNow)}catch(error){lightingNotice('Lighting save refused: '+(error?.message||String(error)));}return;}
   if(detail.action==='open-lighting'){await openLighting(detail.file);return;}
@@ -272,6 +322,7 @@ async function applyDockAction(detail={}){
     if(defaults)tracer.updateLights(stateNow.lights.map(light=>light.id===detail.id?{...defaults}:light));
   }else if(detail.action==='material')tracer.updateMaterial(detail.id,detail.patch||{});
   else if(detail.action==='upload-map'){
+    pendingEdits++;
     try{
       const target=tracer,runId=generation;
       await target.uploadMaterialMap(detail.id,detail.slot,detail.file);
@@ -280,6 +331,7 @@ async function applyDockAction(detail={}){
       if(material)materialMapState(material).files.set(detail.slot,detail.file);
     }
     catch(error){message('map upload failed',error?.message||String(error));}
+    finally{pendingEdits--;}
   }
   else if(detail.action==='restore-maps'){
     tracer.restoreMaterialPresetMaps(detail.id);
@@ -337,6 +389,23 @@ function animate(time){
   if(!active)return;
   animationFrame=requestAnimationFrame(animate);
   if(!tracer||!camera)return;
+  if(output){
+    if(cameraSignature(getCamera())!==output.signature){finishOutput('Output cancelled: camera moved.');return;}
+    try{
+      const job=output;
+      job.samples=tracer.renderOutput(job.camera);
+      if(job.samples>=job.target){
+        const dataUrl=tracer.captureOutput();
+        outputFile={url:dataUrl,name:`BoxLab-raytrace-${job.width}x${job.height}-${new Date().toISOString().replace(/[:.]/g,'-')}.png`};
+        finishOutput(`Rendered ${job.width} × ${job.height} PNG at ${job.samples} spp. Viewport restored. Tap Save PNG.`);
+      }else if(time-lastHudUpdate>250){
+        lastHudUpdate=time;
+        outputNotice(`Tracing ${job.width} × ${job.height} • ${job.samples}/${job.target} spp.`);
+        message('rendering output',`${job.width} × ${job.height} • ${job.samples}/${job.target} spp`);
+      }
+    }catch(error){finishOutput('Render output failed: '+(error?.message||String(error)));}
+    return;
+  }
   const changed=syncCamera();
   try{
     const samples=tracer.render(camera,interacting);

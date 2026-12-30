@@ -39,3 +39,11 @@ Previous exact history through .1479: [archive](docs/archive/2026-12-30-build-14
 ### .1487 — guarded Retopo Bridge 1:5
 - Explicit five-edge aligned visible facing rim, seven quads/four projected interior points via native Grid Fill; original 1:3 and offset Mirror preserved; unmapped Base patch <=1024 faces, span ratio .65–1.55. No general unequal-count solver.
 - Final 4,104/4,104 local tests, no failures or skips; actual integrated Pencil 1:5 preview/Cancel/Apply, exact native shared endpoints, one history, unchanged curved reference and Save/Open. 513 offline assets, 7.33 MiB; hosted/iPad pending.
+
+### .1488 — four-package finish bundle
+- .1487 exact main 69e74271398ba098c7a1aefc5d3eddcdd9af1bac.
+- Retopo temporary purple Pencil mask removes selected visible reference triangles from display and picker; Show all/Cancel/Done/history/source replacement restore; max 100,000 triangles, Mirror off, editable patch required. Geometry/history/GLB bytes unchanged.
+- Original NOM single opaque colour PNG <=2048 with complete UVs can use native SubD Bake without image resampling; native corner transport, Undo/Redo and redispatch, original image/material exact on NOM/GLB. Mirror, painted Join, PBR/partial/transformed maps guarded.
+- Helios offscreen exact-pixel PNG size presets: draft/square/portrait/landscape up to HD, independent aspect, cancel/no download, same camera/model/material/history. Vendor source and rebuilt bundle.
+- Retopo Focus model compact control group retains active tool, terminal actions and Show all; actual tablet path native bridge, File Save/Open, UV worker and both editable outputs.
+- Final integrated 4,110/4,110 local tests, zero failures/skips. Actual imported colour SubD, reference mask, offset Retopo, compact Pencil 1:3→UV→NOM/GLB, and sized 384×256 32-sample WebGL output plus 512² cancellation passed; final 1:5 expanded-panel occlusion reproduced, Focus model cleared all three targets and complete same gesture/history/Save/Open passed. 513 assets, 7.35 MiB. Hosted/iPad pending.

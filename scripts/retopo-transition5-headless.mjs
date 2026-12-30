@@ -30,6 +30,9 @@ try{
  });
  const initial=await snap();assert.equal(initial.faces.length,6);
  await page.locator('#retopoTransition5').tap();
+ // The expanded inspector can overlap this central fixture; use the real Focus model control.
+ await page.locator('#retopoFocusTools').tap();
+ assert(await page.evaluate(pts=>pts.every(p=>document.elementFromPoint(p.x,p.y)?.id==='viewport'),points),'all three Pencil targets must be visible in the viewport');
  const contact=(type,p)=>session.send('Input.dispatchMouseEvent',{type,pointerType:'pen',x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:type==='mouseMoved'?0:1,force:type==='mouseReleased'?0:.6});
  await contact('mousePressed',points[0]);await contact('mouseMoved',points[2]);await contact('mouseReleased',points[2]);assert.deepEqual(await snap(),initial);
  await contact('mousePressed',points[0]);await contact('mouseMoved',points[1]);

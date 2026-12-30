@@ -3,13 +3,13 @@ import {sceneLength,displayLength,lengthUnitLabel} from './project-units.js?v=0.
 import {mergeInfo,applyMergeInfo} from './vertex-merge-core.js?v=0.36.18.1484';
 import {createRetopoBrushTopology,smoothRetopoDab,fairRetopoBoundary,spaceRetopoRim} from './retopo-smooth.js?v=0.36.18.1477';
 import {createRetopoMirrorLine,onRetopoMirror as isOnRetopoMirror,retopoHalfSide as halfSide,retopoMirrorCompatible as mirrorCompatible} from './retopo-mirror.js?v=0.36.18.1486';
-import {getRetopoQuadColor,setRetopoQuadColor} from './retopo-display.js?v=0.36.18.1486';
+import {getRetopoQuadColor,setRetopoQuadColor} from './retopo-display.js?v=0.36.18.1488';
 import {cutRetopoStroke,deleteRetopoZigzag,loopRetopoDrag} from './retopo-cut.js?v=0.36.18.1244';
 import {quadRelaxFlow,polygonRelaxFlow,quadTopologyAudit} from './quad-clean-core.js?v=0.36.18.1321';
 import {openQuadStrokeCorners,quadStrokeCorners,polygonStrokeCorners,straightQuadStroke,quadStrokeCrossing,quadStrokeGuide} from './retopo-stroke.js?v=0.36.18.1240';
 import {buildRetopoQuad} from './retopo-quad.js?v=0.36.18.1236';
 import {EditableMesh} from './mesh.js';
-import {createRetopoSurface,nearestRetopoVertex,retopoMoveWeights,beginRetopoSurfaceSlide} from './retopo-surface.js?v=0.36.18.1479';
+import {createRetopoSurface,nearestRetopoVertex,retopoMoveWeights,beginRetopoSurfaceSlide} from './retopo-surface.js?v=0.36.18.1488';
 import {placeToolSessionPanel} from './tool-session-panel-position.js?v=0.36.18.732';
 
 const canvas=document.querySelector('#viewport'),bar=document.querySelector('#selectionModes'),status=document.querySelector('#selectionStatus');
@@ -17,7 +17,22 @@ const state=()=>globalThis.__boxlabBridgeState,manager=()=>globalThis.__boxlabOb
 const objectById=(m,id)=>m?.getObject?m.getObject(id):m?.objects?.find(o=>o.id===id);
 const button=document.createElement('button');button.id='retopoModeBtn';button.type='button';button.title='Retopology';button.setAttribute('aria-pressed','false');button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10M8 5l8 4M8 9v10M4 12l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="mode-label">Retopo</span>';bar?.appendChild(button);
 const panel=document.createElement('div');panel.id='retopoSession';panel.className='boxlab-tool-session-shell';panel.hidden=true;
-panel.innerHTML='<div class="boxlab-tool-session-title">Retopo · Surface modelling</div><div id="retopoHint" class="boxlab-tool-session-subtitle"></div><div class="outliner-actions"><button type="button" id="retopoVertex" aria-pressed="false">Vertex</button><button type="button" id="retopoQuad" aria-pressed="true">Quad</button><button type="button" id="retopoTriangle" aria-pressed="false">Tri</button><button type="button" id="retopoNgon" aria-pressed="false">N-gon</button><button type="button" id="retopoFinishFace" hidden>Finish face</button><button type="button" id="retopoRelax" aria-pressed="false">Relax</button><button type="button" id="retopoSmooth" aria-pressed="false">Smooth</button><button type="button" id="retopoMove" aria-pressed="false">Move</button><label class="retopo-colour" id="retopoMoveOption" hidden><span>Move radius</span><input type="range" id="retopoMoveRadius" min="48" max="240" step="16" value="128" aria-label="Move radius"></label><button type="button" id="retopoExtend" aria-pressed="false" title="Drag from a visible boundary edge midpoint outward">Extend edge</button><button type="button" id="retopoBridge" aria-pressed="false" title="Drag between the midpoints of two compatible open quad edges">Bridge edges</button><button type="button" id="retopoTransition" aria-pressed="false" title="Drag from one open edge midpoint to the centre of three facing open edges">Bridge 1:3</button><button type="button" id="retopoTransition5" aria-pressed="false" title="Drag from one open edge midpoint to the centre of five facing open edges">Bridge 1:5</button><button type="button" id="retopoWeld" aria-pressed="false" title="Drag one near-matching open edge onto another to weld both endpoints">Weld edges</button><button type="button" id="retopoSpaceRim" aria-pressed="false" title="Trace one open rim from vertex to vertex">Space rim</button><button type="button" id="retopoPin" aria-pressed="false" title="Tap visible vertices to pin or unpin; temporary for this session">Pin</button><button type="button" id="retopoClearPins" hidden>Clear pins</button><button type="button" id="retopoErase" aria-pressed="false" title="Stroke across visible faces, release to erase">Erase</button><button type="button" id="retopoMirrorX" aria-pressed="false">Mirror X</button><select id="retopoMirrorAxis" title="Mirror centre plane" aria-label="Mirror centre plane"><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select><label id="retopoPlaneOption" class="retopo-colour"><span id="retopoPlaneLabel">Plane</span><input id="retopoPlaneOffset" type="number" inputmode="decimal" step="any" value="0" aria-label="Mirror plane position"></label><button type="button" id="retopoPlaneCentre">Ref centre</button><button type="button" id="retopoClear">Clear corners</button><label class="retopo-colour"><span>Quad colour</span><input type="color" id="retopoColour"></label><button type="button" id="retopoDone">Done</button><label class="retopo-colour" id="retopoPreviewOption"><span>Preview patches</span><input type="checkbox" id="retopoPreview"></label><button type="button" id="retopoApplyPatch" hidden>Apply patch</button><button type="button" id="retopoCancelPatch" hidden>Cancel patch</button></div>';
+panel.innerHTML='<div class="boxlab-tool-session-title">Retopo · Surface modelling</div><div id="retopoHint" class="boxlab-tool-session-subtitle"></div><div class="outliner-actions"><button type="button" id="retopoVertex" aria-pressed="false">Vertex</button><button type="button" id="retopoQuad" aria-pressed="true">Quad</button><button type="button" id="retopoTriangle" aria-pressed="false">Tri</button><button type="button" id="retopoNgon" aria-pressed="false">N-gon</button><button type="button" id="retopoFinishFace" hidden>Finish face</button><button type="button" id="retopoRelax" aria-pressed="false">Relax</button><button type="button" id="retopoSmooth" aria-pressed="false">Smooth</button><button type="button" id="retopoMove" aria-pressed="false">Move</button><label class="retopo-colour" id="retopoMoveOption" hidden><span>Move radius</span><input type="range" id="retopoMoveRadius" min="48" max="240" step="16" value="128" aria-label="Move radius"></label><button type="button" id="retopoExtend" aria-pressed="false" title="Drag from a visible boundary edge midpoint outward">Extend edge</button><button type="button" id="retopoBridge" aria-pressed="false" title="Drag between the midpoints of two compatible open quad edges">Bridge edges</button><button type="button" id="retopoTransition" aria-pressed="false" title="Drag from one open edge midpoint to the centre of three facing open edges">Bridge 1:3</button><button type="button" id="retopoTransition5" aria-pressed="false" title="Drag from one open edge midpoint to the centre of five facing open edges">Bridge 1:5</button><button type="button" id="retopoWeld" aria-pressed="false" title="Drag one near-matching open edge onto another to weld both endpoints">Weld edges</button><button type="button" id="retopoSpaceRim" aria-pressed="false" title="Trace one open rim from vertex to vertex">Space rim</button><button type="button" id="retopoPin" aria-pressed="false" title="Tap visible vertices to pin or unpin; temporary for this session">Pin</button><button type="button" id="retopoClearPins" hidden>Clear pins</button><button type="button" id="retopoErase" aria-pressed="false" title="Stroke across visible faces, release to erase">Erase</button><button type="button" id="retopoMirrorX" aria-pressed="false">Mirror X</button><select id="retopoMirrorAxis" title="Mirror centre plane" aria-label="Mirror centre plane"><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select><label id="retopoPlaneOption" class="retopo-colour"><span id="retopoPlaneLabel">Plane</span><input id="retopoPlaneOffset" type="number" inputmode="decimal" step="any" value="0" aria-label="Mirror plane position"></label><button type="button" id="retopoPlaneCentre">Ref centre</button><button type="button" id="retopoHideReference" aria-pressed="false" title="Pencil stroke across visible reference faces to hide temporarily">Hide ref.</button><button type="button" id="retopoShowReference" title="Restore all reference faces without editing the mesh" hidden>Show all</button><button type="button" id="retopoClear">Clear corners</button><label class="retopo-colour"><span>Quad colour</span><input type="color" id="retopoColour"></label><button type="button" id="retopoDone">Done</button><label class="retopo-colour" id="retopoPreviewOption"><span>Preview patches</span><input type="checkbox" id="retopoPreview"></label><button type="button" id="retopoApplyPatch" hidden>Apply patch</button><button type="button" id="retopoCancelPatch" hidden>Cancel patch</button></div>';
+const focusTools=document.createElement('button');
+focusTools.id='retopoFocusTools';focusTools.type='button';focusTools.textContent='Focus model';
+focusTools.setAttribute('aria-expanded','true');focusTools.setAttribute('aria-controls','retopoSession');
+focusTools.title='Reduce Retopo controls while keeping the active tool and terminal actions';
+panel.querySelector('.boxlab-tool-session-title').appendChild(focusTools);
+let focusedTools=false;
+function setFocusedTools(value){
+  focusedTools=Boolean(value);panel.dataset.focusTools=String(focusedTools);
+  focusTools.textContent=focusedTools?'Show tools':'Focus model';
+  focusTools.setAttribute('aria-expanded',String(!focusedTools));
+}
+focusTools.addEventListener('click',()=>setFocusedTools(!focusedTools));
+const focusStyle=document.createElement('style');
+focusStyle.textContent='#retopoSession .boxlab-tool-session-title{display:flex;align-items:center;justify-content:space-between;gap:8px}#retopoFocusTools{min-height:32px;font:600 11px/1.15 system-ui;white-space:nowrap}#retopoSession[data-focus-tools="true"]>.outliner-actions>*:not([aria-pressed="true"]):not(#retopoDone):not(#retopoFinishFace):not(#retopoApplyPatch):not(#retopoCancelPatch):not(#retopoClearPins):not(#retopoShowReference){display:none!important}#retopoSession[data-focus-tools="true"]>.outliner-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}';
+document.head.appendChild(focusStyle);
 const quadColour=panel.querySelector('#retopoColour');
 quadColour.value=getRetopoQuadColor();
 quadColour.addEventListener('input',()=>{setRetopoQuadColor(quadColour.value);if(pendingPatch)drawCorners();});
@@ -42,6 +57,32 @@ const pinGuide=document.createElement('div');pinGuide.id='retopoPinGuide';
 Object.assign(pinGuide.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'41'});document.querySelector('#viewportWrap')?.appendChild(pinGuide);
 const moveButton=panel.querySelector('#retopoMove'),moveOption=panel.querySelector('#retopoMoveOption'),moveRadius=panel.querySelector('#retopoMoveRadius');
 const pinButton=panel.querySelector('#retopoPin'),clearPinsButton=panel.querySelector('#retopoClearPins');
+const hiddenReferenceFaces=new Set();let referenceMaskMesh=null;
+const visibilityButton=panel.querySelector('#retopoHideReference'),showReferenceButton=panel.querySelector('#retopoShowReference');
+toolButtons.push(visibilityButton,showReferenceButton);
+function canMaskReference(){
+  const ref=objectById(manager(),referenceId),settings=ref?.settings||{};
+  return !!(retopoId&&ref&&ref.visible!==false&&surface&&surface.triangleCount<=100000&&!mirrorOn()&&!ref.sourceId&&!ref.instanceMatrix&&!ref.arrayRecipe&&!ref.booleanRecipe&&!ref.curveProfile&&!settings.subd&&!settings.meshRelax&&!settings.meshSmooth&&!Object.values(settings.mirror||{}).some(Boolean));
+}
+function syncVisibilityControls(){
+  visibilityButton.setAttribute('aria-pressed',String(tool==='hideReference'));
+  showReferenceButton.hidden=picking||!hiddenReferenceFaces.size;
+  showReferenceButton.textContent=hiddenReferenceFaces.size?`Show all (${hiddenReferenceFaces.size})`:'Show all';
+}
+function clearReferenceVisibility(){
+  const changed=hiddenReferenceFaces.size>0;hiddenReferenceFaces.clear();syncVisibilityControls();if(changed&&active)render();
+}
+function hideReferenceDab(d,e){
+  const rect=canvas.getBoundingClientRect(),camera=state().camera;
+  if(camera!==d.camera||d.world.some((v,i)=>v!==camera.matrixWorld.elements[i])||d.projection.some((v,i)=>v!==camera.projectionMatrix.elements[i])||['left','top','width','height'].some(k=>rect[k]!==d.area[k])){cancelDrag();return false;}
+  const prev=d.last||{x:e.clientX,y:e.clientY},distance=Math.hypot(prev.x-e.clientX,prev.y-e.clientY),steps=Math.min(32,Math.max(1,Math.ceil(distance/5)));
+  for(let j=1;j<=steps;j++){
+    const x=prev.x+(e.clientX-prev.x)*j/steps,y=prev.y+(e.clientY-prev.y)*j/steps;
+    if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)continue;
+    const h=surface.hit(camera,rect,x,y);if(h?.faceId!=null&&d.hide.size<2048)d.hide.add(h.faceId);
+  }
+  d.last={x:e.clientX,y:e.clientY};drawCorners();return true;
+}
 const MAX_PINS=128,pins=new Set();let pinContext=null;
 function syncPinControls(){
   pinButton.textContent=pins.size?`Pin (${pins.size})`:'Pin';
@@ -135,6 +176,7 @@ function syncMirrorGuide(){
 }
 function toggleMirror(){
   if(!valid())return;
+  if(hiddenReferenceFaces.size){message('Retopo · Show all reference faces before changing Mirror');return;}
   const on=mirrorOn(),axis=mirrorAxis(),edit=objectById(manager(),retopoId),activeAxes=axes.filter(a=>edit?.settings?.mirror?.[a]);
   if(!on&&edit&&(!retopoMirrorCompatible(state().mesh)||activeAxes.length||edit.settings?.subd||
     edit.sourceId||edit.arrayRecipe||edit.booleanRecipe||edit.curveProfile||edit.textures||edit.materials||
@@ -174,6 +216,14 @@ function clearPatch(){
 const brushTool=()=>tool==='relax'||tool==='smooth';
 function drawCorners(){
   drawPins();
+  if(drag?.hide){
+    const ref=objectById(manager(),referenceId),rect=canvas.getBoundingClientRect(),camera=state().camera;
+    const polygons=[...drag.hide].map(i=>{
+      const f=ref.mesh.faces[i],points=f.map(j=>screenPoint(ref.mesh.vertices[j],rect,camera));
+      return points.every(p=>Math.abs(p.z)<=1)?`<polygon points="${points.map(p=>`${p.x-rect.left},${p.y-rect.top}`).join(' ')}" fill="#d763ed" fill-opacity=".42" stroke="#e89af6" stroke-width="1.5"/>`:'';
+    });
+    guide.innerHTML=`<svg width="100%" height="100%" viewBox="0 0 ${rect.width} ${rect.height}">${polygons.join('')}</svg>`;return;
+  }
   if(drag?.rimPreview){
     const rect=canvas.getBoundingClientRect(),camera=state().camera,{path,mesh}=drag.rimPreview;
     const marks=(reflected=false)=>{const points=path.map(i=>screenPoint(reflected?reflect(mesh.vertices[i]):mesh.vertices[i],rect,camera));return `<polyline points="${points.map(p=>`${p.x-rect.left},${p.y-rect.top}`).join(' ')}" fill="none" stroke="#85e9ff" stroke-width="3"/>${points.map((p,i)=>`<circle data-rim="${path[i]}" cx="${p.x-rect.left}" cy="${p.y-rect.top}" r="5" fill="#85e9ff" stroke="#232e35"/>`).join('')}`;};
@@ -231,7 +281,7 @@ function drawCorners(){
   guide.innerHTML=`<svg width="100%" height="100%" viewBox="0 0 ${r.width} ${r.height}"><polyline points="${xy.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#50efc6" stroke-width="2"/>${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#50efc6" stroke="#102921" stroke-width="2"/><text x="${p[0]+9}" y="${p[1]-8}" fill="#fff" font-size="14">${i+1}</text>`).join('')}</svg>`;
 }
 function clearCorners(){clearPatch();corners=[];cornerContext=null;panel.querySelector('#retopoFinishFace').hidden=true;guide.innerHTML='';}
-function setTool(next){cancelDrag();clearCorners();tool=next;panel.querySelector('#retopoVertex').setAttribute('aria-pressed',String(tool==='vertex'));panel.querySelector('#retopoQuad').setAttribute('aria-pressed',String(tool==='quad'));panel.querySelector('#retopoTriangle').setAttribute('aria-pressed',String(tool==='triangle'));panel.querySelector('#retopoNgon').setAttribute('aria-pressed',String(tool==='ngon'));panel.querySelector('#retopoRelax').setAttribute('aria-pressed',String(tool==='relax'));panel.querySelector('#retopoSmooth').setAttribute('aria-pressed',String(tool==='smooth'));panel.querySelector('#retopoErase').setAttribute('aria-pressed',String(tool==='erase'));pinButton.setAttribute('aria-pressed',String(tool==='pin'));moveButton.setAttribute('aria-pressed',String(tool==='move'));panel.querySelector('#retopoExtend').setAttribute('aria-pressed',String(tool==='extend'));panel.querySelector('#retopoBridge').setAttribute('aria-pressed',String(tool==='bridge'));panel.querySelector('#retopoTransition').setAttribute('aria-pressed',String(tool==='transition'));panel.querySelector('#retopoTransition5').setAttribute('aria-pressed',String(tool==='transition5'));panel.querySelector('#retopoWeld').setAttribute('aria-pressed',String(tool==='weld'));panel.querySelector('#retopoSpaceRim').setAttribute('aria-pressed',String(tool==='spaceRim'));moveOption.hidden=tool!=='move'||picking;render();message(tool==='spaceRim'?'Retopo · trace one open rim between vertices · anchors stay fixed':tool==='weld'?'Retopo · drag one near-matching open edge midpoint onto another · target stays fixed':tool==='transition5'?'Retopo · drag one open edge midpoint to the middle of five facing edges':tool==='transition'?'Retopo · drag one open edge midpoint to the middle of three facing edges':tool==='bridge'?'Retopo · drag from one open edge midpoint to another facing edge · live bridge preview':tool==='extend'?'Retopo · drag from a visible open edge midpoint outward · live quad strip preview':tool==='move'?'Retopo · drag an unpinned vertex · connected falloff, projected to reference':tool==='pin'?'Retopo · tap a visible editable vertex to pin or unpin · pins clear on topology edits, Undo or Done':tool==='erase'?'Retopo · stroke across visible faces · release to erase':tool==='smooth'?'Retopo · brush quads or the outer edge on the reference':tool==='relax'?'Retopo · brush the quads to relax their spacing':tool==='quad'?'Retopo · draw a quad, connect corners or cut across a row':tool==='triangle'?'Retopo · draw a triangle or connect two boundary corners':tool==='ngon'?'Retopo · draw an N-gon or connect two boundary corners':'Retopo · tap surface to place · drag vertices to move');}
+function setTool(next){cancelDrag();clearCorners();tool=next;syncVisibilityControls();panel.querySelector('#retopoVertex').setAttribute('aria-pressed',String(tool==='vertex'));panel.querySelector('#retopoQuad').setAttribute('aria-pressed',String(tool==='quad'));panel.querySelector('#retopoTriangle').setAttribute('aria-pressed',String(tool==='triangle'));panel.querySelector('#retopoNgon').setAttribute('aria-pressed',String(tool==='ngon'));panel.querySelector('#retopoRelax').setAttribute('aria-pressed',String(tool==='relax'));panel.querySelector('#retopoSmooth').setAttribute('aria-pressed',String(tool==='smooth'));panel.querySelector('#retopoErase').setAttribute('aria-pressed',String(tool==='erase'));pinButton.setAttribute('aria-pressed',String(tool==='pin'));moveButton.setAttribute('aria-pressed',String(tool==='move'));panel.querySelector('#retopoExtend').setAttribute('aria-pressed',String(tool==='extend'));panel.querySelector('#retopoBridge').setAttribute('aria-pressed',String(tool==='bridge'));panel.querySelector('#retopoTransition').setAttribute('aria-pressed',String(tool==='transition'));panel.querySelector('#retopoTransition5').setAttribute('aria-pressed',String(tool==='transition5'));panel.querySelector('#retopoWeld').setAttribute('aria-pressed',String(tool==='weld'));panel.querySelector('#retopoSpaceRim').setAttribute('aria-pressed',String(tool==='spaceRim'));moveOption.hidden=tool!=='move'||picking;render();message(tool==='hideReference'?'Retopo · Pencil stroke to hide visible reference faces · Show all restores them':tool==='spaceRim'?'Retopo · trace one open rim between vertices · anchors stay fixed':tool==='weld'?'Retopo · drag one near-matching open edge midpoint onto another · target stays fixed':tool==='transition5'?'Retopo · drag one open edge midpoint to the middle of five facing edges':tool==='transition'?'Retopo · drag one open edge midpoint to the middle of three facing edges':tool==='bridge'?'Retopo · drag from one open edge midpoint to another facing edge · live bridge preview':tool==='extend'?'Retopo · drag from a visible open edge midpoint outward · live quad strip preview':tool==='move'?'Retopo · drag an unpinned vertex · connected falloff, projected to reference':tool==='pin'?'Retopo · tap a visible editable vertex to pin or unpin · pins clear on topology edits, Undo or Done':tool==='erase'?'Retopo · stroke across visible faces · release to erase':tool==='smooth'?'Retopo · brush quads or the outer edge on the reference':tool==='relax'?'Retopo · brush the quads to relax their spacing':tool==='quad'?'Retopo · draw a quad, connect corners or cut across a row':tool==='triangle'?'Retopo · draw a triangle or connect two boundary corners':tool==='ngon'?'Retopo · draw an N-gon or connect two boundary corners':'Retopo · tap surface to place · drag vertices to move');}
 function quadCorner(d){
   if(cornerContext&&(cornerContext.mesh!==state().mesh||cornerContext.id!==manager().activeId))clearCorners();
   cornerContext??={mesh:state().mesh,id:manager().activeId};
@@ -367,11 +417,12 @@ function cancelDrag(){
 }
 function showPanel(show){
   panel.hidden=!show;
+  if(!show||picking)setFocusedTools(false);focusTools.hidden=picking;
   button.setAttribute('aria-pressed',String(show));
   const app=document.querySelector('#app');
   if(show)app?.classList.add('boxlab-retopo-session');
   else app?.classList.remove('boxlab-retopo-session');
-  for(const control of [...toolButtons,previewOption,mirrorButton,axisSelect,planeOption,planeCentre])control.hidden=picking;moveOption.hidden=picking||tool!=='move';syncPinControls();
+  for(const control of [...toolButtons,previewOption,mirrorButton,axisSelect,planeOption,planeCentre])control.hidden=picking;moveOption.hidden=picking||tool!=='move';syncPinControls();syncVisibilityControls();
 }
 function chooseSource(){
   if(!canEnter())return;
@@ -383,7 +434,7 @@ function chooseSource(){
 function close(){
   if(picking){picking=false;sourceTap=null;showPanel(false);return;}
   if(!active)return;
-  cancelDrag();clearCorners();clearPins();active=false;showPanel(false);
+  cancelDrag();clearCorners();clearPins();hiddenReferenceFaces.clear();referenceMaskMesh=null;active=false;showPanel(false);
   state()?.controls?.removeEventListener?.('change',drawCorners);surface?.dispose();surface=null;mirrorLine?.dispose();mirrorLine=null;mirrorLineAxis=null;mirrorPending=false;syncMirrorGuide();
   globalThis.__boxlabToolSession?.end?.('retopo');
   document.querySelector(`#selectionModes [data-mode="${previousMode}"]`)?.click();
@@ -420,7 +471,7 @@ function start({fresh=false,reference=null}={}){
   if(!explicit&&(!source?.mesh?.faces?.length||source.visible===false)){source=m?.objects?.find(o=>o.visible!==false&&o.mesh?.faces?.length);retopoId=null;}
   if(!source?.mesh?.faces?.length){message('Retopo · select a visible reference mesh first');return false;}
   if(source.visible===false){message('Retopo · show the reference object first');return false;}
-  try{surface=createRetopoSurface(source.mesh);}catch(e){message(`Retopo · ${e.message}`);return false;}
+  try{surface=createRetopoSurface(source.mesh,{hiddenFaces:hiddenReferenceFaces});referenceMaskMesh=source.mesh;}catch(e){message(`Retopo · ${e.message}`);return false;}
   previousMode=globalThis.__boxlabSelectionBridge?.mode?.()||'face';referenceId=source.id;entryObjectId=m.activeId;
   globalThis.__boxlabAddVertex?.stop?.(false);globalThis.__boxlabBuildEdge?.disarm?.();globalThis.__boxlabVertexExtrude?.disarm?.();globalThis.__boxlabDirectVertexBevel?.disarm?.();globalThis.__boxlabVertexSlidePolish?.disarm?.({cancelDrag:true});globalThis.__boxlabTransformArming?.disarm?.();
   document.dispatchEvent(new CustomEvent('boxlab-direct-tool-exclusive',{detail:{tool:'retopo'}}));
@@ -471,6 +522,14 @@ function down(e){
   consume(e);
   if(pendingPatch)return;
   pinsCurrent(true);
+  if(tool==='hideReference'){
+    if(!canMaskReference()){message('Retopo · Hide ref. needs a Base reference, visible patch, Mirror off and up to 100,000 triangles');return;}
+    const area=canvas.getBoundingClientRect(),camera=state().camera;
+    drag={pointer:e.pointerId,object:manager().activeId,mesh:state().mesh,index:null,hide:new Set(),valid:true,area,camera,world:[...camera.matrixWorld.elements],projection:[...camera.projectionMatrix.elements],controls:state().controls,enabled:state().controls?.enabled};
+    if(drag.controls)drag.controls.enabled=false;
+    try{canvas.setPointerCapture(e.pointerId);}catch{}
+    hideReferenceDab(drag,e);return;
+  }
   if(tool==='pin'){
     const mesh=state().mesh;
     if(!retopoId||!mesh.vertices.length){message('Retopo · create a patch before pinning');return;}
@@ -537,7 +596,7 @@ function down(e){
     const result=retopoMoveWeights(mesh,index,worldRadius,{visible,locked,max:Math.max(0,Math.min(24,Math.floor(240000/surface.triangleCount)))});
     if(result.reason){message('Retopo · '+result.reason);return;}
     const ref=objectById(manager(),referenceId);
-    const slide=beginRetopoSurfaceSlide(mesh,ref.mesh,[...result.weights.keys()],camera,rect,{weights:result.weights,sameShell:true,accept:(_,next)=>!mirror||side*axisValue(next)>0&&!onRetopoMirror(next)});
+    const slide=beginRetopoSurfaceSlide(mesh,ref.mesh,[...result.weights.keys()],camera,rect,{weights:result.weights,sameShell:true,hiddenFaces:hiddenReferenceFaces,accept:(_,next)=>!mirror||side*axisValue(next)>0&&!onRetopoMirror(next)});
     if(slide.reason){message('Retopo · '+slide.reason);return;}
     drag={pointer:e.pointerId,object:manager().activeId,mesh,index:null,beforeMesh:mesh.clone(),valid:true,x:e.clientX,y:e.clientY,slide,weights:result.weights,area:rect,radius,world:[...camera.matrixWorld.elements],projection:[...camera.projectionMatrix.elements],controls:state().controls,enabled:state().controls?.enabled};
     if(drag.controls)drag.controls.enabled=false;
@@ -562,6 +621,7 @@ function move(e){
   if(picking){sourceMove(e);return;}
   if(!drag||e.pointerId!==drag.pointer)return;
   consume(e);if(!valid()||state().mesh!==drag.mesh){cancelDrag();return;}
+  if(tool==='hideReference'){hideReferenceDab(drag,e);return;}
   if(tool==='spaceRim'){spaceRimDab(drag,e);return;}
   if(tool==='extend'||tool==='bridge'||tool==='transition'||tool==='transition5'||tool==='weld'){tool==='weld'||tool==='bridge'||tool==='transition'||tool==='transition5'?bridgeDab(drag,e):extendDab(drag,e);return;}
   if(tool==='erase'){eraseDab(drag,e);return;}
@@ -1500,6 +1560,13 @@ function up(e){
   if(!drag||e.pointerId!==drag.pointer)return;
   consume(e);const d=drag;
   if(e.type!=='pointerup'||!valid()||state().mesh!==d.mesh||!d.valid){cancelDrag();return;}
+  if(tool==='hideReference'){
+    if(!hideReferenceDab(d,e))return;drag=null;release(d);
+    const ref=objectById(manager(),referenceId);
+    if(!canMaskReference()||hiddenReferenceFaces.size+d.hide.size>=ref.mesh.faces.length){drawCorners();message('Retopo · leave at least one reference face visible');return;}
+    for(const i of d.hide)hiddenReferenceFaces.add(i);
+    syncVisibilityControls();render();drawCorners();message(`Retopo · ${hiddenReferenceFaces.size} reference faces hidden · Show all restores them`);return;
+  }
   if(tool==='spaceRim'){
     if(!spaceRimDab(d,e))return;drag=null;release(d);const candidate=d.rimPreview;
     if(!candidate||eraseBlock(d.mesh)||pinSignature(d.mesh)!==pinSignature(d.beforeMesh)||!d.mesh.vertices.every((v,i)=>v.equals(d.beforeMesh.vertices[i]))){drawCorners();message('Retopo · rim spacing unchanged');return;}
@@ -1577,6 +1644,8 @@ panel.querySelector('#retopoExtend').addEventListener('click',()=>setTool('exten
 panel.querySelector('#retopoErase').addEventListener('click',()=>setTool('erase'));
 moveButton.addEventListener('click',()=>setTool('move'));
 moveRadius.addEventListener('input',()=>{if(drag)cancelDrag();});
+visibilityButton.addEventListener('click',()=>{if(canMaskReference())setTool('hideReference');else message('Retopo · Hide ref. needs a Base reference, visible patch, Mirror off and up to 100,000 triangles');});
+showReferenceButton.addEventListener('click',()=>{cancelDrag();clearCorners();clearReferenceVisibility();message('Retopo · reference visibility restored');});
 pinButton.addEventListener('click',()=>setTool('pin'));
 clearPinsButton.addEventListener('click',()=>{cancelDrag();clearPins();message('Retopo · pins cleared');});
 panel.querySelector('#retopoClear').addEventListener('click',()=>{cancelDrag();clearCorners();message('Retopo · corners cleared');});
@@ -1589,7 +1658,7 @@ window.addEventListener('blur',()=>{sourceTap=null;cancelDrag();});window.addEve
 window.addEventListener('keydown',e=>{if(active&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){consume(e);cancelDrag();clearPins();document.querySelector(e.shiftKey?'#redoBtn':'#undoBtn')?.click();return;}if((active||picking)&&e.key==='Escape'){consume(e);if(drag)cancelDrag();else if(pendingPatch){clearPatch();message('Retopo · patch cancelled');}else if(corners.length){clearCorners();message('Retopo · corners cleared');}else close();}},true);
 document.addEventListener('click',e=>{
   if(!active&&!picking)return;
-  if(e.target.closest?.('#undoBtn,#redoBtn')){cancelDrag();clearCorners();clearPins();}
+  if(e.target.closest?.('#undoBtn,#redoBtn')){cancelDrag();clearCorners();clearPins();clearReferenceVisibility();}
   else if(e.target.closest?.('#selectionModes button')&&e.target.closest('button')!==button){
     const picked=e.target.closest('button');
     // Object activation/history clears native selection by clicking the CURRENT
@@ -1598,4 +1667,4 @@ document.addEventListener('click',e=>{
     close();
   }
 },true);
-globalThis.__boxlabRetopo= {start,close,selectReference,resumeSaved,mirrorFor,mirrorAxisFor,mirrorPositionFor,get active(){return active||picking;},get referenceId(){return referenceId;},get retopoId(){return retopoId;},get drawQuads(){return active&&tool!=='vertex';}};
+globalThis.__boxlabRetopo= {start,close,selectReference,resumeSaved,mirrorFor,mirrorAxisFor,mirrorPositionFor,beforeHistory(){if(active&&(hiddenReferenceFaces.size||drag?.hide)){cancelDrag();clearCorners();clearReferenceVisibility();}},hiddenReferenceFaces:id=>id===referenceId&&canMaskReference()?hiddenReferenceFaces:null,get active(){if(active&&hiddenReferenceFaces.size){const ref=objectById(manager(),referenceId);if(ref?.mesh!==referenceMaskMesh||!canMaskReference()){hiddenReferenceFaces.clear();syncVisibilityControls();}}return active||picking;},get referenceId(){return referenceId;},get retopoId(){return retopoId;},get drawQuads(){return active&&tool!=='vertex';}};

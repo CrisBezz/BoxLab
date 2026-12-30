@@ -225,6 +225,14 @@ jobs:
         run: node scripts/retopo-offset-plane-headless.mjs
       - name: Retopo 1:5 transition
         run: node scripts/retopo-transition5-headless.mjs
+      - name: Retopo temporary reference visibility
+        run: node scripts/retopo-reference-visibility-headless.mjs
+      - name: Original NOM colour SubD bake
+        run: node scripts/imported-colour-subd-bake-headless.mjs
+      - name: Helios sized PNG output
+        run: node scripts/helios-render-output-headless.mjs
+      - name: Compact Retopo workflow to UV and exports
+        run: node scripts/retopo-focus-workflow-headless.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"

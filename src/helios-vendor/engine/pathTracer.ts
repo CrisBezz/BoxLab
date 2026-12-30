@@ -1211,7 +1211,7 @@ export class GPUPathTracer {
     this.sampleIndex++;
   }
 
-  displayToScreen(settings: RayTracerSettings, scissorRect?: { x: number; y: number; w: number; h: number }) {
+  private prepareDisplay(settings: RayTracerSettings) {
     const latestTarget = this.pingPong === 0 ? this.rtA : this.rtB;
     this.displayMat.uniforms.uAccumTex.value = latestTarget.texture;
     this.displayMat.uniforms.uExposure.value = settings.exposure;
@@ -1219,7 +1219,35 @@ export class GPUPathTracer {
     this.displayMat.uniforms.uSampleCount.value = Math.max(1, this.sampleIndex);
 
     this.quadMesh.material = this.displayMat;
+  }
 
+  // Tone-map the actual accumulation at its own resolution, never the viewport.
+  capturePixels(settings: RayTracerSettings): Uint8Array {
+    const target = new THREE.WebGLRenderTarget(this.width, this.height, {
+      format: THREE.RGBAFormat, type: THREE.UnsignedByteType,
+      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false,
+    });
+    const previous = this.renderer.getRenderTarget();
+    const autoClear = this.renderer.autoClear;
+    try {
+      this.prepareDisplay(settings);
+      this.renderer.autoClear = false;
+      this.renderer.setRenderTarget(target);
+      this.renderer.render(this.quadScene, this.quadCamera);
+      const pixels = new Uint8Array(this.width * this.height * 4);
+      this.renderer.readRenderTargetPixels(target, 0, 0, this.width, this.height, pixels);
+      if (this.renderer.getContext().isContextLost() || pixels[3] !== 255 || pixels[pixels.length - 1] !== 255)
+        throw Error('GPU render output could not be read');
+      return pixels;
+    } finally {
+      this.renderer.setRenderTarget(previous);
+      this.renderer.autoClear = autoClear;
+      target.dispose();
+    }
+  }
+
+  displayToScreen(settings: RayTracerSettings, scissorRect?: { x: number; y: number; w: number; h: number }) {
+    this.prepareDisplay(settings);
     const prevAutoClear = this.renderer.autoClear;
     this.renderer.autoClear = false;
     this.renderer.setRenderTarget(null);

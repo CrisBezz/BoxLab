@@ -4,6 +4,8 @@ const environments=[['studio','Studio Cyclorama'],['golden','Golden Hour'],['lof
 const rigs=[['three-point','Three-Point Studio'],['golden-hour','Golden Hour'],['chiaroscuro','Chiaroscuro'],['product-softbox','Product Softbox'],['cornell-gi','Cornell Bounce']];
 let active=false,ready=false,wasReady=false,collapsed=false,presetsOpen=false,tab='lights',state=null,selectedLight='',selectedMaterial='';
 let dock=null,lightingStatus='';
+let outputSize='1024x1024',outputStatus='',outputRunning=false,outputAvailable=false;
+const outputSizes=[['256x256','256 × 256 · draft'],['384x256','384 × 256 · draft wide'],['512x512','512 × 512 · square'],['1024x1024','1024 × 1024 · square'],['1280x720','1280 × 720 · wide'],['720x1280','720 × 1280 · portrait'],['1920x1080','1920 × 1080 · HD wide'],['1080x1920','1080 × 1920 · HD portrait']];
 
 function emit(action){document.dispatchEvent(new CustomEvent('boxlab-helios-dock-action',{detail:action}));}
 function field(label,group,key,min,max,step,value,suffix=''){
@@ -43,7 +45,8 @@ function drawPanel(){
   const body=dock.querySelector('.helios-panel-body');
   body.style.maxHeight=tab==='materials'&&presetsOpen?'min(60dvh, 440px)':'';
   if(!state||!ready){body.innerHTML=`<p class="helios-note">${state?'The current model changed; Helios is rebuilding the trace controls…':'Helios is preparing the current BoxLab model…'}</p>`;return;}
-  if(tab==='lights')body.innerHTML=drawLights();
+  if(outputRunning)body.innerHTML=drawOutputProgress();
+  else if(tab==='lights')body.innerHTML=drawLights();
   else if(tab==='materials')body.innerHTML=drawMaterials();
   else if(tab==='raytracer')body.innerHTML=drawRaytracer();
   else body.innerHTML=drawCamera();
@@ -104,9 +107,12 @@ function drawMaterials(){
   }).join('');
   return `<div class="helios-stack"><div class="helios-scroll-row">${state.materials.map(material=>button(`<span class="helios-swatch" style="--swatch:${material.color}"></span>${escapeText(material.name)}`,`data-do="select-material" data-id="${material.id}"`,material.id===current.id)).join('')}</div><div class="helios-settings-heading"><span>Material properties</span><button type="button" class="helios-reset" data-do="reset-material" title="Reset ${escapeText(current.name)} to default" aria-label="Reset ${escapeText(current.name)} to default"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></button></div><div class="helios-grid"><label class="helios-colour"><span>Albedo</span><input type="color" data-group="material" data-key="color" value="${current.color}" aria-label="Albedo colour"/></label>${field('Roughness','material','roughness',0.02,1,0.01,current.roughness)}${field('Metalness','material','metalness',0,1,0.01,current.metalness)}${field('Transmission','material','transmission',0,1,0.01,current.transmission)}${field('IOR','material','ior',1.1,2.2,0.01,current.ior)}${field('Clearcoat','material','clearcoat',0,1,0.01,current.clearcoat)}${field('Emission','material','emissiveIntensity',0,4,0.05,current.emissiveIntensity)}${current.emissiveIntensity>0.01?field('Emitter opacity','material','emissiveOpacity',0.05,1,0.01,current.emissiveOpacity??1,'%'):field('Surface opacity','material','surfaceOpacity',0,1,0.01,current.surfaceOpacity??1,'%')}</div><div class="helios-settings-heading"><span>Texture maps</span>${customMaps?'<button type="button" class="helios-choice" data-do="restore-maps">Restore preset maps</button>':''}</div><div class="helios-map-grid">${mapCards}</div><div class="helios-settings-heading"><span>UV mapping</span><button type="button" class="helios-choice" data-do="reset-mapping">Reset</button></div><div class="helios-grid">${field('Scale U','material','uvScaleX',0.1,12,0.05,current.uvScaleX??current.uvScale)}${field('Scale V','material','uvScaleY',0.1,12,0.05,current.uvScaleY??current.uvScale)}${field('Offset U','material','uvOffsetX',-1,1,0.01,current.uvOffsetX??0)}${field('Offset V','material','uvOffsetY',-1,1,0.01,current.uvOffsetY??0)}${field('Rotation','material','uvRotation',-180,180,1,current.uvRotation??0,'°')}${field('Normal / height relief','material','normalStrength',0,4,0.05,current.normalStrength)}</div><div class="helios-settings-heading"><span>Preset gallery</span><button type="button" class="helios-gallery-toggle" data-do="toggle-presets" aria-label="${presetsOpen?'Close':'Open'} material preset gallery" aria-expanded="${presetsOpen}" title="Browse material presets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div>${presetsOpen?`<div class="helios-material-gallery">${(state.materialPresets||[]).map(preset=>`<button type="button" class="helios-material-card" data-do="material-preset" data-id="${preset.id}" aria-label="Apply ${escapeText(preset.name)} to ${escapeText(current.name)}"><span class="helios-material-preview">${preset.previewSvg}</span><span>${escapeText(preset.name)}</span></button>`).join('')}</div>`:''}<p class="helios-note">Render-only controls; BoxLab’s saved material is unchanged. Height relief affects shading only and does not alter the mesh silhouette.</p></div>`;
 }
+function drawOutputProgress(){
+  return `<div class="helios-stack"><p class="helios-note" role="status" data-output-status>${escapeText(outputStatus)}</p><p class="helios-note">Preview paused. Camera movement or model edits cancel the output.</p>${button('Cancel render','data-do="cancel-sized-output"')}</div>`;
+}
 function drawRaytracer(){
   const settings=state.settings;
-  return `<div class="helios-stack"><div class="helios-scroll-row">${environments.map(([id,label])=>button(label,`data-do="environment" data-id="${id}"`,settings.environment===id)).join('')}${button('Restart trace','data-do="restart"')}</div><div class="helios-grid"><button type="button" class="helios-capture" data-do="render-output" ${state.samples<(settings.maxSamples||128)?'disabled':''} aria-label="Save clean ray trace image" title="Save clean ray trace image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg><span>Save render image</span></button>${field('Exposure','settings','exposure',0.4,2.4,0.04,settings.exposure,' EV')}${field('GI bounces','settings','maxBounces',1,6,1,settings.maxBounces)}${field('Environment fill','settings','envIntensity',0,2,0.05,settings.envIntensity)}<label class="helios-toggle"><input type="checkbox" data-group="settings" data-key="denoiser" ${settings.denoiser?'checked':''}/> Denoiser</label><label class="helios-toggle"><input type="checkbox" data-group="settings" data-key="clayMode" ${settings.clayMode?'checked':''}/> Clay render</label><label class="helios-field"><span>Sample target</span><select data-group="settings" data-key="maxSamples"><option value="32" ${settings.maxSamples===32?'selected':''}>32 spp</option><option value="64" ${settings.maxSamples===64?'selected':''}>64 spp</option><option value="128" ${settings.maxSamples===128?'selected':''}>128 spp</option><option value="256" ${settings.maxSamples===256?'selected':''}>256 spp</option><option value="512" ${settings.maxSamples===512?'selected':''}>512 spp</option></select></label></div><p class="helios-note helios-sample-note">${state.samples} samples accumulated at ${state.resolution[0]} × ${state.resolution[1]}.</p></div>`;
+  return `<div class="helios-stack"><div class="helios-scroll-row">${environments.map(([id,label])=>button(label,`data-do="environment" data-id="${id}"`,settings.environment===id)).join('')}${button('Restart trace','data-do="restart"')}</div><div class="helios-grid"><button type="button" class="helios-capture" data-do="render-output" ${state.samples<(settings.maxSamples||128)?'disabled':''} aria-label="Save clean ray trace image" title="Save clean ray trace image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg><span>Save render image</span></button>${field('Exposure','settings','exposure',0.4,2.4,0.04,settings.exposure,' EV')}${field('GI bounces','settings','maxBounces',1,6,1,settings.maxBounces)}${field('Environment fill','settings','envIntensity',0,2,0.05,settings.envIntensity)}<label class="helios-toggle"><input type="checkbox" data-group="settings" data-key="denoiser" ${settings.denoiser?'checked':''}/> Denoiser</label><label class="helios-toggle"><input type="checkbox" data-group="settings" data-key="clayMode" ${settings.clayMode?'checked':''}/> Clay render</label><label class="helios-field"><span>Sample target</span><select data-group="settings" data-key="maxSamples"><option value="32" ${settings.maxSamples===32?'selected':''}>32 spp</option><option value="64" ${settings.maxSamples===64?'selected':''}>64 spp</option><option value="128" ${settings.maxSamples===128?'selected':''}>128 spp</option><option value="256" ${settings.maxSamples===256?'selected':''}>256 spp</option><option value="512" ${settings.maxSamples===512?'selected':''}>512 spp</option></select></label></div><p class="helios-note helios-sample-note">${state.samples} samples accumulated at ${state.resolution[0]} × ${state.resolution[1]}.</p><div class="helios-settings-heading">Sized PNG output</div><label class="helios-field"><span>Resolution / aspect</span><select data-output-size aria-label="Resolution / aspect">${outputSizes.map(([id,label])=>`<option value="${id}" ${id===outputSize?'selected':''}>${label}</option>`).join('')}</select></label><div class="helios-grid">${button('Render PNG','data-do="sized-output"')}${button('Save PNG',`data-do="save-sized-output" ${outputAvailable?'':'disabled'}`)}</div><p class="helios-note">New GPU trace at exact pixels using current vertical framing. Narrower aspects may crop the sides. Larger renders may be slow.</p><p class="helios-note" role="status" data-output-status>${escapeText(outputStatus)}</p></div>`;
 }
 function drawCamera(){
   return `<div class="helios-stack"><p class="helios-note">View presets keep the current BoxLab orbit target.</p><div class="helios-scroll-row">${[['hero','3/4 Hero'],['front','Front'],['side','Profile'],['top','Overhead'],['closeup','Macro']].map(([id,label])=>button(label,`data-do="camera" data-id="${id}"`)).join('')}</div><div class="helios-grid">${field('Lens field of view','camera','fov',20,65,1,state.cameraFov||42,'°')}</div></div>`;
@@ -114,7 +120,7 @@ function drawCamera(){
 function escapeText(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 function onClick(event){
   const tabButton=event.target.closest('[data-tab]');
-  if(tabButton){tab=tabButton.dataset.tab;drawTabs();return;}
+  if(tabButton){if(!outputRunning){tab=tabButton.dataset.tab;drawTabs();}return;}
   const buttonNode=event.target.closest('[data-do]');
   if(!buttonNode)return;
   const action=buttonNode.dataset.do,id=buttonNode.dataset.id;
@@ -132,11 +138,14 @@ function onClick(event){
   else if(action==='material-preset'){emit({action,id:selectedMaterial,presetId:id});presetsOpen=false;drawPanel();}
   else if(action==='toggle-presets'){presetsOpen=!presetsOpen;drawPanel();}
   else if(action==='render-output')emit({action:'render-output'});
+  else if(action==='sized-output'){const [width,height]=outputSize.split('x').map(Number);emit({action,width,height});}
+  else if(action==='cancel-sized-output'||action==='save-sized-output')emit({action});
   else if(action==='environment')emit({action:'settings',patch:{environment:id}});
   else if(action==='restart')emit({action:'restart'});
   else if(action==='camera')emit({action:'camera',preset:id});
 }
 function onChange(event){
+  if(event.target.matches?.('[data-output-size]')){if(outputSizes.some(([id])=>id===event.target.value))outputSize=event.target.value;return;}
   const lighting=event.target.closest('.helios-lighting-file');
   if(lighting){const file=lighting.files?.[0];if(file)emit({action:'open-lighting',file});lighting.value='';return;}
   const input=event.target.closest('.helios-map-file');
@@ -158,6 +167,11 @@ function onInput(event){
   else if(group==='camera')emit({action:'camera-fov',value});
   else emit({action:'settings',patch:{[key]:value}});
 }
+document.addEventListener('boxlab-helios-output-notice',event=>{
+  const prior=outputRunning;outputRunning=!!event.detail?.running;outputAvailable=!!event.detail?.available;outputStatus=String(event.detail?.text||'');
+  if(prior!==outputRunning){tab='raytracer';collapsed=false;syncVisibility();drawTabs();}
+  else{const note=dock?.querySelector('[data-output-status]');if(note)note.textContent=outputStatus;const save=dock?.querySelector('[data-do="save-sized-output"]');if(save)save.disabled=!outputAvailable;}
+});
 document.addEventListener('boxlab-helios-lighting-notice',event=>{
   lightingStatus=String(event.detail?.text||'');
   const note=dock?.querySelector('[data-lighting-status]');if(note)note.textContent=lightingStatus;

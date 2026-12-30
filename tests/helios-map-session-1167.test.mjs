@@ -129,7 +129,7 @@ test('1190 release graph refreshes the pathtrace owner and bundled tracer',()=>{
   const index=read('index.html'),mode=read('src/pathtrace-mode.js'),shell=read('src/shell-comparison.js');
   assertShellRelease(index,version);
   assertAssetReference(index,'pathtrace-mode.js');
-  assert.match(mode,/helios-tracer\.bundle\.js\?v=0\.36\.18\.1190/);
+  assertAssetReference(mode,'helios-tracer.bundle.js');
   assert.match(index,/src\/multi-object-transform\.js\?v=0\.36\.1\.0/);
   assert.ok(shell.includes(`RELEASE='${version}'`));
 });

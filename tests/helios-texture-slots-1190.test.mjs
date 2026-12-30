@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import { build } from 'esbuild';
 import * as THREE from 'three';
 const outfile=new URL('../.texture-tests.mjs',import.meta.url);
-await build({stdin:{contents:`export {PbrTextureManager} from './src/helios-vendor/engine/textures'; export {createBoxLabHeliosTrace} from './src/helios-vendor/boxlab-entry'; export {importModelFromFile} from './src/helios-vendor/engine/models';`,resolveDir:process.cwd(),loader:'ts'},outfile:outfile.pathname,bundle:true,platform:'node',format:'esm',packages:'external',plugins:[{name:'fixture-loader',setup(b){b.onResolve({filter:/[\/]engine[\/]pathTracer$|^\.\/engine\/pathTracer$/},()=>({path:'tracer',namespace:'gpu'}));b.onResolve({filter:/^\.\/engine\/bvh$/},()=>({path:'bvh',namespace:'gpu'}));b.onLoad({filter:/.*/,namespace:'gpu'},args=>({contents:args.path==='tracer'?`export class GPUPathTracer {setTextureArrays(){}setBVH(){}resetAccumulation(){}getSamples(){return 0}getResolution(){return [1,1]}dispose(){}}`:`export function buildSceneBVH(){return {}}`,loader:'js'}));b.onResolve({filter:/^three\/addons\/loaders\/GLTFLoader.js$/},()=>({path:'loader',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`export class GLTFLoader {parse(buffer,path,resolve,reject){try{resolve({scene:globalThis.fixtureScene()})}catch(e){reject(e)}}}`,loader:'js'}));}}]});
+await build({stdin:{contents:`export {PbrTextureManager} from './src/helios-vendor/engine/textures'; export {createBoxLabHeliosTrace} from './src/helios-vendor/boxlab-entry'; export {importModelFromFile} from './src/helios-vendor/engine/models';`,resolveDir:process.cwd(),loader:'ts'},outfile:outfile.pathname,bundle:true,platform:'node',format:'esm',packages:'external',plugins:[{name:'fixture-loader',setup(b){b.onResolve({filter:/[\/]engine[\/]pathTracer$|^\.\/engine\/pathTracer$/},()=>({path:'tracer',namespace:'gpu'}));b.onResolve({filter:/^\.\/engine\/bvh$/},()=>({path:'bvh',namespace:'gpu'}));b.onLoad({filter:/.*/,namespace:'gpu'},args=>({contents:args.path==='tracer'?`export class GPUPathTracer {setTextureArrays(){}setBVH(){}resetAccumulation(){this.samples=0}samples=0;size=[1,1];getSamples(){return this.samples}getResolution(){return this.size}resize(w,h){this.size=[w,h]}traceSample(){this.samples++}capturePixels(){const [w,h]=this.size;return new Uint8Array(w*h*4).fill(255)}dispose(){}}`:`export function buildSceneBVH(){return {}}`,loader:'js'}));b.onResolve({filter:/^three\/addons\/loaders\/GLTFLoader.js$/},()=>({path:'loader',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`export class GLTFLoader {parse(buffer,path,resolve,reject){try{resolve({scene:globalThis.fixtureScene()})}catch(e){reject(e)}}}`,loader:'js'}));}}]});
 const {PbrTextureManager,createBoxLabHeliosTrace,importModelFromFile}=await import(outfile.href);
 await fs.unlink(outfile);
 const bytes=()=>new Uint8ClampedArray(1024*1024*4).fill(255);
@@ -52,4 +52,17 @@ test('1190 actual BoxLab adapter rolls back decode failure, reuses a layer acros
   const second=trace.uploadMaterialMap(id,'metalness',{name:'m.png',type:'image/png'});pending.onload();await second;assert.equal(trace.getState().materials[0].hasCustomMetalness,true);
   const late=trace.uploadMaterialMap(id,'normal',{name:'n.png',type:'image/png'});trace.restoreMaterialPresetMaps(id);pending.onload();await assert.rejects(late,/cancelled/);assert.equal(trace.getState().materials[0].hasCustomNormal,false);
  }finally{globalThis.URL=oldURL;globalThis.Image=oldImage;trace.dispose();}
+});
+
+test('sized PNG adapter refuses invalid and incomplete output and traces exact bounded dimensions',async()=>{
+ globalThis.fixtureScene=()=>scene(1);
+ const trace=await createBoxLabHeliosTrace({capabilities:{getMaxAnisotropy(){return 1},maxTextureSize:2048},getContext(){return{getExtension(){return null},getParameter(){return'Software'},isContextLost(){return false}}}},new ArrayBuffer(0));
+ try{
+  trace.updateSettings({maxSamples:32});
+  for(const [w,h] of [[128,128],[1920,1920],[384.5,256],[Infinity,256],[256,1921],[0,0]])assert.throws(()=>trace.beginOutput(w,h),/budget/);
+  trace.beginOutput(384,256);assert.deepEqual(trace.getState().resolution,[384,256]);assert.throws(()=>trace.captureOutput(),/incomplete/);
+  for(let i=1;i<=32;i++)assert.equal(trace.renderOutput(new THREE.PerspectiveCamera()),i);
+  assert.equal(trace.renderOutput(new THREE.PerspectiveCamera()),32);assert.equal(trace.captureOutput(),'data:image/png;base64,test');
+  trace.beginOutput(1080,1920);assert.deepEqual(trace.getState().resolution,[1080,1920]);assert.equal(trace.getState().samples,0);
+ }finally{trace.dispose();}
 });

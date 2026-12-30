@@ -16,8 +16,8 @@ import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {cloneNativeUVIsland,relaxNativeUVIsland,autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1481';
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1420';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1339';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1481';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1481';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1488';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1488';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');

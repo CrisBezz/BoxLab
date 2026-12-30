@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1487",
+      "url": "./src/drawer-ui.js?v=0.36.18.1488",
       "target": "src/drawer-ui.js",
-      "sha256": "c7404bb386cff987ec880f395ece11c8699fa16ae9360035ad710273f2d6a5cd"
+      "sha256": "b1202b96b2177143c703e797e03a730c1910d3efbff23a5d788f3a90397fca10"
     },
     {
       "owner": "index.html",
@@ -297,16 +297,16 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/main.js?v=0.36.18.1486",
+      "url": "./src/main.js?v=0.36.18.1488",
       "target": "src/main.js",
-      "sha256": "9c4d9fb0cd10c40e8139168288d18c86d2bda817605d2f2e658f88e6613e5943",
+      "sha256": "72afd7fa1be2be59bfac6592ec97e3cfb96268315a6f9f704aab73b9d64c8aec",
       "sourceVersion": "0.35.1"
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1486",
+      "url": "./src/mesh-health.js?v=0.36.18.1488",
       "target": "src/mesh-health.js",
-      "sha256": "3c55cce536b87260f5d8b2fe87935e115c48b8195866e5716bfc12b8e931d1ac",
+      "sha256": "01d4525de4b2b1a67d0a1ad3dcce4b13a5f7b805c551da67b931e439686ebc14",
       "sourceVersion": "0.36.18.880"
     },
     {
@@ -323,9 +323,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-object.js?v=0.36.18.1486",
+      "url": "./src/multi-object.js?v=0.36.18.1488",
       "target": "src/multi-object.js",
-      "sha256": "780fad09c479ec9448435204be81f7c00998a8726afbe411bfc7c98f6d19e23d"
+      "sha256": "aad661c02eb30d6de9342825c53bf35122e096ef3d4ca19cf4ef9a2c7df8a654"
     },
     {
       "owner": "index.html",
@@ -378,15 +378,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1487",
+      "url": "./src/release-version.js?v=0.36.18.1488",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
     {
       "owner": "index.html",
-      "url": "./src/render-modes.js?v=0.36.18.1486",
+      "url": "./src/render-modes.js?v=0.36.18.1488",
       "target": "src/render-modes.js",
-      "sha256": "99e7f2f73b3e18bad30940d973427dcdbe1f1a480c489016c3e1753e01843ba5"
+      "sha256": "382b7bd725c63aedb8b9633fdd723102d6991840df3eb87cf417376b227a6110"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1487",
+      "url": "./face-workflow-layout.js?v=0.36.18.1488",
       "target": "src/face-workflow-layout.js",
-      "sha256": "6c650fc666a561f27c9e752c66f22b81d4a0e217293a9d800177a5619e0987b2"
+      "sha256": "d76ae06f8c712d421d7ae0ff8ba50f1445efd0ec376475940f901423fab5565e"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1487",
+      "url": "./release-version.js?v=0.36.18.1488",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1487",
+      "url": "./src/shell-comparison.js?v=0.36.18.1488",
       "target": "src/shell-comparison.js",
-      "sha256": "cc5aff3ce2c6af5d5f1d417148549165b33a51d714b5932d50ef5e9e943b9260"
+      "sha256": "d81a90865cf22a7674395ccc49b14cff84107c7231cc563dfae02deef97ae673"
     },
     {
       "owner": "src/main.js",
@@ -3830,15 +3830,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/pathtrace-mode.js?v=0.36.18.1483",
+      "url": "./src/pathtrace-mode.js?v=0.36.18.1488",
       "target": "src/pathtrace-mode.js",
-      "sha256": "3a6e6110e8323bbe5e00162e4dde19fa54d930323db72271ba0e69d221884227"
+      "sha256": "1e28d1d87735da898f72bd1626a27a7646577170ce16526ffa360718bed4348f"
     },
     {
       "owner": "src/pathtrace-mode.js",
-      "url": "./helios-tracer.bundle.js?v=0.36.18.1190",
+      "url": "./helios-tracer.bundle.js?v=0.36.18.1488",
       "target": "src/helios-tracer.bundle.js",
-      "sha256": "dc6277cfb96aeccc6899459bf983af1a98485d3a5a83e59a51233134076ad4fb"
+      "sha256": "b8983d298f35b2eff0bd1c215bb36d09d14f134624e5f0c8c94833fa9ea25d50"
     },
     {
       "owner": "index.html",
@@ -3848,9 +3848,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/helios-dock.js?v=0.36.18.1483",
+      "url": "./src/helios-dock.js?v=0.36.18.1488",
       "target": "src/helios-dock.js",
-      "sha256": "877d674580e2d45ea424a187c99cdf3efcb68ed261a115415008a032443fa045"
+      "sha256": "83d6a0854b3973b254c0c1075b9c0b10960d476c1b53026a13bcba1ddff58687"
     },
     {
       "owner": "src/view-modes.js",
@@ -3968,21 +3968,21 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/retopo-workspace.js?v=0.36.18.1487",
+      "url": "./src/retopo-workspace.js?v=0.36.18.1488",
       "target": "src/retopo-workspace.js",
-      "sha256": "d13ac52b302f276a40c9a376d4ef028c361b37e8176836972586935466091e60"
+      "sha256": "e64473d39843763a61b37ace329b9d51c6ae352e24f836d82f3d74681c0f6c7f"
     },
     {
       "owner": "src/retopo-workspace.js",
-      "url": "./retopo-display.js?v=0.36.18.1486",
+      "url": "./retopo-display.js?v=0.36.18.1488",
       "target": "src/retopo-display.js",
-      "sha256": "dae1f936832cbfdcc573f5b516d7654d5a0c9379faa67fabbf8fcab2ddee7050"
+      "sha256": "a3878b2ead66fb24142d605015ebf0cfadc7b988820d59b9c5f58a36383ef751"
     },
     {
       "owner": "src/retopo-workspace.js",
-      "url": "./retopo-surface.js?v=0.36.18.1479",
+      "url": "./retopo-surface.js?v=0.36.18.1488",
       "target": "src/retopo-surface.js",
-      "sha256": "83629aeb2c644190b592a8924f0927c6b230be3c3bc1e3ae88be80e525916741"
+      "sha256": "8b1237d9d9d4a06634a870d86d8f121458b968db4173c63b493775adab01a988"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4010,9 +4010,9 @@
     },
     {
       "owner": "src/render-modes.js",
-      "url": "./retopo-display.js?v=0.36.18.1486",
+      "url": "./retopo-display.js?v=0.36.18.1488",
       "target": "src/retopo-display.js",
-      "sha256": "dae1f936832cbfdcc573f5b516d7654d5a0c9379faa67fabbf8fcab2ddee7050"
+      "sha256": "a3878b2ead66fb24142d605015ebf0cfadc7b988820d59b9c5f58a36383ef751"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4076,39 +4076,39 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./uv-mirror-preparation.js?v=0.36.18.1481",
+      "url": "./uv-mirror-preparation.js?v=0.36.18.1488",
       "target": "src/uv-mirror-preparation.js",
-      "sha256": "bd2cdf45b3634e4f232cf88a62c44104366dbbb551edb28d709a027bae641c53"
+      "sha256": "48f492b1f818f9347c91f52f80224e9c8054b15e5c9eb8dd3133650c53f308e3"
     },
     {
       "owner": "src/multi-object.js",
-      "url": "./uv-mirror-preparation.js?v=0.36.18.1481",
+      "url": "./uv-mirror-preparation.js?v=0.36.18.1488",
       "target": "src/uv-mirror-preparation.js",
-      "sha256": "bd2cdf45b3634e4f232cf88a62c44104366dbbb551edb28d709a027bae641c53"
+      "sha256": "48f492b1f818f9347c91f52f80224e9c8054b15e5c9eb8dd3133650c53f308e3"
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./uv-subd-preparation.js?v=0.36.18.1481",
+      "url": "./uv-subd-preparation.js?v=0.36.18.1488",
       "target": "src/uv-subd-preparation.js",
-      "sha256": "df9a0d196b9c46dba63ae9f6fcdb62e7c1fd5d3551fb67d86d298d182c0b6ecc"
+      "sha256": "8f0f85af3b34866f7d04f3d2f60ef8d1e08f34ca4bfead0643274f2e9f901869"
     },
     {
       "owner": "src/multi-object.js",
-      "url": "./uv-subd-preparation.js?v=0.36.18.1481",
+      "url": "./uv-subd-preparation.js?v=0.36.18.1488",
       "target": "src/uv-subd-preparation.js",
-      "sha256": "df9a0d196b9c46dba63ae9f6fcdb62e7c1fd5d3551fb67d86d298d182c0b6ecc"
+      "sha256": "8f0f85af3b34866f7d04f3d2f60ef8d1e08f34ca4bfead0643274f2e9f901869"
     },
     {
       "owner": "src/uv-mirror-preparation.js",
-      "url": "./uv-imported-modifier-payload.js?v=0.36.18.1481",
+      "url": "./uv-imported-modifier-payload.js?v=0.36.18.1488",
       "target": "src/uv-imported-modifier-payload.js",
-      "sha256": "1e915c62f42f143428ecdc7a961f698a9a5ae5b4a11db1bc5d3b0bb2d9b8b791"
+      "sha256": "2db5f16a1ce9f7dea7e34161103545a060418ecd7f52fb8168cbe787248b9ef4"
     },
     {
       "owner": "src/uv-subd-preparation.js",
-      "url": "./uv-imported-modifier-payload.js?v=0.36.18.1481",
+      "url": "./uv-imported-modifier-payload.js?v=0.36.18.1488",
       "target": "src/uv-imported-modifier-payload.js",
-      "sha256": "1e915c62f42f143428ecdc7a961f698a9a5ae5b4a11db1bc5d3b0bb2d9b8b791"
+      "sha256": "2db5f16a1ce9f7dea7e34161103545a060418ecd7f52fb8168cbe787248b9ef4"
     },
     {
       "owner": "src/uv-imported-modifier-payload.js",
@@ -4286,15 +4286,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/gizmo-retopo-surface.js?v=0.36.18.1479",
+      "url": "./src/gizmo-retopo-surface.js?v=0.36.18.1488",
       "target": "src/gizmo-retopo-surface.js",
-      "sha256": "d8b46962e176b492f630e5222cf8048e308dde51b2d8bf7d839a1c8d194dc960"
+      "sha256": "c704f637491440cda3d6f6f9352357ff83c1b54c08de52c41d13df800fdc3bba"
     },
     {
       "owner": "src/gizmo-retopo-surface.js",
-      "url": "./retopo-surface.js?v=0.36.18.1479",
+      "url": "./retopo-surface.js?v=0.36.18.1488",
       "target": "src/retopo-surface.js",
-      "sha256": "83629aeb2c644190b592a8924f0927c6b230be3c3bc1e3ae88be80e525916741"
+      "sha256": "8b1237d9d9d4a06634a870d86d8f121458b968db4173c63b493775adab01a988"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4316,21 +4316,21 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/modifier-bake-ui.js?v=0.36.18.1486",
+      "url": "./src/modifier-bake-ui.js?v=0.36.18.1488",
       "target": "src/modifier-bake-ui.js",
-      "sha256": "f0730d8f9d65f2cd22108919d6d0d780e651d71646d9a947fa552a7cf6d94e41"
+      "sha256": "52df111555079f62f4a80c4817fcd8f93f34e5fa594d353e662640bba6e26446"
     },
     {
       "owner": "src/modifier-bake-ui.js",
-      "url": "./uv-mirror-preparation.js?v=0.36.18.1481",
+      "url": "./uv-mirror-preparation.js?v=0.36.18.1488",
       "target": "src/uv-mirror-preparation.js",
-      "sha256": "bd2cdf45b3634e4f232cf88a62c44104366dbbb551edb28d709a027bae641c53"
+      "sha256": "48f492b1f818f9347c91f52f80224e9c8054b15e5c9eb8dd3133650c53f308e3"
     },
     {
       "owner": "src/modifier-bake-ui.js",
-      "url": "./uv-subd-preparation.js?v=0.36.18.1481",
+      "url": "./uv-subd-preparation.js?v=0.36.18.1488",
       "target": "src/uv-subd-preparation.js",
-      "sha256": "df9a0d196b9c46dba63ae9f6fcdb62e7c1fd5d3551fb67d86d298d182c0b6ecc"
+      "sha256": "8f0f85af3b34866f7d04f3d2f60ef8d1e08f34ca4bfead0643274f2e9f901869"
     },
     {
       "owner": "src/modifier-uv-reset.js",
@@ -4406,15 +4406,15 @@
     },
     {
       "owner": "src/modifier-bake-ui.js",
-      "url": "./modifier-uv-reset.js?v=0.36.18.1481",
+      "url": "./modifier-uv-reset.js?v=0.36.18.1488",
       "target": "src/modifier-uv-reset.js",
-      "sha256": "fe2cc36ab6dd517280424885c9f276894173dc345415700f797314cca74068d8"
+      "sha256": "e711703729bcbfa90acd0ad6e45b786a0ee17712cd72e2a1deb15ebf6da22484"
     },
     {
       "owner": "src/modifier-uv-reset.js",
-      "url": "./uv-imported-modifier-payload.js?v=0.36.18.1481",
+      "url": "./uv-imported-modifier-payload.js?v=0.36.18.1488",
       "target": "src/uv-imported-modifier-payload.js",
-      "sha256": "1e915c62f42f143428ecdc7a961f698a9a5ae5b4a11db1bc5d3b0bb2d9b8b791"
+      "sha256": "2db5f16a1ce9f7dea7e34161103545a060418ecd7f52fb8168cbe787248b9ef4"
     },
     {
       "owner": "src/primitive-factory.js",
@@ -4556,15 +4556,15 @@
     },
     {
       "owner": "src/render-modes.js",
-      "url": "./uv-mirror-preparation.js?v=0.36.18.1481",
+      "url": "./uv-mirror-preparation.js?v=0.36.18.1488",
       "target": "src/uv-mirror-preparation.js",
-      "sha256": "bd2cdf45b3634e4f232cf88a62c44104366dbbb551edb28d709a027bae641c53"
+      "sha256": "48f492b1f818f9347c91f52f80224e9c8054b15e5c9eb8dd3133650c53f308e3"
     },
     {
       "owner": "src/render-modes.js",
-      "url": "./uv-subd-preparation.js?v=0.36.18.1481",
+      "url": "./uv-subd-preparation.js?v=0.36.18.1488",
       "target": "src/uv-subd-preparation.js",
-      "sha256": "df9a0d196b9c46dba63ae9f6fcdb62e7c1fd5d3551fb67d86d298d182c0b6ecc"
+      "sha256": "8f0f85af3b34866f7d04f3d2f60ef8d1e08f34ca4bfead0643274f2e9f901869"
     },
     {
       "owner": "index.html",
@@ -4865,6 +4865,18 @@
       "url": "./project-units.js?v=0.36.18.1478",
       "target": "src/project-units.js",
       "sha256": "761b1a0b6bdd7d5591979343e6301de6d77ccc36dc3e69bacc0e8d7c94065267"
+    },
+    {
+      "owner": "src/uv-imported-modifier-payload.js",
+      "url": "./imported-uv-inspection.js?v=0.36.18.951",
+      "target": "src/imported-uv-inspection.js",
+      "sha256": "3c649b49e5a5fe75d1d352b4ba4b7516f7dfbaae34ae1c8777b6e86cd56ecb2c"
+    },
+    {
+      "owner": "src/uv-imported-modifier-payload.js",
+      "url": "./nomad-material-resource.js?v=0.36.18.1033",
+      "target": "src/nomad-material-resource.js",
+      "sha256": "697146f30ea9f9075fd9065b2e3e99b13bd27d2cf71f19dc31b49b787c3a1f31"
     }
   ]
 }

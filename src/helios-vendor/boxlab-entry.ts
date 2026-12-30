@@ -220,6 +220,41 @@ export async function createBoxLabHeliosTrace(
         const scale = interacting ? settings.interactiveScale : 1;
         pathTracer?.resize(Math.floor(width * dpr * scale), Math.floor(height * dpr * scale));
       },
+      beginOutput(width: number, height: number) {
+        if (!pathTracer) throw Error('Helios trace is not ready');
+        const max = renderer.capabilities.maxTextureSize;
+        if (!Number.isInteger(width) || !Number.isInteger(height) ||
+            width < 256 || height < 256 || width > Math.min(1920, max) ||
+            height > Math.min(1920, max) || width * height > 2073600)
+          throw Error('Render size exceeds the bounded GPU output budget');
+        pathTracer.resize(width, height);
+        pathTracer.resetAccumulation();
+      },
+      renderOutput(camera: THREE.PerspectiveCamera) {
+        if (!pathTracer) throw Error('Helios trace is not ready');
+        if (renderer.getContext().isContextLost()) throw Error('Graphics context lost');
+        if (pathTracer.getSamples() < settings.maxSamples)
+          pathTracer.traceSample(camera, lights, importedProject.materials, settings, false, materialLayerMap, textureManager);
+        return pathTracer.getSamples();
+      },
+      captureOutput() {
+        if (!pathTracer || pathTracer.getSamples() < settings.maxSamples) throw Error('Render is incomplete');
+        const [width, height] = pathTracer.getResolution();
+        const pixels = pathTracer.capturePixels(settings);
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw Error('Cannot allocate PNG output');
+        const image = ctx.createImageData(width, height);
+        const stride = width * 4;
+        for (let y = 0; y < height; y++)
+          image.data.set(pixels.subarray((height - 1 - y) * stride, (height - y) * stride), y * stride);
+        ctx.putImageData(image, 0, 0);
+        const url = canvas.toDataURL('image/png');
+        canvas.width = canvas.height = 1;
+        if (!url.startsWith('data:image/png;base64,')) throw Error('PNG output failed');
+        return url;
+      },
       captureSnapshot() {
         if (!pathTracer || pathTracer.getSamples() < settings.maxSamples) return null;
         pathTracer.displayToScreen(settings);

@@ -69,8 +69,8 @@ const referenceEdgeMaterial = new LineMaterial({
 });
 const referenceEdgeCache=new WeakMap();
 const sharpCosine=Math.cos(25*Math.PI/180);
-function referenceEdgePositions(mesh,geometry){
-  if(referenceEdgeCache.has(geometry))return referenceEdgeCache.get(geometry);
+function referenceEdgePositions(mesh,geometry,hidden=null){
+  if(!hidden&&referenceEdgeCache.has(geometry))return referenceEdgeCache.get(geometry);
   const count=mesh.faces.reduce((n,f)=>n+Math.max(0,f.length-2)*3,0);
   let positions;
   if(geometry.index||geometry.getAttribute('position')?.count!==count){
@@ -88,7 +88,8 @@ function referenceEdgePositions(mesh,geometry){
       return ids.get(key);
     });
     const edges=new Map(),a=new THREE.Vector3(),b=new THREE.Vector3(),cross=new THREE.Vector3();
-    for(const face of mesh.faces){
+    for(const [faceIndex,face] of mesh.faces.entries()){
+      if(hidden?.has(faceIndex))continue;
       const origin=mesh.vertices[face[0]],normal=new THREE.Vector3();
       for(let i=1;i+1<face.length;i++){
         a.subVectors(mesh.vertices[face[i]],origin);
@@ -114,11 +115,11 @@ function referenceEdgePositions(mesh,geometry){
     }
     positions=new Float32Array(out);
   }
-  referenceEdgeCache.set(geometry,positions);
+  if(!hidden)referenceEdgeCache.set(geometry,positions);
   return positions;
 }
-function addReferenceEdges(body,mesh){
-  const positions=referenceEdgePositions(mesh,body.geometry);
+function addReferenceEdges(body,mesh,hidden){
+  const positions=referenceEdgePositions(mesh,body.geometry,hidden);
   if(!positions.length)return;
   const geometry=new LineSegmentsGeometry().setPositions(positions);
   const lines=new LineSegments2(geometry,referenceEdgeMaterial);
@@ -153,6 +154,26 @@ export function applyRetopoDisplay(body, id, mesh, session) {
     smoothReference(body.geometry);
     body.material = referenceMaterial;
     body.userData.boxlabRetopoCleanup?.();
+    const hidden=session.hiddenReferenceFaces?.(id);
+    // Restrict masking to the native, non-indexed render triangulation. Use
+    // its original vertex buffer and a temporary visible-triangle index.
+    if(hidden?.size&&!body.geometry.index){
+      const geometry=body.geometry,count=mesh.faces.reduce((n,f)=>n+Math.max(0,f.length-2)*3,0);
+      if(geometry.getAttribute('position')?.count===count){
+        addReferenceEdges(body,mesh,hidden);
+        const index=[];
+        let offset=0;
+        mesh.faces.forEach((face,id)=>{
+          const end=offset+Math.max(0,face.length-2)*3;
+          if(!hidden.has(id))for(let i=offset;i<end;i++)index.push(i);
+          offset=end;
+        });
+        const masked=geometry.clone();masked.setIndex(index);body.geometry=masked;
+        const clearEdges=body.userData.boxlabRetopoCleanup;
+        body.userData.boxlabRetopoCleanup=()=>{clearEdges?.();if(body.geometry===masked)body.geometry=geometry;masked.dispose();};
+        return true;
+      }
+    }
     addReferenceEdges(body,mesh);
     return true;
   }

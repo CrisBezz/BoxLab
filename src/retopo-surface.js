@@ -32,7 +32,7 @@ function createDenseTriangleIndex(position){
     return {box,left:build(start,middle),right:build(middle,end)};
   };
   const root=build(0,n),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),p=new THREE.Vector3(),boxHit=new THREE.Vector3(),localRay=new THREE.Ray(),identity=new THREE.Matrix4();
-  function raycast(raycaster){
+  function raycast(raycaster,acceptTriangle=()=>true){
     // Mesh.raycast applies inverse matrixWorld even for an identity mesh.
     // Preserve its direction normalization and world-distance arithmetic.
     const ray=localRay.copy(raycaster.ray).applyMatrix4(identity);
@@ -42,6 +42,7 @@ function createDenseTriangleIndex(position){
       if(node.left){visit(node.left);visit(node.right);return;}
       for(let j=node.start;j<node.end;j++){
         const index=order[j],i=index*3;
+        if(!acceptTriangle(index))continue;
         a.fromBufferAttribute(position,i);b.fromBufferAttribute(position,i+1);c.fromBufferAttribute(position,i+2);
         if(!ray.intersectTriangle(a,b,c,false,p))continue;
         p.applyMatrix4(identity);
@@ -59,7 +60,7 @@ function createDenseTriangleIndex(position){
 
 // Reference picker is independent of the editable mesh and owns its resources.
 // Reuse EditableMesh's existing render triangulation; never edit the source.
-export function createRetopoSurface(mesh,{trackShells=false}={}){
+export function createRetopoSurface(mesh,{trackShells=false,hiddenFaces=null}={}){
   const triangles=(mesh?.faces||[]).reduce((n,f)=>n+Math.max(0,f.length-2),0);
   if(!triangles||triangles>250000)throw Error('Choose a reference with 1–250,000 triangles');
   if(!mesh.vertices.every(v=>[v.x,v.y,v.z].every(Number.isFinite)))throw Error('Reference contains invalid coordinates');
@@ -72,6 +73,9 @@ export function createRetopoSurface(mesh,{trackShells=false}={}){
     if(!geometry.index&&p?.itemSize===3&&p.count===triangles*3&&p.array.every(Number.isFinite))dense=createDenseTriangleIndex(p);
   }
   const pointer=new THREE.Vector2();
+  const faceIds=hiddenFaces?new Uint32Array(triangles):null;
+  if(faceIds){let offset=0;mesh.faces.forEach((face,id)=>{const end=offset+Math.max(0,face.length-2);faceIds.fill(id,offset,end);offset=end;});}
+  const acceptTriangle=i=>!hiddenFaces?.has(faceIds?.[i]);
   function indexShells(){
     // Only true manifold polygon edges join reference shells. The picker uses
     // EditableMesh's existing fan order, including its render-only diagonals.
@@ -95,12 +99,12 @@ export function createRetopoSurface(mesh,{trackShells=false}={}){
     hit(camera,rect,x,y,withShell=trackShells===true){
       if(disposed||!rect.width||!rect.height||!Number.isFinite(x)||!Number.isFinite(y))return null;
       raycaster.setFromCamera(pointer.set((x-rect.left)/rect.width*2-1,-((y-rect.top)/rect.height*2-1)),camera);
-      const hit=dense?dense.raycast(raycaster):raycaster.intersectObject(body,false)[0];
+      const hit=dense?dense.raycast(raycaster,acceptTriangle):raycaster.intersectObject(body,false).find(h=>acceptTriangle(h.faceIndex));
       if(!hit)return null;
       if(withShell&&!shells)indexShells();
       const normal=hit.face.normal.clone();
       if(normal.dot(raycaster.ray.direction)>0)normal.negate();
-      return {point:hit.point.clone(),normal,distance:hit.distance,...(withShell?{shell:shells[hit.faceIndex]}:{})};
+      return {point:hit.point.clone(),normal,distance:hit.distance,...(faceIds?{faceId:faceIds[hit.faceIndex]}:{}),...(withShell?{shell:shells[hit.faceIndex]}:{})};
     },
     dispose(){if(disposed)return;disposed=true;dense=null;shells=null;geometry.dispose();material.dispose();}
   };
@@ -161,7 +165,7 @@ export function retopoMoveWeights(mesh,seed,radius,{visible=()=>true,locked=()=>
 
 // A private candidate per pointer update. The caller owns geometry and Undo.
 // Keep rays bounded on iPad and validate only the touched face neighbourhood.
-export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect,{weights=null,accept=null,sameShell=false}={}){
+export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect,{weights=null,accept=null,sameShell=false,hiddenFaces=null}={}){
   const ids=[...new Set(indices)];
   if(!rect.width||!rect.height||!ids.length||ids.length>24||mesh.faces.length>20000||mesh.vertices.length>24000)
     return {reason:'Choose a smaller patch'};
@@ -190,7 +194,7 @@ export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect,{weights
   }
   if(ids.some(i=>!point(i)||!Number.isFinite(radius.get(i))||!(radius.get(i)>0)))return {reason:'Select vertices on a triangle or quad'};
   let surface;
-  try{surface=createRetopoSurface(source,{trackShells:true});}catch(error){return {reason:error.message};}
+  try{surface=createRetopoSurface(source,{trackShells:true,hiddenFaces});}catch(error){return {reason:error.message};}
   const initial=[],view=camera.clone(),area={left:rect.left,top:rect.top,width:rect.width,height:rect.height};
   // BoxLab keeps a PerspectiveCamera identity while switching its actual
   // projection to orthographic. Camera.clone() copies matrices, not custom
