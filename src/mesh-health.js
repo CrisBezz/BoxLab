@@ -1,4 +1,4 @@
-import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1472';
+import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1475';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1473';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource} from './uv-island-refine.js?v=0.36.18.1208';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
@@ -727,6 +727,23 @@ globalThis.__boxlabUVSurfaceIslands=installUVSurfaceIslands({
   const history=globalThis.__boxlabObjectHistory,scope={island,payload:context.payload};
   const result=op.kind==='move'?moveImportedUV(object,mesh,signature,history,op.u,op.v,scope):op.kind==='scale'?scaleImportedUV(object,mesh,signature,history,op.factor,scope):rotateImportedUVByAngle(object,mesh,signature,history,op.degrees,scope);
   if(result.ok&&result.changed){renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
+  return result;
+ },
+ edgeUV:(kind,pairs,context,expected=null)=>{
+  const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;
+  if(!active||!uvOnly||object!==context.object||mesh!==context.mesh||object.glbPassthrough!==context.payload)return {ok:false,reason:'Object changed; draw the edges again.'};
+  const report=inspectImportedUV(mesh,context.payload,signature),blocked=surfaceIslandEditBlock(object,mesh,report);
+  if(blocked)return {ok:false,reason:blocked};
+  // Run the original operation on a private object first. No scene history,
+  // mesh geometry or authored resource is changed by a candidate.
+  const draft={...object},prepare={capture:()=>({}),checkpointSnapshot:()=>true};
+  const run=(target,history)=>kind==='cut'?cutNativeUVEdges(target,mesh,signature,history,pairs):kind==='stitch'&&pairs.length===1?stitchNativeUVEdge(target,mesh,signature,history,pairs[0]):{ok:false,reason:'Select one shared seam to stitch.'};
+  const candidate=run(draft,prepare);
+  if(!candidate.ok||!candidate.changed)return candidate;
+  if(!expected)return {...candidate,payload:draft.glbPassthrough};
+  if(JSON.stringify(expected)!==JSON.stringify(draft.glbPassthrough))return {ok:false,reason:'UV candidate changed; draw the edges again.'};
+  const result=run(object,globalThis.__boxlabObjectHistory);
+  if(result.ok&&result.changed){manager()?.saveActive?.();renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
   return result;
  },
  cloneUV:(anchors,context,apply=false)=>{

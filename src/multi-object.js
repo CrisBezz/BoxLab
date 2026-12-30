@@ -13,6 +13,7 @@ import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1469';
 import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1469';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1340';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1474';
+import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1475';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -798,7 +799,6 @@ function joinObjects(ids = []) {
   if (chosen.some(object => object.locked)) return { ok:false, reason:'Unlock selected objects before Join' };
   if (chosen.some(object => object.visible===false)) return { ok:false, reason:'Show all selected objects before Join' };
   if (chosen.some(object => object.booleanRecipe||object.arrayRecipe||object.curveProfile)) return { ok:false, reason:'Bake live Arrays, Booleans and Curves before Join' };
-  if (chosen.some(object => object.glbPassthrough)) return { ok:false, reason:'Join needs geometry without UVs or imported materials. Save a copy and use Remove UVs & Paint where supported first.' };
   if (globalThis.__boxlabViewportPaint?.active || globalThis.__boxlabToolSession?.isActive?.()) return {ok:false,reason:'Finish the active tool before Join'};
 
   const live = state()?.mesh;
@@ -812,11 +812,14 @@ function joinObjects(ids = []) {
   if(inputs.some(m=>!m?.vertices?.length||m.vertices.some(v=>![v.x,v.y,v.z].every(Number.isFinite))||m.faces.some(f=>f.length<3||f.some(i=>!Number.isInteger(i)||i<0||i>=m.vertices.length))))return {ok:false,reason:'One selected mesh has invalid or empty geometry'};
   const combined = combineEditableMeshes(inputs);
   if (!combined) return { ok:false, reason:'Could not combine selected meshes' };
+  const uv=stageJoinedUV(chosen,inputs,combined,globalThis.__boxlabExportAs?.topologySignature);
+  if(!uv.ok)return uv;
   const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.(),oldMesh=live.clone();
   if(!before||!sceneHistory?.checkpointSnapshot)return {ok:false,reason:'Scene history is not ready'};
   if (primary.id !== activeId && !activateObject(primary.id)) return { ok:false, reason:'Could not activate primary object' };
 
   primary.mesh = combined.clone();
+  if(uv.payload)primary.glbPassthrough=uv.payload;
   detachLinkedObject(primary);
   replaceMeshInPlace(live, combined);
   primary.history = captureHistory();
@@ -828,7 +831,7 @@ function joinObjects(ids = []) {
   forceRender();
   renderOutliner();
   sceneHistory.checkpointSnapshot(before,oldMesh);
-  if (status) status.textContent = `${chosen.length} objects joined • ${primary.name} remains active`;
+  if (status) status.textContent = `${chosen.length} objects joined • ${uv.payload?uv.islandCount+' UV islands packed • ':''}${primary.name} remains active`;
   return { ok:true, primaryId:primary.id, removedIds:[...removedIds], objectCount:chosen.length, vertexCount:combined.vertices.length, faceCount:combined.faces.length };
 }
 

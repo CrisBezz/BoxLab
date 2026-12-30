@@ -25,6 +25,8 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1475 — UV Join: open mapped blocks, Multi select three, Join; all charts remain editable and pack one tile with no overlap. Exact other object, model geometry, Undo/Redo, Save/Open and NOM/GLB. Painted/imported/mixed UV inputs refuse.
+- [ ] .1475 — Open [four-quad practice](tests/fixtures/uv-surface-cut-stitch.boxlab); UV → Surface islands · 3D → Cut UVs; tap both central vertical shared edges to make full split, preview checker then Original/Cancel/Apply. Stitch UVs one of the same edges, preview, Apply/Undo. Existing planar guard; no painted/imported edit.
 - [ ] .1474 — Objects panel → Multi, tap two or more visible plain meshes, tap Join N meshes directly beneath list. One object with original positions, faces, groups; Undo and Redo restore exact scene/selection; Save/Open. Unselected objects unchanged. Locked/reference, mapped/painted and incompatible live-modifier objects refuse.
 - [x] .1473 — user PASS 30 Dec 10:27 AEST (exact hosted regression also passed). Draw UV seams, mark two edges, Done then File Save/Open. Reopen Draw UV seams: both magenta guides return; Clear all guides then Undo stroke; preview unwrap and Cancel/Apply. Actual UVs/paint/geometry unchanged until Apply. Legacy project without guides opens normally; changed topology never recalls stale edge identities.
 - [ ] .1472 — in UV Surface islands Clone review, Original and shared-UV Apply and Cancel remain reachable beside each other on the right, including narrow viewport; longer explanatory labels wrap. Same preview, overlap confirmation and one undo.

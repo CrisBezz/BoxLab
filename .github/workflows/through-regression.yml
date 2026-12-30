@@ -187,6 +187,10 @@ jobs:
         run: node scripts/nomad-handoff-headless-1463.mjs
       - name: Test visible Objects Multi Join with exact scene Undo and native Save Open
         run: node scripts/object-join-headless-1474.mjs
+      - name: Test native UV-aware multi-object Join and export
+        run: node scripts/object-join-uv-headless.mjs
+      - name: Test direct Pencil UV Cut and Stitch preview with exact Undo
+        run: node scripts/uv-surface-cut-stitch-headless.mjs
       - run: npm test
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"
