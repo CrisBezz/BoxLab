@@ -94,22 +94,43 @@ function joinedEdge(uv,uses){
  const [a,b]=uses,points=o=>{const f=uv[o.fi];return o.a<o.b?[f[o.i],f[(o.i+1)%f.length]]:[f[(o.i+1)%f.length],f[o.i]];};
  const p=points(a),q=points(b);return p.every((v,i)=>v.every((n,j)=>n===q[i][j]));
 }
-export function prepareCurvedStitch(mesh,payload,pair,owner,markedEdges=[]){
+export function prepareCurvedStitch(mesh,payload,pairOrPairs,owner,markedEdges=[]){
  const report=inspectImportedUV(mesh,payload,owner.topologySignature,{includeEdgeOwners:true});
- if(report.state!=='ready'||report.missingFaces||report.outsideCorners||report.nonManifoldEdges||!Array.isArray(pair)||pair.length!==2||pair.some(id=>!Number.isInteger(id)))throw Error('Curved Stitch requires complete valid unpainted 0–1 UVs and one manifold seam');
- const key=stitchEdgeKey(pair),uses=report.edgeOwners.get(key);
- if(uses?.length!==2||uses[0].a!==uses[1].b||uses[0].b!==uses[1].a)throw Error('Choose one shared manifold UV seam');
- const ids=uses.map(o=>report.faceIslands[o.fi]),chosen=new Set(ids);
- if(chosen.size!==2)throw Error('Choose a seam between two separate islands');
- if(markedEdges.some(e=>stitchEdgeKey(e)===key))throw Error('Selected seam is a saved guide: erase its guide before stitching');
+ const pairs=Array.isArray(pairOrPairs)&&Array.isArray(pairOrPairs[0])?pairOrPairs:[pairOrPairs];
+ if(report.state!=='ready'||report.missingFaces||report.outsideCorners||report.nonManifoldEdges||!pairs.length||pairs.length>64||pairs.some(pair=>!Array.isArray(pair)||pair.length!==2||pair[0]===pair[1]||pair.some(id=>!Number.isInteger(id))))throw Error('Curved Stitch requires complete valid unpainted 0–1 UVs and up to 64 manifold seam edges');
+ const keys=new Set(pairs.map(stitchEdgeKey));
+ if(keys.size!==pairs.length)throw Error('Choose each seam edge only once');
+ const chosen=new Set(),marksKeys=new Set(markedEdges.map(stitchEdgeKey)),degree=new Map(),adjacency=new Map();
+ for(const pair of pairs){
+  const key=stitchEdgeKey(pair),uses=report.edgeOwners.get(key);
+  if(uses?.length!==2||uses[0].a!==uses[1].b||uses[0].b!==uses[1].a)throw Error('Choose shared manifold UV seams');
+  const ids=uses.map(o=>report.faceIslands[o.fi]);
+  if(ids[0]===ids[1])throw Error('Choose a seam between two separate islands');
+  ids.forEach(id=>chosen.add(id));if(chosen.size>2)throw Error('Trace one interface between exactly two islands');
+  if(marksKeys.has(key))throw Error('Selected seam is a saved guide: erase its guide before stitching');
+  for(const [a,b] of [pair,[pair[1],pair[0]]]){
+   degree.set(a,(degree.get(a)||0)+1);
+   if(!adjacency.has(a))adjacency.set(a,[]);adjacency.get(a).push(b);
+  }
+ }
  const faces=report.faceIslands.flatMap((id,fi)=>chosen.has(id)?[fi]:[]),target=new Set(faces),seams=[],edges=[];
  for(const [k,owners] of report.edgeOwners){
   if(owners.length!==2)continue;
   const [a,b]=owners,joined=joinedEdge(payload.uvCorners,owners);
-  if(k!==key&&chosen.has(report.faceIslands[a.fi])&&chosen.has(report.faceIslands[b.fi])&&report.faceIslands[a.fi]!==report.faceIslands[b.fi])throw Error('The islands share multiple edges; stitch the complete interface in a later workflow');
-  if(k!==key&&!joined&&target.has(a.fi)&&target.has(b.fi))seams.push([a.a,a.b]);
+  if(chosen.has(report.faceIslands[a.fi])&&chosen.has(report.faceIslands[b.fi])&&report.faceIslands[a.fi]!==report.faceIslands[b.fi]){
+   if(!keys.has(k))throw Error('The islands share multiple edges; trace the complete interface before preview');
+   if(joined||a.a!==b.b||a.b!==b.a)throw Error('The selected interface is not a valid oriented seam');
+  }
+  if(!keys.has(k)&&!joined&&target.has(a.fi)&&target.has(b.fi))seams.push([a.a,a.b]);
   edges.push({key:k,owners,joined});
  }
+ // Restrict to one open unbranched chain, excluding closed loops and
+ // disconnected interfaces even when every edge has been explicitly picked.
+ if([...degree.values()].some(n=>n>2)||[...degree.values()].filter(n=>n===1).length!==2)throw Error('Trace one open, unbranched seam chain');
+ const visited=new Set(),stack=[pairs[0][0]];
+ while(stack.length){const v=stack.pop();if(visited.has(v))continue;visited.add(v);for(const n of adjacency.get(v)||[])stack.push(n);}
+ if(visited.size!==degree.size)throw Error('Trace one connected seam chain');
+ const ids=[...chosen];
  const marks=[...seams,...markedEdges];
  const plan=prepareRefinementFaces(mesh,payload,faces,owner,marks,true);
  // Existing full validator must also accept the starting layout. This avoids
@@ -117,15 +138,15 @@ export function prepareCurvedStitch(mesh,payload,pair,owner,markedEdges=[]){
  validateAutoUnwrapResult(plan.full,{uvCorners:payload.uvCorners});
  const before=measureUVStretch(mesh,payload,report);
  if(before?.state!=='ready')throw Error('Could not establish baseline UV stretch');
- return {plan,key,edges,report,ids,before,mesh,payload,owner};
+ return {plan,keys,edges,report,ids,before,mesh,payload,owner};
 }
 export function fitCurvedStitch(stitch,result){
  if(result.chartCount!==1)throw Error('The solver could not unfold these islands into one safe chart');
- const {plan,key,edges,report,ids,before,mesh,payload,owner}=stitch,layout=fitRefinedIsland(plan,payload.uvCorners,result);
+ const {plan,keys,edges,report,ids,before,mesh,payload,owner}=stitch,layout=fitRefinedIsland(plan,payload.uvCorners,result);
  const candidate={...payload,uvCorners:layout.uvCorners};
  const after=inspectImportedUV(mesh,candidate,owner.topologySignature,{includeEdgeOwners:true});
  if(after.state!=='ready'||after.islandCount!==report.islandCount-1)throw Error('Curved Stitch did not create exactly one merged chart');
- for(const e of edges)if(joinedEdge(layout.uvCorners,e.owners)!==(e.key===key?true:e.joined))throw Error('Curved Stitch would alter an unselected UV connection');
+ for(const e of edges)if(joinedEdge(layout.uvCorners,e.owners)!==(keys.has(e.key)?true:e.joined))throw Error('Curved Stitch would alter an unselected UV connection');
  const target=new Set(plan.faces);
  if(layout.uvCorners.some((f,i)=>!target.has(i)&&f!==payload.uvCorners[i]))throw Error('Curved Stitch altered another chart');
  const stretch=measureUVStretch(mesh,candidate,after);

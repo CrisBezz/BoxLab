@@ -30,3 +30,15 @@ test('Curved Stitch refuses a multi-edge interface rather than removing its othe
  const payload={version:1,source:'boxlab',uvTopologySignature:owner.topologySignature(mesh),uvCorners:mesh.faces.map((f,i)=>f.map(id=>[.05+.2*(id%3)+(i%2)*.2,.05+.2*Math.floor(id/3)]))};
  assert.throws(()=>prepareCurvedStitch(mesh,payload,[1,4],owner),/multiple edges/);
 });
+
+test('Explicit two-edge curved interface merges complete chain, preserves other chart and source',async()=>{
+ const f=JSON.parse(readFileSync(new URL('./fixtures/uv-surface-curved-multi-stitch.boxlab',import.meta.url),'utf8')).objects[0];
+ const mesh=new EditableMesh(f.mesh.vertices,f.mesh.faces),payload=f.glbResource.payload,before=JSON.stringify([mesh,payload]);
+ assert.throws(()=>prepareCurvedStitch(mesh,payload,[[1,2]],owner),/multiple edges/);
+ assert.throws(()=>prepareCurvedStitch(mesh,payload,[[1,2],[2,7]],owner,[[2,7]]),/saved guide/);
+ assert.throws(()=>prepareCurvedStitch(mesh,payload,[[1,2],[1,2]],owner),/only once/);
+ assert.throws(()=>prepareCurvedStitch(mesh,payload,[[1,2],[3,2]],owner),/separate islands/);
+ const s=prepareCurvedStitch(mesh,payload,[[7,2],[1,2]],owner),result=await runAutoUnwrap(s.plan.patch,backend),fit=fitCurvedStitch(s,result);
+ assert.equal(fit.islandCount,2);assert.equal(fit.payload.uvCorners[4],payload.uvCorners[4]);assert(fit.stretchAfter<1.01);
+ const uv=fit.payload.uvCorners;assert.deepEqual(uv[0][1],uv[1][0]);assert.deepEqual(uv[0][2],uv[1][3]);assert.deepEqual(uv[2][1],uv[3][0]);assert.deepEqual(uv[2][2],uv[3][3]);assert.equal(JSON.stringify([mesh,payload]),before);
+});

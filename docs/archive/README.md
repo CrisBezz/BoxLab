@@ -49,3 +49,7 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 ## Core documents through .1467
 
 - [Exact current-state, queue, checklist and development history](2026-12-25-build-1467/README.md), rotated for the final quality programme. All scoped gates remain protected.
+
+## Core documents through .1479
+
+- [Exact checkpoint](2026-12-30-build-1479/README.md), rotated for the remaining artist workflow programme. All historical acceptance and obligations retained.

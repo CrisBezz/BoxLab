@@ -226,12 +226,13 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
  function startEdge(kind){
   if(!ctx||edgeEdit||surfaceIslandEditBlock(ctx.object,ctx.mesh,report))return;restoreStroke();
   edgeEdit={kind,context:ctx,pairs:new Map(),picker:createSurfaceSeamPicker(ctx.mesh,ctx.canvas),fingerprint:edgeFingerprint(ctx),original:false};
-  group.classList.add('uv-edge-open');edgePanel.hidden=false;clearEdgeCandidate();edgeStatus.textContent=kind==='cut'?'Pencil along shared edges; complete a boundary-to-boundary cut or loop. Lift to preview.':kind==='curved-stitch'?'Tap one shared seam between two islands. Re-unwrap changes the UV shape; review the checker and stretch before Apply.':'Pencil tap one seam between two coplanar flat UV islands.';
+  group.classList.add('uv-edge-open');edgePanel.hidden=false;clearEdgeCandidate();edgeStatus.textContent=kind==='cut'?'Pencil along shared edges; complete a boundary-to-boundary cut or loop. Lift to preview.':kind==='curved-stitch'?'Pencil trace every edge of the shared seam between two islands. Lift to preview; add missing seam edges if needed. Review checker and stretch before Apply.':'Pencil tap one seam between two coplanar flat UV islands.';
  }
  function sampleEdge(e){
   if(!edgeEdit||!edgeStroke||pick(e)===null)return;
   const pair=edgeEdit.picker.pick(e,ctx.camera,sourceBody);if(!pair)return;
-  if(edgeEdit.kind!=='cut'&&edgeStroke.pairs.size)return;
+  if(edgeEdit.kind==='stitch'&&edgeStroke.pairs.size)return;
+  if(edgeEdit.kind==='curved-stitch'){const uses=report.edgeOwners.get(surfaceSeamKey(pair));if(uses?.length!==2||uses[0].fi===uses[1].fi||report.faceIslands[uses[0].fi]===report.faceIslands[uses[1].fi])return;}
   edgeStroke.pairs.set(surfaceSeamKey(pair),pair);
  }
  function previewEdge(){
@@ -248,7 +249,7 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
   edgeStatus.textContent=candidate?.reason||'No UV change. Choose a different shared edge.';drawEdge();
  }
  async function previewCurvedStitch(){
-  const r=edgeEdit;if(!r)return;clearEdgeCandidate();const job=curvedStitch([...r.pairs.values()][0],r.context);
+  const r=edgeEdit;if(!r)return;clearEdgeCandidate();const job=curvedStitch([...r.pairs.values()],r.context);
   if(!job?.promise){edgeStatus.textContent=job?.reason||'Curved Stitch unavailable.';drawEdge();return;}
   r.job=job;edgeStatus.textContent='Re-unwrapping two adjacent islands…';drawEdge();
   try{
@@ -256,7 +257,7 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
    const nextReport=inspectImportedUV(ctx.mesh,result.payload,ctx.owner.topologySignature,{includeEdgeOwners:true}),grid=surfaceRelaxGrid(overlay.geometry,ctx.mesh,result.payload.uvCorners);
    if(!grid||nextReport.state!=='ready'||nextReport.missingFaces)throw Error('Could not verify curved-stitch preview.');
    Object.assign(r,{result,report:nextReport,grid});edgeOriginal.disabled=edgeApply.disabled=false;
-   edgeStatus.textContent=`Curved Stitch preview · ${report.islandCount} → ${nextReport.islandCount} islands · stretch ${result.stretchBefore.toFixed(2)}× → ${result.stretchAfter.toFixed(2)}× · other charts retained`;drawEdge();
+   edgeStatus.textContent=`Curved Stitch preview · ${r.pairs.size} seam edge(s) · ${report.islandCount} → ${nextReport.islandCount} islands · stretch ${result.stretchBefore.toFixed(2)}× → ${result.stretchAfter.toFixed(2)}× · other charts retained`;drawEdge();
   }catch(error){if(edgeEdit===r&&r.job===job){clearEdgeCandidate();edgeStatus.textContent=error.message;drawEdge();}}
  }
  function edgeDown(e){
@@ -269,13 +270,13 @@ export function installUVSurfaceIslands({details,launch,getContext,commit,edgeUV
  }
  function edgeMove(e){
   if(edgeStroke?.id!==e.pointerId)return;consume(e);const d=edgeStroke,dx=e.clientX-d.x,dy=e.clientY-d.y;
-  if(edgeEdit.kind==='cut'){const n=Math.min(64,Math.max(1,Math.ceil(Math.hypot(dx,dy)/6)));for(let i=1;i<=n;i++)sampleEdge({clientX:d.x+dx*i/n,clientY:d.y+dy*i/n});}
+  if(edgeEdit.kind!=='stitch'){const n=Math.min(64,Math.max(1,Math.ceil(Math.hypot(dx,dy)/6)));for(let i=1;i<=n;i++)sampleEdge({clientX:d.x+dx*i/n,clientY:d.y+dy*i/n});}
   d.x=e.clientX;d.y=e.clientY;markEdgeDraft();
  }
  function edgeUp(e){
-  if(edgeStroke?.id!==e.pointerId)return;consume(e);if(edgeEdit.kind==='cut')sampleEdge(e);
+  if(edgeStroke?.id!==e.pointerId)return;consume(e);if(edgeEdit.kind!=='stitch')sampleEdge(e);
   const d=releaseEdgeStroke();if(!d.pairs.size){drawEdge();return;}
-  if(edgeEdit.kind!=='cut')edgeEdit.pairs.clear();
+  if(edgeEdit.kind==='stitch')edgeEdit.pairs.clear();
   for(const [key,pair] of d.pairs)edgeEdit.pairs.set(key,pair);
   if(edgeEdit.kind==='curved-stitch')void previewCurvedStitch();else previewEdge();
  }
