@@ -16,6 +16,7 @@ const status = document.querySelector('#selectionStatus');
 const kindButtons = [...document.querySelectorAll('#importKind [data-import-kind]')];
 const splitGroupsToggle = document.querySelector('#splitImportGroups');
 const keepScaleToggle = document.querySelector('#keepImportScale');
+const keepPositionToggle = document.querySelector('#keepImportPosition');
 const sizeReport = document.querySelector('#importSizeReport');
 let importKind = 'editable';
 
@@ -514,29 +515,49 @@ function geometrySignature(mesh){
 }
 
 
-function gltfImportSize(source,scale,keep) {
+function gltfImportSize(source,scale,keep,keepPosition=false) {
   const fmt=n=>Number(n.toPrecision(6)).toString();
   const dims=(vector,factor)=>vector.toArray().map(x=>fmt(x*factor)).join(' × ');
   const mm=Math.max(source.x,source.y,source.z)<1;
-  return `X × Y × Z: source ${dims(source,mm?1000:1)} ${mm?'mm':'m'} → BoxLab ${dims(source,scale)} units (${keep?'scale kept':'fit to scene'}).`;
+  return `X × Y × Z: source ${dims(source,mm?1000:1)} ${mm?'mm':'m'} → BoxLab ${dims(source,scale)} units (${keepPosition?'scale and position kept':keep?'scale kept':'fit to scene'}).`;
 }
-function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepSourceScale=false,kind=importKind}={}) {
+function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepSourceScale=false,keepSourcePosition=false,kind=importKind}={}) {
   const manager = globalThis.__boxlabObjectManager;
   if (!manager) throw new Error('The Outliner is still loading. Please try Import again.');
   const isReference = kind === 'reference';
   const gltf = format==='GLTF';
   const keep = gltf&&keepSourceScale;
+  const keepPosition=keep&&keepSourcePosition;
   const bounds=meshImportBounds(meshes);
   const sourceSize=gltf?bounds.getSize(new THREE.Vector3()):null;
   const largest=sourceSize?Math.max(sourceSize.x,sourceSize.y,sourceSize.z):0;
   if(keep&&(bounds.isEmpty()||!Number.isFinite(largest)||largest<.001||largest>100))
     throw new Error('Keep source scale supports files 1 mm to 100 m across. Turn it off to fit this file.');
+  // Keep the modelling/export frame numerically bounded. Coordinates outside
+  // this range can lose small details in viewport/export Float32 precision.
+  if(keepPosition&&[...bounds.min.toArray(),...bounds.max.toArray()].some(n=>!Number.isFinite(n)||Math.abs(n)>100))
+    throw new Error('Keep source position supports world coordinates within ±100 m. Turn it off to centre the file.');
   // Weld and reconstruct in the same normalized space in both modes.
   const fit=fitMeshesToBoxLabScale(meshes,bounds);
-  // Kept-size files intentionally export centred. All parts share that centre
-  // even when no material passthrough exists for a part or Split groups is on.
+  // Default Keep scale remains centred. Explicit Keep position restores the
+  // shared source-space translation as geometry, with identical fit metadata
+  // (identity) for every part, including parts without material passthrough.
   const importFit=keep?{scale:1,center:new THREE.Vector3()}:fit;
-  if(keep&&isReference)meshes.forEach(entry=>scaleImportedEntry(entry,1/fit.scale));
+  function restoreSourceFrame(entry){
+    scaleImportedEntry(entry,1/fit.scale);
+    if(keepPosition){
+      entry.mesh.vertices.forEach(vertex=>vertex.add(fit.center));
+      // Do not import geometry that loses a prepared edge when rendered or
+      // exported to Float32. The actual authored mesh is not quantized.
+      const rounded=entry.mesh.vertices.map(v=>new THREE.Vector3(Math.fround(v.x),Math.fround(v.y),Math.fround(v.z)));
+      for(const face of entry.mesh.faces)for(let i=0;i<face.length;i++){
+        const a=face[i],b=face[(i+1)%face.length],delta=entry.mesh.vertices[a].clone().sub(entry.mesh.vertices[b]),distance=delta.length();
+        const after=rounded[a].clone().sub(rounded[b]);
+        if(distance>0&&(!after.lengthSq()||after.sub(delta).length()>distance*.02))throw new Error('Keep source position would lose edge precision. Turn it off to centre the file.');
+      }
+    }
+  }
+  if(keep&&isReference)meshes.forEach(restoreSourceFrame);
   let weldedTotal = 0, removedTotal = 0, reconstructedQuads = 0;
   if (!isReference) meshes = meshes.map(entry => {
     const result=format==='NOM'?{...entry,welded:0,removedFaces:0}:weldEditableMesh(entry.mesh,EDITABLE_WELD_TOLERANCE,entry.cornerUVs,entry.cornerTangents,entry.cornerColors,entry.morphTargets,entry.faceMaterialIndices);
@@ -546,7 +567,7 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepS
       const rebuilt=reconstructImportedQuads(next,nextUVs,nextTangents,nextColors,nextMorphTargets,nextMaterials);
       next=rebuilt.mesh;nextUVs=rebuilt.cornerUVs;nextTangents=rebuilt.cornerTangents;nextColors=rebuilt.cornerColors;nextMorphTargets=rebuilt.morphTargets;nextMaterials=rebuilt.faceMaterialIndices;reconstructedQuads+=rebuilt.merged;
     }
-    if(keep)scaleImportedEntry({mesh:next,morphTargets:nextMorphTargets},1/fit.scale);
+    if(keep)restoreSourceFrame({mesh:next,morphTargets:nextMorphTargets});
     const passthrough=entry.glbPassthrough||null;
     if(['boxlab','nomad'].includes(passthrough?.source)){
       if(passthrough.source==='nomad')passthrough.nomadImportFit={scale:importFit.scale,center:importFit.center.toArray()};
@@ -586,7 +607,7 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepS
   const tangentCount=meshes.filter(entry=>entry.glbPassthrough?.tangentCorners?.some(Boolean)).length;
   const colorCount=meshes.filter(entry=>entry.glbPassthrough?.vertexColorCorners?.some(Boolean)).length;
   const morphCount=meshes.filter(entry=>entry.glbPassthrough?.morphTargets?.some(target=>target?.position?.some(Boolean))).length;
-  const dimensions=gltf&&Number.isFinite(largest)&&largest>0?gltfImportSize(sourceSize,importFit.scale,keep):'';
+  const dimensions=gltf&&Number.isFinite(largest)&&largest>0?gltfImportSize(sourceSize,importFit.scale,keep,keepPosition):'';
   if(sizeReport){sizeReport.hidden=!dimensions;sizeReport.textContent=dimensions;}
   const perObject=meshes.map(entry=>({name:entry.name||'Mesh',faceGroups:[...new Set((entry.mesh.faceGroups||[]).filter(Boolean))].length}));
   globalThis.__boxlabNomadRoundTrip ||= {};
@@ -644,7 +665,7 @@ function importFailure(request,error,fallback){
 }
 function importSuccess(request,meshes,options,detail=''){
   if(!importCurrent(request))return;
-  addImported(meshes,fileBaseName(request.file),{...options,kind:request.kind,keepSourceScale:request.keepSourceScale});
+  addImported(meshes,fileBaseName(request.file),{...options,kind:request.kind,keepSourceScale:request.keepSourceScale,keepSourcePosition:request.keepSourcePosition});
   const count=meshes.length;
   finishImport(request,`${options.format||'OBJ'} imported • ${count} object${count===1?'':'s'} • ${request.kind==='reference'?'locked reference':'editable'}${detail}`);
 }
@@ -707,7 +728,7 @@ function importFile(file){
   if(!file)return;
   cancelPendingImport('Previous import replaced');
   const manager=globalThis.__boxlabObjectManager;
-  const request={revision:++importRevision,file,manager,projectIdentity:manager?.projectIdentity,mode:globalThis.__boxlabSelectionBridge?.mode?.(),kind:importKind,splitByGroups:!!splitGroupsToggle?.checked,keepSourceScale:!!keepScaleToggle?.checked};
+  const request={revision:++importRevision,file,manager,projectIdentity:manager?.projectIdentity,mode:globalThis.__boxlabSelectionBridge?.mode?.(),kind:importKind,splitByGroups:!!splitGroupsToggle?.checked,keepSourceScale:!!keepScaleToggle?.checked,keepSourcePosition:!!keepScaleToggle?.checked&&!!keepPositionToggle?.checked};
   pendingImport=request;
   if(sizeReport){sizeReport.hidden=true;sizeReport.textContent='';}
   const extension=file.name.split('.').pop()?.toLowerCase();
@@ -720,7 +741,9 @@ function importFile(file){
     importFailure(request,null,'choose an OBJ, GLB, GLTF or NOM file');
   }catch(error){importFailure(request,error,'could not read file');}
 }
+function syncKeepPosition(){if(!keepPositionToggle)return;keepPositionToggle.disabled=!keepScaleToggle?.checked;if(keepPositionToggle.disabled)keepPositionToggle.checked=false;}
 kindButtons.forEach(item=>item.addEventListener('click',()=>{importKind=item.dataset.importKind;kindButtons.forEach(button=>button.classList.toggle('active',button===item));}));
+keepScaleToggle?.addEventListener('change',syncKeepPosition);syncKeepPosition();
 button?.addEventListener('click',()=>input?.click());input?.addEventListener('change',()=>{importFile(input.files?.[0]);input.value='';});
 document.querySelector('#cancelMeshImport')?.addEventListener('click',()=>cancelPendingImport());
 if(!globalThis.__boxlabObjectManager)window.addEventListener('boxlab-object-manager-ready',()=>{},{once:true});

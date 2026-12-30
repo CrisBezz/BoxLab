@@ -217,6 +217,8 @@ jobs:
         run: node scripts/architecture-reopen-headless.mjs
       - name: Test actual Helios render lighting File save and restore
         run: node scripts/helios-lighting-setup-headless.mjs
+      - name: Test GLTF world source position and latched File setting with exports
+        run: node scripts/gltf-source-position-headless.mjs
       - name: Test Retopo Mirror Y Z, orthographic visibility, native welding and exports
         run: node scripts/retopo-axis-selector-headless.mjs
       - run: npm test
