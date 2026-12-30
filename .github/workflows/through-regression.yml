@@ -203,6 +203,8 @@ jobs:
         run: node scripts/retopo-bridge-edge-headless.mjs
       - name: Test Retopo 1 to 3 quad transition, history and native Save Open
         run: node scripts/retopo-transition-headless.mjs
+      - name: Test Retopo Weld edges shared native merge and exact history
+        run: node scripts/retopo-weld-headless.mjs
       - name: Test Retopo Space rim with pinned boundary vertices and Mirror
         run: node scripts/retopo-space-rim-headless.mjs
       - name: Test project grid precision and incremental axis Move in actual browser

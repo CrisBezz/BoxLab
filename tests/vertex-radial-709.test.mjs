@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from 'three';
 import {EditableMesh} from '../src/mesh.js';
+import {mergeInfo,applyMergeInfo} from '../src/vertex-merge-core.js';
 import {History} from '../src/history.js';
 import {installLooseTopology} from '../src/loose-topology.js';
 installLooseTopology(EditableMesh);
@@ -14,7 +15,7 @@ function fixture(){
  const document={createElement:el,querySelector:s=>s==='#app'?{classList:{contains:()=>locked}}:fields.get(s)||null,querySelectorAll:()=>[],addEventListener(){}};
  fields.set('[data-mode-tools="vertex"]',el());fields.set('#multiSelectToggle',el());fields.set('#selectionStatus',el());
  const history=new History(),mesh=new EditableMesh([[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,1,2,3]]),root={hidden:false},hub=[];
- const context={THREE,Set,Map,document,window:{addEventListener(){},dispatchEvent:e=>events.push(e)},Event:class{},CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail});}},setTimeout(){},queueMicrotask:f=>microtasks.push(f),__boxlabBridgeState:{mesh},__boxlabHistory:history,__boxlabSelectionBridge:{mode:()=>mode,indices:()=>ids,set:(m,next)=>{mode=m;ids=next;}},toolSectors:[],state:()=>({mesh}),currentMode:()=>mode,selectionAvailable:()=>ids.length>0,selectionKey:()=>mode+':'+ids.join(','),setHubState:(value,detail)=>hub.push([value,detail.reason]),root,gestureDebug(){},hubSuppressedKey:'',lastSelectionKey:'initial',suspendedFaceTool:false};
+ const context={THREE,Set,Map,mergeInfo,applyMergeInfo,document,window:{addEventListener(){},dispatchEvent:e=>events.push(e)},Event:class{},CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail});}},setTimeout(){},queueMicrotask:f=>microtasks.push(f),__boxlabBridgeState:{mesh},__boxlabHistory:history,__boxlabSelectionBridge:{mode:()=>mode,indices:()=>ids,set:(m,next)=>{mode=m;ids=next;}},toolSectors:[],state:()=>({mesh}),currentMode:()=>mode,selectionAvailable:()=>ids.length>0,selectionKey:()=>mode+':'+ids.join(','),setHubState:(value,detail)=>hub.push([value,detail.reason]),root,gestureDebug(){},hubSuppressedKey:'',lastSelectionKey:'initial',suspendedFaceTool:false};
  vm.createContext(context);
  vm.runInContext(fs.readFileSync(new URL('../src/vertex-merge.js',import.meta.url),'utf8').replace(/^import .*;\n/,''),context);
  // Real owner creates the authoritative buttons; collect them by id.

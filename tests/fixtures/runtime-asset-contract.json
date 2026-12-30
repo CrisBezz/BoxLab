@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1483",
+      "url": "./src/drawer-ui.js?v=0.36.18.1484",
       "target": "src/drawer-ui.js",
-      "sha256": "5409f5db382dd1c92368d02a406ac2daa5fd7525a69a818f9d68c81aeed704de"
+      "sha256": "f6690137ac9681ed56bbfd752cad8588d9902919229d02d63b52184b7447acf7"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1483",
+      "url": "./src/release-version.js?v=0.36.18.1484",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1483",
+      "url": "./face-workflow-layout.js?v=0.36.18.1484",
       "target": "src/face-workflow-layout.js",
-      "sha256": "08048e11c0bfda4bd7a29fd0c1acb2a964a775b1ba32f6167ba1bd87e849c44c"
+      "sha256": "76c1b41ee29289461b863df757fad556c6ee758ee3b26cdd8e2923703efebb7d"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1153,9 +1153,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./vertex-merge.js?v=0.36.18.513",
+      "url": "./vertex-merge.js?v=0.36.18.1484",
       "target": "src/vertex-merge.js",
-      "sha256": "879f9edc369c1b599a8f4db3add6961ca3d28601d6cf96615d3d1e10b281d03f"
+      "sha256": "1c03730b4d3f2e07d774ae6f6b90fc66a1fe0f66adcc342499405f1e1902bebd"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1483",
+      "url": "./release-version.js?v=0.36.18.1484",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1483",
+      "url": "./src/shell-comparison.js?v=0.36.18.1484",
       "target": "src/shell-comparison.js",
-      "sha256": "a966af977f8f33707511fa839b04c7f7c88991b98e90c32708c56dce38cf4572"
+      "sha256": "e733b1619bdeff66610e5d4ee0bc1cc2b5c6f9151529e1d813f069d8acbf9c29"
     },
     {
       "owner": "src/main.js",
@@ -3968,9 +3968,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/retopo-workspace.js?v=0.36.18.1481",
+      "url": "./src/retopo-workspace.js?v=0.36.18.1484",
       "target": "src/retopo-workspace.js",
-      "sha256": "986e6bb25b93aa4dfb223d28c02de24d083be403b9acb5bed987c0b53b1b6869"
+      "sha256": "35cff03050f6dc9502b3aca71314292441294fdb134fbeab0a2d5d42f3772509"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4847,6 +4847,18 @@
       "url": "./helios-lighting-setup.js?v=0.36.18.1483",
       "target": "src/helios-lighting-setup.js",
       "sha256": "8955fed5c82132ca5a1c1ad4b82ad94c839cd1c2def747dd6806b46cd09cdbaa"
+    },
+    {
+      "owner": "src/retopo-workspace.js",
+      "url": "./vertex-merge-core.js?v=0.36.18.1484",
+      "target": "src/vertex-merge-core.js",
+      "sha256": "f831773fe5ee571d8a6b502252a3aba1b465c366caac90bc8eeaab09f63440e3"
+    },
+    {
+      "owner": "src/vertex-merge.js",
+      "url": "./vertex-merge-core.js?v=0.36.18.1484",
+      "target": "src/vertex-merge-core.js",
+      "sha256": "f831773fe5ee571d8a6b502252a3aba1b465c366caac90bc8eeaab09f63440e3"
     }
   ]
 }
