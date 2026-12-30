@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1487 — [1:5 practice](tests/fixtures/retopo-transition5-practice.boxlab): Retopo → Bridge 1:5, Pencil drag coarse midpoint to middle edge of visible facing five-edge rim; preview seven quads, Apply/Cancel, history and native Save/Open.
 - [ ] .1486 — Retopo an offset locked reference. Mirror off, choose X/Y/Z and plane position or Ref centre, enable Mirror. Actual cyan section, Pencil seam and pin/rim preview, no source movement; toggle off/on, native Save/Open, Bake and GLB/NOM world geometry. Legacy origin unchanged; arbitrary rotation absent.
 - [x] .1485 — Import GLB/GLTF with File → Keep source scale and Keep source position on. Compare offset multipart source to default centred import; Frame all, actual locked reference, native Save/Open, GLB/NOM. Unsupported coordinate magnitude/Float32 precision refuse; OBJ/NOM import unchanged.
 - [ ] .1484 — [Weld edges](tests/fixtures/retopo-weld-practice.boxlab): Retopo → Weld edges; drag midpoint of near matching source rim to target midpoint. Preview two endpoint weld; target exact, same face count, facegroups/crease and locked reference; Cancel, Apply, Undo/Redo, Save/Open. Wide or ambiguous gaps, pinned source and mapped patches refuse.

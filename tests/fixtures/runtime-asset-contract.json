@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1486",
+      "url": "./src/drawer-ui.js?v=0.36.18.1487",
       "target": "src/drawer-ui.js",
-      "sha256": "74ca869b27ee4424d95fc1de94244e2886ca35c33d505b280d8af305ac2b8d22"
+      "sha256": "c7404bb386cff987ec880f395ece11c8699fa16ae9360035ad710273f2d6a5cd"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1486",
+      "url": "./src/release-version.js?v=0.36.18.1487",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1486",
+      "url": "./face-workflow-layout.js?v=0.36.18.1487",
       "target": "src/face-workflow-layout.js",
-      "sha256": "837600a5bd544d94f669f30d703d73114477c73b958a79c8669d0e51e7b22f6f"
+      "sha256": "6c650fc666a561f27c9e752c66f22b81d4a0e217293a9d800177a5619e0987b2"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1486",
+      "url": "./release-version.js?v=0.36.18.1487",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1486",
+      "url": "./src/shell-comparison.js?v=0.36.18.1487",
       "target": "src/shell-comparison.js",
-      "sha256": "0b211f2b748ebb41d93a949adf7d881b4aacfc451cc49e1f07c723eac1bab70c"
+      "sha256": "cc5aff3ce2c6af5d5f1d417148549165b33a51d714b5932d50ef5e9e943b9260"
     },
     {
       "owner": "src/main.js",
@@ -3968,9 +3968,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/retopo-workspace.js?v=0.36.18.1486",
+      "url": "./src/retopo-workspace.js?v=0.36.18.1487",
       "target": "src/retopo-workspace.js",
-      "sha256": "e4735d2d4a5d648461dea6f6dd83bef038225ea4f5ad96a21e5c5c643b6564c0"
+      "sha256": "d13ac52b302f276a40c9a376d4ef028c361b37e8176836972586935466091e60"
     },
     {
       "owner": "src/retopo-workspace.js",

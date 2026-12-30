@@ -2,6 +2,7 @@
 Updated 2026-12-30 | .1397–.1456 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
+- .1487 Retopo Bridge 1:5: explicit facing five-edge rim, seven native quads and four projected interior nodes; original 1:3 and offset Mirror retained. Unmapped Base <=1024 faces; width ratio .65–1.55, not arbitrary transitions.
 - .1486 native axis-aligned Retopo Mirror plane offset: explicit position in project units or reference centre, only reposition while Mirror off, same section/picker/snap/pins/brush and native evaluator. Enabled numeric nonzero axis persists native history/Save/Open, true legacy origin/false off; no source translation. Checked display/bake/GLB/NOM and object switching, unchanged prior XYZ. Solidify uses exact offset seam. No arbitrary rotated plane.
 - Baseline .1485 explicit iPad PASS 30 Dec 18:58 AEST; full hosted run 52705400044 passed. .1480, .1482–.1485 independent hosted passed; .1481 prior portable component timeout fixed by .1482 independent right-dock accordion and passed cumulatively. Earlier scopes remain in the [exact checkpoint](docs/archive/2026-12-30-build-1485/README.md).
 - .1485 File GLB/GLTF Keep scale + position preserves source world mesh positions within explicit coordinate/Float32 bounds, default centred, no node pivots or OBJ/NOM import change. Real nested transform and exports verified.
