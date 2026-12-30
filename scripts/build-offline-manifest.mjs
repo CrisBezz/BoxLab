@@ -32,6 +32,19 @@ const assets=[...local.map(f=>record(f,path.join(root,f))),...[...vendor].sort()
 const manifest={protocol:1,version,assets};
 const json=JSON.stringify(manifest,null,0)+'\n';
 const target=path.join(root,'offline-manifest.json');
+// Online entry is an exact same-directory shell but deliberately not part of
+// the pinned offline manifest: pre-1489 workers intercept only / and index.html.
+// The online Worker entry similarly stays outside their src/ client scope.
+const onlineShell=fs.readFileSync(path.join(root,'index.html'));
+const workerSpec=fs.readFileSync(path.join(root,'src/auto-unwrap-job.js'),'utf8').match(/['"]\.\/auto-unwrap-worker\.js\?v=([\d.]+)['"]/);
+if(!workerSpec)throw Error('Review the canonical UV worker pin');
+const onlineWorker=Buffer.from("// Generated online-only entry; uses canonical UV worker.\nimport './src/auto-unwrap-worker.js?v="+workerSpec[1]+"';\n");
+for(const [name,bytes] of [['live.html',onlineShell],['live-uv-worker.js',onlineWorker]]){
+ const file=path.join(root,name);
+ if(process.argv.includes('--check')){if(!fs.existsSync(file)||!fs.readFileSync(file).equals(bytes))throw Error(name+' is stale; regenerate the online entry');}
+ else fs.writeFileSync(file,bytes);
+}
+
 if(process.argv.includes('--check')){if(fs.readFileSync(target,'utf8')!==json)throw Error('Offline manifest is stale; regenerate after changing runtime assets');}
 else fs.writeFileSync(target,json);
 console.log(assets.length+' assets, '+(assets.reduce((n,a)=>n+a[2],0)/1048576).toFixed(2)+' MiB; '+vendor.size+' Three.js files; '+version);

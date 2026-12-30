@@ -21,7 +21,18 @@ button?.addEventListener('click', async () => {
 const offlineRoot=new URL('../',import.meta.url);
 const filePanel=document.querySelector('#fileMenu .top-file-content');
 const running=()=>String(globalThis.__boxlabLoadedShellVersion||document.querySelector('#appVersion')?.dataset?.releaseVersion||'');
-if(filePanel&&'serviceWorker' in navigator){
+const liveEntry=new URL('live.html',offlineRoot);
+const livePage=new URL(location.href).pathname===liveEntry.pathname;
+if(filePanel&&'serviceWorker' in navigator&&livePage){
+ // An old worker may not recognise this entry as an editor message client.
+ // Don't send it status commands or overwrite its downloaded generation.
+ const section=document.createElement('section');section.className='file-menu-section';
+ section.innerHTML='<h2 class="file-menu-heading">Live online</h2><small class="panel-note">Always uses the online editor. Your downloaded offline copy is separate.</small><button type="button" data-open-offline-workspace>Open offline workspace</button>';
+ filePanel.append(section);section.querySelector('[data-open-offline-workspace]').addEventListener('click',()=>{
+  if(!window.confirm('Open the offline workspace? Save your current scene to Files first.'))return;
+  const url=new URL('index.html',offlineRoot);url.searchParams.set('offline-release','prepared');location.assign(url.href);
+ });
+}else if(filePanel&&'serviceWorker' in navigator){
  const section=document.createElement('section');
  section.className='file-menu-section';
  section.innerHTML='<h2 class="file-menu-heading">Offline workspace</h2><small class="panel-note" role="status" data-offline-note>Prepare a complete copy before going offline.</small><button type="button" data-offline-prepare>Prepare offline</button><button type="button" data-offline-open hidden>Open downloaded build</button><button type="button" data-offline-live hidden>Open live online</button>';
@@ -29,7 +40,7 @@ if(filePanel&&'serviceWorker' in navigator){
  const note=section.querySelector('[data-offline-note]'),prepareButton=section.querySelector('[data-offline-prepare]'),openButton=section.querySelector('[data-offline-open]');
  const liveButton=section.querySelector('[data-offline-live]');
  liveButton.hidden=!new URL(location.href).searchParams.has('offline-release');
- liveButton.addEventListener('click',()=>{if(!navigator.onLine){note.textContent='Connect to the internet first.';return;}if(!window.confirm('Open the live online release? Save your current scene to Files first. Your downloaded offline copy will stay available.'))return;const url=new URL('index.html',offlineRoot);url.searchParams.set('_reload',String(Date.now()));location.assign(url.href);});
+ liveButton.addEventListener('click',()=>{if(!navigator.onLine){note.textContent='Connect to the internet first.';return;}if(!window.confirm('Open the live online release? Save your current scene to Files first. Your downloaded offline copy will stay available.'))return;const url=new URL(liveEntry);url.searchParams.set('_reload',String(Date.now()));location.assign(url.href);});
  let registration=null,receipt=null,busy=false;
  async function ask(action,details={}){
   const worker=registration?.active;

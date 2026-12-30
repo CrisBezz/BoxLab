@@ -183,6 +183,8 @@ jobs:
         run: node scripts/add-gallery-headless-1354.mjs
       - name: Test coherent offline release download, relaunch and update
         run: node scripts/offline-headless-1462.mjs
+      - name: Legacy installed service worker cannot trap the live online entry
+        run: node scripts/offline-legacy-live-entry-headless.mjs
       - name: Test actual clean online release return and opened-project protection
         run: node scripts/release-online-return-headless.mjs
       - name: Test native project recovery and failure handling

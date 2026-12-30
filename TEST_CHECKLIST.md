@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1491 — With previously installed old worker and offline copy, online live.html opens current release; UV worker/NOM and lazy assets from online generation; explicit Open offline workspace returns prepared generation, cold offline intact. No cache clear. All future online test links use live.html.
 - [ ] .1490 — Retopo Clone patch with practice fixture: Pencil from visible isolated connected quad patch onto clear reference, cyan outline/private projection, Cancel and no-overlap refusal, commit one Undo/Redo, Save/Open. Mirror X on same half, no seam crossing.
 - [ ] .1490 — Surface islands → Snap UV on/off with Move (1/32), Rotate (15°), Scale (1/8); exact adjacent islands/geometry unchanged. Compatible opaque NOM five-map SubD Bake via practice panel: verify visible maps after Bake, native Save/Open/NOM export; unsupported transforms/opacity/Mirror still refuse.
 - [ ] .1490 — Dense refinement practice 2304 quad mesh, scrub whole Relax/Smooth, Bake, Undo; View → Diagnostics → Performance → Reset and Download viewport report. Physical timing pending; 2K paint cap unchanged.
