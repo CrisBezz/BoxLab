@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1482",
+      "url": "./src/drawer-ui.js?v=0.36.18.1483",
       "target": "src/drawer-ui.js",
-      "sha256": "2c0f818679dd88c248ea308e20bf86484461da15d0e7eea981556ea410a62311"
+      "sha256": "5409f5db382dd1c92368d02a406ac2daa5fd7525a69a818f9d68c81aeed704de"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1482",
+      "url": "./src/release-version.js?v=0.36.18.1483",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1482",
+      "url": "./face-workflow-layout.js?v=0.36.18.1483",
       "target": "src/face-workflow-layout.js",
-      "sha256": "6c4233b838ee2208937ed80ebf38478bb057ccabe64cf0aa97d97f7b8fe4102c"
+      "sha256": "08048e11c0bfda4bd7a29fd0c1acb2a964a775b1ba32f6167ba1bd87e849c44c"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1482",
+      "url": "./release-version.js?v=0.36.18.1483",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1482",
+      "url": "./src/shell-comparison.js?v=0.36.18.1483",
       "target": "src/shell-comparison.js",
-      "sha256": "453d421b5aab397211a7d23b5d6bfe6538b6e8e4793c180847a7ee1d53d46a24"
+      "sha256": "a966af977f8f33707511fa839b04c7f7c88991b98e90c32708c56dce38cf4572"
     },
     {
       "owner": "src/main.js",
@@ -3830,9 +3830,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/pathtrace-mode.js?v=0.36.18.1190",
+      "url": "./src/pathtrace-mode.js?v=0.36.18.1483",
       "target": "src/pathtrace-mode.js",
-      "sha256": "a5090f0cf1b59308ae7127305f155d1092673af318b4db96687c41f6bae44d55"
+      "sha256": "3a6e6110e8323bbe5e00162e4dde19fa54d930323db72271ba0e69d221884227"
     },
     {
       "owner": "src/pathtrace-mode.js",
@@ -3848,9 +3848,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/helios-dock.js?v=0.36.18.1168",
+      "url": "./src/helios-dock.js?v=0.36.18.1483",
       "target": "src/helios-dock.js",
-      "sha256": "1e76af08afcf9a83aa9c023c6d984c04c1e718aac6f52825186dcf1bb4cd2e7c"
+      "sha256": "877d674580e2d45ea424a187c99cdf3efcb68ed261a115415008a032443fa045"
     },
     {
       "owner": "src/view-modes.js",
@@ -4841,6 +4841,12 @@
       "url": "./architectural-recipe.js?v=0.36.18.1482",
       "target": "src/architectural-recipe.js",
       "sha256": "facee67449baba8e37f5f7ccf97cbddaedcece8d5362c7860e2e8d5db2a9c522"
+    },
+    {
+      "owner": "src/pathtrace-mode.js",
+      "url": "./helios-lighting-setup.js?v=0.36.18.1483",
+      "target": "src/helios-lighting-setup.js",
+      "sha256": "8955fed5c82132ca5a1c1ad4b82ad94c839cd1c2def747dd6806b46cd09cdbaa"
     }
   ]
 }

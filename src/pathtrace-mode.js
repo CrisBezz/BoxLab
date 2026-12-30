@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {LIGHTING_FILE_LIMIT,lightingSetupText,parseLightingSetup,lightingSetupPatch} from './helios-lighting-setup.js?v=0.36.18.1483';
 import {installProjection} from './logo-viewcube.js?v=0.36.18.1190';
 
 const wrap=document.querySelector('#viewportWrap');
@@ -236,9 +237,33 @@ function publishControlState(isReady=Boolean(tracer)){
   document.dispatchEvent(new CustomEvent('boxlab-helios-trace-state',{detail:{active,ready:isReady,state:stateWithCamera}}));
 }
 
+function lightingNotice(text){
+  document.dispatchEvent(new CustomEvent('boxlab-helios-lighting-notice',{detail:{text}}));
+}
+function saveLighting(stateNow){
+  const bytes=lightingSetupText(stateNow),url=URL.createObjectURL(new Blob([bytes],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='BoxLab-lighting.boxlab-lighting';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  lightingNotice('Lighting file prepared. Save it in Files to reuse it.');
+}
+async function openLighting(file){
+  if(!file)return;
+  const target=tracer,runId=generation;
+  try{
+    if(file.size>LIGHTING_FILE_LIMIT)throw Error('Lighting setup is too large');
+    const setup=parseLightingSetup(await file.text());
+    if(!active||target!==tracer||runId!==generation){lightingNotice('Lighting load cancelled: trace changed.');return;}
+    const patch=lightingSetupPatch(target.getState(),setup);
+    target.updateLights(patch.lights);target.updateSettings(patch.settings);
+    lightingNotice('Lighting loaded. Materials, camera and model unchanged.');
+    publishControlState();
+  }catch(error){lightingNotice('Lighting refused: '+(error?.message||String(error)));}
+}
+
 async function applyDockAction(detail={}){
   if(!active||!tracer)return;
   const stateNow=tracer.getState();
+  if(detail.action==='save-lighting'){try{saveLighting(stateNow)}catch(error){lightingNotice('Lighting save refused: '+(error?.message||String(error)));}return;}
+  if(detail.action==='open-lighting'){await openLighting(detail.file);return;}
   if(detail.action==='light'){
     const lights=stateNow.lights.map(light=>light.id===detail.id?{...light,...detail.patch}:light);
     tracer.updateLights(lights);

@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as lightingSetup from '../src/helios-lighting-setup.js';
+import {assertAssetReference} from './helpers/release-contract.mjs';
 
 const read=(path)=>fs.readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 
@@ -68,10 +70,11 @@ function harness(){
     document,window,globalThis,console:{warn(){},error(){}},CustomEvent:class{constructor(type,init={}){this.type=type;this.detail=init.detail;}},
     requestAnimationFrame(){return ++frame;},cancelAnimationFrame(){},setTimeout(){return 1;},clearTimeout(){},
     ResizeObserver:undefined,
-    Date,Map,Set,Promise,Math,Number,String,Boolean,Object,Array,ArrayBuffer,JSON,
+    Date,Map,Set,Promise,Math,Number,String,Boolean,Object,Array,ArrayBuffer,JSON,...lightingSetup,
   };
   const source=read('src/pathtrace-mode.js')
     .replace(/^import \* as THREE from 'three';\s*/,'')
+    .replace(/^import \{LIGHTING_FILE_LIMIT[^;]+;\s*/m,'')
     .replace(/^import \{installProjection\}[^;]+;\s*/m,'const installProjection=()=>({set(){}});')
     .replace('import(HELIOS_BUNDLE)','Promise.resolve(globalThis.__mockHeliosModule)');
   vm.runInNewContext(source,context,{filename:'src/pathtrace-mode.js'});
@@ -125,7 +128,7 @@ test('1190 release graph refreshes the pathtrace owner and bundled tracer',()=>{
   const version=JSON.parse(read('version.json')).version;
   const index=read('index.html'),mode=read('src/pathtrace-mode.js'),shell=read('src/shell-comparison.js');
   assertShellRelease(index,version);
-  assert.match(index,/src\/pathtrace-mode\.js\?v=0\.36\.18\.1190/);
+  assertAssetReference(index,'pathtrace-mode.js');
   assert.match(mode,/helios-tracer\.bundle\.js\?v=0\.36\.18\.1190/);
   assert.match(index,/src\/multi-object-transform\.js\?v=0\.36\.1\.0/);
   assert.ok(shell.includes(`RELEASE='${version}'`));
@@ -138,4 +141,22 @@ test('1190 actual dock Reset restores surface and emitter opacity independently'
  tracer.getState().materials[0].surfaceOpacity=.2;tracer.getState().materials[0].emissiveOpacity=.1;
  await h.fire('boxlab-helios-dock-action',{action:'reset-material',id:'imported_mat_1'});
  assert.equal(patch.surfaceOpacity,.8);assert.equal(patch.emissiveOpacity,.6);
+});
+
+test('portable lighting owner ignores a file decode after mode switch, and malformed input changes nothing',async()=>{
+ const h=harness();await h.fire('boxlab-render-mode-change',{mode:'pathtrace'});await h.settle();
+ const tracer=h.tracers[0],s=tracer.getState();
+ const lights=['key','fill','rim','accent'].map(id=>({id,name:id,enabled:true,useKelvin:true,kelvin:5400,color:'#fff4e6',intensity:20,azimuth:10,elevation:30,distance:4,radius:.65}));
+ const settings={environment:'studio',envIntensity:.8,exposure:1,maxBounces:4,maxSamples:32,denoiser:true,clayMode:false};
+ Object.assign(s,{lights,settings});
+ const bytes=lightingSetup.lightingSetupText({lights,settings:{...settings,environment:'golden'}});
+ let lightWrites=0,settingWrites=0;
+ tracer.updateLights=()=>{lightWrites++};tracer.updateSettings=()=>{settingWrites++};
+ await h.fire('boxlab-helios-dock-action',{action:'open-lighting',file:{size:3,async text(){return'bad'}}});
+ assert.equal(lightWrites,0);assert.equal(settingWrites,0);
+ await h.fire('boxlab-helios-dock-action',{action:'open-lighting',file:{size:bytes.length,async text(){return bytes}}});
+ assert.equal(lightWrites,1);assert.equal(settingWrites,1);
+ let finish;const pending=h.fire('boxlab-helios-dock-action',{action:'open-lighting',file:{size:bytes.length,text(){return new Promise(r=>finish=r)}}});
+ await h.fire('boxlab-render-mode-change',{mode:'studio'});finish(bytes);await pending;
+ assert.equal(lightWrites,1);assert.equal(settingWrites,1);
 });

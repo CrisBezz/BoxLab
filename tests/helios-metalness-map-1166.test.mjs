@@ -1,4 +1,4 @@
-import {assertShellRelease} from './helpers/release-contract.mjs';
+import {assertShellRelease,assertAssetReference} from './helpers/release-contract.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -53,8 +53,8 @@ test('1190 release pins refresh the changed Helios dock and tracer bundle',()=>{
   const mode=read('src/pathtrace-mode.js');
   assertShellRelease(index,version);
   assert.match(index,/helios-dock\.css\?v=0\.36\.18\.1166/);
-  assert.match(index,/src\/helios-dock\.js\?v=0\.36\.18\.1168/);
-  assert.match(index,/src\/pathtrace-mode\.js\?v=0\.36\.18\.1190/);
+  assertAssetReference(index,'helios-dock.js');
+  assertAssetReference(index,'pathtrace-mode.js');
   assert.match(mode,/helios-tracer\.bundle\.js\?v=0\.36\.18\.1190/);
   assert.match(index,/multi-object-transform\.js\?v=0\.36\.1\.0/);
 });

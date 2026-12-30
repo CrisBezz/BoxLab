@@ -3,7 +3,7 @@ const tabs=[['lights','Lights'],['materials','Materials'],['raytracer','Ray Trac
 const environments=[['studio','Studio Cyclorama'],['golden','Golden Hour'],['loft','Daylight Loft'],['cornell','Cornell Bounce'],['obsidian','Obsidian Void']];
 const rigs=[['three-point','Three-Point Studio'],['golden-hour','Golden Hour'],['chiaroscuro','Chiaroscuro'],['product-softbox','Product Softbox'],['cornell-gi','Cornell Bounce']];
 let active=false,ready=false,wasReady=false,collapsed=false,presetsOpen=false,tab='lights',state=null,selectedLight='',selectedMaterial='';
-let dock=null;
+let dock=null,lightingStatus='';
 
 function emit(action){document.dispatchEvent(new CustomEvent('boxlab-helios-dock-action',{detail:action}));}
 function field(label,group,key,min,max,step,value,suffix=''){
@@ -14,7 +14,7 @@ function button(label,attrs='',selected=false){return `<button type="button" cla
 function makeDock(){
   if(dock||!wrap)return;
   dock=document.createElement('section');dock.id='boxlabHeliosDock';dock.className='helios-dock';dock.hidden=true;dock.setAttribute('aria-label','Helios render controls');
-  dock.innerHTML='<button type="button" class="helios-dock-toggle" aria-expanded="true"><span class="helios-chevron">⌄</span><span>Ray Trace</span><span class="helios-status">Loading…</span></button><div class="helios-dock-panel"><nav class="helios-tabs" role="tablist" aria-label="Helios controls"></nav><div class="helios-panel-body"></div></div><input class="helios-map-file" type="file" accept="image/*" aria-label="Choose a material map"/>';
+  dock.innerHTML='<button type="button" class="helios-dock-toggle" aria-expanded="true"><span class="helios-chevron">⌄</span><span>Ray Trace</span><span class="helios-status">Loading…</span></button><div class="helios-dock-panel"><nav class="helios-tabs" role="tablist" aria-label="Helios controls"></nav><div class="helios-panel-body"></div></div><input class="helios-map-file" type="file" accept="image/*" aria-label="Choose a material map"/><input class="helios-lighting-file" type="file" hidden aria-label="Open BoxLab lighting file"/>';
   wrap.append(dock);
   dock.addEventListener('pointerdown',event=>event.stopPropagation());
   dock.addEventListener('touchstart',event=>event.stopPropagation(),{passive:true});
@@ -84,7 +84,7 @@ function drawLights(){
   if(!current)return '<p class="helios-note">No Helios lights are available.</p>';
   selectedLight=current.id;
   const temperature=current.useKelvin?field('Kelvin temperature','light','kelvin',2000,9500,100,current.kelvin,' K'):`<label class="helios-colour"><span>Light colour</span><input type="color" data-group="light" data-key="color" value="${current.color}" aria-label="Light colour"/></label>`;
-  return `<div class="helios-stack"><div class="helios-scroll-row">${state.lights.map(light=>button(`${light.enabled?'●':'○'} ${light.name}`,`data-do="select-light" data-id="${light.id}"`,light.id===current.id)).join('')}<button type="button" class="helios-choice" data-do="toggle-light">${current.enabled?'Enabled':'Muted'}</button></div><div class="helios-settings-heading"><span>Light properties</span><button type="button" class="helios-reset" data-do="reset-light" title="Reset ${escapeText(current.name)} to default" aria-label="Reset ${escapeText(current.name)} to default"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></button></div><div class="helios-grid">${field('Intensity','light','intensity',0,60,1,current.intensity,' lm')}${temperature}${field('Azimuth','light','azimuth',-180,180,1,current.azimuth,'°')}${field('Elevation','light','elevation',6,85,1,current.elevation,'°')}${field('Softbox radius','light','radius',0.05,1.6,0.05,current.radius,' m')}<label class="helios-toggle"><input type="checkbox" data-group="light" data-key="useKelvin" ${current.useKelvin?'checked':''}/> Use Kelvin temperature</label></div><div class="helios-scroll-row helios-presets"><span class="helios-row-label">Lighting rigs</span>${rigs.map(([id,label])=>button(label,`data-do="lighting-rig" data-id="${id}"`)).join('')}</div></div>`;
+  return `<div class="helios-stack"><div class="helios-scroll-row">${state.lights.map(light=>button(`${light.enabled?'●':'○'} ${light.name}`,`data-do="select-light" data-id="${light.id}"`,light.id===current.id)).join('')}<button type="button" class="helios-choice" data-do="toggle-light">${current.enabled?'Enabled':'Muted'}</button></div><div class="helios-settings-heading"><span>Light properties</span><button type="button" class="helios-reset" data-do="reset-light" title="Reset ${escapeText(current.name)} to default" aria-label="Reset ${escapeText(current.name)} to default"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></button></div><div class="helios-grid">${field('Intensity','light','intensity',0,60,1,current.intensity,' lm')}${temperature}${field('Azimuth','light','azimuth',-180,180,1,current.azimuth,'°')}${field('Elevation','light','elevation',6,85,1,current.elevation,'°')}${field('Softbox radius','light','radius',0.05,1.6,0.05,current.radius,' m')}<label class="helios-toggle"><input type="checkbox" data-group="light" data-key="useKelvin" ${current.useKelvin?'checked':''}/> Use Kelvin temperature</label></div><div class="helios-scroll-row helios-presets"><span class="helios-row-label">Lighting rigs</span>${rigs.map(([id,label])=>button(label,`data-do="lighting-rig" data-id="${id}"`)).join('')}</div><div class="helios-settings-heading">Reusable lighting</div><div class="helios-grid">${button('Save lighting','data-do="save-lighting"')}${button('Open lighting','data-do="open-lighting"')}</div><p class="helios-note">Four lights and trace settings only. No camera, model or materials.</p><p class="helios-note" role="status" data-lighting-status>${escapeText(lightingStatus)}</p></div>`;
 }
 function drawMaterials(){
   const current=state.materials.find(material=>material.id===selectedMaterial)||state.materials[0];
@@ -127,6 +127,8 @@ function onClick(event){
   else if(action==='restore-maps')emit({action:'restore-maps',id:selectedMaterial});
   else if(action==='reset-mapping'){const material=state?.materials.find(item=>item.id===selectedMaterial);if(material)emit({action:'material',id:selectedMaterial,patch:{uvScaleX:material.uvScale,uvScaleY:material.uvScale,uvOffsetX:0,uvOffsetY:0,uvRotation:0}});}
   else if(action==='lighting-rig')emit({action,id});
+  else if(action==='save-lighting')emit({action});
+  else if(action==='open-lighting'){const input=dock.querySelector('.helios-lighting-file');input.value='';input.click();}
   else if(action==='material-preset'){emit({action,id:selectedMaterial,presetId:id});presetsOpen=false;drawPanel();}
   else if(action==='toggle-presets'){presetsOpen=!presetsOpen;drawPanel();}
   else if(action==='render-output')emit({action:'render-output'});
@@ -135,6 +137,8 @@ function onClick(event){
   else if(action==='camera')emit({action:'camera',preset:id});
 }
 function onChange(event){
+  const lighting=event.target.closest('.helios-lighting-file');
+  if(lighting){const file=lighting.files?.[0];if(file)emit({action:'open-lighting',file});lighting.value='';return;}
   const input=event.target.closest('.helios-map-file');
   const file=input?.files?.[0];
   if(!file)return;
@@ -154,6 +158,10 @@ function onInput(event){
   else if(group==='camera')emit({action:'camera-fov',value});
   else emit({action:'settings',patch:{[key]:value}});
 }
+document.addEventListener('boxlab-helios-lighting-notice',event=>{
+  lightingStatus=String(event.detail?.text||'');
+  const note=dock?.querySelector('[data-lighting-status]');if(note)note.textContent=lightingStatus;
+});
 document.addEventListener('boxlab-helios-trace-state',event=>{
   const detail=event.detail||{};active=Boolean(detail.active);ready=Boolean(detail.ready);if(detail.state)state=detail.state;
   makeDock();syncVisibility();

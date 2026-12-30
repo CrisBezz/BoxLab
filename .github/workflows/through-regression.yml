@@ -213,6 +213,8 @@ jobs:
         run: node scripts/component-gallery-headless.mjs
       - name: Test untouched architectural recipe reopening and persistence
         run: node scripts/architecture-reopen-headless.mjs
+      - name: Test actual Helios render lighting File save and restore
+        run: node scripts/helios-lighting-setup-headless.mjs
       - name: Test Retopo Mirror Y Z, orthographic visibility, native welding and exports
         run: node scripts/retopo-axis-selector-headless.mjs
       - run: npm test
