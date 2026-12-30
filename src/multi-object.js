@@ -1,19 +1,19 @@
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1486';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1493';
 import {setProjectUnit} from './project-units.js?v=0.36.18.1478';
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1490';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
-import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1492';
+import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1493';
 import * as THREE from 'three';
 import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.1368';
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror,mirrorOffset,mirrorInputValue } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1492';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1492';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1493';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1493';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1486';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1486';
-import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1492';
+import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1493';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -255,7 +255,7 @@ function detachLinkedObject(object) {
   return true;
 }
 function linkedDuplicateObject(sourceObject,{name=null,enterObjectMode=true,worldTransform=null}={}) {
-  if(sourceObject?.metalnessPaint||sourceObject?.opacityPaint||sourceObject?.roughnessPaint||sourceObject?.colourPaint||sourceObject?.glbPassthrough?.source==='boxlab'){if(status)status.textContent='Native UVs / colour paint currently support ordinary Duplicate only';return null;}
+  if(sourceObject?.vertexPaint||sourceObject?.metalnessPaint||sourceObject?.opacityPaint||sourceObject?.roughnessPaint||sourceObject?.colourPaint||sourceObject?.glbPassthrough?.source==='boxlab'){if(status)status.textContent='Native UVs / colour paint currently support ordinary Duplicate only';return null;}
   if(!sourceObject||sourceObject.kind==='reference')return null;
   const relative=worldTransform===null?null:canonicalLinkedPlacement(worldTransform);
   if(worldTransform!==null&&!relative)return null;
@@ -406,7 +406,7 @@ function updateLockUI() {
 }
 
 function setObjectSubd(object,next){
-  if(!object||object.kind==='reference')return false;
+  if(!object||object.kind==='reference'||object.vertexPaint)return false;
   const reason=next&&nativeRefinementStackBlock(object);
   if(reason){if(status)status.textContent=reason;return false;}
   globalThis.__boxlabObjectHistory?.checkpoint?.();
@@ -465,7 +465,7 @@ function renderOutliner() {
     subd.className = 'outliner-mini outliner-subd-toggle';
     subd.textContent = 'S';
     subd.title = object.kind === 'reference' ? 'Reference guides do not use SubD Preview' : (object.settings?.subd ? 'Turn SubD Preview off' : 'Turn SubD Preview on');
-    subd.disabled = object.kind === 'reference';
+    subd.disabled = object.kind === 'reference'||!!object.vertexPaint;
     subd.classList.toggle('active', !!object.settings?.subd);
     subd.setAttribute('aria-pressed', object.settings?.subd ? 'true' : 'false');
     subd.addEventListener('click', event => {
@@ -498,11 +498,11 @@ function renderOutliner() {
     lock.type = 'button';
     lock.className = 'outliner-lock-action';
     lock.textContent = referenceGuide ? 'Reference • Read Only' : (object.locked ? 'Unlock' : 'Lock');
-    lock.disabled = referenceGuide;
+    lock.disabled = referenceGuide||!!object.vertexPaint;if(object.vertexPaint)lock.textContent='Vertex paint · protected';
     lock.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      if(referenceGuide)return;
+      if(referenceGuide||object.vertexPaint)return;
       object.locked = !object.locked;
       if (object.id === activeId && object.locked) document.querySelector('#toolModes button[data-tool="move"]')?.click();
       more.open=false;
@@ -563,8 +563,8 @@ function enterObjectMode() {
 function activateObject(id, forceLocked = false) {
   const target = objects.find(object => object.id === id);
   if (!target || target.id === activeId) { renderOutliner(); return !!target; }
-  if (!forceLocked && globalThis.__boxlabViewportPaint?.active) return false;
-  if (target.locked && !forceLocked) {
+  if (!forceLocked && (globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)) return false;
+  if (target.locked && !target.vertexPaint && !forceLocked) {
     if (status) status.textContent = target.kind === 'reference'
       ? `${target.name} • Reference guide • read-only • available for snapping`
       : `${target.name} is locked • unlock it in the Outliner to edit`;
@@ -630,7 +630,7 @@ function addObject(mesh, name = 'Cube', options = {}, staged = null) {
   };
   if(options.retopoReferenceId)object.retopoReferenceId=options.retopoReferenceId;
   if(options.glbPassthrough)object.glbPassthrough=options.glbPassthrough;
-  if(options.colourPaint)object.colourPaint=options.colourPaint;
+  if(options.colourPaint)object.colourPaint=options.colourPaint;if(options.vertexPaint){object.vertexPaint=options.vertexPaint;object.locked=true;}
   if(options.roughnessPaint)object.roughnessPaint=options.roughnessPaint;
   if(options.metalnessPaint)object.metalnessPaint=options.metalnessPaint;
   if(options.opacityPaint)object.opacityPaint=options.opacityPaint;
@@ -656,7 +656,7 @@ function addObject(mesh, name = 'Cube', options = {}, staged = null) {
 // Use the ordinary record factory and the original final activation owner.
 function addImportedMeshes(entries) {
   if(!entries.length)return [];
-  if(entries.length===1||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabRetopo?.active||
+  if(entries.length===1||(globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)||globalThis.__boxlabRetopo?.active||
      globalThis.__boxlabUVWorkspace?.active)
     return entries.map(({mesh,name,options})=>addObject(mesh,name,options));
   const names=new Set(objects.map(o=>o.name));
@@ -702,7 +702,7 @@ function balloonMeshBlock(object,mesh){
   if(object.locked||object.kind==='reference'||object.sourceId||object.visible===false)
     return 'Select one visible, unlocked, independent Balloon.';
   if(globalThis.__boxlabObjectSelection?.ids?.size>1||globalThis.__boxlabToolSession?.isActive?.()||
-    globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabViewportPaint?.active||
+    globalThis.__boxlabRetopo?.active||globalThis.__boxlabUVWorkspace?.active||(globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)||
     globalThis.__boxlabActiveGizmoDrag||globalThis.__boxlabMainDirectTool?.ownsModellingGesture?.()||
     globalThis.__boxlabFaceDirect?.active?.()||globalThis.__boxlabMeshHealth?.active||globalThis.__boxlabVertexTweak?.active)
     return 'Finish the current tool and select just one Balloon.';
@@ -740,7 +740,7 @@ function duplicateActive() {
   const source = activeObject();
   if (!source) return;
   saveActive();
-  const copy = addObject(source.mesh, nextDuplicateName(source.name), { settings:source.settings, curveProfile:source.curveProfile, arrayRecipe:source.arrayRecipe, glbPassthrough:source.glbPassthrough, colourPaint:source.colourPaint, roughnessPaint:source.roughnessPaint, metalnessPaint:source.metalnessPaint, opacityPaint:source.opacityPaint, enterObjectMode:true });
+  const copy = addObject(source.mesh, nextDuplicateName(source.name), { settings:source.settings, curveProfile:source.curveProfile, arrayRecipe:source.arrayRecipe, glbPassthrough:source.glbPassthrough, colourPaint:source.colourPaint, roughnessPaint:source.roughnessPaint, metalnessPaint:source.metalnessPaint, opacityPaint:source.opacityPaint, vertexPaint:source.vertexPaint, enterObjectMode:true });
   if (!copy) return;
   requestAnimationFrame(() => {
     if (currentMode() !== 'object') return;
@@ -800,7 +800,7 @@ function joinObjects(ids = []) {
   if (chosen.some(object => object.locked)) return { ok:false, reason:'Unlock selected objects before Join' };
   if (chosen.some(object => object.visible===false)) return { ok:false, reason:'Show all selected objects before Join' };
   if (chosen.some(object => object.booleanRecipe||object.arrayRecipe||object.curveProfile)) return { ok:false, reason:'Bake live Arrays, Booleans and Curves before Join' };
-  if (globalThis.__boxlabViewportPaint?.active || globalThis.__boxlabToolSession?.isActive?.()) return {ok:false,reason:'Finish the active tool before Join'};
+  if ((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active) || globalThis.__boxlabToolSession?.isActive?.()) return {ok:false,reason:'Finish the active tool before Join'};
 
   const live = state()?.mesh;
   if (!live) return { ok:false, reason:'No active editable mesh' };
@@ -855,7 +855,7 @@ function restoreSceneObjects(sceneObjects,wantedId){
   const live=state()?.mesh;if(!live||!Array.isArray(sceneObjects))return false;
   activeId=null;
   objects.splice(0,objects.length,...sceneObjects);
-  const editable=o=>o.kind!=='reference'&&!o.locked;
+  const editable=o=>o.kind!=='reference'&&(!o.locked||o.vertexPaint);
   const active=objects.find(o=>o.id===wantedId&&editable(o))||objects.find(editable);
   replaceMeshInPlace(live,active?.mesh||new EditableMesh([],[]));
   activeId=active?.id??null;soloId=null;
@@ -939,7 +939,7 @@ function pickViewportObject(event, { anyMode = false } = {}) {
 }
 
 function handleViewportActivation(event, stopEvent = true) {
-  if (globalThis.__boxlabViewportPaint?.active) return false;
+  if ((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)) return false;
   if (currentMode() === 'object') {
     const objectHit = pickViewportObject(event);
     if (objectHit?.inactive) {
@@ -977,7 +977,7 @@ function handleViewportActivation(event, stopEvent = true) {
 
 function installViewportActivation() {
   const beginActivation = event => {
-    if(globalThis.__boxlabViewportPaint?.active){touchTap=null;return;}
+    if((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)){touchTap=null;return;}
     if(event.target!==canvas)return;
     if(event.pointerType!=='touch'&&globalThis.__boxlabLasso?.isArmed?.())return;
     if(currentMode()==='object'&&pickViewportObject(event))window.dispatchEvent(new CustomEvent('boxlab-background-tap-cancelled'));
@@ -1012,7 +1012,7 @@ function installViewportActivation() {
   window.addEventListener('pointerup', event => {
     if (!touchTap || event.pointerId !== touchTap.pointerId) return;
     const candidate=touchTap;touchTap=null;
-    if (globalThis.__boxlabViewportPaint?.active || candidate.cancelled || !candidate.objectMode || currentMode() !== 'object') return;
+    if ((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active) || candidate.cancelled || !candidate.objectMode || currentMode() !== 'object') return;
     if(performance.now()-candidate.startedAt>350)return;
     if(!pickViewportObject(event)){window.dispatchEvent(new CustomEvent('boxlab-pencil-background-tap',{detail:{pointerId:event.pointerId,timeStamp:event.timeStamp,clientX:event.clientX,clientY:event.clientY,source:'object-activation'}}));return;}
     handleViewportActivation(event, false);
@@ -1241,7 +1241,7 @@ function initialize() {
       // All validation and confirmation must be performed by the caller.
       const ids=new Set(sceneObjects.map(o=>o.id));
       if(ids.size!==sceneObjects.length||[...ids].some(id=>!Number.isSafeInteger(id)||id<1||id>=Number.MAX_SAFE_INTEGER))return false;
-      const editable=o=>o.kind!=='reference'&&!o.locked;
+      const editable=o=>o.kind!=='reference'&&(!o.locked||o.vertexPaint);
       const active=sceneObjects.find(o=>o.id===wantedId&&editable(o))||sceneObjects.find(editable);
       // Stage independent meshes/settings before touching the live scene.
       let prepared, previous, links;
@@ -1324,7 +1324,7 @@ function initialize() {
     },
     applyMirrorForUV(options) {
       const object=activeObject(),live=state()?.mesh;
-      if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
+      if(!object||!live||object.vertexPaint)return {ok:false,reason:'Select an active Base mesh; clear vertex paint before topology edits'};
       if(hasNativeModifierPaint(object))return {ok:false,reason:'Use Modifiers → Bake to retain native paint.'};
       saveActive();
       const result=mirrorBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature,options);if(!result.ok)return result;
@@ -1337,7 +1337,7 @@ function initialize() {
     },
     applySubdForUV(options) {
       const object=activeObject(),live=state()?.mesh;
-      if(!object||!live)return {ok:false,reason:'Select an active Base mesh'};
+      if(!object||!live||object.vertexPaint)return {ok:false,reason:'Select an active Base mesh; clear vertex paint before topology edits'};
       if(hasNativeModifierPaint(object))return {ok:false,reason:'Use Modifiers → Bake to retain native paint.'};
       saveActive();
       const result=subdBaseForUV(object,live,globalThis.__boxlabExportAs?.topologySignature,options);if(!result.ok)return result;

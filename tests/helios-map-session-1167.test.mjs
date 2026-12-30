@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
 import * as lightingSetup from '../src/helios-lighting-setup.js';
 import {assertAssetReference} from './helpers/release-contract.mjs';
 
@@ -43,9 +44,10 @@ function harness(){
   const controls={addEventListener(){},removeEventListener(){}};
   const sourceCamera=camera();
   const globalThis={
+    crypto:webcrypto,__mockGlb:validBuffer,
     __boxlabBridgeState:{camera:sourceCamera,renderer,controls},
     __boxlabObjectManager:{objects:[{id:21,name:'Model',kind:'editable',visible:true,mesh:{}}],saveActive(){}},
-    __boxlabExportAs:{async buildGLB(){return{buffer:validBuffer,verification:{pass:true}};}},
+    __boxlabExportAs:{async buildGLB(){return{buffer:globalThis.__mockGlb,verification:{pass:true}};}},
   };
   globalThis.__mockHeliosModule={
     async createBoxLabHeliosTrace(){
@@ -55,7 +57,7 @@ function harness(){
       const tracer={
         transform:{scale:1,offset:vector()},
         getState(){return state;},
-        applyPreferences(){actions.push('preferences');},
+        applyPreferences(saved){actions.push('preferences');actions.push({kind:'preference-materials',count:saved.materials.length});},
         async uploadMaterialMap(id,slot,file){actions.push({kind:'upload',id,slot,file});},
         restoreMaterialPresetMaps(id){actions.push({kind:'restore',id});},
         updateLights(){},updateMaterial(){},updateSettings(){},applyLightingRig(){},applyMaterialPreset(){},
@@ -122,6 +124,17 @@ test('1167 drops render-map overrides when the BoxLab object identity set change
   assert.equal(h.tracers.length,2);
   assert.equal(h.tracers[1].actions.some(action=>action.kind==='upload'),false,
     'an override from a different scene cannot attach to a reused material index');
+});
+
+test('same object and material ordinals cannot reuse preferences or uploads after source GLB changes',async()=>{
+ const h=harness();await h.fire('boxlab-render-mode-change',{mode:'pathtrace'});await h.settle();
+ await h.fire('boxlab-helios-dock-action',{action:'upload-map',id:'imported_mat_1',slot:'roughness',file:{name:'old.png',type:'image/png'}});
+ await h.fire('boxlab-render-mode-change',{mode:'pbr'});
+ h.globalThis.__mockGlb=new Uint8Array([1,0,0,0,0,0,0,0]).buffer;
+ await h.fire('boxlab-render-mode-change',{mode:'pathtrace'});await h.settle();
+ assert.equal(h.tracers.length,2);
+ assert.equal(h.tracers[1].actions.find(a=>a.kind==='preference-materials').count,0);
+ assert.equal(h.tracers[1].actions.some(a=>a.kind==='upload'),false);
 });
 
 test('1190 release graph refreshes the pathtrace owner and bundled tracer',()=>{

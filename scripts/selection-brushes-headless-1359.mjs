@@ -141,7 +141,12 @@ try{
  const [one,two,three]=await findPoints('face');
  await page.touchscreen.tap(one.x,one.y);
  await touch('touchStart',two);await page.waitForFunction(()=>__boxlabPaintSelectDebug.active()?.type==='face');
- await touch('touchMove',three);await touch('touchCancel');
+ await touch('touchMove',three);
+ await page.waitForFunction(i=>__boxlabSelectionBridge.indices().includes(i),three.index);
+ await touch('touchCancel');
+ // CDP may acknowledge touchCancel before the application processes pointercancel.
+ // Wait for the real gesture owner to finish, then require the exact rollback.
+ await page.waitForFunction(()=>!__boxlabPaintSelectDebug.active());
  assert.deepEqual(await selected(),[one.index]);
  assert.deepEqual(errors,[]);
  console.log('Live Facegroup colour, Erase rollback, whole-group tap, and touch/Pencil hold-to-paint in all three modes passed.');

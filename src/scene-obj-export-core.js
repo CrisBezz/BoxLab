@@ -27,7 +27,7 @@ export function buildSceneOBJ(objects,{subd=false,version='unknown'}={}){
   let offset=0,exported=0;
   const reports=[];
   for(let index=0;index<(objects||[]).length;index++){
-    const object=objects[index],mesh=resolveExportMesh(object,subd);
+    const object=objects[index];if(object.vertexPaint)throw Error('OBJ cannot preserve native vertex paint; choose NOMAD or GLB Base.');const mesh=resolveExportMesh(object,subd);
     if(!mesh?.vertices?.length||!mesh?.faces?.length)continue;
     const name=safeOBJName(object.name,index),health=analyzeMeshHealth(mesh);
     reports.push({name,health,vertices:mesh.vertices.length,faces:mesh.faces.length});

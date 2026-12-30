@@ -342,7 +342,7 @@ function mountModifierPeek(entry){
 }
 function begin({id,title,node,subtitle='',modifierDock=false}={}){
   if(!drawer||!host||!node||!id)return false;
-  if(active?.id==='uv-paint'&&id!=='uv-paint')return false;
+  if(['uv-paint','vertex-paint'].includes(active?.id)&&id!==active.id)return false;
   if(active&&active.id!==id){
     globalThis.__boxlabObjectRadialSession?.cancelCurrent?.();
     if(active)end(active.id);
@@ -371,7 +371,7 @@ function begin({id,title,node,subtitle='',modifierDock=false}={}){
     // Keep its original footer/actions in place; every other session uses the
     // protected top-centre positioner and wide-layout owner unchanged.
     host.style.right='';host.style.margin='';host.style.isolation='';host.style.contain='';host.style.boxSizing='';
-    if(id==='uv-paint'){
+    if(id==='uv-paint'||id==='vertex-paint'){
       delete host.dataset.wideToolPanel;
       placeToolSessionPanel(host,{compact:true});
       Object.assign(host.style,{left:'auto',right:'8px',margin:'',transform:'none',width:'min(320px, calc(100% - 16px))',maxHeight:'calc(100% - 24px)',padding:'8px'});

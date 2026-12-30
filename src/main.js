@@ -492,9 +492,9 @@ function deleteSelectedVertices(){if(selection?.type!=='vertex'||!selectionCount
 function weldSelectedVertices(){if(selection?.type!=='vertex'||selectionCount()!==2)return;const ids=selectionIndices(),keep=Math.min(...ids),remove=Math.max(...ids);if(!mesh.vertices[keep]||!mesh.vertices[remove])return;setDirectTool(null);clearLoopSlide();const before=mesh.clone(),mid=mesh.vertices[keep].clone().add(mesh.vertices[remove]).multiplyScalar(.5);mesh.vertices[keep].copy(mid);const remappedFaces=[];for(const face of mesh.faces){const mapped=face.map(i=>i===remove?keep:i),clean=[];for(const i of mapped)if(!clean.length||clean[clean.length-1]!==i)clean.push(i);if(clean.length>1&&clean[0]===clean[clean.length-1])clean.pop();if(clean.length<3)continue;if(new Set(clean).size!==clean.length)continue;remappedFaces.push(clean);}mesh.faces=remappedFaces;const creaseMap=new Map();for(const[key,value]of mesh.creases){let[a,b]=key.split(':').map(Number);if(a===remove)a=keep;if(b===remove)b=keep;if(a===b)continue;const k=mesh.edgeKey(a,b),prev=creaseMap.get(k)||0;creaseMap.set(k,Math.max(prev,value));}mesh.creases=creaseMap;const map=compactOrphanVertices(),weldedIndex=map.get(keep);if(weldedIndex===undefined){mesh=before;return;}history.push(before);selectionMode='vertex';selection=makeSelection('vertex',[weldedIndex],weldedIndex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();}
 function deleteSelectedEdges(){if(selection?.type!=='edge'||!selectionCount())return;setDirectTool(null);clearLoopSlide();history.push(mesh);const edges=mesh.edges(),faces=new Set();selectionIndices().forEach(i=>(edges[i]?.faces||[]).forEach(fi=>faces.add(fi)));mesh.faces=mesh.faces.filter((_,fi)=>!faces.has(fi));compactOrphanVertices();clearSelection();renderMesh();}
 function alignObjectToMirrorPlanes(){const axes=activeMirrorAxes();if(!axes.length||!mesh.vertices.length)return;setDirectTool(null);clearLoopSlide();history.push(mesh);const delta=new THREE.Vector3();axes.forEach(axis=>{const vals=mesh.vertices.map(v=>v[axis]),min=Math.min(...vals),max=Math.max(...vals),plane=mirrorOffset(mirrorAxes[axis]),bound=Math.abs(min-plane)<=Math.abs(max-plane)?min:max;delta[axis]=plane-bound;});mesh.vertices.forEach(v=>v.add(delta));selectionMode='object';toolMode='move';selection={type:'object',index:0};renderMesh();}
-function doUndo(){globalThis.__boxlabRetopo?.beforeHistory?.();const resume=globalThis.__boxlabViewportPaint?.beforeHistory?.();try{const prev=history.undo(mesh);if(!prev)return false;mesh=prev;clearSelection();clearLoopSlide();renderMesh();return true;}finally{resume?.();}}function doRedo(){globalThis.__boxlabRetopo?.beforeHistory?.();const resume=globalThis.__boxlabViewportPaint?.beforeHistory?.();try{const next=history.redo(mesh);if(!next)return false;mesh=next;clearSelection();clearLoopSlide();renderMesh();return true;}finally{resume?.();}}
+function doUndo(){globalThis.__boxlabRetopo?.beforeHistory?.();const resume=globalThis.__boxlabVertexPaint?.beforeHistory?.()||globalThis.__boxlabViewportPaint?.beforeHistory?.();try{const prev=history.undo(mesh);if(!prev)return false;mesh=prev;clearSelection();clearLoopSlide();renderMesh();return true;}finally{resume?.();}}function doRedo(){globalThis.__boxlabRetopo?.beforeHistory?.();const resume=globalThis.__boxlabVertexPaint?.beforeHistory?.()||globalThis.__boxlabViewportPaint?.beforeHistory?.();try{const next=history.redo(mesh);if(!next)return false;mesh=next;clearSelection();clearLoopSlide();renderMesh();return true;}finally{resume?.();}}
 const threeFingerCommands=createThreeFingerCommands({controls,paint:()=>globalThis.__boxlabVertexTweak?.active?globalThis.__boxlabVertexTweak:globalThis.__boxlabViewportPaint,light:()=>globalThis.__boxlabStudioLightAngle,
- allowed:()=>!drag&&!directTool&&!globalThis.__boxlabActiveGizmoDrag&&(!globalThis.__boxlabToolSession?.isActive?.()||!!globalThis.__boxlabViewportPaint?.active||!!globalThis.__boxlabVertexTweak?.active)});
+ allowed:()=>!drag&&!directTool&&!globalThis.__boxlabActiveGizmoDrag&&(!globalThis.__boxlabToolSession?.isActive?.()||!!(globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)||!!globalThis.__boxlabVertexTweak?.active)});
 function beginGesture(event){if(event.touches.length>1)backgroundSelectionTap.reset('multi-touch');if(!gesture.active){gesture.active=true;gesture.maxTouches=event.touches.length;gesture.startedAt=performance.now();gesture.starts.clear();gesture.moved=false;}gesture.maxTouches=Math.max(gesture.maxTouches,event.touches.length);for(const t of event.touches)if(!gesture.starts.has(t.identifier))gesture.starts.set(t.identifier,{x:t.clientX,y:t.clientY});threeFingerCommands.start(event.touches);}
 function trackGesture(event){if(!gesture.active)return;if(event.touches.length>1)backgroundSelectionTap.reset('multi-touch');gesture.maxTouches=Math.max(gesture.maxTouches,event.touches.length);for(const t of event.touches){const s=gesture.starts.get(t.identifier);if(s&&Math.hypot(t.clientX-s.x,t.clientY-s.y)>TAP_MAX_MOVE){gesture.moved=true;backgroundSelectionTap.reset('touch-navigation');break;}}if(threeFingerCommands.move(event.touches))gesture.moved=true;}
 function endGesture(event){if(threeFingerCommands.release(event.touches))gesture.moved=true;if(!gesture.active||event.touches.length!==0)return;const tap=!gesture.moved&&performance.now()-gesture.startedAt<=TAP_MAX_MS,fingers=gesture.maxTouches;gesture.active=false;gesture.maxTouches=0;gesture.starts.clear();gesture.moved=false;if(tap){if(fingers===2)doUndo();else if(fingers===3)doRedo();}}
@@ -511,7 +511,7 @@ function firstComponentHit(event){
   if(globalThis.__boxlabFacegroupStroke?.selecting)return null;
   if(!selectionAppearance().hoverSelection||event.target!==canvas||!['pen','mouse'].includes(event.pointerType))return null;
   if(!['vertex','edge','face'].includes(selectionMode)||selectionIndices().length||directTool||drag)return null;
-  if(globalThis.__boxlabRetopo?.active||globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabSelectionInput?.dragFaces?.())return null;
+  if(globalThis.__boxlabRetopo?.active||(globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)||globalThis.__boxlabUVWorkspace?.active||globalThis.__boxlabToolSession?.isActive?.()||globalThis.__boxlabLasso?.isArmed?.()||globalThis.__boxlabSelectionInput?.dragFaces?.())return null;
   if(subdEnabled||activeMirrorAxes().length)return null;
   if(manuallyLockedMode===selectionMode)return pickKind(event,selectionMode);
   const vertex=globalThis.__boxlabVertexPickAssist?.nearestVertexAt?.(event.clientX,event.clientY);
@@ -581,7 +581,7 @@ function beginBackgroundTap(event){
   if(event.target!==canvas||(event.pointerType==='mouse'&&event.button!==0))return;
   if(backgroundTap&&backgroundTap.pointerId!==event.pointerId){backgroundTap.cancelled=true;backgroundSelectionTap.reset('secondary-contact');return;}
   if(!event.isPrimary||(globalThis.__boxlabDirectBevel?.faceActive?.()&&!globalThis.__boxlabToolBackgroundExit?.active?.()))return;
-  if(globalThis.__boxlabViewportPaint?.active){
+  if((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)){
     if(!globalThis.__boxlabViewportPaint.isBackgroundPoint?.(event)){backgroundTap=null;backgroundSelectionTap.reset('paint-surface');return;}
     cancelBackgroundHold('paint-tap');backgroundHold=null;
     backgroundTap={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,startedAt:event.timeStamp,moved:false,cancelled:false,paint:globalThis.__boxlabViewportPaint,paintSession:globalThis.__boxlabViewportPaint.sessionKey,context:backgroundSelectionContext(),mesh};return;
@@ -595,7 +595,7 @@ function beginBackgroundTap(event){
   gestureDebug('BACKGROUND TAP DOWN',{pid:event.pointerId,pointer:event.pointerType,mode:selectionMode,lasso:!!globalThis.__boxlabLasso?.isArmed?.(),direct:directTool});
 }
 window.addEventListener('pointerdown',beginBackgroundTap,true);
-canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;if(globalThis.__boxlabKnifeTool?.armed?.())return;if(globalThis.__boxlabUVSurfaceSeams?.active||globalThis.__boxlabUVSurfaceIslands?.active)return;if(globalThis.__boxlabFacegroupStroke?.selecting)return;if(globalThis.__boxlabViewportPaint?.active)return;if(backgroundTap&&backgroundTap.pointerId!==event.pointerId)backgroundTap.cancelled=true;if(document.querySelector('#extrudeBtn.boxlab-direct-stable,#insetBtn.boxlab-direct-stable')&&(!globalThis.__boxlabFaceValueViewportSession?.active?.()||pick(event)))return;
+canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;if(globalThis.__boxlabKnifeTool?.armed?.())return;if(globalThis.__boxlabUVSurfaceSeams?.active||globalThis.__boxlabUVSurfaceIslands?.active)return;if(globalThis.__boxlabFacegroupStroke?.selecting)return;if((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active))return;if(backgroundTap&&backgroundTap.pointerId!==event.pointerId)backgroundTap.cancelled=true;if(document.querySelector('#extrudeBtn.boxlab-direct-stable,#insetBtn.boxlab-direct-stable')&&(!globalThis.__boxlabFaceValueViewportSession?.active?.()||pick(event)))return;
  if(globalThis.__boxlabDirectBevel?.faceActive?.())return;
  if(directTool==='addVertex'&&event.isPrimary){const center=new THREE.Vector3();mesh.vertices.forEach(v=>center.add(v));if(mesh.vertices.length)center.multiplyScalar(1/mesh.vertices.length);const point=rayPlanePoint(event,screenPlaneAt(center));if(!point)return;history.push(mesh);const vertex=mesh.addLooseVertex(point);if(vertex===null)return;selectionMode='vertex';selection=makeSelection('vertex',[vertex],vertex);multiSelectEnabled=false;document.querySelector('#multiSelectToggle').checked=false;renderMesh();return;}
  if(directTool==='vertexBevel'&&event.isPrimary){const hit=pickKind(event,'vertex');if(!hit)return;drag={kind:'vertexBevel',pointerId:event.pointerId,vertexIndex:hit.index,startX:event.clientX,width:Number(document.querySelector('#vertexBevelWidth').value||20),startMesh:mesh.clone(),preview:false,armed:false};controls.enabled=false;canvas.setPointerCapture(event.pointerId);return;}
@@ -711,12 +711,12 @@ function cancelBackgroundHold(reason){
 }
 function backgroundSelectionContext(){return selectionMode+':'+(globalThis.__boxlabObjectManager?.activeId||'active');}
 function readBackgroundSelection(){return selectionMode==='object'?[...(globalThis.__boxlabObjectSelection?.ids||[])]:selectionIndices();}
-function backgroundHoldBlocked(){if(globalThis.__boxlabViewportPaint?.active)return true;return !!directTool||(!!globalThis.__boxlabToolSession?.isActive?.()&&!globalThis.__boxlabViewportPaint?.backgroundHoldAllowed?.())||!!globalThis.__boxlabFaceValueViewportSession?.active?.()||!!globalThis.__boxlabEdgeViewportSession?.loopActive?.()||!!globalThis.__boxlabBevelViewportSession?.edgeActive?.()||!!globalThis.__boxlabSlideViewportSession?.active?.()||!!globalThis.__boxlabToolBackgroundExit?.active?.();}
+function backgroundHoldBlocked(){if((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active))return true;return !!directTool||(!!globalThis.__boxlabToolSession?.isActive?.()&&!globalThis.__boxlabViewportPaint?.backgroundHoldAllowed?.())||!!globalThis.__boxlabFaceValueViewportSession?.active?.()||!!globalThis.__boxlabEdgeViewportSession?.loopActive?.()||!!globalThis.__boxlabBevelViewportSession?.edgeActive?.()||!!globalThis.__boxlabSlideViewportSession?.active?.()||!!globalThis.__boxlabToolBackgroundExit?.active?.();}
 function beginBackgroundHold(event){
   if(backgroundHold)clearTimeout(backgroundHold.timer);
   backgroundHold=null;
   if(event.pointerType==='pen'&&!(event.buttons&1)&&!(event.pressure>0))return;
-  if(backgroundHoldBlocked()||!globalThis.__boxlabViewportPaint?.active&&(globalThis.__boxlabObjectManager?.pickObject?.(event)||globalThis.__boxlabSelectionBridge?.pickObject?.(event)))return;
+  if(backgroundHoldBlocked()||!(globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)&&(globalThis.__boxlabObjectManager?.pickObject?.(event)||globalThis.__boxlabSelectionBridge?.pickObject?.(event)))return;
   const hold={pointerId:event.pointerId,context:backgroundSelectionContext(),mesh,seed:[...readBackgroundSelection()],fired:false,cancelled:false,timer:null};
   backgroundHold=hold;
   hold.timer=setTimeout(()=>{
@@ -734,7 +734,7 @@ let completedBackgroundRelease=null;
 window.addEventListener('boxlab-background-tap-cancelled',()=>backgroundSelectionTap.reset('object-activation-navigation'));
 window.addEventListener('blur',()=>backgroundSelectionTap.reset('window-blur'));
 function completeBackgroundSelectionTap(point){
-  if(globalThis.__boxlabViewportPaint?.active)return;
+  if((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active))return;
   if(completedBackgroundRelease?.pointerId===point.pointerId&&completedBackgroundRelease.timeStamp===point.timeStamp)return;
   if(backgroundHold?.pointerId===point.pointerId){
     clearTimeout(backgroundHold.timer);
@@ -783,7 +783,7 @@ window.addEventListener('pointercancel',event=>{if(backgroundHold?.pointerId===e
 // Pencil orbit owner already distinguishes taps from navigation drags.
 window.addEventListener('boxlab-pencil-background-tap',event=>{
   if(globalThis.__boxlabUVSurfaceSeams?.active||globalThis.__boxlabUVSurfaceIslands?.active)return;
-  if(globalThis.__boxlabViewportPaint?.active)return; // Paint uses the original window-capture tap completion above.
+  if((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active))return; // Paint uses the original window-capture tap completion above.
   if(globalThis.__boxlabFacegroupStroke?.selecting)return;
   if(globalThis.__boxlabToolBackgroundExit?.ownsPoint?.(event.detail))return;
   if(completedBackgroundRelease?.pointerId===event.detail?.pointerId&&completedBackgroundRelease.timeStamp===event.detail?.timeStamp)return;

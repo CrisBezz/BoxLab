@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {LIGHTING_FILE_LIMIT,lightingSetupText,parseLightingSetup,lightingSetupPatch} from './helios-lighting-setup.js?v=0.36.18.1483';
+import {LIGHTING_FILE_LIMIT,lightingSetupText,parseLightingSetup,lightingSetupPatch,RENDER_SETUP_FILE_LIMIT,renderSetupText,parseRenderSetup,renderSetupPatch} from './helios-lighting-setup.js?v=0.36.18.1493';
 import {installProjection} from './logo-viewcube.js?v=0.36.18.1190';
 
 const wrap=document.querySelector('#viewportWrap');
@@ -22,7 +22,7 @@ let lastCameraSignature='';
 let lastHudUpdate=0;
 let animationFrame=0;
 let resizeObserver=null;
-let savedControls=null;
+let savedControls=null, savedControlsScene='', traceFingerprint='', traceScene='';
 let output=null, outputFile=null, pendingEdits=0;
 
 function state(){return globalThis.__boxlabBridgeState||null;}
@@ -87,7 +87,7 @@ function materialMapSceneKey(){
 }
 
 function materialMapState(material){
-  const sceneKey=materialMapSceneKey();
+  const sceneKey=traceScene;
   let saved=savedMaterialMaps.get(material.id);
   if(!saved||saved.sceneKey!==sceneKey||saved.materialName!==material.name){
     saved={sceneKey,materialName:material.name,restorePresetMaps:false,files:new Map()};
@@ -96,10 +96,9 @@ function materialMapState(material){
   return saved;
 }
 
-async function reapplyMaterialMaps(target){
+async function reapplyMaterialMaps(target,sceneKey){
   const materials=target.getState?.().materials||[];
   const byId=new Map(materials.map(material=>[material.id,material]));
-  const sceneKey=materialMapSceneKey();
   for(const [id,saved] of savedMaterialMaps){
     const material=byId.get(id);
     if(!material||saved.sceneKey!==sceneKey||saved.materialName!==material.name){
@@ -143,6 +142,8 @@ async function rebuild(runId=generation){
     const source=getCamera();
     if(!renderer||!source)throw new Error('BoxLab renderer or camera is unavailable');
     const glb=await buildCurrentGLB();
+    const fingerprint=globalThis.crypto?.subtle?Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',glb)),b=>b.toString(16).padStart(2,'0')).join(''):'';
+    const sceneKey=materialMapSceneKey()+'|'+fingerprint;
     if(!active||runId!==generation)return;
     if(!modulePromise)modulePromise=import(HELIOS_BUNDLE);
     const helios=await modulePromise;
@@ -152,10 +153,10 @@ async function rebuild(runId=generation){
     const defaults=next.getState?.()||{};
     defaultLights=(defaults.lights||[]).map(light=>({...light}));
     defaultMaterials=new Map((defaults.materials||[]).map(material=>[material.id,{...material}]));
-    if(savedControls)next.applyPreferences(savedControls);
-    await reapplyMaterialMaps(next);
+    if(savedControls)next.applyPreferences({...savedControls,materials:savedControlsScene===sceneKey?savedControls.materials:[]});
+    await reapplyMaterialMaps(next,sceneKey);
     if(!active||runId!==generation){next.dispose();return;}
-    tracer=next;
+    tracer=next;traceFingerprint=fingerprint;traceScene=sceneKey;
     publishControlState();
     camera=source.clone();
     camera.matrixAutoUpdate=true;
@@ -273,7 +274,7 @@ function startOutput(width,height){
 
 function publishControlState(isReady=Boolean(tracer)){
   const current=tracer?.getState?.()||null;
-  if(current)savedControls=current;
+  if(current){savedControls=current;savedControlsScene=traceScene;}
   const base=current||savedControls;
   const stateWithCamera=base?{...base,cameraFov:getCamera()?.fov||42}:null;
   document.dispatchEvent(new CustomEvent('boxlab-helios-trace-state',{detail:{active,ready:isReady,state:stateWithCamera}}));
@@ -303,6 +304,47 @@ async function openLighting(file){
   finally{pendingEdits--;}
 }
 
+// Reuse the authoritative orbit camera and renderer controls. Aspect is the
+// current viewport's; rendering settings never change the saved model.
+function cameraSetup(){
+ const source=getCamera(),controls=state()?.controls;
+ if(!source||!controls?.target)throw Error('Camera is unavailable');
+ return {position:source.position.toArray(),target:controls.target.toArray(),up:source.up.toArray(),fov:source.fov,zoom:source.zoom,
+  orthographic:!!source.isOrthographicCamera,height:source.userData.boxlabProjection?.height||6};
+}
+function applyCameraSetup(setup){
+ const source=getCamera(),controls=state()?.controls;
+ controls.stopSpin?.();controls.target.fromArray(setup.target);source.position.fromArray(setup.position);source.up.fromArray(setup.up);
+ source.fov=setup.fov;installProjection(source).set(setup.orthographic,setup.height);source.zoom=setup.zoom;source.updateProjectionMatrix();controls.update();
+}
+function assertSetupMaps(){
+ if([...savedMaterialMaps.values()].some(m=>m.sceneKey===traceScene&&(m.restorePresetMaps||m.files.size)))throw Error('Temporary render-map replacements are not portable. Save the model and reload BoxLab to clear temporary overrides, or save lighting only.');
+}
+function saveRenderSetup(stateNow){
+ if(rebuildTimer||pendingEdits)throw Error('Wait for the current render change to settle');
+ assertSetupMaps();
+ const bytes=renderSetupText(stateNow,cameraSetup(),traceFingerprint),url=URL.createObjectURL(new Blob([bytes],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;link.download='BoxLab-render.boxlab-render';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ lightingNotice('Render setup prepared. Reopen with the matching model.');
+}
+async function openRenderSetup(file){
+ if(!file)return;
+ const target=tracer,runId=generation;
+ if(rebuildTimer||pendingEdits){lightingNotice('Wait for the current render change to settle');return;}
+ pendingEdits++;
+ try{
+  if(file.size>RENDER_SETUP_FILE_LIMIT)throw Error('Render setup is too large');
+  const setup=parseRenderSetup(await file.text());
+  if(!active||target!==tracer||runId!==generation||rebuildTimer||pendingEdits!==1){lightingNotice('Render setup cancelled: trace changed.');return;}
+  assertSetupMaps();
+  const patch=renderSetupPatch(target.getState(),setup,traceFingerprint);
+  cameraSetup(); // verify camera owner before applying anything
+  target.updateLights(patch.lights);target.updateSettings(patch.settings);for(const {id,patch:material} of patch.materials)target.updateMaterial(id,material);
+  applyCameraSetup(patch.camera);target.reset();publishControlState();
+  lightingNotice('Render setup loaded. Source model and texture maps unchanged.');
+ }catch(error){lightingNotice('Render setup refused: '+(error?.message||String(error)));}
+ finally{pendingEdits--;}
+}
 async function applyDockAction(detail={}){
   if(!active||!tracer)return;
   if(detail.action==='cancel-sized-output'){finishOutput('Render output cancelled.');return;}
@@ -314,6 +356,8 @@ async function applyDockAction(detail={}){
   const stateNow=tracer.getState();
   if(detail.action==='save-lighting'){try{saveLighting(stateNow)}catch(error){lightingNotice('Lighting save refused: '+(error?.message||String(error)));}return;}
   if(detail.action==='open-lighting'){await openLighting(detail.file);return;}
+  if(detail.action==='save-render-setup'){try{saveRenderSetup(stateNow)}catch(error){lightingNotice('Render setup refused: '+(error?.message||String(error)));}return;}
+  if(detail.action==='open-render-setup'){await openRenderSetup(detail.file);return;}
   if(detail.action==='light'){
     const lights=stateNow.lights.map(light=>light.id===detail.id?{...light,...detail.patch}:light);
     tracer.updateLights(lights);

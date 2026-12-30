@@ -1,12 +1,14 @@
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1492';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1492';
+import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1493';
+import {validateVertexPaint} from './vertex-paint-core.js?v=0.36.18.1493';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1493';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1493';
 import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1488';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
-import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1486';
+import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1493';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1446';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
@@ -275,6 +277,7 @@ function applyMode(body){
   else{body.material=frontOnly(original);addBackface(body);}
   if(mode==='studio'||mode==='solid'){
     const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId),settings=object?.settings||{};
+    if(object?.vertexPaint){try{const mesh=inactive?object.mesh:bridge()?.mesh,p=validateVertexPaint(object,mesh);applyVertexPaintMaterial(body,mesh,p);}catch{}}
     const mirrors=Object.values(settings.mirror||{}).some(Boolean),subdPreview=settings.subd&&!mirrors?body.userData.boxlabSubdUVPreview:null;
     const regularPreview=!settings.subd&&!mirrors;
     // Use the existing read-only surface owner for conventional imported glTF

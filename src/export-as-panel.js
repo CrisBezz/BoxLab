@@ -1,16 +1,17 @@
+import {vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1493';
 import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG,encodeNativeRepeatOpacityPNG} from './nomad-scalar-png.js?v=0.36.18.1450';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
-import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1490';
+import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1493';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
-import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1486';
+import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1493';
 // BoxLab .735 — native NOMAD handoff; regular OBJ/GLB exports remain available.
 // GLB keeps BoxLab editable objects as separate named scene nodes for Nomad/3D handoff.
 import * as THREE from 'three';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1490';
+import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1493';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1490';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1493';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;
@@ -751,7 +752,9 @@ async function buildGLB(sceneObjects,subd){
     const topology=topologySignature(editable);
     const geometryState=geometrySignature(editable);
     const uvCompatible=!subd&&passthrough?.uvTopologySignature&&passthrough.uvTopologySignature===topology;
-    const colorCompatible=!subd&&passthrough?.vertexColorTopologySignature&&passthrough.vertexColorTopologySignature===topology;
+    if(object.vertexPaint&&vertexPaintHasScalars(object.vertexPaint))throw Error('GLB cannot preserve per-vertex roughness/metalness. Choose NOMAD Base.');
+    const vertexCorners=object.vertexPaint?vertexPaintCorners(object,editable,subd):null;
+    const colorCompatible=!!vertexCorners||!subd&&passthrough?.vertexColorTopologySignature&&passthrough.vertexColorTopologySignature===topology;
     const tangentCompatible=!subd&&passthrough?.tangentTopologySignature===topology&&passthrough?.tangentGeometrySignature===geometryState;
     const morphCompatible=!subd&&passthrough?.morphTopologySignature&&passthrough.morphTopologySignature===topology;
     const built=editableToGeometry(editable,{
@@ -760,7 +763,7 @@ async function buildGLB(sceneObjects,subd){
       faceMaterials:materialFaces,materialFacegroups:!!materialFaces,
       preserveUVSeams:!!materialFaces||['boxlab','nomad'].includes(passthrough?.source),
       tangents:tangentCompatible?passthrough.tangentCorners:null,
-      colors:colorCompatible?passthrough.vertexColorCorners:null,
+      colors:vertexCorners||(colorCompatible?passthrough.vertexColorCorners:null),
       morphTargets:morphCompatible?passthrough.morphTargets:null,
       morphWeights:morphCompatible?passthrough.activeMorphWeights:null,
       importFit:passthrough?.boxlabImportFit||nativeFit||null
@@ -790,7 +793,7 @@ async function buildGLB(sceneObjects,subd){
       return groupKeys.get(key);
     }):null;
     const sharedMaterial=sharedNomadMaterial();
-    sharedMaterial.vertexColors=!!built.vertexColorsRestored;
+    sharedMaterial.vertexColors=!!built.vertexColorsRestored;if(vertexCorners)sharedMaterial.color.setRGB(1,1,1);
     const materials=built.groups.map(()=>sharedMaterial);
     const node=new THREE.Mesh(geometry,materials.length===1?sharedMaterial:materials);
     if(built.morphTargetsRestored){

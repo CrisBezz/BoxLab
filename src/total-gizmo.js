@@ -1289,6 +1289,7 @@ window.addEventListener('boxlab-selection-input-change',()=>{cancelAnimationFram
 function sync(){
   const perf=globalThis.__boxlabPerformance,start=perf?.start();try{
   raf=requestAnimationFrame(sync);
+  if(globalThis.__boxlabVertexPaint?.active){root.hidden=true;hideFloatInput();return;}
   const s=state(),mesh=s?.mesh,camera=s?.camera,mode=currentMode();
   const dragSelecting=mode==='face'&&!!globalThis.__boxlabSelectionInput?.dragFaces?.();
   const dragPuck=dragSelecting?globalThis.__boxlabSelectionInput?.dragPuck?.():null;

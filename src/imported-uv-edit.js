@@ -1,5 +1,5 @@
 import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1492';
-import {planUVRelax} from './uv-relax.js?v=0.36.18.1492';
+import {planUVRelax} from './uv-relax.js?v=0.36.18.1493';
 import {planFacegroupSeams,unwrapFacegroupCharts} from './facegroup-uv-core.js?v=0.36.18.1000';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {inspectImportedUV,importedUVIslandCentre,importedUVIslandBounds,rotateImportedUVPoint} from './imported-uv-inspection.js?v=0.36.18.951';
@@ -310,11 +310,11 @@ export function relaxNativeUVIsland(object,mesh,signature,history,scope,settings
  const error=nativeUVTargetError(object,mesh,signature);if(error)return refuse(error);
  const payload=object.glbPassthrough;
  if(payload?.source!=='boxlab'||payload!==scope?.payload||!Number.isInteger(scope.island))return refuse('Select a current native UV island.');
- if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.paint||Object.keys(payload).some(k=>!['version','source','uvTopologySignature','uvCorners'].includes(k)))return refuse('Relax is for unpainted native UVs. No paint or maps were changed.');
+ if(object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||object.paint||Object.keys(payload).some(k=>!['version','source','uvTopologySignature','uvCorners'].includes(k)))return refuse('Relax is for unpainted native UVs. No paint or maps were changed.');
  const report=inspectImportedUV(mesh,payload,signature,{includeEdgeOwners:true});
  const plan=planUVRelax(mesh,payload,report,scope.island);
  if(plan.reason||settings===undefined)return plan;
- const sample=plan.sample(settings.amount,settings.pins);
+ const sample=settings.kind==='tweak'?plan.tweak(settings):plan.sample(settings.amount,settings.pins);
  if(sample.reason||!sample.changed)return sample;
  const next=inspectImportedUV(mesh,{...payload,uvCorners:sample.uvCorners},signature);
  if(next.state!=='ready'||next.faceIslands.some((id,i)=>id!==report.faceIslands[i]))return refuse('Relax would change UV island connectivity.');

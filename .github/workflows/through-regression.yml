@@ -252,6 +252,20 @@ jobs:
       - name: Dense whole-mesh refinement parity through actual modifier UI
         run: node scripts/dense-refine-pass-headless.mjs
       - run: npm test
+      - name: Test five authored PBR slots, real preview and native exports
+        run: node scripts/uv-material-slots-headless.mjs
+      - name: Test direct connected Soft UV Tweak
+        run: node scripts/uv-surface-tweak-headless.mjs
+      - name: Test session UV chart locks and clone protection
+        run: node scripts/uv-surface-lock-headless.mjs
+      - name: Test projected guided even-edge retopology gaps
+        run: node scripts/retopo-guided-gap-headless.mjs
+      - name: Test matching-model Helios render setup and source maps
+        run: node scripts/helios-render-setup-headless.mjs
+      - name: Test native vertex colour Pencil, history and exports
+        run: node scripts/vertex-paint-headless.mjs
+      - name: Test native per-vertex PBR material painting and NOM scalar fields
+        run: node scripts/vertex-material-headless.mjs
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"
       - name: Upload subdivision comparison report

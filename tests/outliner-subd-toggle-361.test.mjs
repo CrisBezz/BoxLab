@@ -21,10 +21,10 @@ test('361 SubD toggle uses existing object settings and existing active SubD con
   assert.match(block,/__boxlabObjectHistory\?\.checkpoint\?\.\(\)/);
 });
 
-test('361 Reference rows cannot enable SubD',()=>{
+test('361 Reference and vertex-painted rows cannot enable SubD',()=>{
   const src=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');
-  assert.match(src,/subd\.disabled = object\.kind === 'reference'/);
-  assert.match(src,/if\(!object\|\|object\.kind==='reference'\)return false/);
+  assert.match(src,/subd\.disabled = object\.kind === 'reference'\|\|!!object\.vertexPaint/);
+  assert.match(src,/if\(!object\|\|object\.kind==='reference'\|\|object\.vertexPaint\)return false/);
 });
 
 test('361 compact row allocates one extra SubD column',()=>{

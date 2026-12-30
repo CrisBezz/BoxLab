@@ -1,3 +1,4 @@
+import {validateVertexPaint} from './vertex-paint-core.js?v=0.36.18.1493';
 import {validateArchitectureRecipe} from './architectural-recipe.js?v=0.36.18.1482';
 import {validateProjectUnit,validateProjectGrid} from './project-units.js?v=0.36.18.1478';
 import {createProjectOpacityPool,decodeProjectOpacityPool} from './project-opacity-resources.js?v=0.36.18.1075';
@@ -61,6 +62,7 @@ export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
  const objects=snapshot.objects.map(o=>{
   if(o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint)paintOwner(o);
   const m=o.mesh;
+  if(o.vertexPaint)validateVertexPaint(o,m);
   // Nonzero numeric mirror axes are world-space section coordinates. Refuse
   // malformed/out-of-range offsets rather than loading a different origin plane.
   for(const axis of ['x','y','z']){
@@ -77,7 +79,7 @@ export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
   if(faces.some(f=>f.length<3||f.some(i=>!Number.isInteger(i)||i<0||i>=vertices.length)))throw Error('Invalid mesh topology');
   const creases=[...(m.creases||new Map())];
   if(creases.some(([k,v])=>typeof k!=='string'||!Number.isFinite(v)))throw Error('Invalid crease data');
-  return {...(o.opacityPaint?{opacityPaintResource:opacity.add(o.opacityPaint)}:{}),...(o.metalnessPaint?{metalnessPaintResource:metalness.add(o.metalnessPaint)}:{}),...(o.roughnessPaint?{roughnessPaintResource:roughness.add(o.roughnessPaint)}:{}),...(o.colourPaint?{colourPaintResource:paint.add(o.colourPaint)}:{}),...(o.glbPassthrough?{glbResource:encodeProjectGLB(o.glbPassthrough,pool)}:{}),id:o.id,name:o.name,...(o.kind!=='reference'&&Number.isSafeInteger(o.retopoReferenceId)&&o.retopoReferenceId!==o.id&&objectById.get(o.retopoReferenceId)?.mesh?.faces?.length?{retopoReferenceId:o.retopoReferenceId}:{}),visible:o.visible!==false,locked:!!o.locked,kind:o.kind||'editable',settings:plain(o.settings),origin:plain(o.origin),groupId:o.groupId??null,sourceId:o.sourceId??null,instanceMatrix:plain(o.instanceMatrix),booleanRecipe:plain(o.booleanRecipe),curveProfile:plain(o.curveProfile),...(o.architectureRecipe?{architectureRecipe:validateArchitectureRecipe(o.architectureRecipe)}:{}),...(o.arrayRecipe?{arrayRecipe:plain(o.arrayRecipe)}:{}),mesh:{vertices,faces,creases,faceGroups:[...(m.faceGroups||[])],looseEdges:[...(m.looseEdges||[])],looseVertices:[...(m.looseVertices||[])]}};
+  return {...(o.vertexPaint?{vertexPaint:plain(o.vertexPaint)}:{}),...(o.opacityPaint?{opacityPaintResource:opacity.add(o.opacityPaint)}:{}),...(o.metalnessPaint?{metalnessPaintResource:metalness.add(o.metalnessPaint)}:{}),...(o.roughnessPaint?{roughnessPaintResource:roughness.add(o.roughnessPaint)}:{}),...(o.colourPaint?{colourPaintResource:paint.add(o.colourPaint)}:{}),...(o.glbPassthrough?{glbResource:encodeProjectGLB(o.glbPassthrough,pool)}:{}),id:o.id,name:o.name,...(o.kind!=='reference'&&Number.isSafeInteger(o.retopoReferenceId)&&o.retopoReferenceId!==o.id&&objectById.get(o.retopoReferenceId)?.mesh?.faces?.length?{retopoReferenceId:o.retopoReferenceId}:{}),visible:o.visible!==false,locked:!!o.locked,kind:o.kind||'editable',settings:plain(o.settings),origin:plain(o.origin),groupId:o.groupId??null,sourceId:o.sourceId??null,instanceMatrix:plain(o.instanceMatrix),booleanRecipe:plain(o.booleanRecipe),curveProfile:plain(o.curveProfile),...(o.architectureRecipe?{architectureRecipe:validateArchitectureRecipe(o.architectureRecipe)}:{}),...(o.arrayRecipe?{arrayRecipe:plain(o.arrayRecipe)}:{}),mesh:{vertices,faces,creases,faceGroups:[...(m.faceGroups||[])],looseEdges:[...(m.looseEdges||[])],looseVertices:[...(m.looseVertices||[])]}};
  });
  const colourVersion=paint.pooled?5:paint.images?4:paint.layered?3:paint.resources.length?2:1;
  const quickSelections=checkedQuickSelections(snapshot.quickSelections,snapshot.objects);
@@ -118,7 +120,7 @@ export function decodeBoxlabScene(data,makeMesh){
   const mesh=makeMesh(m.vertices,m.faces,new Map(m.creases||[]),m.faceGroups||[]);
   mesh.looseEdges=new Set(m.looseEdges||[]);
   mesh.looseVertices=new Set(m.looseVertices||[]);
-  const {glbResource,colourPaintResource,roughnessPaintResource,metalnessPaintResource,opacityPaintResource,...rest}=o;const object={...rest,...(opacityPaint?{opacityPaint}:{}),...(metalnessPaint?{metalnessPaint}:{}),...(roughnessPaint?{roughnessPaint}:{}),...(colourPaint?{colourPaint}:{}),...(glb?{glbPassthrough:glb}:{}),mesh,history:{undo:[],redo:[]}};if(colourPaint||roughnessPaint||metalnessPaint||opacityPaint)paintOwner(object);return object;
+  const {glbResource,colourPaintResource,roughnessPaintResource,metalnessPaintResource,opacityPaintResource,...rest}=o;const object={...rest,...(opacityPaint?{opacityPaint}:{}),...(metalnessPaint?{metalnessPaint}:{}),...(roughnessPaint?{roughnessPaint}:{}),...(colourPaint?{colourPaint}:{}),...(glb?{glbPassthrough:glb}:{}),mesh,history:{undo:[],redo:[]}};if(colourPaint||roughnessPaint||metalnessPaint||opacityPaint)paintOwner(object);if(Object.hasOwn(o,'vertexPaint'))validateVertexPaint(object,mesh);return object;
  });
  paint.finish();roughness.finish();metalness.finish();opacity.finish();
  const quickSelections=checkedQuickSelections(data.quickSelections,objects);

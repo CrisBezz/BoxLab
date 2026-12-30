@@ -16,11 +16,11 @@ test('344 object manager always forces Reference objects locked',()=>{
   assert.match(src,/Reference • Read Only/);
 });
 
-test('344 Multi and Group lock controls never unlock Reference guides',()=>{
+test('344 Multi and Group lock controls never unlock Reference guides or vertex-painted geometry',()=>{
   const src=fs.readFileSync(new URL('../src/object-management.js',import.meta.url),'utf8');
-  assert.match(src,/chosen\.filter\(o=>o\.kind!=='reference'\)/);
+  assert.match(src,/chosen\.filter\(o=>o\.kind!=='reference'&&!o\.vertexPaint\)/);
   assert.match(src,/if\(o\.kind==='reference'\)o\.locked=true/);
-  assert.match(src,/groupMembers\(groupId\)\.filter\(o=>o\.kind!=='reference'\)/);
+  assert.match(src,/groupMembers\(groupId\)\.filter\(o=>o\.kind!=='reference'&&!o\.vertexPaint\)/);
 });
 
 test('344 scene restore reasserts Reference locked state',()=>{

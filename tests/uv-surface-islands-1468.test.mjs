@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {makeSurfaceIslandGeometry,colourSurfaceIslands,surfaceUVDelta,surfaceUVPoint,surfaceIslandEditBlock} from '../src/uv-surface-islands.js';
+import {makeSurfaceIslandGeometry,colourSurfaceIslands,surfaceUVDelta,surfaceUVPoint,surfaceIslandEditBlock,surfaceUVLocksPreserved} from '../src/uv-surface-islands.js';
 import {rotateImportedUVPoint} from '../src/imported-uv-inspection.js';
 test('surface island geometry honors reordered polygon provenance and never modifies source',()=>{
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0,2,0,0,3,0,0,2,1,0],3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,.3,0,0,.3,.5,.5,.8,.5,.5,.8],2));geometry.setIndex([3,4,5,0,1,2]);geometry.userData.boxlabTriangleFaces=[1,0];let disposed=0;geometry.addEventListener('dispose',()=>disposed++);const report={faceIslands:[0,1]};
@@ -28,4 +28,21 @@ test('overlap tint follows polygon IDs rather than renderer ordering, selection 
  colourSurfaceIslands(g,report,0);const original=read(6),unaffected=read(3);
  colourSurfaceIslands(g,report,0,new Set([1]));assert.deepEqual(read(0),new THREE.Color('#ff3448').toArray().map(Math.fround));assert.deepEqual(read(6),original);assert.deepEqual(read(3),unaffected);
  colourSurfaceIslands(g,report,0);assert.deepEqual(read(0),original);g.dispose();
+});
+
+
+test('session chart locks preserve exact corners and chart membership even if chart IDs are renumbered',()=>{
+ const before={uvCorners:[[[.1,.1]],[[.2,.2]],[[.3,.3]],[[.4,.4]]]},report={state:'ready',faces:4,faceIslands:[0,0,1,2]},lock=new Set([0,1]);
+ const candidate={uvCorners:[before.uvCorners[0],before.uvCorners[1],[[.35,.35]],before.uvCorners[3]]};
+ assert(surfaceUVLocksPreserved(before,candidate,report,{...report,faceIslands:[2,2,1,0]},lock));
+ assert(!surfaceUVLocksPreserved(before,candidate,report,{...report,faceIslands:[2,2,2,0]},lock));
+ assert(!surfaceUVLocksPreserved(before,candidate,report,{...report,faceIslands:[2,1,2,0]},lock));
+ assert(!surfaceUVLocksPreserved(before,{uvCorners:[[[.11,.1]],...candidate.uvCorners.slice(1)]},report,report,lock));
+ assert(surfaceUVLocksPreserved(before,candidate,report,report,new Set()));
+});
+test('locked face tint is distinct and positive-area overlap takes priority',()=>{
+ const g=new THREE.BufferGeometry();g.setAttribute('chartColor',new THREE.Float32BufferAttribute(new Float32Array(27),3));g.userData.boxlabTriangleFaces=[1,2,0];
+ const r={faceIslands:[0,0,1]},locked=new Set([0,1]),a=g.attributes.chartColor,read=i=>[a.getX(i),a.getY(i),a.getZ(i)];
+ colourSurfaceIslands(g,r,0,null,locked);assert.deepEqual(read(0),new THREE.Color('#328278').toArray().map(Math.fround));assert.deepEqual(read(6),read(0));assert.notDeepEqual(read(3),read(0));
+ colourSurfaceIslands(g,r,0,new Set([1]),locked);assert.deepEqual(read(0),new THREE.Color('#ff3448').toArray().map(Math.fround));assert.deepEqual(read(6),new THREE.Color('#328278').toArray().map(Math.fround));g.dispose();
 });

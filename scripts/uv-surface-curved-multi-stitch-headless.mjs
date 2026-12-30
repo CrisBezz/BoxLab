@@ -20,9 +20,12 @@ try{
  const button=id=>page.locator('[data-island="'+id+'"]');
  const grid=()=>page.evaluate(()=>Array.from(__boxlabBridgeState.scene.getObjectByName('BoxLab UV surface islands').geometry.attributes.uv.array));
  const baseline=await grid();
+ const tapFace=async fi=>{const p=await page.evaluate(fi=>{const {scene,mesh,camera}=__boxlabBridgeState,o=scene.getObjectByName('BoxLab UV surface islands'),c=document.querySelector('#viewport'),r=c.getBoundingClientRect(),f=mesh.faces[fi],centre=mesh.vertices[f[0]].clone().set(0,0,0);for(const vi of f)centre.add(mesh.vertices[vi]);centre.divideScalar(f.length);centre.applyMatrix4(o.matrixWorld).project(camera);const x=r.left+(centre.x+1)*r.width/2,y=r.top+(1-centre.y)*r.height/2;return {x,y,visible:document.elementFromPoint(x,y)===c};},fi);assert(p.visible,'visible face '+fi);await pen('mousePressed',p.x,p.y);await pen('mouseReleased',p.x,p.y);};
+ await tapFace(0);await button('lock').tap();await button('curved-stitch').tap();await tapEdge();assert.match(await button('edge-status').textContent(),/locked chart/);assert(await button('edge-apply').isDisabled());assert.deepEqual(await state(),before);
+ await button('edge-cancel').tap();await button('lock').tap();
 
  await button('stitch').tap();await tapEdge();assert.match(await button('edge-status').textContent(),/coplanar flat/);assert(await button('edge-apply').isDisabled());assert.deepEqual(await state(),before);
- await button('edge-cancel').tap();await button('curved-stitch').tap();await tapEdge();
+ await button('edge-cancel').tap();await tapFace(4);await button('lock').tap();assert(await button('stitch').isDisabled());await button('curved-stitch').tap();await tapEdge();
  await page.waitForFunction(()=>document.querySelector('[data-island=\"edge-status\"]').textContent.includes('complete interface'));assert(await button('edge-apply').isDisabled());assert.deepEqual(await state(),before);await tapEdge(2,7);
  await page.waitForFunction(()=>document.querySelector('[data-island="edge-status"]').textContent.startsWith('Curved Stitch preview'),{},{timeout:60000});
  const status=await button('edge-status').textContent();assert.match(status,/3 → 2 islands.*stretch 1.00× → 1.00×/);
@@ -31,8 +34,8 @@ try{
  await button('edge-original').tap();assert.deepEqual(await grid(),preview);
  await button('edge-cancel').tap();assert.deepEqual(await state(),before);assert.deepEqual(await grid(),baseline);
  await button('curved-stitch').tap();await tapEdge();await tapEdge(2,7);await page.waitForFunction(()=>document.querySelector('[data-island="edge-status"]').textContent.startsWith('Curved Stitch preview'),{},{timeout:60000});await button('edge-apply').tap();
- const joined=await state();assert.deepEqual(joined.uv[0][1],joined.uv[1][0]);assert.deepEqual(joined.uv[0][2],joined.uv[1][3]);assert.deepEqual(joined.uv[2][1],joined.uv[3][0]);assert.deepEqual(joined.uv[2][2],joined.uv[3][3]);assert.deepEqual(joined.uv[4],before.uv[4]);assert.deepEqual(joined.positions,before.positions);assert.deepEqual(joined.faces,before.faces);assert.deepEqual(await grid(),preview);
+ const joined=await state();assert.deepEqual(joined.uv[0][1],joined.uv[1][0]);assert.deepEqual(joined.uv[0][2],joined.uv[1][3]);assert.deepEqual(joined.uv[2][1],joined.uv[3][0]);assert.deepEqual(joined.uv[2][2],joined.uv[3][3]);assert.deepEqual(joined.uv[4],before.uv[4]);assert.deepEqual(joined.positions,before.positions);assert.deepEqual(joined.faces,before.faces);assert.deepEqual(await grid(),preview);assert(await button('stitch').isDisabled());
  await button('done').tap();await page.locator('#undoBtn').tap();await page.waitForFunction(old=>JSON.stringify(__boxlabObjectManager.activeObject().glbPassthrough.uvCorners)===old,JSON.stringify(before.uv));assert.deepEqual(await state(),before);
  await page.locator('#redoBtn').tap();await page.waitForFunction(old=>JSON.stringify(__boxlabObjectManager.activeObject().glbPassthrough.uvCorners)===old,JSON.stringify(joined.uv));assert.deepEqual(await state(),joined);
- assert.deepEqual(errors,[]);console.log('PASS Curved Stitch: actual Pencil two-edge 60-degree hinge; partial refused then full seam, original flat refusal, real worker private checker review, exact unrelated chart, Cancel/Apply/Undo/Redo.');
+ assert.deepEqual(errors,[]);console.log('PASS Curved Stitch: actual Pencil two-edge 60-degree hinge; partial refused then full seam, original flat refusal, real worker private checker review, locked seam refusal, exact locked unrelated chart, Cancel/Apply/Undo/Redo.');
 }finally{await browser?.close();server.close();}

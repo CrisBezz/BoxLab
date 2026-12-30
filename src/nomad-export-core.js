@@ -1,6 +1,7 @@
+import {validateVertexPaint,vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1493';
 import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1033';
 import {faceGroupPalette} from './facegroup-colours-core.js?v=0.36.18.992';
-import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1486';
+import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1493';
 import {nomadDisplacementMap} from './nomad-displacement-map.js?v=0.36.18.1032';
 import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1035';
 import {embeddedUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';
@@ -10,9 +11,9 @@ import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 // src/nomadBalloonExport.js + nomadBalloonExport097.js; validated donor copied intact.
 // BoxLab adapter writes editable polygon meshes, not MeshUtilz procedural Tubes.
 import * as THREE from 'three';
-import {resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1490';
+import {resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1493';
 const enc=new TextEncoder(),dec=new TextDecoder(),clone=value=>structuredClone(value);
-const DATA_FIELDS=['vertices','uvs','faces','faces_uv','faces_group','normals','colors','materials'];
+const DATA_FIELDS=['vertices','uvs','faces','faces_uv','faces_group','normals','colors','roughness','metalness','materials'];
 const u64=(dv,o)=>Number(dv.getBigUint64(o,true)),w64=(dv,o,n)=>dv.setBigUint64(o,BigInt(n),true);
 export function readNomadProject(input){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
@@ -57,12 +58,14 @@ function exportFaces(mesh,cornerUVs=null){
   }
  });return {faces,groups,uvs,uvFaces};
 }
-function meshPart(mesh,name,donor,cornerUVs=null){
+function meshPart(mesh,name,donor,cornerUVs=null,vertexPaint=null){
  if(mesh.vertices.some(v=>![v.x,v.y,v.z].every(n=>Number.isFinite(n)&&Number.isFinite(Math.fround(n)))))throw Error('Non-finite mesh coordinates');
  const {faces,groups,uvs,uvFaces}=exportFaces(mesh,cornerUVs),vcount=mesh.vertices.length,uvcount=cornerUVs?uvs.length:vcount,fcount=faces.length,normals=mesh.vertices.map(()=>new THREE.Vector3());
  mesh.faces.forEach(face=>{const n=faceNormal(mesh.vertices,face);face.forEach(i=>normals[i].add(n));});normals.forEach(n=>n.normalize());
  const parts=[],fields={},sizes=[['vertices','f32vec3',vcount,12],['normals','f32vec3',vcount,12],['uvs','f32vec2',uvcount,8],['faces','i32vec4',fcount,16],['faces_uv','i32vec4',fcount,16],['faces_group','u16',fcount,2]];
  let offset=0;for(const [key,type,count,stride] of sizes){const bytes=new Uint8Array(count*stride);fields[key]=fieldLike(donor[key],type,count,offset,bytes.length);parts.push(bytes);offset+=bytes.length;}
+ if(vertexPaint){const vertexRGB=vertexPaint.rgb;const colors=new Uint8Array(vcount*4);for(let i=0;i<vcount;i++){colors.set(vertexRGB.slice(i*3,i*3+3),i*4);colors[i*4+3]=255;}fields.colors=fieldLike(donor.colors,'u8rgbm',vcount,offset,colors.length);parts.push(colors);offset+=colors.length;}
+ if(vertexPaintHasScalars(vertexPaint))for(const key of ['roughness','metalness']){const bytes=Uint8Array.from(vertexPaint[key]);fields[key]=fieldLike(donor[key],'u8',vcount,offset,bytes.length);parts.push(bytes);offset+=bytes.length;}
  const views=Object.fromEntries(sizes.map(([key],i)=>[key,new DataView(parts[i].buffer)]));
  mesh.vertices.forEach((p,i)=>{for(const [j,axis] of ['x','y','z'].entries()){views.vertices.setFloat32(i*12+j*4,p[axis],true);views.normals.setFloat32(i*12+j*4,normals[i][axis],true);}});
  if(cornerUVs)uvs.forEach((uv,i)=>uv.forEach((value,j)=>views.uvs.setFloat32(i*8+j*4,value,true)));
@@ -316,14 +319,15 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
   // Apply the same inverse to every export-local clone, never part by part.
   // If several original frames disagree, keep the current BoxLab positions.
   if(fit)for(const vertex of editable.vertices)vertex.multiplyScalar(1/fit.scale).add(centre);
-  const part=meshPart(editable,safeOBJName(object.name,index),donor,cornerUVs);if(materialIndex!==null)part.mesh.material=materialIndex;
+  const vertexPaint=object.vertexPaint?(vertexPaintCorners(object,editable,subd)&&validateVertexPaint(object,editable)):null;
+  const part=meshPart(editable,safeOBJName(object.name,index),donor,cornerUVs,vertexPaint);if(materialIndex!==null)part.mesh.material=materialIndex;
   offsetFields(part.mesh,offset);offset+=part.bin.length;
   group.children.push(makeNode(proto,part.mesh.name,project.meshes.length));project.meshes.push(part.mesh);parts.push(part.bin);vertices+=part.mesh.count_vertex;faces+=part.mesh.count_face;
  }
  if(!project.meshes.length)throw Error('No visible editable meshes to export');project.scene=[group];if(images.length)project.images=images;
  const json=enc.encode(JSON.stringify(project)),bo=Math.ceil((base.jo+json.length)/8)*8,out=new Uint8Array(bo+offset);out.set(base.bytes.subarray(0,base.jo));out.set(json,base.jo);let at=bo;for(const part of parts){out.set(part,at);at+=part.length;}
  const dv=new DataView(out.buffer);if(images.length)dv.setUint32(12,7,true);w64(dv,16,out.length);w64(dv,24,base.jo);w64(dv,32,json.length);w64(dv,40,bo);w64(dv,48,offset);
- const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices','normals','uvs','faces','faces_uv','faces_group']){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
+ const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices','normals','uvs','faces','faces_uv','faces_group',...['colors','roughness','metalness'].filter(key=>mesh[key])]){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
  for(const image of images)if(image.offset<0||image.offset+image.length>parsed.bin.length)throw Error('Nomad image bounds check failed');
  return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,blendedSolidObjects,blendedColourObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
 }

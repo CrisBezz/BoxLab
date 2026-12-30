@@ -1,23 +1,24 @@
-import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1492';
+import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1493';
+import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1493';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1473';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1480';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1492';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1486';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1486';
-import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1492';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1493';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1493';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1493';
+import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1493';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
 import {autoCloseSimpleHoles,simpleBoundaryLoops} from './mesh-auto-close-core.js?v=0.36.18.443';
 import {boundaryDiagnostics} from './mesh-boundary-diagnostics-core.js?v=0.36.18.443';
 import {unifyFaceWinding,flipAllFaces,triangulateMesh} from './mesh-normals-triangulate-core.js?v=0.36.18.443';
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
-import {cloneNativeUVIsland,relaxNativeUVIsland,autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1492';
+import {cloneNativeUVIsland,relaxNativeUVIsland,autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1493';
 import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1492';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1339';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1492';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1492';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1493';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1493';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -202,6 +203,12 @@ const flipNormalsButton=panel.querySelector('#meshHealthFlipNormals');
 const triangulateButton=panel.querySelector('#meshHealthTriangulate');
 const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
+const materialSlots=installUVMaterialSlots({
+ details:uvDetails,
+ context:()=>{const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;return active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&mesh&&signature&&!autoUVFlow?.busy&&!facegroupUVFlow?.busy?{object,mesh,signature}:null;},
+ history:()=>globalThis.__boxlabObjectHistory,
+ onApplied:result=>{renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});setStatus(result.changed?'PBR material applied • Studio to inspect • Undo to restore':'Material unchanged');}
+});
 const uvMakeUnique=panel.querySelector('#meshHealthUVMakeUnique');
 const uvApplyMirror=panel.querySelector('#meshHealthUVApplyMirror');
 const uvApplySubd=panel.querySelector('#meshHealthUVApplySubd');
@@ -277,6 +284,7 @@ function renderUVReport(object,mesh){
  uvRotate.disabled=report.state!=='ready'||report.missingFaces>0||report.mappedFaces!==report.faces||!object||object.locked||object.kind==='reference'||!!(object.sourceId||object.booleanRecipe||object.arrayRecipe||object.curveProfile)||object.glbPassthrough?.version!==1||!['glb','boxlab'].includes(object.glbPassthrough?.source)||!globalThis.__boxlabObjectHistory?.capture||!globalThis.__boxlabObjectHistory?.checkpointSnapshot;
  uvFlipU.disabled=uvFlipV.disabled=uvRotate.disabled;
  uvNote.textContent=report.state==='ready'?`${object?.glbPassthrough?.source==='boxlab'?'BoxLab native':'Imported base'} UVs · island colours · orange = seams · grey square = tile 0–1${report.nonManifoldEdges?' · ambiguous edges do not join islands':''}${report.previewFaces.length<report.mappedFaces?` · preview shows ${report.previewFaces.length} of ${report.mappedFaces} mapped faces`:''}`:report.state==='stale'?'Stored data is retained; this preview is hidden.':'Read-only inspection of imported UVs.';
+ materialSlots.refresh();
  uvWorkspace?.setReport(report,`${object?.name||'UVs'} · ${uvSummary.textContent}`);
  return report;
 }
@@ -610,6 +618,7 @@ function unifyWinding(){return commitTopologyAction(unifyFaceWinding,'Unify Wind
 function flipNormals(){return commitTopologyAction(flipAllFaces,'Flip Normals');}
 function triangulate(){return commitTopologyAction(triangulateMesh,'Triangulate');}
 function close(){
+  materialSlots.close();
   globalThis.__boxlabUVSurfaceIslands?.close?.();globalThis.__boxlabUVSurfaceSeams?.close?.();
   if(!active)return;
   const previous=uvMenuEntryLook;
