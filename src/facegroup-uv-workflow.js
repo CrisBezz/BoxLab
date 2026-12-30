@@ -1,7 +1,7 @@
 import {createFacegroupBoundaryPreview} from './facegroup-boundary-preview.js?v=0.36.18.1004';
 import * as THREE from 'three';
 import {planFacegroupSeams} from './facegroup-uv-core.js?v=0.36.18.1000';
-import {createFacegroupAtlasUV} from './imported-uv-edit.js?v=0.36.18.1481';
+import {createFacegroupAtlasUV} from './imported-uv-edit.js?v=0.36.18.1492';
 const fingerprint=mesh=>JSON.stringify([mesh.vertices,mesh.faces,mesh.faceGroups]);
 export function installFacegroupUVWorkflow({document,host,notice,getContext,onCommit,say,now=()=>performance.now(),requestFrame=requestAnimationFrame,cancelFrame=cancelAnimationFrame,beforePreview=()=>{}}){
  const row=document.createElement('div');row.className='outliner-actions';

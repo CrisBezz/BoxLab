@@ -1,4 +1,4 @@
-import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1262';
+import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1492';
 
 const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const edgeKey=(a,b)=>a<b?`${a}:${b}`:`${b}:${a}`;

@@ -53,7 +53,7 @@ try{
   await route.fulfill({status:200,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:await fs.readFile(path.join(root,'node_modules/three',file))});
  });
  const origin='http://127.0.0.1:'+server.address().port+'/BoxLab/';
- const boot=async()=>{await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs&&document.querySelector('[data-offline-prepare]')).catch(async e=>{console.error('Boot state',page.url(),await page.title(),await page.locator('body').innerText().then(v=>v.slice(0,300)));throw e});};
+ const boot=async()=>{await page.goto(offline?origin+'offline/':origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabExportAs&&document.querySelector('[data-offline-prepare]')).catch(async e=>{console.error('Boot state',page.url(),await page.title(),await page.locator('body').innerText().then(v=>v.slice(0,300)));throw e});};
  const menu=async()=>{if(!await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
  const close=async()=>{if(await page.locator('#fileMenu').evaluate(n=>n.open))await page.locator('#fileMenu > summary').tap();};
  const download=async sel=>{await menu();const[dl]=await Promise.all([page.waitForEvent('download'),page.locator(sel).tap()]);const bytes=await fs.readFile(await dl.path());await close();return bytes;};
@@ -69,9 +69,10 @@ try{
  console.log('First NOM export from already-open editor with network disabled PASS');
  offline=false;await context.setOffline(false);
  await prepare(true);
+ assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null);
  await opened(vA);console.log('Opened prepared online copy',page.url());
  offline=true;await context.setOffline(true);
- await boot();console.log('Cold offline boot',page.url());assert(page.url().includes('offline-release='));
+ await boot();console.log('Cold offline boot',page.url());assert(new URL(page.url()).pathname.includes('/offline/')&&new URL(page.url()).searchParams.has('offline-release'));
  assert.equal(await page.locator('#appVersion').textContent(),'v'+vA);
  // First lazy Text and UV worker after cold offline relaunch.
  await page.locator('#selectionModes [data-mode="object"]').tap();

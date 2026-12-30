@@ -21,3 +21,11 @@ test('optional surface UV snap quantizes the same preview and commit delta witho
  assert.equal(surfaceUVDelta('scale',0,-10,100,true).factor,1.375);
  assert.equal(surfaceUVDelta('scale',0,10000,100,true).factor,.125);
 });
+
+test('overlap tint follows polygon IDs rather than renderer ordering, selection or all island faces',()=>{
+ const g=new THREE.BufferGeometry();g.setAttribute('chartColor',new THREE.Float32BufferAttribute(new Float32Array(27),3));g.userData.boxlabTriangleFaces=[1,2,0];
+ const report={faceIslands:[0,0,1]};const attr=g.attributes.chartColor,read=i=>[attr.getX(i),attr.getY(i),attr.getZ(i)];
+ colourSurfaceIslands(g,report,0);const original=read(6),unaffected=read(3);
+ colourSurfaceIslands(g,report,0,new Set([1]));assert.deepEqual(read(0),new THREE.Color('#ff3448').toArray().map(Math.fround));assert.deepEqual(read(6),original);assert.deepEqual(read(3),unaffected);
+ colourSurfaceIslands(g,report,0);assert.deepEqual(read(0),original);g.dispose();
+});

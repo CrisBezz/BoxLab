@@ -1,8 +1,8 @@
 import {mirrorInputValue} from './mirror.js';
 import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1490';
-import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1490';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1490';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1490';
+import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1492';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1492';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1492';
 
 let paintBakePending=false;
 const drawer=document.querySelector('#modifiersDrawer');

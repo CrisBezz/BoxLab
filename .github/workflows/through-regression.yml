@@ -231,12 +231,16 @@ jobs:
         run: node scripts/retopo-transition5-headless.mjs
       - name: Retopo temporary reference visibility
         run: node scripts/retopo-reference-visibility-headless.mjs
+      - name: Closed Pencil lasso temporarily hides visible reference faces
+        run: node scripts/retopo-reference-lasso-headless.mjs
       - name: Original NOM colour SubD bake
         run: node scripts/imported-colour-subd-bake-headless.mjs
       - name: Five-map native NOM SubD Bake continuity
         run: node scripts/imported-mapped-subd-bake-headless.mjs
       - name: Direct Pencil surface UV island snap
         run: node scripts/uv-surface-snap-headless.mjs
+      - name: Live on-model UV overlap diagnostic through Pencil
+        run: node scripts/uv-surface-overlap-headless.mjs
       - name: Helios sized PNG output
         run: node scripts/helios-render-output-headless.mjs
       - name: Compact Retopo workflow to UV and exports

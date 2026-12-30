@@ -25,6 +25,8 @@ for(const [file] of original.assets){
 const next={...original,version:vB,assets:original.assets.map(([file,hash,size])=>changed.has(file)?[file,crypto.createHash('sha256').update(changed.get(file)).digest('hex'),changed.get(file).length]:[file,hash,size])};
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
 let version=vA,fail=false,offline=false,denied=0,donorFetched=0,workerB=0,entryB=0;
+const legacyPwa=await fs.readFile(path.join(root,'tests/fixtures/pwa-install-1491.js'));
+const oldManifest={...original,assets:original.assets.map(([f,h,n])=>f==='src/pwa-install.js'?[f,crypto.createHash('sha256').update(legacyPwa).digest('hex'),legacyPwa.length]:[f,h,n])};
 const legacy=await fs.readFile(path.join(root,'tests/fixtures/offline-sw-1488.js'));
 const server=http.createServer(async(req,res)=>{
  try{
@@ -35,7 +37,7 @@ const server=http.createServer(async(req,res)=>{
   if(file==='src/templates/nomad-tube.nom')donorFetched++;
   if(version===vB&&!u.searchParams.has('_boxlab_offline')){if(file==='src/auto-unwrap-worker.js')workerB++;if(file==='live-uv-worker.js')entryB++;}
   if(fail&&version===vB&&file==='src/fonts/helvetiker_regular.typeface.json'&&u.searchParams.has('_boxlab_offline')){res.writeHead(503);res.end();return;}
-  const bytes=file==='offline-sw.js'?legacy:file==='offline-manifest.json'?Buffer.from(JSON.stringify(version===vA?original:next)):version===vB&&changed.has(file)?changed.get(file):await fs.readFile(path.join(root,file));
+  const bytes=file==='offline-sw.js'?legacy:file==='offline-manifest.json'?Buffer.from(JSON.stringify(version===vA?oldManifest:next)):version===vA&&file==='src/pwa-install.js'?legacyPwa:version===vB&&changed.has(file)?changed.get(file):await fs.readFile(path.join(root,file));
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);
  }catch{res.writeHead(404);res.end();}
 });
@@ -90,10 +92,40 @@ try{
  await page.locator('[data-autouv="cancel"]').tap();await page.locator('#meshHealthClose').tap();
  assert.equal(parseNomadMeshes(await download('#exportShareBtn')).meshes[0].mesh.faces.length,6);
  console.log('Actual new live.html button bypassed legacy worker A; exact B shell, font, UV worker and NOM export PASS');
- await menu();await page.locator('[data-open-offline-workspace]').tap();await page.waitForURL(u=>u.searchParams.get('offline-release')===vA,{waitUntil:'commit'});
+ const project=await download('#projectSaveBasicBtn');
+ const draftBytes=[...project];
+ await page.evaluate(async bytes=>{const {openRecoveryStore}=await import('./src/project-recovery.js');await openRecoveryStore(indexedDB).write({id:'migration-draft-test',revision:1,name:'Saved migration test',updated:Date.now(),blob:new Blob([new Uint8Array(bytes)])},0);},draftBytes);
+ const originalKeys=await page.evaluate(()=>caches.keys());
+ const other=await context.newPage();other.setDefaultTimeout(60000);await other.goto(origin,{waitUntil:'domcontentloaded',timeout:60000});
+ await other.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.());
+ await menu();await page.locator('[data-offline-migrate]').tap();
+ await note.filter({hasText:/Close other BoxLab editor tabs/}).waitFor();
+ assert(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration(location.origin+'/BoxLab/')));
+ await other.close();
+ await page.locator('[data-offline-migrate]').tap();
+ await page.waitForURL(origin,{waitUntil:'commit'});
+ await page.waitForFunction(v=>globalThis.__boxlabLoadedShellVersion===v&&globalThis.__boxlabObjectManager?.activeObject?.()&&globalThis.__boxlabReleaseVersion?.version===v,vB);
+ assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),false);
+ assert.equal(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration(location.origin+'/BoxLab/')),false);
+ assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration(location.origin+'/BoxLab/offline/'))?.active),true);
+ assert.deepEqual((await page.evaluate(()=>caches.keys())).sort(),originalKeys.sort());
+ const retainedDraft=await page.evaluate(async()=>{const {openRecoveryStore}=await import('./src/project-recovery.js');const d=(await openRecoveryStore(indexedDB).list()).find(d=>d.id==='migration-draft-test');return [...new Uint8Array(await d.blob.arrayBuffer())];});assert.deepEqual(retainedDraft,draftBytes);
+ console.log('Legacy migration retires only old scope, cache names unchanged, public root exact B');
+ await opened(vA);
+ assert(new URL(page.url()).pathname.endsWith('/offline/index.html'));
+ offline=true;await context.setOffline(true);await page.goto(origin+'offline/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(v=>globalThis.__boxlabLoadedShellVersion===v&&globalThis.__boxlabObjectManager?.activeObject?.(),vA);
- offline=true;await context.setOffline(true);await boot();
- assert.equal(await page.locator('#appVersion').textContent(),'v'+vA);assert.equal(parseNomadMeshes(await download('#exportShareBtn')).meshes[0].mesh.faces.length,6);
+ assert.equal(await page.locator('#appVersion').textContent(),'v'+vA);
+ await page.locator('#selectionModes [data-mode="object"]').tap();
+ await page.evaluate(()=>__boxlabUVTools.open());
+ await page.locator('[data-autouv="preview"]').tap();
+ await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden);
+ await page.locator('[data-autouv="cancel"]').tap();await page.locator('#meshHealthClose').tap();
+ assert.equal(parseNomadMeshes(await download('#exportShareBtn')).meshes[0].mesh.faces.length,6);
+ offline=false;await context.setOffline(false);
+ const fresh=await context.newPage();fresh.setDefaultTimeout(60000);await fresh.goto(origin,{waitUntil:'domcontentloaded',timeout:60000});
+ await fresh.waitForFunction(v=>globalThis.__boxlabLoadedShellVersion===v&&globalThis.__boxlabObjectManager?.activeObject?.(),vB);
+ assert.equal(await fresh.evaluate(()=>!!navigator.serviceWorker.controller),false);
  assert.deepEqual(errors,[]);
- console.log('Original sealed A remains available, explicit return and cold offline NOM PASS');
+ console.log('Retained A offline cold boot, lazy UV and real NOM pass; public B remains independent');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

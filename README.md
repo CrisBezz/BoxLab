@@ -60,7 +60,11 @@ Do not move experimental geometry code into the viewport module. New modelling o
 
 Repository: `CrisBezz/BoxLab`
 
-Pages URL: `https://crisbezz.github.io/BoxLab/`
+**[Launch BoxLab](https://crisbezz.github.io/BoxLab/)** — permanent public online address; share this link for new builds.
+
+Offline is optional: use File → Prepare offline, then Open downloaded build. Offline work opens under `/BoxLab/offline/` and does not take over the public URL.
+
+If an older installed offline worker keeps opening a stale build, save your scene and close other BoxLab tabs, then use [the one-time migration entry](https://crisbezz.github.io/BoxLab/live.html) → File → Restore original online link. This retains your downloaded copy and local recovery data. After that, use the normal BoxLab URL above.
 
 ## Next candidates
 

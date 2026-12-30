@@ -18,30 +18,29 @@ button?.addEventListener('click', async () => {
 });
 
 // Offline installation is explicit: a Home Screen icon alone is not a cache.
-const offlineRoot=new URL('../',import.meta.url);
+const moduleRoot=new URL('../',import.meta.url);
+const offlineRoot=moduleRoot.pathname.endsWith('/offline/')?moduleRoot:new URL('offline/',moduleRoot);
+const publicRoot=new URL('../',offlineRoot);
 const filePanel=document.querySelector('#fileMenu .top-file-content');
 const running=()=>String(globalThis.__boxlabLoadedShellVersion||document.querySelector('#appVersion')?.dataset?.releaseVersion||'');
-const liveEntry=new URL('live.html',offlineRoot);
-const livePage=new URL(location.href).pathname===liveEntry.pathname;
-if(filePanel&&'serviceWorker' in navigator&&livePage){
- // An old worker may not recognise this entry as an editor message client.
- // Don't send it status commands or overwrite its downloaded generation.
- const section=document.createElement('section');section.className='file-menu-section';
- section.innerHTML='<h2 class="file-menu-heading">Live online</h2><small class="panel-note">Always uses the online editor. Your downloaded offline copy is separate.</small><button type="button" data-open-offline-workspace>Open offline workspace</button>';
- filePanel.append(section);section.querySelector('[data-open-offline-workspace]').addEventListener('click',()=>{
-  if(!window.confirm('Open the offline workspace? Save your current scene to Files first.'))return;
-  const url=new URL('index.html',offlineRoot);url.searchParams.set('offline-release','prepared');location.assign(url.href);
- });
-}else if(filePanel&&'serviceWorker' in navigator){
+if(filePanel&&'serviceWorker' in navigator){
  const section=document.createElement('section');
  section.className='file-menu-section';
- section.innerHTML='<h2 class="file-menu-heading">Offline workspace</h2><small class="panel-note" role="status" data-offline-note>Prepare a complete copy before going offline.</small><button type="button" data-offline-prepare>Prepare offline</button><button type="button" data-offline-open hidden>Open downloaded build</button><button type="button" data-offline-live hidden>Open live online</button>';
+ section.innerHTML='<h2 class="file-menu-heading">Offline workspace</h2><small class="panel-note" role="status" data-offline-note>Prepare a complete copy before going offline.</small><button type="button" data-offline-prepare>Prepare offline</button><button type="button" data-offline-open hidden>Open downloaded build</button><button type="button" data-offline-live hidden>Open live online</button><button type="button" data-offline-migrate hidden>Restore original online link</button>';
  filePanel.append(section);
  const note=section.querySelector('[data-offline-note]'),prepareButton=section.querySelector('[data-offline-prepare]'),openButton=section.querySelector('[data-offline-open]');
  const liveButton=section.querySelector('[data-offline-live]');
  liveButton.hidden=!new URL(location.href).searchParams.has('offline-release');
- liveButton.addEventListener('click',()=>{if(!navigator.onLine){note.textContent='Connect to the internet first.';return;}if(!window.confirm('Open the live online release? Save your current scene to Files first. Your downloaded offline copy will stay available.'))return;const url=new URL(liveEntry);url.searchParams.set('_reload',String(Date.now()));location.assign(url.href);});
- let registration=null,receipt=null,busy=false;
+ liveButton.addEventListener('click',()=>{if(!navigator.onLine){note.textContent='Connect to the internet first.';return;}if(!window.confirm('Open the live online release? Save your current scene to Files first. Your downloaded offline copy will stay available.'))return;const url=new URL(publicRoot);url.searchParams.set('_reload',String(Date.now()));location.assign(url.href);});
+ let registration=null,receipt=null,busy=false,legacy=null;
+ const migrate=section.querySelector('[data-offline-migrate]');
+ async function scopedRegistration(){
+  const existing=await navigator.serviceWorker.getRegistration(offlineRoot.href);
+  if(existing?.scope===offlineRoot.href&&existing.active)return existing;
+  const reg=await navigator.serviceWorker.register(new URL('offline-sw.js',offlineRoot),{scope:offlineRoot.pathname});
+  const deadline=Date.now()+20000;while(!reg.active&&Date.now()<deadline)await new Promise(r=>setTimeout(r,100));
+  if(!reg.active)throw Error('Offline service is not ready');return reg;
+ }
  async function ask(action,details={}){
   const worker=registration?.active;
   if(!worker)throw Error('Offline service is not ready');
@@ -72,19 +71,35 @@ if(filePanel&&'serviceWorker' in navigator&&livePage){
  async function refresh(){
   if(busy)return;
   try{
+   legacy=await navigator.serviceWorker.getRegistration(publicRoot.href);
+   migrate.hidden=legacy?.scope!==publicRoot.href;
+   prepareButton.hidden=!migrate.hidden;openButton.disabled=!migrate.hidden;
    registration=await navigator.serviceWorker.getRegistration(offlineRoot.href);
-   if(registration?.active)display(await ask('status'));
+   if(registration?.scope===offlineRoot.href&&registration.active)display(await ask('status'));
+   else if(!migrate.hidden)note.textContent='Older offline worker detected · restore the original online link first.';
   }catch(error){note.textContent='Offline status unavailable · '+error.message;}
  }
+ migrate.addEventListener('click',async()=>{
+  if(busy||!navigator.onLine)return;
+  if(!window.confirm('Save your current scene to Files and close other BoxLab tabs first. Restore the original online address? Your downloaded copy and recovery remain saved.'))return;
+  busy=true;migrate.disabled=true;
+  try{
+   registration=await scopedRegistration();
+   await ask('migration-check');
+   const old=await navigator.serviceWorker.getRegistration(publicRoot.href);
+   if(old?.scope===publicRoot.href&&!await old.unregister())throw Error('Could not retire the older worker');
+   location.assign(publicRoot.href);
+  }catch(error){note.textContent=error.message;busy=false;migrate.disabled=false;}
+ });
  prepareButton.addEventListener('click',async()=>{
   if(busy)return;busy=true;prepareButton.disabled=openButton.disabled=true;
   note.textContent='Checking release…';
   try{
-   registration=await navigator.serviceWorker.register(new URL('offline-sw.js',offlineRoot),{scope:offlineRoot.pathname});
-   if(!registration.active)registration=await navigator.serviceWorker.ready;
+   if(legacy?.scope===publicRoot.href)throw Error('Restore the original online link first');
+   registration=await scopedRegistration();
    const current=await ask('status');
    display(await ask('prepare',{expected:current.active?null:running()}));
-  }catch(error){try{if(registration?.active)display(await ask('status'));}catch{}note.textContent='Download not completed · '+error.message+'. Previous ready copy, if any, is unchanged.';}
+  }catch(error){try{if(registration?.scope===offlineRoot.href&&registration.active)display(await ask('status'));}catch{}note.textContent='Download not completed · '+error.message+'. Previous ready copy, if any, is unchanged.';}
   finally{busy=false;prepareButton.disabled=openButton.disabled=false;}
  });
  openButton.addEventListener('click',async()=>{
