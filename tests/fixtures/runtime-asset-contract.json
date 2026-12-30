@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1478",
+      "url": "./src/drawer-ui.js?v=0.36.18.1479",
       "target": "src/drawer-ui.js",
-      "sha256": "b2bc5a75e103b3e5202d60b62e8626a84437b6bae8c00413c4eafe6bb15b2f2b"
+      "sha256": "dcf1738c1df6b98a312196d71c7a6599cca589a1e7c01755be54809444bbdd5f"
     },
     {
       "owner": "index.html",
@@ -378,15 +378,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1478",
+      "url": "./src/release-version.js?v=0.36.18.1479",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
     {
       "owner": "index.html",
-      "url": "./src/render-modes.js?v=0.36.18.1478",
+      "url": "./src/render-modes.js?v=0.36.18.1479",
       "target": "src/render-modes.js",
-      "sha256": "4681f74658f8f6e17ba7218968857158077d69f6232f9f6f6fc0eafdcb9dd8b5"
+      "sha256": "240b34bfb671d3beda360cab7df5a71525acbf99306e56bc448338eacbaa4f15"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1478",
+      "url": "./face-workflow-layout.js?v=0.36.18.1479",
       "target": "src/face-workflow-layout.js",
-      "sha256": "59e7e40736b35143ad7436af0e974209964a56426b1dc790b5d557abff8249ce"
+      "sha256": "6f727fb83359b73462404d8e08eaea6f5e5f7a86bcf10432331ca55f2742cdfc"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1478",
+      "url": "./release-version.js?v=0.36.18.1479",
       "target": "src/release-version.js",
       "sha256": "cfadc2ea924b204d7039894a21640d1842357e75be2f651c3517eea97aeff0f7"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1478",
+      "url": "./src/shell-comparison.js?v=0.36.18.1479",
       "target": "src/shell-comparison.js",
-      "sha256": "7f2191846eaa154b6ef4ced15e42d2d4bd9bf55248d96072abffdfd4345f69bd"
+      "sha256": "e9d518a5a123da315c45012c87a7be80d09dce80517fad83b6ce862a501cd5eb"
     },
     {
       "owner": "src/main.js",
@@ -3968,21 +3968,21 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/retopo-workspace.js?v=0.36.18.1477",
+      "url": "./src/retopo-workspace.js?v=0.36.18.1479",
       "target": "src/retopo-workspace.js",
-      "sha256": "836ee26a6048256ec401db451395c80aa7bb6651314ebad6d0cb6e4f22beae74"
+      "sha256": "268bd3dfbb2dd6f746c5ccfc4c3d8a6633d484cb473a44a5ef3224d3e66be4e8"
     },
     {
       "owner": "src/retopo-workspace.js",
-      "url": "./retopo-display.js?v=0.36.18.1468",
+      "url": "./retopo-display.js?v=0.36.18.1479",
       "target": "src/retopo-display.js",
-      "sha256": "79a6ea963581f8efa2e07e6fbeecf892e00256cc1160651d93e7e3ffe3b2289e"
+      "sha256": "429224892a298fe5d1af281637b5b2e8c35217e7ca808120b28d3f8ce4de502f"
     },
     {
       "owner": "src/retopo-workspace.js",
-      "url": "./retopo-surface.js?v=0.36.18.1470",
+      "url": "./retopo-surface.js?v=0.36.18.1479",
       "target": "src/retopo-surface.js",
-      "sha256": "88c9ead7a0dd20676192364ace89c02ff200fd992ad7ece0ca2a8bd0e5d61a2b"
+      "sha256": "83629aeb2c644190b592a8924f0927c6b230be3c3bc1e3ae88be80e525916741"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4010,9 +4010,9 @@
     },
     {
       "owner": "src/render-modes.js",
-      "url": "./retopo-display.js?v=0.36.18.1468",
+      "url": "./retopo-display.js?v=0.36.18.1479",
       "target": "src/retopo-display.js",
-      "sha256": "79a6ea963581f8efa2e07e6fbeecf892e00256cc1160651d93e7e3ffe3b2289e"
+      "sha256": "429224892a298fe5d1af281637b5b2e8c35217e7ca808120b28d3f8ce4de502f"
     },
     {
       "owner": "src/retopo-workspace.js",
@@ -4286,21 +4286,21 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/gizmo-retopo-surface.js?v=0.36.18.1470",
+      "url": "./src/gizmo-retopo-surface.js?v=0.36.18.1479",
       "target": "src/gizmo-retopo-surface.js",
-      "sha256": "7e9efa5eb67a45196fa671ad0f1efc1cb0b9574fecb788e4b2f2b7ab774cd1e4"
+      "sha256": "d8b46962e176b492f630e5222cf8048e308dde51b2d8bf7d839a1c8d194dc960"
     },
     {
       "owner": "src/gizmo-retopo-surface.js",
-      "url": "./retopo-surface.js?v=0.36.18.1470",
+      "url": "./retopo-surface.js?v=0.36.18.1479",
       "target": "src/retopo-surface.js",
-      "sha256": "88c9ead7a0dd20676192364ace89c02ff200fd992ad7ece0ca2a8bd0e5d61a2b"
+      "sha256": "83629aeb2c644190b592a8924f0927c6b230be3c3bc1e3ae88be80e525916741"
     },
     {
       "owner": "src/retopo-workspace.js",
-      "url": "./retopo-mirror.js?v=0.36.18.1476",
+      "url": "./retopo-mirror.js?v=0.36.18.1479",
       "target": "src/retopo-mirror.js",
-      "sha256": "dfdea6217b600d78f2e3990f8b1069d49c14cca05cc200b8dfcf1b49bee8f644"
+      "sha256": "8702605a0a63cfc6a2608cbae62a29e0cace813a8c446dda5dd20c5c7ea9b844"
     },
     {
       "owner": "src/retopo-display.js",

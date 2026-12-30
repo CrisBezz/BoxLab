@@ -118,7 +118,11 @@ export function nearestRetopoVertex(mesh,camera,rect,x,y,hit,radius=16,surface=n
     const visible=surface?surface.hit(camera,rect,rect.left+(p.x*.5+.5)*rect.width,rect.top+(-p.y*.5+.5)*rect.height):hit;
     if(!visible)continue;
     const depth=camera.position.distanceTo(v),tolerance=Math.max(.000001,visible.distance*.000001);
-    if(depth>visible.distance+tolerance)continue;
+    // Orthographic rays originate at their own image-plane position, so
+    // camera-centre Euclidean distance is not comparable to their hit distance.
+    if(surface&&camera.isOrthographicCamera){
+      if(visible.point.distanceTo(v)>Math.max(.00001,visible.distance*.00001))continue;
+    }else if(depth>visible.distance+tolerance)continue;
     best={index:i,pixels};
   }
   return best?.index??null;
@@ -188,6 +192,10 @@ export function beginRetopoSurfaceSlide(mesh,source,indices,camera,rect,{weights
   let surface;
   try{surface=createRetopoSurface(source,{trackShells:true});}catch(error){return {reason:error.message};}
   const initial=[],view=camera.clone(),area={left:rect.left,top:rect.top,width:rect.width,height:rect.height};
+  // BoxLab keeps a PerspectiveCamera identity while switching its actual
+  // projection to orthographic. Camera.clone() copies matrices, not custom
+  // mode flags; the private picker must cast the same type of screen ray.
+  if(camera.isOrthographicCamera){view.isOrthographicCamera=true;view.isPerspectiveCamera=false;}
   for(const i of ids){
     const original=point(i).clone(),p=original.clone().project(view);
     const x=rect.left+(p.x*.5+.5)*rect.width,y=rect.top+(-p.y*.5+.5)*rect.height;
