@@ -24,9 +24,12 @@ const running=()=>String(globalThis.__boxlabLoadedShellVersion||document.querySe
 if(filePanel&&'serviceWorker' in navigator){
  const section=document.createElement('section');
  section.className='file-menu-section';
- section.innerHTML='<h2 class="file-menu-heading">Offline workspace</h2><small class="panel-note" role="status" data-offline-note>Prepare a complete copy before going offline.</small><button type="button" data-offline-prepare>Prepare offline</button><button type="button" data-offline-open hidden>Open downloaded build</button>';
+ section.innerHTML='<h2 class="file-menu-heading">Offline workspace</h2><small class="panel-note" role="status" data-offline-note>Prepare a complete copy before going offline.</small><button type="button" data-offline-prepare>Prepare offline</button><button type="button" data-offline-open hidden>Open downloaded build</button><button type="button" data-offline-live hidden>Open live online</button>';
  filePanel.append(section);
  const note=section.querySelector('[data-offline-note]'),prepareButton=section.querySelector('[data-offline-prepare]'),openButton=section.querySelector('[data-offline-open]');
+ const liveButton=section.querySelector('[data-offline-live]');
+ liveButton.hidden=!new URL(location.href).searchParams.has('offline-release');
+ liveButton.addEventListener('click',()=>{if(!navigator.onLine){note.textContent='Connect to the internet first.';return;}if(!window.confirm('Open the live online release? Save your current scene to Files first. Your downloaded offline copy will stay available.'))return;const url=new URL('index.html',offlineRoot);url.searchParams.set('_reload',String(Date.now()));location.assign(url.href);});
  let registration=null,receipt=null,busy=false;
  async function ask(action,details={}){
   const worker=registration?.active;

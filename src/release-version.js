@@ -29,6 +29,9 @@ async function refresh(){
     const latest=String(data?.version||'').trim();
     if(latest)LATEST_VERSION=latest;
     stamp(SHELL_VERSION||VERSION);
+    // Returning to a clean editor is a safe opportunity to refresh the shell.
+    // The head bootstrap still owns all reload, pin and recovery guards.
+    if(globalThis.__boxlabProjectRecovery&&!document.hidden)globalThis.__boxlabRefreshOnlineRelease?.(LATEST_VERSION);
   }catch(error){
     console.warn('BoxLab release version check failed',error);
     stamp(SHELL_VERSION||VERSION);

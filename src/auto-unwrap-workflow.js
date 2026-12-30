@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {prepareAutoUnwrapMesh,autoUVFingerprint,autoUnwrapSeams,guidedUnwrapSeams,validateMarkedUVSeams,validateAutoUnwrapResult} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1200';
+import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1489';
 import {autoUnwrapTargetError,commitAutoUnwrapUV} from './imported-uv-edit.js?v=0.36.18.1481';
 import {createFacegroupBoundaryPreview} from './facegroup-boundary-preview.js?v=0.36.18.1191';
 import {paintMigrationError,commitPaintedAutoUV} from './uv-paint-migration.js?v=0.36.18.1486';

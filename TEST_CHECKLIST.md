@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1489 — Open 1:3 / 1:5 practice; Pencil drag off-centre within widened edge capture, preview four/seven quads, reject wrong rim, Cancel/Undo/Redo; Erase and Move with expanded right palette; Focus optional. Return to clean online tab on newer version, loaded label exact; unsaved/pinned copy protected; File → Open live online, cold offline copy remains intact.
 - [ ] .1488 — Retopo → Hide ref. (Mirror off), Pencil across visible reference faces; purple preview → release, masked faces cannot be picked; Show all/Done/Undo or Open restore reference. Focus model reduces controls, active tool and Show all/Apply/Cancel/Done remain. Use 1:3 or 1:5 practice, then UV unwrap and NOM/GLB.
 - [ ] .1488 — Imported opaque NOM single colour PNG, full UVs: SubD then Bake; original image and UV survive, Undo/Redo, save/reopen and native export. Unsupported map stacks refuse.
 - [ ] .1488 — View → Ray Trace → Ray Tracer → Sized PNG output: pick square/landscape/portrait preset; Render PNG, Save PNG, confirm dimensions, Cancel restores normal viewport. HD performance iPad pending.

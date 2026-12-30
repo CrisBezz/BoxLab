@@ -15,3 +15,9 @@ test('1008 network latest and app-return events cannot relabel old executed shel
  events.get('visibilitychange')();await tick();assert.equal(label.textContent,'v0.36.18.1006');latest='0.36.18.999';await c.__boxlabReleaseVersion.refresh();assert.equal(label.textContent,'v0.36.18.1006');
  label.textContent='v0.36.1.0';callback();assert.equal(label.textContent,'v0.36.18.1006');assert.equal(redirects,0);
 });
+
+test('1489 clean app return requests the existing bootstrap switch with current network version',async()=>{
+ const events=new Map(),label={dataset:{releaseVersion:'0.36.18.1488'},textContent:'v0.36.18.1488'},doc={title:'BoxLab v0.36.18.1488',querySelector:()=>label,addEventListener:(k,f)=>events.set(k,f),hidden:false};
+ const requests=[];const c={URL,document:doc,window:{addEventListener:(k,f)=>events.set(k,f)},MutationObserver:class{constructor(){}observe(){}disconnect(){}},fetch:async()=>({ok:true,json:async()=>({version:'0.36.18.1489'})}),__boxlabProjectRecovery:{blocksReload:()=>false},__boxlabRefreshOnlineRelease:v=>requests.push(v),console};
+ vm.createContext(c);vm.runInContext(source,c);await tick();assert.deepEqual(requests,['0.36.18.1489']);assert.equal(label.textContent,'v0.36.18.1488');doc.hidden=true;await c.__boxlabReleaseVersion.refresh();assert.equal(requests.length,1);
+});

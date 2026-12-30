@@ -39,7 +39,11 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('#retopoQuadGuide polygon').length===7);
  assert.deepEqual(await snap(),initial);
  await page.keyboard.press('Escape');await contact('mouseReleased',points[1]);assert.deepEqual(await snap(),initial);
- await contact('mousePressed',points[0]);await contact('mouseMoved',points[1]);await contact('mouseReleased',points[1]);
+ const length=Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y);
+ const dx=(points[1].x-points[0].x)/length,dy=(points[1].y-points[0].y)/length;
+ const near={x:points[0].x+dx*22,y:points[0].y+dy*22},far={x:points[1].x-dx*13,y:points[1].y-dy*13};
+ assert(await page.evaluate(pts=>pts.every(p=>document.elementFromPoint(p.x,p.y)?.id==='viewport'),[near,far]));
+ await contact('mousePressed',near);await contact('mouseMoved',far);await contact('mouseReleased',far);
  const final=await snap();assert.equal(final.faces.length,13);assert.deepEqual(final.verts.slice(0,16),initial.verts);assert.equal(final.verts.length,20);assert(final.faces.every(f=>f.length===4));assert.equal(final.steps,initial.steps+1);
  assert.equal(final.ref,initial.ref);assert.equal(final.linked,initial.linked);
  await page.locator('#undoBtn').tap();assert.deepEqual(await snap(),initial);

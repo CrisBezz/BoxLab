@@ -135,6 +135,11 @@ async function route(event){
  if(request.mode==='navigate'&&rootURL(url)){
   // A browser can evict local site data. Never strand an online editor on a
   // partially evicted cache; it is no longer an offline-ready release.
+  // Normal online visits must not be silently pinned to the previously
+  // downloaded offline generation. Only the explicit offline URL stays pinned.
+  if(!url.searchParams.has('offline-release')){
+   try{const response=await fetch(request,{cache:'no-store'});if(response.ok)return response;}catch{}
+  }
   record=await available(record,true);
   if(!record){activeMemo=null;if(url.searchParams.has('offline-release')){url.searchParams.delete('offline-release');return Response.redirect(url.href,302);}}
  }
@@ -152,6 +157,10 @@ async function route(event){
  // any other main editor window is open.
  const client=event.clientId?await self.clients.get(event.clientId):null;
  if(client&&!editorURL(new URL(client.url)))return fetch(request);
+ // Keep network shell assets on their normal versioned network path. Never
+ // serve old offline JS/CSS into a newer online HTML shell.
+ if(client&&editorURL(new URL(client.url))&&!new URL(client.url).searchParams.has('offline-release'))return fetch(request);
+
  const isLocal=url.origin===base.origin&&url.pathname.startsWith(base.pathname);
  if(isLocal&&url.pathname===base.pathname+'version.json'){
   try{const response=await fetch(request);if(response.ok)return response;}catch{}

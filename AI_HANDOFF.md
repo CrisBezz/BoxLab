@@ -2,6 +2,7 @@
 Updated 2026-12-30 | .1397–.1456 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
+- .1489 Retopo 1:3/1:5 use wider edge-following Pencil capture (49% edge half-span, 18–30px perpendicular; strict visible, unique facing rim validation unchanged). Retopo palette docks at viewport right; Focus model remains optional. Online visits prefer fresh network, explicitly downloaded builds stay pinned; online shell assets and tagged offline UV worker remain separate, clean tab return checks the existing reload guard; File → Open live online for pinned copies.
 - .1488 four-package cumulative bundle: Retopo Hide ref. (temporary visible-only Pencil reference mask, Show all, no model/export mutation, Mirror off), imported NOM single opaque colour image SubD bake with exact native UV/corner and image bytes; Helios sized PNG offscreen render presets up to HD, isolated camera aspect and Cancel; Retopo Focus model compact controls preserving active tool, Show all and terminal actions. Full actual Retopo→UV→Nomad/GLB workflow. Unsupported imported PBR, mirror and painted Join remain guarded.
 - .1487 Retopo Bridge 1:5: explicit facing five-edge rim, seven native quads and four projected interior nodes; original 1:3 and offset Mirror retained. Unmapped Base <=1024 faces; width ratio .65–1.55, not arbitrary transitions.
 - .1486 native axis-aligned Retopo Mirror plane offset: explicit position in project units or reference centre, only reposition while Mirror off, same section/picker/snap/pins/brush and native evaluator. Enabled numeric nonzero axis persists native history/Save/Open, true legacy origin/false off; no source translation. Checked display/bake/GLB/NOM and object switching, unchanged prior XYZ. Solidify uses exact offset seam. No arbitrary rotated plane.
@@ -28,7 +29,7 @@ Updated 2026-12-30 | .1397–.1456 user PASS; .1392 assembly and .1391 painted h
 - Current user directive 29 Dec 22:22 AEST: as much verified overnight work as practical; direct graphical on-model UV and CozyBlanket Retopo are priorities before final finish. See [specific audit and queue](docs/COZYBLANKET_WORKFLOW_2026-12-29.md). No new third-party proprietary engine, no automatic destructive UV editing.
 
 ## Next work
-User approved six packages on 30 Dec 18:59 AEST, now delivered cumulatively .1486–.1488. Await iPad acceptance; use concrete feedback before widening guarded workflows. Native iPad compilation remains parked; new Codex iPadOS preview option is separate from this web release.
+User requested easier transition gestures and online refresh on 30 Dec. .1489 scoped repair; prior .1486/.1487 hosted Move highlight and .1488 Erase preview failed, exact local reproductions pass after palette move; independent hosted .1489 pending. Next proposed Retopo patch clone, then UV/Paint continuity and actual-device performance, not yet approved. Native iPad compilation parked.
 
 .1305 Group1 and .1310 inward corner, .1308 seam/Quick Sets, .1311 A/B/C persistence, .1313 named selection picker fix, .1314 Quad Spin PASSes are protected. Exact contracts: TEST_CHECKLIST and archive; material similarity needs per-face material slots.
 

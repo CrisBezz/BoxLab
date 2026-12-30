@@ -106,6 +106,11 @@ try{
  await prepare(true);assert.equal(await page.locator('#appVersion').textContent(),'v'+vA);
  const other=await context.newPage();await other.goto(origin,{waitUntil:'domcontentloaded'});
  await other.waitForFunction(()=>globalThis.__boxlabObjectManager?.activeObject?.());
+ assert.equal(new URL(other.url()).searchParams.has('offline-release'),false);
+ assert.equal(await other.locator('#appVersion').textContent(),'v'+vB,'online visit must receive the live shell while the prepared A remains active');
+ const onlineFont=await other.evaluate(async()=>await (await fetch('./src/fonts/helvetiker_regular.typeface.json')).text());
+ assert(onlineFont.endsWith('\n  '),'online visit must not mix release A lazy assets');
+
  await menu();await page.locator('[data-offline-open]').tap();await note.filter({hasText:/Close other BoxLab editor tabs/}).waitFor();
  assert.equal(await page.locator('#appVersion').textContent(),'v'+vA);await other.close();
  console.log('Other open editor blocks release activation PASS');

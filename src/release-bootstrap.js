@@ -9,13 +9,8 @@
   if (running && !Object.hasOwn(globalThis, '__boxlabLoadedShellVersion')) {
     Object.defineProperty(globalThis, '__boxlabLoadedShellVersion', { value: running });
   }
-  const manifestUrl = new URL('./version.json', window.location.href);
-  manifestUrl.searchParams.set('_', String(Date.now()));
-
-  fetch(manifestUrl, { cache: 'no-store', credentials: 'same-origin' })
-    .then(response => response.ok ? response.json() : Promise.reject(new Error(`release manifest ${response.status}`)))
-    .then(data => {
-      const latest = String(data?.version || '').trim();
+  function switchOnlineRelease(latest) {
+      latest=String(latest||'').trim();
       if (!latest || latest === running) return;
       // An explicitly prepared release is coherent; updates go through the
       // Offline panel instead of a forced redirect to a mixed cache generation.
@@ -50,6 +45,12 @@
         target.searchParams.set('_fresh', String(Date.now()));
       }
       window.location.replace(target.href);
-    })
+  }
+  globalThis.__boxlabRefreshOnlineRelease=switchOnlineRelease;
+  const manifestUrl = new URL('./version.json', window.location.href);
+  manifestUrl.searchParams.set('_', String(Date.now()));
+  fetch(manifestUrl, { cache: 'no-store', credentials: 'same-origin' })
+    .then(response => response.ok ? response.json() : Promise.reject(new Error(`release manifest ${response.status}`)))
+    .then(data => switchOnlineRelease(data?.version))
     .catch(error => console.warn('BoxLab release check failed', error));
 })();

@@ -38,6 +38,9 @@ quadColour.value=getRetopoQuadColor();
 quadColour.addEventListener('input',()=>{setRetopoQuadColor(quadColour.value);if(pendingPatch)drawCorners();});
 quadColour.addEventListener('change',()=>{setRetopoQuadColor(quadColour.value);if(pendingPatch)drawCorners();});
 document.querySelector('#viewportWrap')?.appendChild(panel);placeToolSessionPanel(panel,{compact:true});
+// Retopo's persistent palette belongs against the viewport edge, not over
+// the central surface where Pencil gestures begin. Preserve the shared size/scroll layout.
+Object.assign(panel.style,{left:'auto',right:'12px',transform:'none'});
 const style=document.createElement('style');style.textContent='#retopoSession [hidden]{display:none!important}#retopoSession .retopo-colour{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px;font-size:13px}#retopoColour{width:42px;height:34px;cursor:pointer}#retopoSession button[aria-pressed=true]{background:#eef1f7;color:#15171b}#retopoModeBtn svg{width:22px;height:22px}#retopoSession{width:340px;padding:12px;background:#1b2029;color:#eef1f7;border:1px solid #454c59;border-radius:14px}#retopoSession .outliner-actions{grid-template-columns:repeat(4,minmax(0,1fr))}#retopoSession .outliner-actions button{min-width:0;min-height:42px;white-space:normal;padding:4px}#retopoMirrorAxis{min-width:0;min-height:42px;border:1px solid #454c59;border-radius:8px;background:#1e222a;color:#eef1f7;font:inherit}#retopoSession .retopo-colour:has(#retopoColour){grid-column:span 2}#retopoPreviewOption,#retopoMoveOption{grid-column:span 2}#retopoPlaneOption{grid-column:span 2}#retopoPlaneOffset{min-width:0;width:100%;height:36px;background:#252a34;border:1px solid #454c59;color:#eef1f7;border-radius:6px}#retopoMoveRadius{min-width:0;width:100%;touch-action:pan-x}#retopoModeBtn[aria-pressed=true]{background:#eef1f7;color:#15171b}#app.boxlab-retopo-session #selectionModes [data-mode].active{background:#1e222a;color:#eef1f7}#app.boxlab-retopo-session #totalGizmo{visibility:hidden!important}';document.head.appendChild(style);
 const mirrorButton=panel.querySelector('#retopoMirrorX'),axisSelect=panel.querySelector('#retopoMirrorAxis');axisSelect.value='x';
 const planeOption=panel.querySelector('#retopoPlaneOption'),planeInput=panel.querySelector('#retopoPlaneOffset'),planeLabel=panel.querySelector('#retopoPlaneLabel'),planeCentre=panel.querySelector('#retopoPlaneCentre');
@@ -558,8 +561,8 @@ function down(e){
     const mesh=state().mesh,block=eraseBlock(mesh);
     if(block||mesh.faces.length>1024){message('Retopo · Extend / Bridge needs an unmapped Base patch up to 1,024 faces');return;}
     const rect=canvas.getBoundingClientRect(),camera=state().camera;
-    const seed=extensionSeed(mesh,camera,rect,e.clientX,e.clientY);
-    if(!seed){message('Retopo · drag from the middle of one visible open quad edge');return;}
+    const seed=extensionSeed(mesh,camera,rect,e.clientX,e.clientY,tool==='transition'||tool==='transition5');
+    if(!seed){message('Retopo · drag from a visible open quad edge');return;}
     drag={pointer:e.pointerId,object:manager().activeId,mesh,index:null,beforeMesh:mesh.clone(),valid:true,x:e.clientX,y:e.clientY,seed,area:rect,camera,world:[...camera.matrixWorld.elements],projection:[...camera.projectionMatrix.elements],controls:state().controls,enabled:state().controls?.enabled};
     if(drag.controls)drag.controls.enabled=false;
     try{canvas.setPointerCapture(e.pointerId);}catch{}
@@ -1123,7 +1126,16 @@ function buildStrokeGrid(mesh,bottom,right,left,top,rect,camera,normal,drawnRigh
 }
 // Direct edge extension shares the private projected grid and native quad
 // transaction. No guessing of a hidden rail or welding across another patch.
-function extensionSeed(mesh,camera,rect,x,y){
+function transitionSeedDistance(p,q,x,y){
+  const dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy);
+  const along=((x-(p.x+q.x)/2)*dx+(y-(p.y+q.y)/2)*dy)/l;
+  const across=(-(x-(p.x+q.x)/2)*dy+(y-(p.y+q.y)/2)*dx)/l;
+  // A wide rectangular capture strip follows the visible edge. Extend almost
+  // to its ends instead of requiring a tiny midpoint circle; do not cross into
+  // the neighbouring rim edge. Physical topology thresholds remain unchanged.
+  return Math.abs(along)>l*.49||Math.abs(across)>Math.min(30,Math.max(18,l*.65));
+}
+function extensionSeed(mesh,camera,rect,x,y,grace=false){
   const seeds=[];
   for(const {a,b,faces} of mesh.edges()){
     if(faces.length!==1||mesh.faces[faces[0]].length!==4)continue;
@@ -1131,7 +1143,7 @@ function extensionSeed(mesh,camera,rect,x,y){
     if(Math.abs(p.z)>1||Math.abs(q.z)>1)continue;
     const l=Math.hypot(p.x-q.x,p.y-q.y);if(l<12)continue;
     const distance=Math.hypot(x-(p.x+q.x)/2,y-(p.y+q.y)/2);
-    if(distance>Math.min(18,l*.35)||!visibleBoundaryVertex(mesh.vertices[a],p,rect,camera)||!visibleBoundaryVertex(mesh.vertices[b],q,rect,camera))continue;
+    if((grace?transitionSeedDistance(p,q,x,y):distance>Math.min(18,l*.35))||!visibleBoundaryVertex(mesh.vertices[a],p,rect,camera)||!visibleBoundaryVertex(mesh.vertices[b],q,rect,camera))continue;
     const owner=mesh.faces[faces[0]],center=screenPoint(mesh.faceCenter(faces[0]),rect,camera);
     const nx=-(q.y-p.y)/l,ny=(q.x-p.x)/l;
     const inside=(center.x-p.x)*nx+(center.y-p.y)*ny;
@@ -1323,11 +1335,11 @@ function weldCandidate(mesh,source,target,rect,camera,depth,dx,dy){
 function bridgeDab(d,e){
   const rect=canvas.getBoundingClientRect(),camera=state().camera;
   if(camera!==d.camera||!camera.matrixWorld.elements.every((n,i)=>n===d.world[i])||!camera.projectionMatrix.elements.every((n,i)=>n===d.projection[i])||rect.left!==d.area.left||rect.top!==d.area.top||rect.width!==d.area.width||rect.height!==d.area.height){cancelDrag();return false;}
-  d.extension=null;const source=d.seed,target=extensionSeed(d.mesh,camera,rect,e.clientX,e.clientY);
+  d.extension=null;const source=d.seed,target=extensionSeed(d.mesh,camera,rect,e.clientX,e.clientY,tool==='transition'||tool==='transition5');
   const unchanged=d.mesh.faces.length===d.beforeMesh.faces.length&&d.mesh.vertices.length===d.beforeMesh.vertices.length&&
     d.mesh.vertices.every((v,i)=>v.equals(d.beforeMesh.vertices[i]))&&d.mesh.faces.every((f,i)=>f.join(',')===d.beforeMesh.faces[i].join(','));
   if(!target||!unchanged||eraseBlock(d.mesh)||new Set([source.a,source.b,target.a,target.b]).size!==4){
-    drawCorners();message('Retopo · find a separate facing open edge midpoint');return true;
+    drawCorners();message('Retopo · find a separate facing open edge');return true;
   }
   const dx=(target.p.x+target.q.x-source.p.x-source.q.x)/2,dy=(target.p.y+target.q.y-source.p.y-source.q.y)/2;
   const depth=Math.hypot(dx,dy);
