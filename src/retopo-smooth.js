@@ -113,3 +113,43 @@ export function fairRetopoBoundary(mesh,rim,{origin,weight,reference,project,val
   }
   return changed;
 }
+
+// Redistribute a traced open rim along its original authored 3D polyline.
+// Endpoints, significant corners and user anchors partition the path. No
+// topology is replaced; project/validate are the existing Retopo owners.
+export function spaceRetopoRim(mesh,path,{locked,reference,project,valid}){
+  if(path.length<3||path.length>17||new Set(path).size!==path.length)return null;
+  const topology=createRetopoBrushTopology(mesh);
+  if(!topology)return null;
+  const rim=new Set(topology.rim.map(f=>f.index));
+  const original=path.map(i=>mesh.vertices[i]),hits=original.map(reference);
+  if(hits.some(h=>!h||h.shell!==hits[0].shell))return null;
+  const anchors=[0];
+  for(let i=1;i<path.length-1;i++){
+    const a=original[i-1].clone().sub(original[i]).normalize(),b=original[i+1].clone().sub(original[i]).normalize();
+    if(locked(path[i])||!rim.has(path[i])||a.dot(b)>-.54)anchors.push(i);
+  }
+  anchors.push(path.length-1);
+  const candidate=mesh.clone(),changed=new Set();
+  const spread=lengths=>{const mean=lengths.reduce((s,v)=>s+v,0)/lengths.length;return lengths.reduce((s,v)=>s+(v/mean-1)**2,0);};
+  for(let k=1;k<anchors.length;k++){
+    const a=anchors[k-1],b=anchors[k];if(b-a<2)continue;
+    const lengths=[0];for(let i=a+1;i<=b;i++)lengths.push(lengths.at(-1)+original[i].distanceTo(original[i-1]));
+    const total=lengths.at(-1),step=total/(b-a);if(!(step>1e-8)||lengths.some((v,i)=>i&&v-lengths[i-1]<1e-8))return null;
+    const prior=spread(lengths.slice(1).map((v,i)=>v-lengths[i]));let advanced=false;
+    if(prior<1e-7)continue;
+    for(let i=a+1;i<b;i++){
+      const target=step*(i-a);let j=1;while(lengths[j]<target)j++;
+      const guess=original[a+j-1].clone().lerp(original[a+j],(target-lengths[j-1])/(lengths[j]-lengths[j-1]));
+      const next=project(guess,hits[i],path[i]);
+      if(!next||next.shell!==hits[i].shell||next.normal.dot(hits[i].normal)<.65||guess.distanceTo(next.point)>step*.2)return null;
+      candidate.vertices[path[i]].copy(next.point);if(original[i].distanceToSquared(next.point)>1e-16){changed.add(path[i]);advanced=true;}
+    }
+    const after=[];for(let i=a+1;i<=b;i++)after.push(candidate.vertices[path[i]].distanceTo(candidate.vertices[path[i-1]]));
+    if(after.some(v=>v<step*.2)||advanced&&!(spread(after)<prior-1e-8))return null;
+  }
+  if(!changed.size)return null;
+  const affected=[];mesh.faces.forEach((f,i)=>{if(f.some(v=>changed.has(v)))affected.push(i);});
+  if(!valid(candidate,affected))return null;
+  return {mesh:candidate,changed};
+}

@@ -25,6 +25,7 @@ Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See arc
 | Performance | Actual-owner parity and measured native device budgets; no unsupported WASM promotion. |
 
 ## Current device queue
+- [ ] .1477 — [Space rim practice](tests/fixtures/retopo-space-rim-practice.boxlab): Retopo → Space rim, Pencil trace the uneven visible boundary; cyan preview redistributes gaps. Endpoints/pins/sharp and Mirror center stay fixed; Escape/Undo/Redo; unchanged topology and locked reference. Branches and out-of-range chains refuse.
 - [ ] .1476 — Open [curved UV fixture](tests/fixtures/uv-surface-curved-stitch.boxlab). Surface islands → Curved Stitch / Re-unwrap, tap hinge seam. Preview 3→2 charts, Original/Cancel/Apply, exact separate chart and Undo/Redo. Flat Stitch still refuses the bent hinge.
 - [ ] .1476 — Open [Retopo curved fixture](tests/fixtures/retopo-practice-1330.boxlab); Retopo → Extend edge → Pencil drag outward from boundary midpoint. Private 1–12-quad preview then release; inward/off-reference/collision refuse. Try Mirror pins and Undo/Redo. [Bridge fixture](tests/fixtures/retopo-bridge-practice.boxlab) → Bridge edges from visible facing open edge to matching edge: one quad, exact original endpoints; preview/cancel/Undo/Redo.
 - [ ] .1475 — UV Join: open mapped blocks, Multi select three, Join; all charts remain editable and pack one tile with no overlap. Exact other object, model geometry, Undo/Redo, Save/Open and NOM/GLB. Painted/imported/mixed UV inputs refuse.
