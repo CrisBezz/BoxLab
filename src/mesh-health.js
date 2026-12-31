@@ -4,9 +4,9 @@ import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1473';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1480';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1495';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1495';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1495';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1496';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1496';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1496';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1493';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -108,7 +108,7 @@ panel.id='meshHealthSession';
 panel.className='boxlab-tool-session-shell mesh-health-session';
 panel.hidden=true;
 panel.innerHTML=`
-  <div id="uvToolsNotice" role="status" aria-live="polite" class="boxlab-tool-session-subtitle" style="grid-column:1/-1;color:#ffd38a" hidden></div>
+  <div id="uvToolsNotice" role="status" aria-live="polite" class="boxlab-tool-session-subtitle" style="grid-column:1/-1;color:#ffd38a;white-space:normal;overflow-wrap:anywhere;line-height:1.35" hidden></div>
   <div class="boxlab-tool-session-title"><span id="meshHealthTitle">Mesh Health</span><span id="meshHealthSubtitle" class="boxlab-tool-session-subtitle">Inspect · safe repair</span></div>
   <div id="meshHealthDiagnosticsSummary">
   <div id="meshHealthVerdict" style="font-size:16px;font-weight:750;padding:4px 0"></div>
@@ -696,7 +696,7 @@ globalThis.__boxlabUVTools={
  open({notice=''}={}){
   launch({uvOnly:true});if(!active||!uvOnly)return false;
   const count=seamMarks(activeObject(),liveMesh()).size;
-  uvNotice.textContent=notice||(count?`${count} marked UV seams`:'');uvNotice.hidden=!uvNotice.textContent;return true;
+  uvNotice.textContent=notice||(count?`${count} marked UV seams`:'');uvNotice.hidden=!uvNotice.textContent;if(notice)uvNotice.scrollIntoView?.({block:'nearest',inline:'nearest'});return true;
  },close,get busy(){return facegroupUVFlow.busy||autoUVFlow.busy;},get active(){return active&&uvOnly;}
 };
 const facegroupUVFlow=installFacegroupUVWorkflow({document,host:uvDetails,notice:uvNotice,say:setStatus,beforePreview:()=>{globalThis.__boxlabUVSurfaceSeams?.close?.();globalThis.__boxlabUVSurfaceIslands?.close?.();islandRefinementJob?.cancel();islandRefinementJob=null;autoUVFlow?.cancel();},

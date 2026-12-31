@@ -1,13 +1,13 @@
-import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,compositePBRScalars} from './pbr-paint-layers.js?v=0.36.18.1495';
+import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,compositePBRScalars} from './pbr-paint-layers.js?v=0.36.18.1496';
 import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1095';
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
 import * as THREE from 'three';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
-import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1495';
+import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1496';
 import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
 import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {paintDigest} from './paint-resource.js?v=898';
-import {importedPaintEligible} from './project-paint-resources.js?v=0.36.18.1495';
+import {importedPaintEligible} from './project-paint-resources.js?v=0.36.18.1496';
 import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1091';
 const encoder=new TextEncoder(),hidden=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 const PAINT_EDGE_PADDING=4;
@@ -17,7 +17,7 @@ const COMBINED_PAINT_ENV_INTENSITY=.35;
 export function paintTargetKey(object,mesh=object?.mesh,owner=globalThis.__boxlabExportAs){
  const s=object?.settings||{},p=object?.glbPassthrough;
  const imported=p?.source==='glb'||p?.source==='nomad';
- if(!object||object.vertexPaint||object.kind==='reference'||object.sourceId||object.arrayRecipe||object.booleanRecipe||object.curveProfile||s.subd||Object.values(s.mirror||{}).some(Boolean)||(!imported&&p?.source!=='boxlab')||p.version!==1||p.uvTopologySignature!==owner?.topologySignature(mesh)||imported&&!importedPaintEligible({...object,mesh})||!mesh?.faces?.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)throw Error('Paint requires an independent native UV object or an imported single-material UV mesh with no embedded images or one opaque 512/1024 square colour texture (PNG/JPEG, at most 2 MiB); authored PBR slots support square editable maps up to 512px; imported UVs must fit the 0–1 tile (20,000 corners maximum)');
+ if(!object||object.vertexPaint||object.kind==='reference'||object.sourceId||object.arrayRecipe||object.booleanRecipe||object.curveProfile||s.subd||Object.values(s.mirror||{}).some(Boolean)||(!imported&&p?.source!=='boxlab')||p.version!==1||p.uvTopologySignature!==owner?.topologySignature(mesh)||imported&&!importedPaintEligible({...object,mesh})||!mesh?.faces?.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)throw Error(p?.nomadMaterial?.name==='BoxLab PBR slots'?'PBR Paint requires an independent Base mesh, valid 0–1 UVs, and authored PNG maps up to 1024px. Bake modifiers first and keep the original material.':'Paint requires an independent native UV object or an imported single-material UV mesh with no embedded images or one opaque 512/1024 square colour texture (PNG/JPEG, at most 2 MiB); authored PBR slots support rectangular maps up to 1024px; imported UVs must fit the 0–1 tile (20,000 corners maximum)');
  const encoded=encodeBoxlabScene({objects:[{mesh,glbPassthrough:p,kind:'editable',settings:{}}]}).objects[0];
  return JSON.stringify({uv:encoded.glbResource});
 }
@@ -29,7 +29,7 @@ export function createPaintSurface(body,geometry,texture,{renderer=globalThis.__
  surface.userData.boxlabRenderOverlay=true;surface.raycast=()=>{};
  // Textures belong to this surface, never the shared committed resources.
  // Roughness G and metalness B are linear data; colour keeps the accepted sRGB map.
- function validateScalar(resource,rgba,label){if(resource){const {width,height,pixels}=resource;if(![width,height].every(v=>Number.isInteger(v)&&v>=16&&v<=512)||!(pixels instanceof Uint8Array)||pixels.length!==width*height*(rgba?4:1))throw Error('Invalid material '+label+' preview');}}
+ function validateScalar(resource,rgba,label){if(resource){const {width,height,pixels}=resource;if(![width,height].every(v=>Number.isInteger(v)&&v>=16&&v<=(pbr?1024:512))||!(pixels instanceof Uint8Array)||pixels.length!==width*height*(rgba?4:1))throw Error('Invalid material '+label+' preview');}}
  function padded(pixels,size,output){if(!padding||!renderer||size<16)return pixels;try{return padPaintPixels(pixels,size,geometry,padding,output);}catch{return pixels;}}
  function scalarTexture(texture,resource,rgba,channel){
   const {width,height,pixels}=resource;
@@ -87,12 +87,12 @@ export function createCommittedPaintSurface(body,object,mesh,owner=globalThis.__
  const sourcePayload=object.glbPassthrough;
  if(isPBRPaintObject(object)&&resource?.layers?.pbr){
   let key,geometry;try{key=paintTargetKey(object,mesh,owner);geometry=owner.buildUVPreviewGeometry(mesh,sourcePayload,{faceIndices:true});if(!geometry)return null;}catch{return null;}
-  const pbr={aux:{}};const display=createPaintSurface(body,geometry,paintTexture(resource.pixels,512),{pbr});display.surface.visible=false;
+  const pbr={aux:{}};const display=createPaintSurface(body,geometry,paintTexture(resource.pixels,resource.width),{pbr});display.surface.visible=false;
   display.ready=Promise.all([paintTargetDigest(key),decodePBRPaintBase(sourcePayload)]).then(([binding,decoded])=>{
    if(display.disposed)return;
    if(object.colourPaint!==resource||object.glbPassthrough!==sourcePayload||paintTargetKey(object,mesh,owner)!==key){display.dispose();return;}
    verifyPBRPaintBase(resource,decoded,binding);Object.assign(pbr,decoded);
-   const pixels=compositePBRScalars(pbr,resource.layers),wrap=c=>({width:512,height:512,pixels:pixels[c]});
+   const pixels=compositePBRScalars(pbr,resource.layers),wrap=c=>({width:pbr.size,height:pbr.size,pixels:pixels[c]});
    display.showMaterial(resource.pixels,wrap('roughness'),false,wrap('metalness'),false,pixels.opacity.some(v=>v!==255)?{resource:wrap('opacity'),rgba:false}:null);display.show();
   }).catch(()=>display.dispose());return display;
  }

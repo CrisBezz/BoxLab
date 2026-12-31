@@ -9,9 +9,9 @@ export const PBR_PAINT_CHANNELS=['roughness','metalness','opacity'];
 export function pbrPaintDraft(payload){
  const draft=existingMaterialDraft(payload);
  if(!draft)return null;
- // No hidden reduction of texture resolution. Smaller square source maps
- // expand on an exact integer lattice; larger/non-square editable maps stay protected.
- for(const slot of ['color',...PBR_PAINT_CHANNELS]){const m=draft.maps[slot];if(m&&(m.width!==m.height||m.width<16||PBR_PAINT_SIZE%m.width!==0))return null;}
+ // Authored PNGs already support arbitrary rectangular dimensions up to 1024.
+ // Choose a square atlas at least as large as either source axis (never downsample).
+ for(const slot of ['color',...PBR_PAINT_CHANNELS]){const m=draft.maps[slot];if(m&&![m.width,m.height].every(n=>Number.isInteger(n)&&n>=16&&n<=1024))return null;}
  return draft;
 }
 export function isPBRPaintObject(o){return !!pbrPaintDraft(o?.glbPassthrough)&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint&&(!o.colourPaint||o.colourPaint.layers?.pbr===true);}
@@ -20,15 +20,24 @@ export function materialLayerSettings(value){
  return Object.freeze({...value});
 }
 export const defaultMaterialLayer=()=>materialLayerSettings({colour:true,roughness:null,metalness:null,opacity:null});
-function expand(pixels,size,channels){if(size===512)return pixels.slice();const result=new Uint8Array(512*512*channels),step=512/size;for(let y=0;y<512;y++)for(let x=0;x<512;x++){const at=(Math.floor(y/step)*size+Math.floor(x/step))*channels;result.set(pixels.subarray(at,at+channels),(y*512+x)*channels);}return result;}
+// Nearest source texel at the destination texel centre. This preserves the
+// previous exact integer expansion and never discards a source texel.
+function expand(pixels,width,height,size,channels){
+ if(width===size&&height===size)return pixels.slice();
+ const result=new Uint8Array(size*size*channels);
+ const xs=Uint16Array.from({length:size},(_,x)=>Math.min(width-1,Math.floor((x+.5)*width/size)));
+ for(let y=0;y<size;y++){const sy=Math.min(height-1,Math.floor((y+.5)*height/size))*width;for(let x=0;x<size;x++){const at=(sy+xs[x])*channels,out=(y*size+x)*channels;for(let c=0;c<channels;c++)result[out+c]=pixels[at+c];}}
+ return result;
+}
+export function pbrPaintResolution(draft){return ['color',...PBR_PAINT_CHANNELS].some(slot=>Math.max(draft.maps[slot]?.width||0,draft.maps[slot]?.height||0)>512)?1024:512;}
 export async function decodePBRPaintBase(payload,{auxiliary=true}={}){
- const draft=pbrPaintDraft(payload);if(!draft)throw Error('Layered PBR paint needs square editable maps up to 512 px. Original material retained.');
- const {maps,values}=draft,colour=await decodeNomadColourPixels(maps.color.data);
+ const draft=pbrPaintDraft(payload);if(!draft)throw Error('Layered PBR paint needs authored 16–1024px maps. Original material retained.');
+ const {maps,values}=draft,size=pbrPaintResolution(draft),colour=await decodeNomadColourPixels(maps.color.data);
  if(colour.rgba.some((n,i)=>i%4===3&&n!==255))throw Error('PBR colour must be opaque; use the separate opacity map.');
- const result={draft,colour:expand(colour.rgba,colour.width,4),scalars:{},aux:{}};
+ const result={draft,size,colour:expand(colour.rgba,colour.width,colour.height,size,4),scalars:{},aux:{}};
  for(const channel of PBR_PAINT_CHANNELS){const map=maps[channel],factor=values[channel]??1;let pixels;
-  if(map){const decoded=await decodeNomadHeightPNG(map.data);if(decoded.bitDepth!==8)throw Error('Scalar maps must be 8-bit grayscale');pixels=expand(decoded.samples,decoded.width,1);for(let i=0;i<pixels.length;i++)pixels[i]=Math.round(pixels[i]*factor);}
-  else pixels=new Uint8Array(512*512).fill(Math.round(factor*255));
+  if(map){const decoded=await decodeNomadHeightPNG(map.data);if(decoded.bitDepth!==8)throw Error('Scalar maps must be 8-bit grayscale');pixels=expand(decoded.samples,decoded.width,decoded.height,size,1);for(let i=0;i<pixels.length;i++)pixels[i]=Math.round(pixels[i]*factor);}
+  else pixels=new Uint8Array(size*size).fill(Math.round(factor*255));
   result.scalars[channel]=pixels;
  }
  if(auxiliary)for(const slot of ['normal','emissive'])if(maps[slot]){const image=await decodeNomadColourPixels(maps[slot].data);result.aux[slot]={width:image.width,height:image.height,pixels:image.rgba,factor:values[slot]};}
@@ -40,27 +49,27 @@ export function compositePBRScalars(base,stack){
  const out={};for(const channel of PBR_PAINT_CHANNELS)out[channel]=base.scalars[channel].slice();
  for(const layer of stack?.layers||[]){if(!layer.material||!layer.visible||!layer.opacity)continue;
   const active=PBR_PAINT_CHANNELS.filter(channel=>layer.material[channel]!==null);if(!active.length)continue;
-  for(let i=0;i<512*512;i++){const alpha=layer.pixels[i*4+3];if(!alpha)continue;let a=alpha/255*layer.opacity;const mask=layer.mask;if(mask?.enabled)a*= (mask.inverted?255-mask.pixels[i]:mask.pixels[i])/255;
+  for(let i=0;i<base.size*base.size;i++){const alpha=layer.pixels[i*4+3];if(!alpha)continue;let a=alpha/255*layer.opacity;const mask=layer.mask;if(mask?.enabled)a*= (mask.inverted?255-mask.pixels[i]:mask.pixels[i])/255;
    for(const channel of active){const pixels=out[channel];pixels[i]=Math.round(pixels[i]*(1-a)+layer.material[channel]*a);}
   }
  }
  return out;
 }
 export function verifyPBRPaintBase(resource,base,binding){
- if(resource&&(resource.width!==512||resource.height!==512||resource.binding!==binding||!resource.layers||resource.layers.base.pixels.some((n,i)=>n!==base.colour[i])))throw Error('PBR paint Base no longer matches its original material; restore the matching project.');
+ if(resource&&(resource.width!==base.size||resource.height!==base.size||resource.binding!==binding||!resource.layers||resource.layers.base.pixels.some((n,i)=>n!==base.colour[i])))throw Error('PBR paint Base no longer matches its original material; restore the matching project.');
 }
-export function initialPBRColour(base,binding){return captureColourResource({width:512,height:512,pixels:base.colour,binding});}
+export function initialPBRColour(base,binding){return captureColourResource({width:base.size,height:base.size,pixels:base.colour,binding});}
 export async function bakePBRPaintPayload(payload,resource,base,{geometry=null,forceScalarMaps=false}={}){
- const {draft}=base,values={...draft.values},maps={...draft.maps},colour=resource.pixels.slice(),scalar=compositePBRScalars(base,resource.layers);
- if(geometry)padPaintPixels(colour,512,geometry,4,colour,resource.pixels);
- maps.color={name:'Baked base colour.png',width:512,height:512,data:await encodeNomadColourPNG(colour,512,512)};
+ const {draft,size}=base,values={...draft.values},maps={...draft.maps},colour=resource.pixels.slice(),scalar=compositePBRScalars(base,resource.layers);
+ if(geometry)padPaintPixels(colour,size,geometry,4,colour,resource.pixels);
+ maps.color={name:'Baked base colour.png',width:size,height:size,data:await encodeNomadColourPNG(colour,size,size)};
  for(const channel of PBR_PAINT_CHANNELS){
   // Keep unused constant factors as factors; if a source texture or varying
   // overlay exists, bake the effective linear value into a normalized PNG.
   const pixels=scalar[channel];if(!forceScalarMaps&&!maps[channel]&&pixels.every(n=>n===pixels[0])){values[channel]=pixels[0]/255;continue;}
   if(!forceScalarMaps&&channel==='opacity'&&pixels.every(n=>n===255)){delete maps.opacity;values.opacity=1;continue;}
-  const rgba=new Uint8Array(512*512*4);for(let i=0;i<pixels.length;i++){rgba[i*4+1]=pixels[i];rgba[i*4+3]=255;}if(geometry)padPaintPixels(rgba,512,geometry,4,rgba);
-  maps[channel]={name:'Baked '+channel+'.png',width:512,height:512,data:await encodeNomadScalarPNG(rgba,512,512,1)};values[channel]=1;
+  const rgba=new Uint8Array(size*size*4);for(let i=0;i<pixels.length;i++){rgba[i*4+1]=pixels[i];rgba[i*4+3]=255;}if(geometry)padPaintPixels(rgba,size,geometry,4,rgba);
+  maps[channel]={name:'Baked '+channel+'.png',width:size,height:size,data:await encodeNomadScalarPNG(rgba,size,size,1)};values[channel]=1;
  }
  const result=buildMaterialSlotsPayload(payload,{maps,values});if(!result.payload)throw Error('PBR layer bake: '+result.reason);
  return result.payload;

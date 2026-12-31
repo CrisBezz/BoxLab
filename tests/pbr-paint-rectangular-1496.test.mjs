@@ -1,0 +1,26 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {viewportPaintRuntime} from './helpers/viewport-paint-runtime.mjs';
+import {defaultMaterialDraft,prepareMaterialSlot,buildMaterialSlotsPayload} from '../src/uv-material-slots.js';
+import {encodeNomadColourPNG,encodeNomadScalarPNG,decodeNomadColourPixels,decodeNomadHeightPNG} from '../src/nomad-scalar-png.js';
+import {decodePBRPaintBase,bakePBRPaintPayload,compositePBRScalars,pbrPaintResolution} from '../src/pbr-paint-layers.js';
+import {encodeBoxlabScene,decodeBoxlabScene} from '../src/boxlab-project-codec.js';import {EditableMesh} from '../src/mesh.js';
+const rgba=(w,h)=>{const a=new Uint8Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;a.set([x%256,y%256,(x+y)%256,255],i);}return a;};
+test('1496 rectangular 800×799 PBR and unequal smaller scalar map open at 1024 without dropping source texels; paint, persistence and bake',async()=>{
+ const r=viewportPaintRuntime(),o=r.target(),draft=await defaultMaterialDraft(),raw=rgba(800,799),colour=await encodeNomadColourPNG(raw,800,799);
+ draft.maps.color=await prepareMaterialSlot('color',colour);draft.maps.normal=await prepareMaterialSlot('normal',colour);
+ draft.maps.roughness=await prepareMaterialSlot('roughness',await encodeNomadScalarPNG(rgba(130,117),130,117,1));draft.values.roughness=.8;
+ o.glbPassthrough=buildMaterialSlotsPayload(o.glbPassthrough,draft).payload;assert(o.glbPassthrough);
+ const source=o.glbPassthrough,base=await decodePBRPaintBase(source);assert.equal(base.size,1024);assert.equal(base.aux.normal.width,800);assert.equal(base.aux.normal.height,799);
+ const selected=new Set();for(let i=0;i<1024;i++)selected.add(Math.floor((i+.5)*800/1024));assert.equal(selected.size,800);
+ await r.painter.open();assert.equal(r.painter.state.resolution,1024);assert.equal(o.colourPaint,undefined);r.painter.addLayer();
+ assert(r.painter.editLayer({material:{colour:true,roughness:15,metalness:220,opacity:80}}));
+ const point={x:450,y:300,width:900,height:600,pressure:1},brush={colour:'#ed5348',radius:22,hardness:1,opacity:1,pressure:false};assert(r.painter.begin(point,brush));assert(r.painter.finish());r.painter.tick();
+ const saved=o.colourPaint,scalars=compositePBRScalars(base,saved.layers),surface=r.body.children.find(c=>c.userData.boxlabColourPaintDispose);assert.equal(surface.material.roughnessMap.image.width,1024);assert.equal(surface.material.alphaMap.image.width,1024);assert.notDeepEqual(saved.pixels,base.colour);assert.notDeepEqual(scalars.roughness,base.scalars.roughness);
+ const reopened=decodeBoxlabScene(JSON.parse(JSON.stringify(encodeBoxlabScene(r.c.__boxlabObjectHistory.capture()))),(...a)=>new EditableMesh(...a)).objects.find(v=>v.id===o.id);
+ assert.deepEqual(reopened.colourPaint,saved);assert.deepEqual(reopened.glbPassthrough.images[0].data,colour);
+ const baked=await bakePBRPaintPayload(source,saved,base);const maps=baked.nomadMaterial.textures;
+ assert.deepEqual((await decodeNomadColourPixels(baked.images[maps.color.index].data)).rgba,saved.pixels);
+ assert.deepEqual((await decodeNomadHeightPNG(baked.images[maps.roughness.index].data)).samples,scalars.roughness);
+ assert.deepEqual(baked.images[maps.normal.index].data,colour);assert.equal(o.glbPassthrough,source);r.painter.close();
+});
+test('1496 resolution follows larger source axis without reducing existing 512 layouts',()=>{assert.equal(pbrPaintResolution({maps:{color:{width:511,height:509}}}),512);assert.equal(pbrPaintResolution({maps:{color:{width:512,height:512},opacity:{width:200,height:600}}}),1024);});

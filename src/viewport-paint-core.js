@@ -1,4 +1,4 @@
-import {isPBRPaintObject,decodePBRPaintBase,initialPBRColour,verifyPBRPaintBase,defaultMaterialLayer,materialLayerSettings,compositePBRScalars,bakePBRPaintPayload,packPBRMapSet} from './pbr-paint-layers.js?v=0.36.18.1495';
+import {isPBRPaintObject,decodePBRPaintBase,initialPBRColour,verifyPBRPaintBase,defaultMaterialLayer,materialLayerSettings,compositePBRScalars,bakePBRPaintPayload,packPBRMapSet} from './pbr-paint-layers.js?v=0.36.18.1496';
 import {importedPaintColourSource,decodeImportedPaintColour} from './imported-paint-colour.js?v=0.36.18.1095';
 import {captureOpacityResource,copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
 import {createProjectOpacityPool} from './project-opacity-resources.js?v=0.36.18.1075';
@@ -10,13 +10,13 @@ import * as THREE from 'three';
 import {createPaintLayer} from '../evaluations/uv-paint/paint-core.js?v=0.36.18.1074';
 import {createStroke} from '../evaluations/uv-paint/stroke.js?v=896';
 import {captureColourResource} from './paint-resource.js?v=898';
-import {createPaintLayerStack,appendPaintLayer,replacePaintLayer,flattenPaintLayerStack,appendImagePaintLayer,replaceImagePaintLayer,rasterizeImagePaintLayer,enlargePaintLayerStack,mergePaintLayersToBase} from './paint-layer-stack.js?v=0.36.18.1495';
+import {createPaintLayerStack,appendPaintLayer,replacePaintLayer,flattenPaintLayerStack,appendImagePaintLayer,replaceImagePaintLayer,rasterizeImagePaintLayer,enlargePaintLayerStack,mergePaintLayersToBase} from './paint-layer-stack.js?v=0.36.18.1496';
 import {projectPaintImage} from './paint-image-project.js?v=0.36.18.951';
 import {surfaceImageFrameFromHit} from './paint-image-surface.js?v=0.36.18.933';
 import {capturePaintImagePlacement,paintImagePlacementFromCamera} from './paint-image-placement.js?v=0.36.18.907';
-import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1495';
-import {createProjectPaintPool} from './project-paint-resources.js?v=0.36.18.1495';
-import {paintTargetKey,paintTargetDigest,paintTexture,createPaintSurface} from './paint-target.js?v=0.36.18.1495';
+import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1496';
+import {createProjectPaintPool} from './project-paint-resources.js?v=0.36.18.1496';
+import {paintTargetKey,paintTargetDigest,paintTexture,createPaintSurface} from './paint-target.js?v=0.36.18.1496';
 import {captureRoughnessResource,copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {createProjectRoughnessPool} from './project-roughness-resources.js?v=0.36.18.1075';
 import {captureMetalnessResource,copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
@@ -42,7 +42,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   const importedColour=!pbr&&!resource?importedPaintColourSource(o.glbPassthrough):null,importedPixels=pbr?.colour||(importedColour?await decodeImportedColour(importedColour):null);
   if(pbr)verifyPBRPaintBase(resource,pbr,binding);
   if(token!==generation||!allowed()||target()!==o||liveRefinement(o)||o.colourPaint!==resource||o.roughnessPaint!==roughness||o.metalnessPaint!==metalness||o.opacityPaint!==opacity||paintTargetKey(o,o.mesh,owner)!==key)throw Error('Object changed while decoding imported colour');
-  const size=resource?.width||(pbr?512:importedColour?.size||newColourSize),b=body();if(!b?.geometry)throw Error('Selected viewport body unavailable');
+  const size=resource?.width||(pbr?pbr.size:importedColour?.size||newColourSize),b=body();if(!b?.geometry)throw Error('Selected viewport body unavailable');
   if(resource&&(resource.binding!==binding||![512,1024].includes(size)||resource.height!==size))throw Error('Stored paint no longer matches this geometry/UVs; Undo the change, or use Object → UV → Clear paint to start again');
   for(const [channel,cfg] of Object.entries(scalarOwners)){const resource=o[cfg.field];if(resource){const r=cfg.copy(resource);if(r.binding!==binding)throw Error('Stored '+channel+' no longer matches this geometry/UVs; Undo the change, or use Object → UV → Clear paint to start again');}}
   const geometry=owner.buildUVPreviewGeometry(o.mesh,o.glbPassthrough,{faceIndices:true});if(!geometry)throw Error('UV geometry unavailable');
@@ -188,7 +188,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
  function updatePreview(){if(!session)return;if(session.pbr)session.materialPreview=compositePBRScalars(session.pbr,session.aoPreview?.resource.layers||session.imagePreview?.resource.layers||workingStack());session.preview.set(scalar()?scalarPreview():session.aoPreview?.resource.pixels||session.imagePreview?.resource.pixels||(session.stack?flattenPaintLayerStack(workingStack()).pixels:session.layer.pixels));session.dirty=true;}
  function updateMaterialPreview(){const s=session;if(!s)return;
   if(s.previewMode!=='material'){s.display.showChannel();return;}
-  if(s.pbr){const p=s.materialPreview??=compositePBRScalars(s.pbr,workingStack()),wrap=channel=>({width:512,height:512,pixels:p[channel]});s.display.showMaterial(s.preview,wrap('roughness'),false,wrap('metalness'),false,p.opacity.some(v=>v!==255)?{resource:wrap('opacity'),rgba:false}:null);return;}
+  if(s.pbr){const p=s.materialPreview??=compositePBRScalars(s.pbr,workingStack()),wrap=channel=>({width:s.size,height:s.size,pixels:p[channel]});s.display.showMaterial(s.preview,wrap('roughness'),false,wrap('metalness'),false,p.opacity.some(v=>v!==255)?{resource:wrap('opacity'),rgba:false}:null);return;}
   const colour=scalar()?(s.resource?.pixels||null):s.preview,roughScratch=stroke?.scalarLayers?.roughness,metalScratch=stroke?.scalarLayers?.metalness,opacityScratch=stroke?.scalarLayers?.opacity;
   const roughness=scalarMaterialPreview('roughness',roughScratch||(s.paintTarget==='roughness'?s.layer:null)),metalness=scalarMaterialPreview('metalness',metalScratch||(s.paintTarget==='metalness'?s.layer:null));
   s.display.showMaterial(colour,roughness.resource,roughness.rgba,metalness.resource,metalness.rgba,scalarMaterialPreview('opacity',opacityScratch||(s.paintTarget==='opacity'?s.layer:null)));
@@ -296,7 +296,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   const s=session;if(!s.stack?.layers.find(l=>l.id===s.selected)?.image)throw Error('Select an image layer to convert');
   if(commit(captureLayeredColourResource(rasterizeImagePaintLayer(s.stack,s.selected)))){session.paintTarget='colour';loadLayer();updatePreview();return true;}return false;
  }
- function increaseResolution(){if(session?.pbr)throw Error('Material layers currently work on a 512px atlas.');colourOnly();if(session?.imagePreview)throw Error('Apply or cancel image placement before increasing resolution');if(!ready())return false;
+ function increaseResolution(){if(session?.pbr)throw Error('Material layers choose 512 or 1024px from the original maps.');colourOnly();if(session?.imagePreview)throw Error('Apply or cancel image placement before increasing resolution');if(!ready())return false;
   const s=session;if(s.size!==512)throw Error('Colour texture is already 1024 × 1024');
   const stack=s.stack||createPaintLayerStack(s.resource||captureColourResource({width:s.size,height:s.size,pixels:s.preview,binding:s.binding}));
   const enlarged=enlargePaintLayerStack(stack),resource=captureLayeredColourResource(enlarged);
@@ -378,7 +378,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
  // layer stack. Return small read-only grayscale previews for the Layers page.
  function materialMapThumbnail(channel){
   if(!Object.hasOwn(scalarOwners,channel))throw Error('Unknown material map preview');
-  const s=session,resource=s?.pbr?{width:512,height:512,pixels:(s.materialPreview??=compositePBRScalars(s.pbr,workingStack()))[channel]}:s?.[channel];if(!resource)return null;
+  const s=session,resource=s?.pbr?{width:s.size,height:s.size,pixels:(s.materialPreview??=compositePBRScalars(s.pbr,workingStack()))[channel]}:s?.[channel];if(!resource)return null;
   const source=resource.pixels,{width,height}=resource;
   s.scalarThumbnails??=new WeakMap();let pixels=s.scalarThumbnails.get(source);
   if(!pixels){

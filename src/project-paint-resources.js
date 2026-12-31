@@ -1,15 +1,15 @@
 import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1095';
 // Separate project colour pool. Opaque scenev2 stays byte-compatible; raster scenev3; image scenev4.
 // Native UV envelopev3 is still UV-only. History/duplicates share immutable resources.
-import {encodePaintResourceEntry,decodePaintResourceEntry,paintResourceEntryBytes} from './paint-layer-resource.js?v=0.36.18.1495';
-import {createPaintBytePool,expandPaintBytePool} from './project-paint-byte-pool.js?v=0.36.18.1495';
+import {encodePaintResourceEntry,decodePaintResourceEntry,paintResourceEntryBytes} from './paint-layer-resource.js?v=0.36.18.1496';
+import {createPaintBytePool,expandPaintBytePool} from './project-paint-byte-pool.js?v=0.36.18.1496';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.1087';
-import {isPBRPaintObject} from './pbr-paint-layers.js?v=0.36.18.1495';
+import {isPBRPaintObject} from './pbr-paint-layers.js?v=0.36.18.1496';
 const LIMIT=8*1024*1024;
 export function importedPaintEligible(o){
  const p=o?.glbPassthrough,m=o?.mesh,faces=m?.faces,uv=p?.uvCorners;
  if(!p||p.version!==1||!['glb','nomad'].includes(p.source)||!Array.isArray(faces)||!faces.length||p.uvTopologySignature!==meshTopologySignature(m)||!Array.isArray(uv)||uv.length!==faces.length||uv.some((corners,i)=>!Array.isArray(corners)||corners.length!==faces[i]?.length||corners.some(v=>!Array.isArray(v)||v.length!==2||!v.every(Number.isFinite)||v[0]<0||v[0]>1||v[1]<0||v[1]>1)))return false;
- if(isPBRPaintObject(o)&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint)return !o.colourPaint||o.colourPaint.version>=2&&o.colourPaint.width===512&&o.colourPaint.height===512;
+ if(isPBRPaintObject(o)&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint)return !o.colourPaint||o.colourPaint.version>=2&&[512,1024].includes(o.colourPaint.width)&&o.colourPaint.height===o.colourPaint.width;
  if(importedPaintColourSource(p))return true;
  if(p.source==='nomad')return Array.isArray(p.images)&&p.images.length===0&&!Object.keys(p.nomadMaterial?.textures||{}).length&&(p.nomadMaterial?.material_type??'opaque')==='opaque'&&(p.nomadMaterial?.opacity??1)===1&&(p.nomadMaterial?.factorOpacity??1)===1&&p.nomadMaterial?.two_sided!==1&&p.nomadMaterial?.flip_culling!==true&&p.nomadMaterial?.always_unlit!==true;
  const assignments=Array.isArray(p.materialIndices)?new Set(p.materialIndices):new Set(),materialIds=[...assignments];

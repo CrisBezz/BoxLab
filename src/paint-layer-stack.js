@@ -4,7 +4,7 @@ import {paintBudget} from './paint-budget.js?v=0.36.18.936';
 import {captureColourResource} from './paint-resource.js?v=898';
 import {blendPaintRGB,isPaintBlendMode} from './paint-blend-modes.js?v=0.36.18.903';
 import {capturePaintImageLayer,paintImageLayerBytes} from './paint-image-layer.js?v=0.36.18.908';
-import {materialLayerSettings} from './pbr-paint-layers.js?v=0.36.18.1495';
+import {materialLayerSettings} from './pbr-paint-layers.js?v=0.36.18.1496';
 const MAX_LAYERS=4,MAX_SIZE=1024;
 const baseFields=['version','channel','width','height','colorSpace','rowOrder','binding','pixels'];
 function exact(value,fields){if(!value||typeof value!=='object'||Object.keys(value).some(k=>!fields.includes(k))||fields.some(k=>!Object.hasOwn(value,k)))throw Error('Unsupported paint layer fields');}
@@ -26,7 +26,7 @@ function copyLayer(value,length,version){
 }
 // No flattened cache is trusted or stored; every capture owns all input bytes.
 export function capturePaintLayerStack(value){
- exact(value,['version','base','layers',...(Object.hasOwn(value,'pbr')?['pbr']:[])]);if(Object.hasOwn(value,'pbr')&&(value.pbr!==true||value.version<2||value.base?.width!==512||value.base?.height!==512))throw Error('Invalid PBR paint stack');if(![1,2,3].includes(value.version)||!Array.isArray(value.layers)||value.layers.length>=MAX_LAYERS)throw Error('Paint stack supports one base and up to three overlays');
+ exact(value,['version','base','layers',...(Object.hasOwn(value,'pbr')?['pbr']:[])]);if(Object.hasOwn(value,'pbr')&&(value.pbr!==true||value.version<2||![512,1024].includes(value.base?.width)||value.base?.height!==value.base?.width))throw Error('Invalid PBR paint stack');if(![1,2,3].includes(value.version)||!Array.isArray(value.layers)||value.layers.length>=MAX_LAYERS)throw Error('Paint stack supports one base and up to three overlays');
  const budget=paintBudget(value.version===3,value.base?.width===1024&&value.base?.height===1024);if(paintLayerStackBytes(value)>budget.unique)throw Error('Colour paint pool exceeds '+budget.uniqueMiB+' MiB');
  const base=copyBase(value.base),ids=new Set(),layers=Array.from(value.layers,v=>{const l=copyLayer(v,base.pixels.length,value.version);if(l.material&&!value.pbr)throw Error('Material settings require a PBR paint stack');if(ids.has(l.id))throw Error('Duplicate paint layer ID');ids.add(l.id);return l;});
  return Object.freeze({version:value.version,base,layers:Object.freeze(layers),...(value.pbr?{pbr:true}:{})});
