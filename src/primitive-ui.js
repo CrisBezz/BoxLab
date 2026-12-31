@@ -223,6 +223,7 @@ function buildMenu({scrollTop=0}={}){
  }
  if(globalThis.__boxlabCurveProfile?.eligible?.())button(p,active?.curveProfile?.output==='balloon'?'Edit Balloon':'Edit Curve',()=>{closeMenu();globalThis.__boxlabCurveProfile.open(true);}).dataset.specialObject='edit-curve';
  button(p,'Revolve Profile',()=>{window.dispatchEvent(new CustomEvent('boxlab-add-revolve-profile'));closeMenu();}).dataset.specialObject='revolve-profile';
+ button(p,'Live Nomad primitive',()=>{closeMenu();globalThis.__boxlabNativeNomad?.open('primitive');}).dataset.specialObject='live-nomad';
  button(p,'Sweep',()=>{window.dispatchEvent(new CustomEvent('boxlab-add-sweep-path'));closeMenu();}).dataset.specialObject='sweep-path';
  Object.assign(p.style,{position:'fixed',boxSizing:'border-box',width:'min(370px, calc(100vw - 16px))',maxHeight:'calc(100% - 16px)',overflowY:'auto',overscrollBehaviorY:'contain'});document.body.append(p);
  function placeGallery(){

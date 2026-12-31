@@ -21,8 +21,9 @@ Standalone iPad compilation and Rust migration parked. Keep the separate prototy
 - R8 Presentation: .1483 portable lighting and .1488 sized PNG; final matching-model full Helios render setup, user practice materials, actual project performance and release polish. No feature-set expansion just for release count.
 
 ## Current milestone
+- .1498 user-directed MeshUtilz tools delivered; [native Tube Network, Surface/Solid Web, distribution and primitive export](docs/MESHUTILZ_TOOLS_1498.md). Continue device acceptance; optional bent native tubes, exact cap variants, arbitrary nonplanar webs and native recipe import only after concrete evidence.
 - .1489/.1491 explicit iPad PASS; .1490/.1491 exact hosted PASS. .1492 legacy migration confirmed on iPad only, not blanket modelling PASS; independent hosted selection-cancel assertion failed, local actual rerun PASS. Final artist workflow requested 30 Dec 22:42. After acceptance, focus on measured regressions and finish/freeze, not automatic quad remeshing, true displacement, scripting or standalone compilation.
--  .1470 explicit user PASS 30 Dec 17:00 AEST; .1473 user PASS 30 Dec; .1474 direct Object Browser Join; .1475 all-native unpainted UV Join. Paint/import material assembly remains separate.
+- Prior .1470/.1473 PASS, Join and UV scope: [exact checkpoint](docs/archive/2026-12-31-build-1497/ROADMAP.md). Paint/import assembly remains separate.
 UV1–UV7 progressed to accepted bounded UV7 .1300. Keep unsupported mapped/painted inputs guarded. Preserve accepted inward extrusion (.1279), .1305 Group1 directional corner and .1310 clean A/B inward shoulder, all user PASS. Examine remaining nonplanar/imported cases with concrete evidence before claiming universal coverage.
 
 - Retopo .1330 groups surface-aware Smooth and the rectangular U/L infill fix. User PASS. .1331 targeted the wrong mesh (FAIL); .1332 reference-only outline and bends passed on iPad. .1333 extends both brushes to bowed rims on the linked reference; check the touch feel before expanding brush controls. Use examples from the user before expanding brush scope or automatically recognizing arbitrary hole layouts.

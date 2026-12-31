@@ -422,7 +422,8 @@ root.innerHTML=`
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:292.500deg;--r:230px" data-tool-target="#dissolveLoopBtn">Dissolve Loop</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:315.000deg;--r:230px" data-tool-target="#rotateEdgeBtn">Flip Edge</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:337.500deg;--r:230px" data-tool-target="#collapseEdgeBtn">Collapse</button>
-  <button type="button" class="tg-tool-center" aria-label="Close Edge contextual tools" title="Close tools">×</button>
+    <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:247.5deg;--r:230px" data-tool-target="#tubeNetworkBtn">Tube Network</button>
+<button type="button" class="tg-tool-center" aria-label="Close Edge contextual tools" title="Close tools">×</button>
 </div>
 <div class="tg-tool-ring" data-ring-mode="vertex" aria-label="Vertex contextual tools">
   <button type="button" class="tg-tool-sector" style="--a:0deg" data-tool-target="#vertexExtrudeBtn">Extrude</button>
@@ -459,7 +460,11 @@ root.innerHTML=`
 
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#revolveProfileLaunchBtn">Revolve Profile</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:225deg;--r:230px" data-tool-target="#quadCleanBtn">Clean for SubD</button>
-  <button type="button" class="tg-tool-center" aria-label="Close Object contextual tools" title="Return to gizmo">×</button>
+    <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:45deg;--r:230px" data-tool-target="#tubeNetworkBtn">Tube Network</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:90deg;--r:230px" data-tool-target="#surfaceWebBtn">Surface Web</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:135deg;--r:230px" data-tool-target="#solidWebBtn">Solid Web</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:315deg;--r:230px" data-tool-target="#surfaceDistributionLaunchBtn">Surface Distribution</button>
+<button type="button" class="tg-tool-center" aria-label="Close Object contextual tools" title="Return to gizmo">×</button>
 </div>
 <div class="tg-edge-extrude-badge" hidden><strong>Extrude</strong><span>Plane ⟂ edge</span><small>Choose constraint • drag edge</small></div>
 <button type="button" class="tg-radial-move" aria-label="Move radial menu" title="Drag to move radial menu"><svg class="radial-move-ring" viewBox="0 0 112 112" aria-hidden="true"><path class="radial-drag-annulus" fill-rule="evenodd" d="M100 56a44 44 0 1 0-88 0a44 44 0 1 0 88 0M86 56a30 30 0 1 1-60 0a30 30 0 1 1 60 0"/><path class="radial-move-arrows" d="M56 13V3m-4 4 4-4 4 4M56 99v10m-4-4 4 4 4-4M13 56H3m4-4-4 4 4 4M99 56h10m-4-4 4 4-4 4"/></svg></button>

@@ -251,6 +251,12 @@ jobs:
         run: CLONE_MIRROR=1 RETOPO_SMALL=1 node scripts/retopo-clone-headless.mjs
       - name: Dense whole-mesh refinement parity through actual modifier UI
         run: node scripts/dense-refine-pass-headless.mjs
+      - name: MeshUtilz native procedural Tube Network and primitives
+        run: node scripts/native-nomad-tools-headless.mjs
+      - name: Surface and Solid Web actual touch workflow
+        run: node scripts/surface-web-headless.mjs
+      - name: Surface Distribution linked instances and gallery
+        run: node scripts/surface-distribution-headless.mjs
       - run: npm test
       - name: Test five authored PBR slots, real preview and native exports
         run: node scripts/uv-material-slots-headless.mjs

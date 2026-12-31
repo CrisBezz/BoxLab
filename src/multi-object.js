@@ -1,5 +1,5 @@
 import {vertexPaintTopologyMatches} from './vertex-paint-core.js?v=0.36.18.1494';
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1497';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1498';
 import {setProjectUnit} from './project-units.js?v=0.36.18.1478';
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1497';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1494';
@@ -658,6 +658,7 @@ function addObject(mesh, name = 'Cube', options = {}, staged = null) {
   if(options.metalnessPaint)object.metalnessPaint=options.metalnessPaint;
   if(options.opacityPaint)object.opacityPaint=options.opacityPaint;
   if(options.curveProfile)object.curveProfile=cloneLooseValue(options.curveProfile);
+  if(options.nativeNomadRecipe)object.nativeNomadRecipe=cloneLooseValue(options.nativeNomadRecipe);
   if(options.arrayRecipe)object.arrayRecipe=JSON.parse(JSON.stringify(options.arrayRecipe));
   if(options.sourceId)object.sourceId=options.sourceId;
   if(Array.isArray(options.instanceMatrix)&&options.instanceMatrix.length===16)object.instanceMatrix=[...options.instanceMatrix];
@@ -763,7 +764,7 @@ function duplicateActive() {
   const source = activeObject();
   if (!source) return;
   saveActive();
-  const copy = addObject(source.mesh, nextDuplicateName(source.name), { settings:source.settings, curveProfile:source.curveProfile, arrayRecipe:source.arrayRecipe, glbPassthrough:source.glbPassthrough, colourPaint:source.colourPaint, roughnessPaint:source.roughnessPaint, metalnessPaint:source.metalnessPaint, opacityPaint:source.opacityPaint, vertexPaint:source.vertexPaint, enterObjectMode:true });
+  const copy = addObject(source.mesh, nextDuplicateName(source.name), { settings:source.settings, curveProfile:source.curveProfile, arrayRecipe:source.arrayRecipe, nativeNomadRecipe:source.nativeNomadRecipe, glbPassthrough:source.glbPassthrough, colourPaint:source.colourPaint, roughnessPaint:source.roughnessPaint, metalnessPaint:source.metalnessPaint, opacityPaint:source.opacityPaint, vertexPaint:source.vertexPaint, enterObjectMode:true });
   if (!copy) return;
   requestAnimationFrame(() => {
     if (currentMode() !== 'object') return;

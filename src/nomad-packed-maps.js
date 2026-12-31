@@ -1,9 +1,10 @@
+import {loadNativePreset} from './native-nomad-primitive.js?v=0.36.18.1498';
 import {resolveExportMesh} from './scene-obj-export-core.js?v=0.36.18.1494';
-import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage} from './paint-export.js?v=0.36.18.1497';
+import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage} from './paint-export.js?v=0.36.18.1498';
 import {encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 // Export-local glTF G/B unpacking. Source resources remain read-only; the original
 // native writer owns materials, UV validation, binary layout and final byte budgets.
-import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs,hasGLBTransparency} from './nomad-export-core.js?v=0.36.18.1497';
+import {nativeMaterialMaps,buildNomadProject,createNomadImageIdentity,nomadAssemblyPlacement,canExportNomadSolidWithoutUVs,hasGLBTransparency} from './nomad-export-core.js?v=0.36.18.1498';
 const LIMIT=2048,TOTAL_LIMIT=24*1024*1024;
 function dimensions(choice){
  const a=choice.data,v=new DataView(a.buffer,a.byteOffset,a.byteLength);let width=0,height=0;
@@ -105,6 +106,8 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
  const snapshot=capturePaintExportObjects(included),omitUVs=new Set(snapshot.filter((_object,i)=>keepSolid.has(included[i])));
  const exportOwner=globalThis.__boxlabExportAs;
  const [templateBytes]=await Promise.all([template,preparePaintExportObjects(snapshot,{subd,nomadOpacity:true,owner:{topologySignature:options.topologySignature||exportOwner?.topologySignature,buildUVPreviewGeometry:options.buildUVPreviewGeometry||exportOwner?.buildUVPreviewGeometry,padPaintEdges:options.padPaintEdges===true||!!exportOwner}})]);
+ const nativePresets=new Map(options.nativePresets||[]);
+ for(const o of snapshot)if(o.nativeNomadRecipe&&!nativePresets.has(o.nativeNomadRecipe.preset))nativePresets.set(o.nativeNomadRecipe.preset,await loadNativePreset(o.nativeNomadRecipe.preset));
  const packedMaps=new Map(),sources=new Set(),imageIdentity=createNomadImageIdentity(),packedIdentity=createNomadImageIdentity(),converted=new Map();let bytes=0,sourceBytes=0;
  const addImage=choice=>{const image=imageIdentity(choice);if(!sources.has(image)){sources.add(image);bytes+=image.data.length;}};
  const checkBudget=()=>{if(bytes>TOTAL_LIMIT)throw Error(`NOMAD embedded images exceed 24 MB (sources ${(sourceBytes/1048576).toFixed(2)} MiB + converted ${((bytes-sourceBytes)/1048576).toFixed(2)} MiB; ${snapshot.length} objects)`);};
@@ -129,5 +132,5 @@ export async function buildNomadProjectWithMaps(objects,template,{subd=false,all
   }
   packedMaps.set(choice.data,maps);
  }
- return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,omitUVs,placement}),warnings,materialWarnings,omittedOcclusionObjects};
+ return {...buildNomadProject(snapshot,templateBytes,{...options,subd,packedMaps,omitUVs,placement,nativePresets}),warnings,materialWarnings,omittedOcclusionObjects};
 }

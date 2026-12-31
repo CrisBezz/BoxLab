@@ -1,3 +1,4 @@
+import {validateNativeNomadRecipe} from './native-nomad-primitive.js?v=0.36.18.1498';
 import {validateVertexPaint} from './vertex-paint-core.js?v=0.36.18.1494';
 import {validateArchitectureRecipe} from './architectural-recipe.js?v=0.36.18.1482';
 import {validateProjectUnit,validateProjectGrid} from './project-units.js?v=0.36.18.1478';
@@ -79,7 +80,7 @@ export function encodeBoxlabScene(snapshot,{poolImages=true}={}){
   if(faces.some(f=>f.length<3||f.some(i=>!Number.isInteger(i)||i<0||i>=vertices.length)))throw Error('Invalid mesh topology');
   const creases=[...(m.creases||new Map())];
   if(creases.some(([k,v])=>typeof k!=='string'||!Number.isFinite(v)))throw Error('Invalid crease data');
-  return {...(o.vertexPaint?{vertexPaint:plain(o.vertexPaint)}:{}),...(o.opacityPaint?{opacityPaintResource:opacity.add(o.opacityPaint)}:{}),...(o.metalnessPaint?{metalnessPaintResource:metalness.add(o.metalnessPaint)}:{}),...(o.roughnessPaint?{roughnessPaintResource:roughness.add(o.roughnessPaint)}:{}),...(o.colourPaint?{colourPaintResource:paint.add(o.colourPaint)}:{}),...(o.glbPassthrough?{glbResource:encodeProjectGLB(o.glbPassthrough,pool)}:{}),id:o.id,name:o.name,...(o.kind!=='reference'&&Number.isSafeInteger(o.retopoReferenceId)&&o.retopoReferenceId!==o.id&&objectById.get(o.retopoReferenceId)?.mesh?.faces?.length?{retopoReferenceId:o.retopoReferenceId}:{}),visible:o.visible!==false,locked:!!o.locked,kind:o.kind||'editable',settings:plain(o.settings),origin:plain(o.origin),groupId:o.groupId??null,sourceId:o.sourceId??null,instanceMatrix:plain(o.instanceMatrix),booleanRecipe:plain(o.booleanRecipe),curveProfile:plain(o.curveProfile),...(o.architectureRecipe?{architectureRecipe:validateArchitectureRecipe(o.architectureRecipe)}:{}),...(o.arrayRecipe?{arrayRecipe:plain(o.arrayRecipe)}:{}),mesh:{vertices,faces,creases,faceGroups:[...(m.faceGroups||[])],looseEdges:[...(m.looseEdges||[])],looseVertices:[...(m.looseVertices||[])]}};
+  return {...(o.vertexPaint?{vertexPaint:plain(o.vertexPaint)}:{}),...(o.opacityPaint?{opacityPaintResource:opacity.add(o.opacityPaint)}:{}),...(o.metalnessPaint?{metalnessPaintResource:metalness.add(o.metalnessPaint)}:{}),...(o.roughnessPaint?{roughnessPaintResource:roughness.add(o.roughnessPaint)}:{}),...(o.colourPaint?{colourPaintResource:paint.add(o.colourPaint)}:{}),...(o.glbPassthrough?{glbResource:encodeProjectGLB(o.glbPassthrough,pool)}:{}),id:o.id,name:o.name,...(o.kind!=='reference'&&Number.isSafeInteger(o.retopoReferenceId)&&o.retopoReferenceId!==o.id&&objectById.get(o.retopoReferenceId)?.mesh?.faces?.length?{retopoReferenceId:o.retopoReferenceId}:{}),visible:o.visible!==false,locked:!!o.locked,kind:o.kind||'editable',settings:plain(o.settings),origin:plain(o.origin),groupId:o.groupId??null,sourceId:o.sourceId??null,instanceMatrix:plain(o.instanceMatrix),booleanRecipe:plain(o.booleanRecipe),curveProfile:plain(o.curveProfile),...(o.nativeNomadRecipe?{nativeNomadRecipe:validateNativeNomadRecipe(o.nativeNomadRecipe)}:{}),...(o.architectureRecipe?{architectureRecipe:validateArchitectureRecipe(o.architectureRecipe)}:{}),...(o.arrayRecipe?{arrayRecipe:plain(o.arrayRecipe)}:{}),mesh:{vertices,faces,creases,faceGroups:[...(m.faceGroups||[])],looseEdges:[...(m.looseEdges||[])],looseVertices:[...(m.looseVertices||[])]}};
  });
  const colourVersion=paint.pooled?5:paint.images?4:paint.layered?3:paint.resources.length?2:1;
  const quickSelections=checkedQuickSelections(snapshot.quickSelections,snapshot.objects);
@@ -105,6 +106,7 @@ export function decodeBoxlabScene(data,makeMesh){
   const colourPaint=Object.hasOwn(o,'colourPaintResource')?paint.get(o.colourPaintResource):null;
   if(o.glbPassthrough)throw Error('Unencoded GLB project resources');
   const glb=o.glbResource?decodeProjectGLB(o.glbResource,pool):null;
+  if(Object.hasOwn(o,'nativeNomadRecipe'))validateNativeNomadRecipe(o.nativeNomadRecipe);
   if(Object.hasOwn(o,'architectureRecipe'))validateArchitectureRecipe(o.architectureRecipe);
   const m=o.mesh;
   // Nonzero numeric mirror axes are world-space section coordinates. Refuse

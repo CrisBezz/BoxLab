@@ -1,6 +1,10 @@
 // Object radial launch/lifecycle adapter. Geometry, history and gestures remain
 // with the existing Active Tools owners; their original controls are docked intact.
 const tools={
+  'Tube Network':['#tubeNetworkBtn','native-nomad','__boxlabNativeNomad'],
+  'Surface Web':['#surfaceWebBtn','surface-web','__boxlabSurfaceWeb'],
+  'Solid Web':['#solidWebBtn','surface-web','__boxlabSurfaceWeb'],
+  'Surface Distribution':['#surfaceDistributionLaunchBtn','surface-distribution','__boxlabSurfaceDistribution'],
   UV:['#uvToolsBtn','uv-tools','__boxlabMeshHealth'],
   'UV Paint':['#viewportPaintBtn','uv-paint','__boxlabViewportPaint'],
   Transform:['#surfaceTransformBtn','surface-transform','__boxlabSurfaceTransform'],

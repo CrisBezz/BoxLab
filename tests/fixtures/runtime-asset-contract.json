@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1497",
+      "url": "./src/drawer-ui.js?v=0.36.18.1498",
       "target": "src/drawer-ui.js",
-      "sha256": "e77fb5679f60f23bf9236822d779e74f5489f99d8ff1e46267b69661c059eb6d"
+      "sha256": "f035d5d1301cfd108eb5b80dff62ccd4a66e44dc0d230629592b0786d1eba05c"
     },
     {
       "owner": "index.html",
@@ -204,9 +204,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/export-as-panel.js?v=0.36.18.1497",
+      "url": "./src/export-as-panel.js?v=0.36.18.1498",
       "target": "src/export-as-panel.js",
-      "sha256": "08f25f84589d4cc6c296d4f1626fb3683cf82a803738b625a71e18007ea06b83",
+      "sha256": "32d954fee0f0458c51386e87a33ef9231d781b21497f1b1ab90c1e2b7fdc9798",
       "sourceVersion": "0.36.18.892"
     },
     {
@@ -304,9 +304,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/mesh-health.js?v=0.36.18.1497",
+      "url": "./src/mesh-health.js?v=0.36.18.1498",
       "target": "src/mesh-health.js",
-      "sha256": "b809d02aec3ab193425fe58c3bbfb2665a94bb29454df3dc5422a8a75432e25a",
+      "sha256": "9b04ba78144c83b3f647ba999407fdbf9ce864d5dac0d13bb716ac6c757fc4b2",
       "sourceVersion": "0.36.18.880"
     },
     {
@@ -323,21 +323,21 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-object.js?v=0.36.18.1497",
+      "url": "./src/multi-object.js?v=0.36.18.1498",
       "target": "src/multi-object.js",
-      "sha256": "f3e7663bf839f956afc96bd44824af9c0b9d2389aa8fc22819231ab063161ab4"
+      "sha256": "bdbfedd19c9a9cc72233578b14aac6433648b579c24522783ab664d96eca8dde"
     },
     {
       "owner": "index.html",
-      "url": "./src/object-management.js?v=0.36.18.1497",
+      "url": "./src/object-management.js?v=0.36.18.1498",
       "target": "src/object-management.js",
-      "sha256": "0d8aa4f13e22b1783b047becff4e39c20f163e4e36cda595a39448d62a2e4d95"
+      "sha256": "02c8f400a0c17370a4593f339ebcbcc092a651dfa4b061631394c37b3a1916f4"
     },
     {
       "owner": "index.html",
-      "url": "./src/object-radial-session.js?v=0.36.18.965",
+      "url": "./src/object-radial-session.js?v=0.36.18.1498",
       "target": "src/object-radial-session.js",
-      "sha256": "b1d2d2370f7955b3f0d72456aca70e83d74d08ac39525babe7b5a65686f9e04b"
+      "sha256": "454a49bb631fcd5a312ba10aefbb668462c8503e7e32aac34c29993c8ce8419d"
     },
     {
       "owner": "index.html",
@@ -354,9 +354,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/primitive-ui.js?v=0.36.18.1497",
+      "url": "./src/primitive-ui.js?v=0.36.18.1498",
       "target": "src/primitive-ui.js",
-      "sha256": "6e90f1688372312ff0ee5b676208db989d54b20f51a867932d534cbd9c335b29"
+      "sha256": "016acbf5594b1245b87c8c8ae98dc741650f2c6efa8cbcc271b8e923ae3122e2"
     },
     {
       "owner": "index.html",
@@ -378,15 +378,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1497",
+      "url": "./src/release-version.js?v=0.36.18.1498",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
     {
       "owner": "index.html",
-      "url": "./src/render-modes.js?v=0.36.18.1497",
+      "url": "./src/render-modes.js?v=0.36.18.1498",
       "target": "src/render-modes.js",
-      "sha256": "44e9d9d6eb388bc7793c0b5aa124397ce7d3696dc98cb40b299542f81aed77a0"
+      "sha256": "a10deeba2dac174e924e3a830680928d7f1be4cbb40b56b6b76b37bd0c0fa0c1"
     },
     {
       "owner": "index.html",
@@ -545,9 +545,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1494",
+      "url": "./src/total-gizmo.js?v=0.36.18.1498",
       "target": "src/total-gizmo.js",
-      "sha256": "8aaf94e46b4112ac2c61b5e9c19c7b2aa6a90b2eb9c7e43c5a576687a46b75b8"
+      "sha256": "e9de49ab96e4ea37cede18bf98b3c42e4f7e5e5b9c53a2848bec91e3df864710"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1497",
+      "url": "./face-workflow-layout.js?v=0.36.18.1498",
       "target": "src/face-workflow-layout.js",
-      "sha256": "6b3d321d43438bd1253d59147d2b993f675856bd100d462d786db89a67e58cc6"
+      "sha256": "cb63d2b41cfcc4071b36c786b1204ae0408e9eecfb268d07709fae5b41c13061"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -919,9 +919,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./object-management.js?v=0.36.18.1497",
+      "url": "./object-management.js?v=0.36.18.1498",
       "target": "src/object-management.js",
-      "sha256": "0d8aa4f13e22b1783b047becff4e39c20f163e4e36cda595a39448d62a2e4d95"
+      "sha256": "02c8f400a0c17370a4593f339ebcbcc092a651dfa4b061631394c37b3a1916f4"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1177,9 +1177,9 @@
     },
     {
       "owner": "src/export-as-panel.js",
-      "url": "./nomad-packed-maps.js?v=0.36.18.1497",
+      "url": "./nomad-packed-maps.js?v=0.36.18.1498",
       "target": "src/nomad-packed-maps.js",
-      "sha256": "eaf623125fc32b58de54f15ca8814f6e95ba066f820c556708d796b0ea6a7298"
+      "sha256": "395d4f7a1accebb2fef2f9c2db22cdbd8ae0b50c9a1392e8e92d1a2e491b1ed9"
     },
     {
       "owner": "src/export-as-panel.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1497",
+      "url": "./release-version.js?v=0.36.18.1498",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
@@ -2294,9 +2294,9 @@
     },
     {
       "owner": "src/object-management.js",
-      "url": "./boxlab-project-codec.js?v=0.36.18.1497",
+      "url": "./boxlab-project-codec.js?v=0.36.18.1498",
       "target": "src/boxlab-project-codec.js",
-      "sha256": "7ffd52fd9be52e962d3452355a7d0391bc1d6ab0206fdec7e90ed6a23873126b"
+      "sha256": "e8b122cd229313feea504e5d88c877f82757480974faf8d24d0fcdc217f883bf"
     },
     {
       "owner": "src/linear-array.js",
@@ -2456,9 +2456,9 @@
     },
     {
       "owner": "src/nomad-packed-maps.js",
-      "url": "./nomad-export-core.js?v=0.36.18.1497",
+      "url": "./nomad-export-core.js?v=0.36.18.1498",
       "target": "src/nomad-export-core.js",
-      "sha256": "e49c05bf9eb16c4dedc44d1f19e101c645055c912ab46c196ed2751ac1503e61"
+      "sha256": "3dcfcbd0eb1235c4c96b4f569305d5d7a48efab5b29509f206d7cba88ae610e7"
     },
     {
       "owner": "src/nomad-export-core.js",
@@ -2486,15 +2486,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/viewport-paint.js?v=0.36.18.1497",
+      "url": "./src/viewport-paint.js?v=0.36.18.1498",
       "target": "src/viewport-paint.js",
-      "sha256": "e44094e9e78f9ced37d6ca1bbf15be78b1a9db362b622a822d3493370cb26ff7"
+      "sha256": "5475f81bd436488dd625a4f1c0f248f782651e02b75a904307d626512e130515"
     },
     {
       "owner": "src/viewport-paint.js",
-      "url": "./viewport-paint-core.js?v=0.36.18.1497",
+      "url": "./viewport-paint-core.js?v=0.36.18.1498",
       "target": "src/viewport-paint-core.js",
-      "sha256": "7f61b49e31f9b9680bf886bf35ce044d470aeaa7cb32dc8a9a7f202e326226ca"
+      "sha256": "36124f72ae2c46e337c6c80f3f5e6568658de1b32ee71ba9f8a43eef45846530"
     },
     {
       "owner": "src/viewport-paint.js",
@@ -2522,9 +2522,9 @@
     },
     {
       "owner": "src/viewport-paint-core.js",
-      "url": "./paint-target.js?v=0.36.18.1497",
+      "url": "./paint-target.js?v=0.36.18.1498",
       "target": "src/paint-target.js",
-      "sha256": "8e68045e0a6b6ffc5be92dbd11ba1fcad335e1f734e1d177972c2344e7724071"
+      "sha256": "3240ed6c745287be6b08cb62a302c3a635705078fbb2da72acf419f66281c83b"
     },
     {
       "owner": "src/paint-target.js",
@@ -2534,39 +2534,39 @@
     },
     {
       "owner": "src/paint-target.js",
-      "url": "./boxlab-project-codec.js?v=0.36.18.1497",
+      "url": "./boxlab-project-codec.js?v=0.36.18.1498",
       "target": "src/boxlab-project-codec.js",
-      "sha256": "7ffd52fd9be52e962d3452355a7d0391bc1d6ab0206fdec7e90ed6a23873126b"
+      "sha256": "e8b122cd229313feea504e5d88c877f82757480974faf8d24d0fcdc217f883bf"
     },
     {
       "owner": "src/render-modes.js",
-      "url": "./paint-target.js?v=0.36.18.1497",
+      "url": "./paint-target.js?v=0.36.18.1498",
       "target": "src/paint-target.js",
-      "sha256": "8e68045e0a6b6ffc5be92dbd11ba1fcad335e1f734e1d177972c2344e7724071"
+      "sha256": "3240ed6c745287be6b08cb62a302c3a635705078fbb2da72acf419f66281c83b"
     },
     {
       "owner": "src/export-as-panel.js",
-      "url": "./paint-export.js?v=0.36.18.1497",
+      "url": "./paint-export.js?v=0.36.18.1498",
       "target": "src/paint-export.js",
-      "sha256": "ac9e3c5645e6cae1c84957819ec8404f6bf8b0c232814b545dd46a694ba00c5b"
+      "sha256": "32e6d000d19edb1c9a42cfb2a10f5bed67f1773da4c16f86e7ee52654325562b"
     },
     {
       "owner": "src/nomad-packed-maps.js",
-      "url": "./paint-export.js?v=0.36.18.1497",
+      "url": "./paint-export.js?v=0.36.18.1498",
       "target": "src/paint-export.js",
-      "sha256": "ac9e3c5645e6cae1c84957819ec8404f6bf8b0c232814b545dd46a694ba00c5b"
+      "sha256": "32e6d000d19edb1c9a42cfb2a10f5bed67f1773da4c16f86e7ee52654325562b"
     },
     {
       "owner": "src/nomad-export-core.js",
-      "url": "./paint-export.js?v=0.36.18.1497",
+      "url": "./paint-export.js?v=0.36.18.1498",
       "target": "src/paint-export.js",
-      "sha256": "ac9e3c5645e6cae1c84957819ec8404f6bf8b0c232814b545dd46a694ba00c5b"
+      "sha256": "32e6d000d19edb1c9a42cfb2a10f5bed67f1773da4c16f86e7ee52654325562b"
     },
     {
       "owner": "src/paint-export.js",
-      "url": "./paint-target.js?v=0.36.18.1497",
+      "url": "./paint-target.js?v=0.36.18.1498",
       "target": "src/paint-target.js",
-      "sha256": "8e68045e0a6b6ffc5be92dbd11ba1fcad335e1f734e1d177972c2344e7724071"
+      "sha256": "3240ed6c745287be6b08cb62a302c3a635705078fbb2da72acf419f66281c83b"
     },
     {
       "owner": "src/paint-export.js",
@@ -2776,7 +2776,7 @@
       "owner": "evaluations/uv-paint/lab.js",
       "url": "../../src/export-as-panel.js?v=0.36.18.1497",
       "target": "src/export-as-panel.js",
-      "sha256": "08f25f84589d4cc6c296d4f1626fb3683cf82a803738b625a71e18007ea06b83"
+      "sha256": "32d954fee0f0458c51386e87a33ef9231d781b21497f1b1ab90c1e2b7fdc9798"
     },
     {
       "owner": "src/paint-layer-stack.js",
@@ -2794,7 +2794,7 @@
       "owner": "evaluations/uv-paint/paint-session.js",
       "url": "../../src/boxlab-project-codec.js?v=0.36.18.1497",
       "target": "src/boxlab-project-codec.js",
-      "sha256": "7ffd52fd9be52e962d3452355a7d0391bc1d6ab0206fdec7e90ed6a23873126b"
+      "sha256": "e8b122cd229313feea504e5d88c877f82757480974faf8d24d0fcdc217f883bf"
     },
     {
       "owner": "evaluations/uv-paint/paint-session.js",
@@ -3128,13 +3128,13 @@
     },
     {
       "owner": "src/viewport-paint.js",
-      "url": "./paint-target.js?v=0.36.18.1497",
+      "url": "./paint-target.js?v=0.36.18.1498",
       "target": "src/paint-target.js",
-      "sha256": "8e68045e0a6b6ffc5be92dbd11ba1fcad335e1f734e1d177972c2344e7724071"
+      "sha256": "3240ed6c745287be6b08cb62a302c3a635705078fbb2da72acf419f66281c83b"
     },
     {
       "owner": "index.html",
-      "url": "./face-radial-icons.css?v=0.36.18.995",
+      "url": "./face-radial-icons.css?v=0.36.18.1498",
       "target": "face-radial-icons.css",
       "sha256": "1757bceee5ccca90d084b7afb32cc8f59d7a92024bcd1758bdf46dbcb3cfa882"
     },
@@ -3146,9 +3146,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./object-radial-icons.css?v=0.36.18.970",
+      "url": "./object-radial-icons.css?v=0.36.18.1498",
       "target": "object-radial-icons.css",
-      "sha256": "9bcb43f1737f7be954ed678665bc65754490f416dfc618f0c64a976be3781ec6"
+      "sha256": "94d19069d50bdb4749d6a8c3e285b8321534c9a67b384c6ee4c69895b423ab9d"
     },
     {
       "owner": "src/linear-array.js",
@@ -3176,9 +3176,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./edge-radial-icons.css?v=0.36.18.1205",
+      "url": "./edge-radial-icons.css?v=0.36.18.1498",
       "target": "edge-radial-icons.css",
-      "sha256": "f1816eb9724607d23cedfedc4abb7ff1e7bcf0f6d4a95d07c20346eb4a053d9f"
+      "sha256": "da5e07ebeb1b567a88764fa9f6aa523f9d3557140117d628b39ca853a27d16b4"
     },
     {
       "owner": "src/edge-extrude.js",
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1497",
+      "url": "./src/shell-comparison.js?v=0.36.18.1498",
       "target": "src/shell-comparison.js",
-      "sha256": "6d2913a00806893ce1cafad0cc4d955d0679dfbc9f1569029403e14ba53e9d48"
+      "sha256": "cbc33b5cd5345d3419f804a813408b3a9500490bd7c067e588e5fbd2a2a2c88d"
     },
     {
       "owner": "src/main.js",
@@ -3580,7 +3580,7 @@
       "owner": "tests/opacity-double-sided-1076.test.mjs",
       "url": "../src/paint-target.js?v=0.36.18.1076",
       "target": "src/paint-target.js",
-      "sha256": "8e68045e0a6b6ffc5be92dbd11ba1fcad335e1f734e1d177972c2344e7724071"
+      "sha256": "3240ed6c745287be6b08cb62a302c3a635705078fbb2da72acf419f66281c83b"
     },
     {
       "owner": "src/paint-target.js",
@@ -3878,9 +3878,9 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./auto-unwrap-workflow.js?v=0.36.18.1497",
+      "url": "./auto-unwrap-workflow.js?v=0.36.18.1498",
       "target": "src/auto-unwrap-workflow.js",
-      "sha256": "a0534e1794958e0940c86a24f843d2087f532b8664093793247c5930739cb8e4"
+      "sha256": "ac617f543ea32d414e128ed1c1b7adbf5fa0575a9871c83bd471eba8e83033ae"
     },
     {
       "owner": "src/auto-unwrap-workflow.js",
@@ -4118,21 +4118,21 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./uv-paint-migration.js?v=0.36.18.1497",
+      "url": "./uv-paint-migration.js?v=0.36.18.1498",
       "target": "src/uv-paint-migration.js",
-      "sha256": "80aed5dd4fe8fef5a9bf89ca7b774179086ec8f7e06c5e3b0af805f64338c900"
+      "sha256": "964a4fe48ff15b9104527642fe0da577d0cab6912b9a32834b4eeaf4aabd2574"
     },
     {
       "owner": "src/auto-unwrap-workflow.js",
-      "url": "./uv-paint-migration.js?v=0.36.18.1497",
+      "url": "./uv-paint-migration.js?v=0.36.18.1498",
       "target": "src/uv-paint-migration.js",
-      "sha256": "80aed5dd4fe8fef5a9bf89ca7b774179086ec8f7e06c5e3b0af805f64338c900"
+      "sha256": "964a4fe48ff15b9104527642fe0da577d0cab6912b9a32834b4eeaf4aabd2574"
     },
     {
       "owner": "src/uv-paint-migration.js",
-      "url": "./paint-target.js?v=0.36.18.1497",
+      "url": "./paint-target.js?v=0.36.18.1498",
       "target": "src/paint-target.js",
-      "sha256": "8e68045e0a6b6ffc5be92dbd11ba1fcad335e1f734e1d177972c2344e7724071"
+      "sha256": "3240ed6c745287be6b08cb62a302c3a635705078fbb2da72acf419f66281c83b"
     },
     {
       "owner": "src/uv-paint-migration.js",
@@ -4166,15 +4166,15 @@
     },
     {
       "owner": "src/mesh-health.js",
-      "url": "./uv-embedded-migration.js?v=0.36.18.1497",
+      "url": "./uv-embedded-migration.js?v=0.36.18.1498",
       "target": "src/uv-embedded-migration.js",
-      "sha256": "eb9c35e4b6b39865b9eb52eb74dcb65bba57576bfb26f6612b52e3e371d7e945"
+      "sha256": "2b20db51a6dda699d5ba7de51fc2dc0f03aba05daded0e76dd82f99d5c96ce35"
     },
     {
       "owner": "src/auto-unwrap-workflow.js",
-      "url": "./uv-embedded-migration.js?v=0.36.18.1497",
+      "url": "./uv-embedded-migration.js?v=0.36.18.1498",
       "target": "src/uv-embedded-migration.js",
-      "sha256": "eb9c35e4b6b39865b9eb52eb74dcb65bba57576bfb26f6612b52e3e371d7e945"
+      "sha256": "2b20db51a6dda699d5ba7de51fc2dc0f03aba05daded0e76dd82f99d5c96ce35"
     },
     {
       "owner": "src/uv-embedded-migration.js",
@@ -4208,9 +4208,9 @@
     },
     {
       "owner": "src/uv-embedded-migration.js",
-      "url": "./uv-paint-migration.js?v=0.36.18.1497",
+      "url": "./uv-paint-migration.js?v=0.36.18.1498",
       "target": "src/uv-paint-migration.js",
-      "sha256": "80aed5dd4fe8fef5a9bf89ca7b774179086ec8f7e06c5e3b0af805f64338c900"
+      "sha256": "964a4fe48ff15b9104527642fe0da577d0cab6912b9a32834b4eeaf4aabd2574"
     },
     {
       "owner": "src/advanced-selection.js",
@@ -4496,9 +4496,9 @@
     },
     {
       "owner": "src/export-as-panel.js",
-      "url": "./nomad-export-core.js?v=0.36.18.1497",
+      "url": "./nomad-export-core.js?v=0.36.18.1498",
       "target": "src/nomad-export-core.js",
-      "sha256": "e49c05bf9eb16c4dedc44d1f19e101c645055c912ab46c196ed2751ac1503e61"
+      "sha256": "3dcfcbd0eb1235c4c96b4f569305d5d7a48efab5b29509f206d7cba88ae610e7"
     },
     {
       "owner": "src/nomad-export-core.js",
@@ -4544,15 +4544,15 @@
     },
     {
       "owner": "src/multi-object.js",
-      "url": "./paint-modifier-bake.js?v=0.36.18.1497",
+      "url": "./paint-modifier-bake.js?v=0.36.18.1498",
       "target": "src/paint-modifier-bake.js",
-      "sha256": "da92e980f5d049f6cf3b59fdb7a7f923401bca2d7000be4c3c83786ca5d6fc36"
+      "sha256": "58ab4bcbc63707dbe4fea463f95611730cea2bdebbc2a35ad4c72806166d57ca"
     },
     {
       "owner": "src/paint-modifier-bake.js",
-      "url": "./paint-target.js?v=0.36.18.1497",
+      "url": "./paint-target.js?v=0.36.18.1498",
       "target": "src/paint-target.js",
-      "sha256": "8e68045e0a6b6ffc5be92dbd11ba1fcad335e1f734e1d177972c2344e7724071"
+      "sha256": "3240ed6c745287be6b08cb62a302c3a635705078fbb2da72acf419f66281c83b"
     },
     {
       "owner": "src/render-modes.js",
@@ -4730,9 +4730,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/component-library.js?v=0.36.18.1497",
+      "url": "./src/component-library.js?v=0.36.18.1498",
       "target": "src/component-library.js",
-      "sha256": "c357bdaacf5de16252f5f356df4ca88bbfcbc86b2ea125ad556480461860a562"
+      "sha256": "3b76c95329278dbfd3f1d1c59d04446047e070479aaa462013ad6399b93e57f5"
     },
     {
       "owner": "src/auto-unwrap-workflow.js",
@@ -4742,9 +4742,9 @@
     },
     {
       "owner": "src/component-library.js",
-      "url": "./boxlab-project-codec.js?v=0.36.18.1497",
+      "url": "./boxlab-project-codec.js?v=0.36.18.1498",
       "target": "src/boxlab-project-codec.js",
-      "sha256": "7ffd52fd9be52e962d3452355a7d0391bc1d6ab0206fdec7e90ed6a23873126b"
+      "sha256": "e8b122cd229313feea504e5d88c877f82757480974faf8d24d0fcdc217f883bf"
     },
     {
       "owner": "src/component-library.js",
@@ -5075,6 +5075,126 @@
       "url": "./scalar-paint-pool.js?v=0.36.18.921",
       "target": "src/scalar-paint-pool.js",
       "sha256": "c636018c601b627287136ff8e3e9ac015895f30bfa946eb6b25bc4d464a98b99"
+    },
+    {
+      "owner": "index.html",
+      "url": "./src/native-nomad-ui.js?v=0.36.18.1498",
+      "target": "src/native-nomad-ui.js",
+      "sha256": "5e8ab14800b725a325bdb91e435ac4ed8fbbfb30fa354b66961eed70e3e9fab1"
+    },
+    {
+      "owner": "index.html",
+      "url": "./src/surface-distribution.js?v=0.36.18.1498",
+      "target": "src/surface-distribution.js",
+      "sha256": "a53327f48c970a929d61f5750945492ded0adfd6af5138db83776d00a4c632c3"
+    },
+    {
+      "owner": "index.html",
+      "url": "./src/surface-web-ui.js?v=0.36.18.1498",
+      "target": "src/surface-web-ui.js",
+      "sha256": "ba4374ea97eb560799c678efb13014d76860947c5245a0769ecd752834300792"
+    },
+    {
+      "owner": "src/uv-native-modifier-payload.js",
+      "url": "./imported-uv-inspection.js?v=0.36.18.951",
+      "target": "src/imported-uv-inspection.js",
+      "sha256": "3c649b49e5a5fe75d1d352b4ba4b7516f7dfbaae34ae1c8777b6e86cd56ecb2c"
+    },
+    {
+      "owner": "src/boxlab-project-codec.js",
+      "url": "./native-nomad-primitive.js?v=0.36.18.1498",
+      "target": "src/native-nomad-primitive.js",
+      "sha256": "56b8cd4bce29061ddd93c0958969a543e66674139146e99a6e9d850911541942"
+    },
+    {
+      "owner": "src/surface-web-core.js",
+      "url": "./uniform-inset.js?v=0.36.18.1127",
+      "target": "src/uniform-inset.js",
+      "sha256": "0e79f3b965e88de6c8b3724fd7f9bd169c9fc64e463e5b61f6e0603d458a5289"
+    },
+    {
+      "owner": "src/nomad-packed-maps.js",
+      "url": "./native-nomad-primitive.js?v=0.36.18.1498",
+      "target": "src/native-nomad-primitive.js",
+      "sha256": "56b8cd4bce29061ddd93c0958969a543e66674139146e99a6e9d850911541942"
+    },
+    {
+      "owner": "src/uv-surface-seams.js",
+      "url": "./edge-screen-picking.js?v=0.36.18.1144",
+      "target": "src/edge-screen-picking.js",
+      "sha256": "48e162bbfa08fe7d7a0862804972e9a8c20b3940baca9fc84457c2dec259c153"
+    },
+    {
+      "owner": "src/uv-surface-seams.js",
+      "url": "./facegroup-boundary-preview.js?v=0.36.18.1191",
+      "target": "src/facegroup-boundary-preview.js",
+      "sha256": "39e0dbf29f423c41e4c328c71e228e539a30a10272d986a622eee2e65e797714"
+    },
+    {
+      "owner": "src/uv-surface-seams.js",
+      "url": "./auto-unwrap-core.js?v=0.36.18.1200",
+      "target": "src/auto-unwrap-core.js",
+      "sha256": "641b00ea54f8923bc7e08381a5ab7fe747fd01eb0022af18c3fe4aae23aece1b"
+    },
+    {
+      "owner": "src/surface-distribution.js",
+      "url": "./surface-transform-core.js?v=0.36.18.437",
+      "target": "src/surface-transform-core.js",
+      "sha256": "3ba91f46824fd1e9714b8ccfa9177beeed18c9580b694cfb42cb141140d2b87c"
+    },
+    {
+      "owner": "src/surface-distribution.js",
+      "url": "./array-native-uv.js?v=0.36.18.1075",
+      "target": "src/array-native-uv.js",
+      "sha256": "ec464a11927b47dfb9762109239faf4a7da75f1f9e0afe742dafc8603b5671f6"
+    },
+    {
+      "owner": "src/surface-distribution.js",
+      "url": "./component-gallery-store.js?v=0.36.18.1482",
+      "target": "src/component-gallery-store.js",
+      "sha256": "2e57ee2be9cfe8f28f5ffa48bb0271bd722576132a450b23b972fe9c8eed0c0e"
+    },
+    {
+      "owner": "src/surface-distribution.js",
+      "url": "./component-library.js?v=0.36.18.1498",
+      "target": "src/component-library.js",
+      "sha256": "3b76c95329278dbfd3f1d1c59d04446047e070479aaa462013ad6399b93e57f5"
+    },
+    {
+      "owner": "src/gizmo-falloff.js",
+      "url": "./tool-session-panel-position.js?v=0.36.18.732",
+      "target": "src/tool-session-panel-position.js",
+      "sha256": "6dde662666ac6602204e4bf05ce521ceb469aff83a8a5bb15658a0c637364ef7"
+    },
+    {
+      "owner": "src/nomad-export-core.js",
+      "url": "./native-nomad-primitive.js?v=0.36.18.1498",
+      "target": "src/native-nomad-primitive.js",
+      "sha256": "56b8cd4bce29061ddd93c0958969a543e66674139146e99a6e9d850911541942"
+    },
+    {
+      "owner": "src/native-nomad-ui.js",
+      "url": "./native-nomad-primitive.js?v=0.36.18.1498",
+      "target": "src/native-nomad-primitive.js",
+      "sha256": "56b8cd4bce29061ddd93c0958969a543e66674139146e99a6e9d850911541942"
+    },
+    {
+      "owner": "src/surface-web-core.js",
+      "url": "./solidify-core.js?v=0.36.18.1486",
+      "target": "src/solidify-core.js",
+      "sha256": "3963baaf4e88f9e5f3a0f002e8f6d0bf5c65610ad0d100823d92d9ba563402e9"
+    },
+    {
+      "owner": "src/surface-web-ui.js",
+      "url": "./surface-web-core.js?v=0.36.18.1498",
+      "target": "src/surface-web-core.js",
+      "sha256": "54da030efc712b30859cd929ca109a00f35bd2216091f90a23b3a465268c7b80"
+    },
+    {
+      "owner": "src/native-nomad-primitive.js",
+      "url": "./nomad-import-core.js?v=0.36.18.1497",
+      "target": "src/nomad-import-core.js",
+      "sha256": "6039d2f47d71af5390bb38c80542f4ee6b64f6602d08897bdacfe83f31cd9b36"
     }
   ]
 }

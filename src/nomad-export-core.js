@@ -1,7 +1,8 @@
+import {nativePlacement} from './native-nomad-primitive.js?v=0.36.18.1498';
 import {validateVertexPaint,vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
 import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1497';
 import {faceGroupPalette} from './facegroup-colours-core.js?v=0.36.18.992';
-import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1497';
+import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1498';
 import {nomadDisplacementMap} from './nomad-displacement-map.js?v=0.36.18.1032';
 import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1497';
 import {embeddedUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';
@@ -9,7 +10,7 @@ import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 // NOM container/header, field and scene-node conventions adapted from CrisBezz/
 // MeshUtilz-Sweep-Lab balloon-v0.6, commit 18e72a6bf964974591038345d68c2196a18f6af2:
 // src/nomadBalloonExport.js + nomadBalloonExport097.js; validated donor copied intact.
-// BoxLab adapter writes editable polygon meshes, not MeshUtilz procedural Tubes.
+// Ordinary BoxLab meshes remain polygons; verified procedural recipes use a separate native cache path.
 import * as THREE from 'three';
 import {resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1494';
 const enc=new TextEncoder(),dec=new TextDecoder(),clone=value=>structuredClone(value);
@@ -251,16 +252,34 @@ export function nomadAssemblyPlacement(objects){
  }
  return {fit,mixedSourcePlacement:false};
 }
-export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),omitUVs=new Set(),placement=nomadAssemblyPlacement(objects)}={}){
+export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab',topologySignature=globalThis.__boxlabExportAs?.topologySignature,packedMaps=new Map(),omitUVs=new Set(),nativePresets=new Map(),placement=nomadAssemblyPlacement(objects)}={}){
  const base=readNomadProject(templateBytes),donor=base.json.meshes?.[0];if(!donor?.vertices)throw Error('Nomad donor mesh is missing');
  const project=clone(base.json),parts=[],proto=findNode(base.json.scene)||{};project.meshes=[];
  const group={name,group:0,selected:true,selected_main:true,children:[],visible:true,node_collapse:false,lock:false};let offset=0,vertices=0,faces=0,uvObjects=0,colourTextureObjects=0,normalTextureObjects=0,emissiveTextureObjects=0,roughnessTextureObjects=0,metalnessTextureObjects=0,displacementTextureObjects=0,opacityTextureObjects=0,blendedSolidObjects=0,blendedColourObjects=0,imageBytes=0;
  const fit=placement.fit,centre=fit?new THREE.Vector3().fromArray(fit.center):null;
+ let livePrimitiveNodes=0;const bakedPrimitiveObjects=[];
  const images=[],imageIndices=new Map(),imageIdentity=createNomadImageIdentity(),textureName=createNativeTextureNames();
  for(const [index,object] of (objects||[]).entries()){
   if(object?.kind==='reference'||object?.visible===false)continue;
   if(object.opacityPaint&&!preparedNomadOpacityImage(object))throw Error('Opacity map export is not available without preparation; use File → NOMAD or save .boxlab.');
   const editable=resolveExportMesh(paintExportGeometryObject(object),subd);if(!editable?.vertices?.length||!editable?.faces?.length)continue;
+  if(object.nativeNomadRecipe){
+   const cached=nativePresets.get(object.nativeNomadRecipe.preset);
+   if(!cached)throw Error('Native Nomad cache is missing for '+object.name);
+   const matrices=nativePlacement(object,cached,{subd});
+   if(matrices){
+    const mesh=clone(cached.mesh),meshIndex=project.meshes.length;
+    const aligned=Math.ceil(offset/4)*4;if(aligned>offset){parts.push(new Uint8Array(aligned-offset));offset=aligned;}
+    mesh.name=safeOBJName(object.name,index);mesh.material=0;
+    offsetFields(mesh,offset);offset+=cached.bin.length;parts.push(cached.bin);project.meshes.push(mesh);
+    for(const [i,local] of matrices.entries()){
+     const m=local.clone();if(fit){const inv=new THREE.Matrix4().makeScale(1/fit.scale,1/fit.scale,1/fit.scale).setPosition(centre);m.premultiply(inv);}
+     const node=makeNode(proto,matrices.length===1?mesh.name:mesh.name+' '+(i+1),meshIndex);node.matrix=m.toArray();group.children.push(node);
+    }
+    livePrimitiveNodes+=matrices.length;vertices+=mesh.count_vertex*matrices.length;faces+=mesh.count_face*matrices.length;continue;
+   }
+   bakedPrimitiveObjects.push(object.name||'Object');
+  }
   const payload=object.glbPassthrough,stored=payload?.uvCorners;let cornerUVs=null;
   if(!omitUVs.has(object)&&Array.isArray(stored)&&stored.some(Boolean)){
    if(subd||typeof topologySignature!=='function'||!payload.uvTopologySignature||payload.uvTopologySignature!==topologySignature(editable))throw Error('NOMAD UV export requires matching Base geometry; disable evaluated modifiers or undo topology edits');
@@ -327,7 +346,7 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
  if(!project.meshes.length)throw Error('No visible editable meshes to export');project.scene=[group];if(images.length)project.images=images;
  const json=enc.encode(JSON.stringify(project)),bo=Math.ceil((base.jo+json.length)/8)*8,out=new Uint8Array(bo+offset);out.set(base.bytes.subarray(0,base.jo));out.set(json,base.jo);let at=bo;for(const part of parts){out.set(part,at);at+=part.length;}
  const dv=new DataView(out.buffer);if(images.length)dv.setUint32(12,7,true);w64(dv,16,out.length);w64(dv,24,base.jo);w64(dv,32,json.length);w64(dv,40,bo);w64(dv,48,offset);
- const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices','normals','uvs','faces','faces_uv','faces_group',...['colors','roughness','metalness'].filter(key=>mesh[key])]){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
+ const parsed=readNomadProject(out);for(const mesh of parsed.json.meshes)for(const key of ['vertices',...(mesh.mesh_type?[]:['normals']),'uvs','faces','faces_uv','faces_group',...['colors','roughness','metalness'].filter(key=>mesh[key])]){const f=mesh[key];if(f.offset<0||f.offset+f.length>parsed.bin.length)throw Error('Nomad field bounds check failed');}
  for(const image of images)if(image.offset<0||image.offset+image.length>parsed.bin.length)throw Error('Nomad image bounds check failed');
- return {bytes:out,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,blendedSolidObjects,blendedColourObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
+ return {bytes:out,livePrimitiveNodes,bakedPrimitiveObjects,mixedSourcePlacement:placement.mixedSourcePlacement,count:project.meshes.length,vertices,faces,uvObjects,colourTextureObjects,normalTextureObjects,emissiveTextureObjects,roughnessTextureObjects,metalnessTextureObjects,displacementTextureObjects,opacityTextureObjects,blendedSolidObjects,blendedColourObjects,facegroups:project.meshes.reduce((n,m)=>n+m.groups.length,0)};
 }

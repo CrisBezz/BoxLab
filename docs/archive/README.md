@@ -71,3 +71,5 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 - [Exact .1495 checkpoint](2026-12-31-build-1495/README.md), before rectangular PBR Paint entry fix.
 
 - [Exact .1496 checkpoint](2026-12-31-build-1496/README.md), before 2K source textures.
+
+- [Exact .1497 checkpoint](2026-12-31-build-1497/README.md), before MeshUtilz modelling tools and native Nomad procedural export.
