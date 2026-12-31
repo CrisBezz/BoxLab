@@ -25,9 +25,16 @@ try{
  const projectEdge=(a,b,t)=>page.evaluate(([a,b,t])=>{const s=__boxlabBridgeState,r=document.querySelector('#viewport').getBoundingClientRect(),v=s.mesh.vertices[a].clone().lerp(s.mesh.vertices[b],t).project(s.camera);return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2};},[a,b,t]);
  for(const [a,b] of [[1,5],[5,9]]){const p=await projectEdge(a,b,.2),q=await projectEdge(a,b,.8);await pen('mousePressed',p.x,p.y);await pen('mouseMoved',q.x,q.y);await pen('mouseReleased',q.x,q.y);}
  assert.equal(await page.evaluate(()=>__boxlabUVTools.getMarkedEdges().length),2);
+ // Hold until the real debounced whole-mesh candidate is ready. Done must
+ // preserve it for Apply, but explicit island editing must discard it.
+ await page.locator('[data-autouv="apply"]').waitFor({state:"visible"});
  await page.locator('[data-surface-seams="done"]').tap();
+ assert(await page.locator('[data-autouv="apply"]').isVisible(),"unapplied global candidate remains after Done");
  assert.deepEqual(await state(),before);
  await page.locator('#meshHealthUVSurfaceIslands').tap();await page.waitForFunction(()=>__boxlabUVSurfaceIslands.active);
+ assert(await page.locator('[data-autouv="apply"]').isHidden(),'whole-mesh candidate discarded on entering local edits');
+ assert.equal(await page.evaluate(()=>__boxlabUVTools.getMarkedEdges().length),2,'guides preserved');
+ assert.deepEqual(await state(),before,'no hidden UV commit');
  const pos=()=>page.evaluate(async()=>{const T=await import('three'),{scene,camera}=__boxlabBridgeState,mesh=scene.getObjectByName('BoxLab UV surface islands'),c=document.querySelector('#viewport'),r=c.getBoundingClientRect(),p=mesh.geometry.attributes.position,ray=new T.Raycaster(),v=new T.Vector3();mesh.updateMatrixWorld();for(let t=0;t<p.count/3;t++){if(![0,1,3,4].includes(mesh.geometry.userData.boxlabTriangleFaces[t]))continue;v.set(0,0,0);for(let i=0;i<3;i++)v.add(new T.Vector3().fromBufferAttribute(p,t*3+i));v.multiplyScalar(1/3).applyMatrix4(mesh.matrixWorld).project(camera);const x=r.left+(v.x+1)*r.width/2,y=r.top+(1-v.y)*r.height/2;if(x<r.left+30||x>r.right-90||y<r.top+30||y>r.bottom-80||document.elementFromPoint(x,y)!==c)continue;ray.setFromCamera(new T.Vector2(v.x,v.y),camera);const hits=ray.intersectObject(mesh,false);if(hits[0]?.faceIndex===t)return {x,y,face:mesh.geometry.userData.boxlabTriangleFaces[t]};}return null;});
  let point=await pos();assert(point,'visible unoccluded surface triangle');
  await pen('mousePressed',point.x,point.y);await pen('mouseReleased',point.x,point.y);

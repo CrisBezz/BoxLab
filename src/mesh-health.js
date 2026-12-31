@@ -1,6 +1,6 @@
-import {installUVVisualReview} from './uv-visual-review.js?v=0.36.18.1502';
+import {installUVVisualReview} from './uv-visual-review.js?v=0.36.18.1504';
 import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1503';
-import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1502';
+import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1504';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1502';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1502';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
@@ -727,6 +727,14 @@ const autoUVFlow=installAutoUnwrapWorkflow({document,host:uvDetails,notice:uvNot
 // Optional direct-on-model view shares the native UV transform and history owner.
 globalThis.__boxlabUVSurfaceIslands=installUVSurfaceIslands({
  details:uvDetails,launch:panel.querySelector('#meshHealthUVSurfaceIslands'),
+ beforeOpen:()=>{
+  // As with the 2D editor, the island editor uses committed UVs only.
+  // Cancel before getContext's pending-work guard; keep marked seam guides.
+  const pending=autoUVFlow.pending;
+  if(pending)autoUVFlow.cancel();
+  if(facegroupUVFlow.busy)facegroupUVFlow.cancel();
+  return pending?'Unapplied whole-mesh preview discarded · editing current UVs; seam guides retained.':null;
+ },
  getContext:()=>{
   const object=activeObject(),mesh=liveMesh(),b=globalThis.__boxlabBridgeState;
   if(!active||!uvOnly||uvWorkspace?.active||currentMode()!=='object'||object?.id!==objectId||facegroupUVFlow.busy||autoUVFlow.pending||!b?.scene||!b?.camera||!mesh)return null;

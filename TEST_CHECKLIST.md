@@ -1,12 +1,12 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1503 iPad acceptance
+## .1503 overall PASS 31 Dec 18:10 AEST (individual steps unreported)
 - [ ] UV → Material slots → Browse Poly Haven: search/filter, inspect preview, choose 1K or 2K, Download full material; all supported maps populate together. Cancel keeps original; Apply, Undo/Redo, Save/Open, layered Paint and NOM. AO is separate; height NOM-only, budget refusals atomic.
 
 ## .1502 iPad acceptance (overall user PASS 31 Dec 17:44 AEST; individual steps not separately reported)
 - [ ] Select cube, UV → Auto Unwrap; confirm matching coloured islands/atlas, honest quality and persistent preview after Apply. Checker/Stretch/Model, Cancel and Undo.
-- [ ] Use Facegroups and Draw UV seams (Pencil; finger orbit), mark/erase, live preview after release, review and Apply only when ready. Edit islands on model → Done returns visual review. Advanced projections and optional 2D editor still reachable. Paint/material migration, NOM export.
+- [ ] Use Facegroups and Draw UV seams (Pencil; finger orbit), mark/erase, live preview after release, review and Apply only when ready. Edit islands cancels global candidate, retains guides/current UVs; Done preserves review. .1504 device check pending. Advanced projections and optional 2D editor still reachable. Paint/material migration, NOM export.
 
 ## .1501 iPad acceptance
 - [ ] Import supported ordinary painted NOM, inspect V Paint RGB/roughness/metalness, edit or bake UV material, Undo/Redo and Save/Open; exact Base NOM roundtrip with original fit. Unsupported paint/layers give explicit warning.
