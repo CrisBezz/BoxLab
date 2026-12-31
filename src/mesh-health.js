@@ -1,13 +1,13 @@
 import {installUVVisualReview} from './uv-visual-review.js?v=0.36.18.1504';
-import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1507';
+import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1508';
 import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1504';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1502';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1502';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1507';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1507';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1507';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1508';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1508';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1508';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1502';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -206,7 +206,8 @@ const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
 const materialSlots=installUVMaterialSlots({
  details:uvDetails,
- context:()=>{const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;return active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&mesh&&signature&&!autoUVFlow?.pending&&!facegroupUVFlow?.busy?{object,mesh,signature,selectedFaces:globalThis.__boxlabUVMode?.selectedFacesFor?.(object,mesh)||[],scene:globalThis.__boxlabBridgeState?.scene,body:globalThis.__boxlabBridgeState?.root?.children?.find(o=>o.userData?.kind==='body'),owner:globalThis.__boxlabExportAs}:null;},
+ blocked:()=>active&&uvOnly&&(autoUVFlow?.pending||autoUVFlow?.busy||facegroupUVFlow?.busy||panel.querySelector('[data-fguv="confirm"]')?.hidden===false)?'Apply or cancel the UV preview before editing materials.':null,
+ context:()=>{const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;return active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&mesh&&signature&&!autoUVFlow?.pending&&!facegroupUVFlow?.busy&&panel.querySelector('[data-fguv="confirm"]')?.hidden!==false?{object,mesh,signature,selectedFaces:globalThis.__boxlabUVMode?.selectedFacesFor?.(object,mesh)||[],scene:globalThis.__boxlabBridgeState?.scene,body:globalThis.__boxlabBridgeState?.root?.children?.find(o=>o.userData?.kind==='body'),owner:globalThis.__boxlabExportAs}:null;},
  history:()=>globalThis.__boxlabObjectHistory,
  setModelReview:()=>{const previous=uvDetails.querySelector('[data-uv-review][aria-pressed="true"]')?.dataset.uvReview;visualUV?.setMode('material');return ()=>{if(previous)visualUV?.setMode(previous);};},
  onApplied:result=>{visualUV?.setMode('material');renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});setStatus(result.changed?'PBR material applied • Studio to inspect • Undo to restore':'Material unchanged');}
@@ -705,7 +706,7 @@ globalThis.__boxlabUVTools={
   uvNotice.textContent=notice||(count?`${count} marked UV seams`:'');uvNotice.hidden=!uvNotice.textContent;if(notice)uvNotice.scrollIntoView?.({block:'nearest',inline:'nearest'});return true;
  },close,get busy(){return facegroupUVFlow.busy||autoUVFlow.busy;},get active(){return active&&uvOnly;}
 };
-const facegroupUVFlow=installFacegroupUVWorkflow({document,host:uvDetails,notice:uvNotice,say:setStatus,beforePreview:()=>{globalThis.__boxlabUVSurfaceSeams?.close?.();globalThis.__boxlabUVSurfaceIslands?.close?.();islandRefinementJob?.cancel();islandRefinementJob=null;autoUVFlow?.cancel();},
+const facegroupUVFlow=installFacegroupUVWorkflow({document,host:uvDetails,notice:uvNotice,say:text=>{setStatus(text);materialSlots.refresh();},beforePreview:()=>{globalThis.__boxlabUVSurfaceSeams?.close?.();globalThis.__boxlabUVSurfaceIslands?.close?.();islandRefinementJob?.cancel();islandRefinementJob=null;autoUVFlow?.cancel();},
  getContext:()=>{
   if(!active||!uvOnly||uvWorkspace?.active||currentMode()!=='object'||activeObject()?.id!==objectId)return null;
   let body;const scene=globalThis.__boxlabBridgeState?.scene;scene?.traverse(o=>{if(o.userData?.kind==='body')body=o;});
@@ -717,7 +718,7 @@ const facegroupUVFlow=installFacegroupUVWorkflow({document,host:uvDetails,notice
  }
 });
 
-const autoUVFlow=installAutoUnwrapWorkflow({document,host:uvDetails,notice:uvNotice,say:setStatus,compact:true,onPreview:candidate=>visualUV?.setCandidate(candidate)||false,beforeStart:({keepSeams=false}={})=>{globalThis.__boxlabUVSurfaceIslands?.close?.();if(!keepSeams)globalThis.__boxlabUVSurfaceSeams?.close?.();islandRefinementJob?.cancel();islandRefinementJob=null;facegroupUVFlow.cancel();},
+const autoUVFlow=installAutoUnwrapWorkflow({document,host:uvDetails,notice:uvNotice,say:text=>{setStatus(text);materialSlots.refresh();},compact:true,onPreview:candidate=>{const shown=visualUV?.setCandidate(candidate)||false;materialSlots.refresh();return shown;},beforeStart:({keepSeams=false}={})=>{globalThis.__boxlabUVSurfaceIslands?.close?.();if(!keepSeams)globalThis.__boxlabUVSurfaceSeams?.close?.();islandRefinementJob?.cancel();islandRefinementJob=null;facegroupUVFlow.cancel();},
  getMarkedEdges:(object,mesh)=>[...seamMarks(object,mesh).values()],
  getContext:()=>{
   if(!active||!uvOnly||uvWorkspace?.active||currentMode()!=='object'||activeObject()?.id!==objectId)return null;
@@ -883,7 +884,8 @@ if(typeof installUVVisualReview==='function'){
  uvDetails.prepend(primary);primary.after(review);review.after(seams);seams.after(inspect);
  const pbr=uvDetails.querySelector('[data-material-slots]');if(pbr)primary.after(pbr);
  const next=document.createElement('section');next.className='uv-menu-group uv-finish-workflow';next.innerHTML='<div class="outliner-actions" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-uv-next="paint">Paint next</button><button type="button" data-uv-next="export">Export options</button></div><small data-uv-next-status role="status"></small>';
- if(pbr)pbr.after(next);else primary.after(next);
+ const zones=uvDetails.querySelector('[data-material-zones]');
+ if(zones){review.after(zones);zones.after(next);}else review.after(next);
  // A pending solver candidate, facegroup preview, active edit or material
  // transaction must never be discarded by a shortcut. The existing Paint
  // and File owners perform their normal validation; no second export path.
@@ -938,7 +940,7 @@ if(typeof installUVVisualReview==='function'){
  #meshHealthUVDetails.uv-drawing-seams:not(.uv-surface-islands-open){display:flex;flex-direction:column}
  #meshHealthUVDetails.uv-drawing-seams>[aria-label="Draw UV seams on model"]{order:-2}
  #meshHealthUVDetails.uv-drawing-seams>.uv-primary-unwrap{order:-1}
- #meshHealthUVDetails.uv-drawing-seams>[data-uv-advanced],#meshHealthUVDetails.uv-drawing-seams>[aria-label="Inspect and edit UVs"],#meshHealthUVDetails.uv-drawing-seams>[data-material-slots]{display:none!important}
+ #meshHealthUVDetails.uv-drawing-seams>[data-uv-advanced],#meshHealthUVDetails.uv-drawing-seams>[aria-label="Inspect and edit UVs"],#meshHealthUVDetails.uv-drawing-seams>[data-material-slots],#meshHealthUVDetails.uv-drawing-seams>[data-material-zones],#meshHealthUVDetails.uv-drawing-seams>.uv-finish-workflow{display:none!important}
  #meshHealthUVDetails.uv-drawing-seams [data-autouv="advanced"]{display:none!important}
  `;document.head.append(css);
 }

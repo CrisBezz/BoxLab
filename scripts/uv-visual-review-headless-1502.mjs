@@ -9,16 +9,19 @@ try{
  const state=()=>page.evaluate(()=>{const m=__boxlabObjectManager,o=m.objects.find(o=>o.id===m.activeId),mesh=__boxlabBridgeState.mesh;return {geometry:JSON.stringify([mesh.vertices,mesh.faces,mesh.faceGroups]),uv:JSON.stringify(o.glbPassthrough??null),paint:JSON.stringify([o.colourPaint,o.roughnessPaint,o.metalnessPaint,o.opacityPaint])};});
  const overlay=()=>page.evaluate(()=>{const o=__boxlabBridgeState.scene.getObjectByName('BoxLab visual UV review');return o?{visible:o.visible,grid:o.material.uniforms.grid.value,colors:Array.from(o.geometry.attributes.chartColor.array.slice(0,12)),triangles:o.geometry.attributes.position.count/3}:null;});
  await page.locator('#uvModeBtn').tap();
+ const visibleReview=()=>page.evaluate(()=>{const e=document.querySelector('[data-uv-visual-review]'),panel=document.querySelector('#meshHealthSession'),pbr=document.querySelector('[data-material-open]'),r=e.getBoundingClientRect(),p=panel.getBoundingClientRect(),b=pbr.getBoundingClientRect();return r.top>=p.top&&r.bottom<=Math.min(innerHeight,p.bottom)+1&&b.top>=p.top&&b.bottom<=p.bottom;});
+ await page.waitForFunction(()=>document.querySelector('[data-uv-review="atlas"]').hidden===false);
+ assert(await visibleReview(),'Entire current UV review and prominent PBR must fit the initial tablet dock');
  assert(await auto('preview').isVisible());assert(!(await auto('advanced').evaluate(n=>n.open)));assert(!(await page.locator('[data-uv-advanced]').evaluate(n=>n.open)));
  const bounds=await auto('preview').boundingBox();assert(bounds.x>512);const before=await state();
  await auto('preview').tap();await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden&&document.querySelector('[data-uv-review="phase"]').textContent.includes('not applied'));
- assert.deepEqual(await state(),before);assert(await review('atlas').isVisible());assert.match(await review('quality').textContent(),/islands?.*atlas used.*No overlaps.*Max stretch/);assert((await overlay()).visible);assert((await overlay()).triangles===12);
+ assert.deepEqual(await state(),before);assert(await page.locator('[data-material-open]').isDisabled());assert.match(await page.locator('[data-material-note]').textContent(),/Apply or cancel the UV preview/);assert(await visibleReview(),'Entire pending review stays in viewport without scrolling');assert(await review('atlas').isVisible());assert.match(await review('quality').textContent(),/islands?.*atlas used.*No overlaps.*Max stretch/);assert((await overlay()).visible);assert((await overlay()).triangles===12);
  if(process.env.UV_REVIEW_SCREENSHOT)await page.screenshot({path:process.env.UV_REVIEW_SCREENSHOT});
  const colored=await overlay();await review('checker').tap();const checker=await overlay();assert.equal(checker.grid,1);assert.notDeepEqual(colored.colors,checker.colors);
  await review('stretch').tap();const stretch=await overlay();assert.equal(stretch.grid,0);assert.notDeepEqual(checker.colors,stretch.colors);
  await review('islands').tap();await auto('cancel').tap();assert.deepEqual(await state(),before);
  await auto('preview').tap();await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden);await auto('apply').tap();
- const after=await state();assert.equal(after.geometry,before.geometry);assert.notEqual(after.uv,before.uv);assert.match(await review('phase').textContent(),/Current layout/);assert((await overlay()).visible);
+ const after=await state();assert(await page.locator('[data-material-open]').isEnabled());assert.equal(after.geometry,before.geometry);assert.notEqual(after.uv,before.uv);assert.match(await review('phase').textContent(),/Current layout/);assert((await overlay()).visible);
  await review('material').tap();assert.equal((await overlay()).visible,false);assert.equal(await page.locator('#viewportRenderLooks button.active').getAttribute('data-render'),'studio');await review('islands').tap();
  // Actual Pencil guide on the visible model; a completed stroke updates the
  // private unwrap without pressing an unwrap or UV Editor button.

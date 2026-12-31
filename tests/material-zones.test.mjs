@@ -90,3 +90,24 @@ test('2K source chooses a 2K atlas and preserves wrapped live placement samples 
  const sample=u=>[...image.rgba.subarray(4*point(size,u,.5),4*point(size,u,.5)+4)];
  assert.deepEqual(sample(.25),[255,255,255,255]);assert.deepEqual(sample(.625),[220,40,20,255]);assert.deepEqual(sample(.75),[30,170,80,255]);
 });
+test('successive material zones preserve exact samples of every previously baked, unselected chart',async()=>{
+ const verts=[],faces=[],uvCorners=[];
+ for(let i=0;i<3;i++){const j=verts.length;verts.push([i*2,0,0],[i*2+1,0,0],[i*2+1,1,0],[i*2,1,0]);faces.push([j,j+1,j+2,j+3]);uvCorners.push(quad(.04+i*.32,.2,.28+i*.32,.8));}
+ const mesh=new EditableMesh(verts,faces);mesh.faceGroups=['First','Second','Third'];
+ const payload={source:'boxlab',version:1,uvTopologySignature:owner.topologySignature(mesh),uvCorners};
+ const base=await defaultMaterialDraft(),first=await defaultMaterialDraft(),second=await defaultMaterialDraft();
+ first.maps.color=await make('color',[211,44,17,255]);first.maps.normal=await make('normal',[153,126,248,255]);first.values.roughness=.23;
+ second.maps.color=await make('color',[23,99,201,255]);second.values.roughness=.81;
+ const bake=(base,replacement,id)=>bakeMaterialZone({mesh,payload,owner,target:{kind:'facegroup',id},base,replacement,prepare:prepareMaterialSlot});
+ const a=(await bake(base,first,'First')).draft,b=(await bake(a,second,'Second')).draft;
+ const rgba=async(map,slot)=>(await decodeNomadColourPixels(map.maps[slot].data,true)).rgba;
+ const i1=point(1024,.16,.5)*4,i2=point(1024,.48,.5)*4,i3=point(1024,.8,.5)*4;
+ for(const slot of ['color','normal']){
+  const prior=await rgba(a,slot),next=await rgba(b,slot);
+  for(const at of [i1,i3])assert.deepEqual([...next.subarray(at,at+4)],[...prior.subarray(at,at+4)],slot+' previously baked/unselected samples');
+ }
+ const priorRough=(await decodeNomadHeightPNG(a.maps.roughness.data,true)).samples,nextRough=(await decodeNomadHeightPNG(b.maps.roughness.data,true)).samples;
+ for(const at of [i1,i3])assert.equal(nextRough[at/4],priorRough[at/4]);
+ const colors=await rgba(b,'color');assert.deepEqual([...colors.subarray(i2,i2+4)],[23,99,201,255]);
+ assert.equal(payload.uvCorners,uvCorners);assert.deepEqual(mesh.faceGroups,['First','Second','Third']);
+});

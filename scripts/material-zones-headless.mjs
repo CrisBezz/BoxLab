@@ -31,10 +31,10 @@ try{
  // bridge. A fragment of a connected chart is not a valid material target.
  await page.locator('#meshHealthClose').tap();await page.locator('#selectionModes button[data-mode="face"]').tap();
  await page.evaluate(()=>__boxlabSelectionBridge.set('face',[1]));await page.locator('#uvModeBtn').tap();
- assert.equal(await target.locator('option').filter({hasText:'Selected faces'}).count(),0);
+ assert.equal(await target.locator('option').filter({hasText:'Selected faces'}).count(),0);assert.match(await page.locator('[data-zone-note]').textContent(),/Selected faces cut through an island/);
  await page.locator('#meshHealthClose').tap();await page.evaluate(()=>__boxlabSelectionBridge.set('face',[0]));await page.locator('#uvModeBtn').tap();
  assert.deepEqual(await page.evaluate(()=>__boxlabUVMode.selectedFacesFor(__boxlabObjectManager.activeObject(),__boxlabBridgeState.mesh)),[0]);
- await target.selectOption({label:'Selected faces (1)'});
+ assert.equal(await target.locator('option:checked').textContent(),'Selected faces (1)');
  await enterZone();await upload('color',blue);await upload('roughness',rough);
  await dlg.locator('[data-zone-preview]').tap();await page.waitForFunction(()=>document.querySelector('[data-material-status]').textContent.includes('Zone preview ready'));await dlg.locator('[data-material-apply]').tap();await dlg.waitFor({state:'hidden'});
  const after=await snap();assert.deepEqual(after.uv.uvCorners,base.uv.uvCorners);assert.deepEqual(after.vertices,base.vertices);assert.deepEqual(after.faces,base.faces);assert.deepEqual(after.groups,base.groups);

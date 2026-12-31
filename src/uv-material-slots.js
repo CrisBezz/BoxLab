@@ -118,11 +118,12 @@ export function applyMaterialSlots(object,mesh,signature,history,expected,draft)
  object.glbPassthrough=next.payload;return {ok:true,changed:true};
 }
 
-export function installUVMaterialSlots({details,context,history,onApplied,setModelReview=()=>()=>{}}) {
+export function installUVMaterialSlots({details,context,history,onApplied,setModelReview=()=>()=>{},blocked=()=>null}) {
  const section=document.createElement('section');section.className='uv-menu-group';section.dataset.materialSlots='true';
- section.innerHTML='<strong>Material setup</strong><button type="button" data-material-open>Material slots · PBR</button><small data-material-note></small><div class="pbr-zone-controls"><label for="pbrZoneTarget">Material zones</label><select id="pbrZoneTarget" data-zone-target aria-label="Material zone target"></select><button type="button" data-zone-open disabled>Material zone…</button><small data-zone-note></small></div>';
- details.prepend(section);
- const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]'),zoneSelect=section.querySelector('[data-zone-target]'),zoneLaunch=section.querySelector('[data-zone-open]'),zoneNote=section.querySelector('[data-zone-note]');
+ section.innerHTML='<strong>Material setup</strong><button type="button" data-material-open>Material slots · PBR</button><small data-material-note></small>';
+ const zonePanel=document.createElement('section');zonePanel.className='uv-menu-group';zonePanel.dataset.materialZones='true';zonePanel.innerHTML='<div class="pbr-zone-controls"><label for="pbrZoneTarget">Material zones</label><select id="pbrZoneTarget" data-zone-target aria-label="Material zone target"></select><button type="button" data-zone-open disabled>Material zone…</button><small data-zone-note></small></div>';
+ details.prepend(section);section.after(zonePanel);
+ const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]'),zoneSelect=zonePanel.querySelector('[data-zone-target]'),zoneLaunch=zonePanel.querySelector('[data-zone-open]'),zoneNote=zonePanel.querySelector('[data-zone-note]');
  let zoneChoices=[],zoneListKey='',zoneListMesh=null,zoneListPayload=null;
  const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';dialog.setAttribute('aria-labelledby','pbrMaterialHeading');
  dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><p class="pbr-zone-intro" data-zone-intro hidden></p><button type="button" data-material-library>Browse Poly Haven materials</button><button type="button" data-my-materials>My Materials</button><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag sphere to inspect · model preview is live</small></div><details class="pbr-placement"><summary>Material placement</summary><div data-pbr-placement-controls></div><small data-placement-error role="status"></small><div class="pbr-placement-actions"><button type="button" data-placement-reset>Reset placement</button><button type="button" data-placement-bake>Bake placement</button></div><small>Tap a value to type precisely, or drag the slider. Repeat, rotate and offset all maps together. Live placement is editable in NOM; bake at current source resolution before layered Paint or GLB.</small></details><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><button type="button" data-zone-preview hidden>Preview zone</button><button type="button" data-zone-edit hidden>Edit replacement</button><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
@@ -201,11 +202,12 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  #boxlabMaterialSlots .pbr-zone-intro{font-size:11px;color:#c7dffa;margin:4px 0}
  #boxlabMaterialSlots.pbr-zone-review :is([data-material-library],[data-my-materials],.pbr-placement,.pbr-maps,.pbr-caption){display:none}
  #boxlabMaterialSlots.pbr-library-open .pbr-zone-intro,#boxlabMaterialSlots.pbr-my-materials-open .pbr-zone-intro{display:none}
- [data-material-slots] .pbr-zone-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;border-top:1px solid #ffffff20;padding-top:7px}
- [data-material-slots] .pbr-zone-controls label{grid-column:1/-1;font-size:12px;font-weight:650}
- [data-material-slots] [data-zone-note]{grid-column:1/-1;line-height:1.35}
- [data-material-slots] .pbr-zone-controls select{width:100%;min-height:36px;min-width:0;box-sizing:border-box;padding:4px;color:#eef1f7;background:#222b38;border:1px solid #ffffff30;border-radius:6px}
- [data-material-slots] [data-zone-open]{min-height:36px;font-weight:650;padding-inline:7px}
+ [data-material-zones] .pbr-zone-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+ [data-material-zones] .pbr-zone-controls label{grid-column:1/-1;font-size:12px;font-weight:650}
+ [data-material-zones] [data-zone-note]{grid-column:1/-1;line-height:1.35}
+ [data-material-zones] .pbr-zone-controls select{width:100%;min-height:36px;min-width:0;box-sizing:border-box;padding:4px;color:#eef1f7;background:#222b38;border:1px solid #ffffff30;border-radius:6px}
+ [data-material-zones] .pbr-zone-controls:has(select:disabled) :is(select,button){display:none}
+ [data-material-zones] [data-zone-open]{min-height:36px;font-weight:650;padding-inline:7px}
  @media(max-width:740px){#boxlabMaterialSlots .pbr-row{grid-template-columns:30px minmax(0,1fr) auto auto;gap:2px 3px}#boxlabMaterialSlots .pbr-row img,#boxlabMaterialSlots .pbr-empty{width:30px;height:30px}#boxlabMaterialSlots .pbr-row button{padding-inline:4px}}
  `;
  document.head.append(style);
@@ -425,7 +427,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   if(dialog.open)dialog.close();
  }
  async function open(zone=null){
-  const current=context(),reason=current?materialSlotsError(current.object,current.mesh,current.signature):'Open UV tools first.';
+  const current=context(),reason=blocked()||(current?materialSlotsError(current.object,current.mesh,current.signature):'Open UV tools first.');
   if(reason){note.textContent=reason;return;}
   notice='';zonePrepared=false;zoneOriginal=null;materialLabel=current.object.name||'My Material';restoreReview=setModelReview();session={...current,payload:current.object.glbPassthrough,signatureValue:current.signature(current.mesh),zone,baseDraft:zone?existingMaterialDraft(current.object.glbPassthrough):null};
   if(zone&&!session.baseDraft){close();zoneNote.textContent='Apply a whole-UV base PBR material first.';return;}
@@ -469,15 +471,15 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  function refreshZoneTargets(current,reason){
   const selected=current?.selectedFaces||[],key=JSON.stringify([reason,selected,current?.mesh?.faceGroups||[]]);
   if(zoneListPayload===current?.object.glbPassthrough&&zoneListMesh===current?.mesh&&zoneListKey===key)return;
-  zoneListPayload=current?.object.glbPassthrough;zoneListMesh=current?.mesh;zoneListKey=key;
+  const selectionChanged=zoneListKey!==key;zoneListPayload=current?.object.glbPassthrough;zoneListMesh=current?.mesh;zoneListKey=key;
   const before=zoneChoices[Number(zoneSelect.value)];zoneChoices=[];
   let message=reason;
   if(!message&&!existingMaterialDraft(current.object.glbPassthrough))message='Apply a whole-UV base PBR material first.';
-  if(!message){const result=materialZoneTargets(current.mesh,current.object.glbPassthrough,current.signature,{selectedFaces:selected});zoneChoices=result.targets;message=result.reason||(!zoneChoices.length?'No separate UV islands available.':result.limited?'Large atlas · choose a named Facegroup or select complete islands before entering UV for additional zones.':'Choose an island or Facegroup; Preview zone before baking.');}
+  if(!message){const result=materialZoneTargets(current.mesh,current.object.glbPassthrough,current.signature,{selectedFaces:selected});zoneChoices=result.targets;const partial=selected.length>0&&!zoneChoices.some(t=>t.kind==='selection');message=result.reason||(partial?(selected.length===current.mesh.faces.length?'All faces selected · use the whole PBR material.':'Selected faces cut through an island · separate with UV seams or select complete islands. Choose another separated zone.') : !zoneChoices.length?'No separate UV islands available.':result.limited?'Large atlas · choose a named Facegroup or select complete islands before entering UV for additional zones.':'Choose an island or Facegroup; Preview zone before baking.');}
   zoneSelect.replaceChildren();
   if(!zoneChoices.length){const o=document.createElement('option');o.textContent='No material zone';o.value='';zoneSelect.append(o);}
-  else zoneChoices.forEach((target,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=target.label+' ('+target.faces.length+')';if(before?.kind===target.kind&&before.id===target.id)o.selected=true;zoneSelect.append(o);});
+  else zoneChoices.forEach((target,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=target.label+' ('+target.faces.length+')';if(selectionChanged&&zoneChoices.some(t=>t.kind==='selection')?target.kind==='selection':before?.kind===target.kind&&before.id===target.id)o.selected=true;zoneSelect.append(o);});
   zoneNote.textContent=message;zoneSelect.disabled=zoneLaunch.disabled=!zoneChoices.length;
  }
- return {close,refresh(){const current=context(),reason=current?materialSlotsError(current.object,current.mesh,current.signature):'Open UV tools first.';launch.disabled=!!reason;note.textContent=reason||'Preview and apply PBR material maps to the whole UV.';refreshZoneTargets(current,reason);if(session&&(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload))close();}};
+ return {close,refresh(){const current=context(),reason=blocked()||(current?materialSlotsError(current.object,current.mesh,current.signature):'Open UV tools first.');launch.disabled=!!reason;note.textContent=reason||'Full maps · Poly Haven · My Materials';refreshZoneTargets(current,reason);if(session&&(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload))close();}};
 }

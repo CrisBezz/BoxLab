@@ -1,6 +1,11 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1508 overnight polish — iPad acceptance
+- [ ] On a normal landscape iPad, UV → Auto Unwrap: the PBR entry remains directly below Auto Unwrap, atlas + island/quality review visible without scrolling, material button clearly disabled while preview is pending. Apply or Cancel re-enables it. Zone chooser and Paint/Export shortcuts below the atlas; seam-drawing tool remains unobscured.
+- [ ] Select a separated face group/complete island in Face mode then UV: Selected faces is default. If selection cuts through an island, inspect explicit explanation, choose a complete chart instead. Repeated zone bakes preserve earlier unselected map samples.
+- .1507 exact Pages success; same user workflow and all prior .1507 checks below remain required. Cris intends to test in January.
+
 ## .1507 iPad acceptance
 - [ ] Poly Haven → Wood Cabinet Worn Long → 1K including Height → Download full material, inspect and Apply. Genuine opaque supplier recipe allows incidental alpha normalization; the five intended maps survive Save/Open and NOM. Unsupported transparency remains guarded.
 - [ ] Open supplied stale-UV object (extruded wood cabinet): Auto Unwrap shows 14 faces / new islands with explicit retained-map warning; Cancel unchanged; Apply new UVs · retain maps, original texture maps retained but placement changes. Undo restores stale prior mapping. Chart-dependent baked maps remain protected.
