@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {polyHavenCatalog,polyHavenPlan,polyHavenThumb} from '../src/polyhaven-material-library.js';
+import {polyHavenCatalog,polyHavenPlan,polyHavenThumb,polyHavenRecipeIsOpaque} from '../src/polyhaven-material-library.js';
 const png=(name,size=123)=>({url:'https://dl.polyhaven.org/file/'+name+'.png',size});
 const file=(name)=>({'1k':{png:png(name)},'2k':{png:png(name+'2k')}});
 test('Poly Haven catalog limits to valid public texture thumbnails and ranks by downloads',()=>{
@@ -21,4 +21,21 @@ test('unsafe URL, missing colour or oversized available map refuses entire set',
  assert.throws(()=>polyHavenPlan({nor_gl:file('gl')},'1k'),/colour/);
  assert.throws(()=>polyHavenPlan({Diffuse:file('col'),Rough:{'1k':{png:png('rough',20*1024*1024)}}},'1k'),/Roughness/);
  assert.throws(()=>polyHavenPlan({Diffuse:{'1k':{png:{url:'https://dl.polyhaven.org.evil/a.png',size:123}}}},'1k'));
+});
+
+test('incidental alpha requires an exact, bounded supplier opaque glTF recipe',()=>{
+ const diffuse={...file('diff'),'1k':{png:png('diff'),jpg:{url:'https://dl.polyhaven.org/file/diff.jpg',size:12}}};
+ const uri='textures/diff.jpg';
+ const recipe={url:'https://dl.polyhaven.org/file/material.gltf',size:123,include:{[uri]:diffuse['1k'].jpg}};
+ const raw={Diffuse:diffuse,gltf:{'1k':{gltf:recipe}}};
+ assert.deepEqual(polyHavenPlan(raw,'1k').opaqueRecipe,{url:recipe.url,size:123,uri});
+ assert.equal(polyHavenPlan({...raw,Opacity:file('alpha')},'1k').opaqueRecipe,null);
+ assert.equal(polyHavenPlan({...raw,gltf:{'1k':{gltf:{...recipe,size:129*1024}}}},'1k').opaqueRecipe,null);
+ const mat={pbrMetallicRoughness:{baseColorTexture:{index:0}}};
+ const gltf={asset:{version:'2.0'},materials:[mat],textures:[{source:0}],images:[{uri}]};
+ assert(polyHavenRecipeIsOpaque(gltf,uri));
+ assert(!polyHavenRecipeIsOpaque(gltf,'textures/other.jpg'));
+ assert(!polyHavenRecipeIsOpaque({...gltf,materials:[{...mat,alphaMode:'BLEND'}]},uri));
+ assert(!polyHavenRecipeIsOpaque({...gltf,materials:[{...mat,alphaMode:'MASK'}]},uri));
+ assert(!polyHavenRecipeIsOpaque({...gltf,materials:[{...mat,extensions:{KHR_materials_transmission:{transmissionFactor:1}}}]},uri));
 });

@@ -1,6 +1,6 @@
 // User-authored portable component files; sharing/reusing geometry never opens
 // or replaces a project. Reuse native project validation and the batch add owner.
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1506';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1507';
 import {EditableMesh} from './mesh.js';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {nativeModifierUVError} from './uv-native-modifier-payload.js?v=0.36.18.1502';

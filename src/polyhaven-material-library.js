@@ -1,6 +1,6 @@
 // Poly Haven public API material browser. Only metadata is fetched until a
 // user requests a complete material; the caller owns the private draft.
-import {encodeNomadColourPNG,encodeNomadDataPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1505';
+import {encodeNomadColourPNG,encodeNomadDataPNG,encodeNomadScalarPNG,opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1507';
 const API='https://api.polyhaven.com',CDN='cdn.polyhaven.com',DOWNLOADS=new Set(['dl.polyhaven.org','dl.polyhaven.com','cdn.polyhaven.com']);
 const MiB=1024*1024,MAX=16*MiB,TOTAL=24*MiB,PAGE=24;
 const safeId=id=>typeof id==='string'&&/^[a-z0-9_-]{1,100}$/i.test(id);
@@ -51,7 +51,15 @@ export function polyHavenPlan(raw,res,{includeHeight=true}={}){
   for(const [slot,channel] of [['roughness',1],['metalness',2]])if(!maps.some(m=>m.slot===slot))maps.push({...packed,slot,channel});
  }
  if(!maps.some(m=>m.slot==='color'))throw Error('This material has no supported colour map at '+res.toUpperCase()+'.');
- return {maps,hasAO:!!(raw.AO||raw.ao||raw.arm||raw.ARM),bytes:[...new Map(maps.map(m=>[m.url,m.size])).values()].reduce((a,b)=>a+b,0)};
+ // The vendor glTF companion may establish that alpha embedded in its PNG
+ // alternatives is incidental, not opacity. Capture only the bounded recipe
+ // and the exact vendor JPEG reference; no remote assets are fetched here.
+ const recipe=raw.gltf?.[res]?.gltf,recipeURL=urlAt(recipe?.url,DOWNLOADS);
+ const colour=maps.find(m=>m.slot==='color'),alternatives=raw[colour.key]?.[res];
+ const jpegURLs=new Set(['jpg','jpeg'].map(k=>urlAt(alternatives?.[k]?.url,DOWNLOADS)?.href).filter(Boolean));
+ const uri=Object.entries(recipe?.include||{}).find(([,f])=>jpegURLs.has(urlAt(f?.url,DOWNLOADS)?.href))?.[0];
+ const opaqueRecipe=!maps.some(m=>m.slot==='opacity')&&recipeURL&&Number.isSafeInteger(recipe.size)&&recipe.size>0&&recipe.size<=128*1024&&uri&&/^[\w./-]+\.jpe?g$/i.test(uri)&&!uri.split('/').includes('..')?{url:recipeURL.href,size:recipe.size,uri}:null;
+ return {maps,opaqueRecipe,hasAO:!!(raw.AO||raw.ao||raw.arm||raw.ARM),bytes:[...new Map(maps.map(m=>[m.url,m.size])).values()].reduce((a,b)=>a+b,0)};
 }
 // The current API ToS §2.4 accepts a unique Referer instead of User-Agent,
 // which Chromium drops from Fetch. Request both: WebKit privacy may reduce
@@ -79,7 +87,16 @@ function imageSize(data){
  let i=2;while(i+4<data.length){if(data[i++]!==255)break;while(data[i]===255)i++;const marker=data[i++];if(marker===218||marker===217)break;const len=v.getUint16(i);if(len<2||i+len>data.length)break;if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(marker)&&len>=7)return [v.getUint16(i+5),v.getUint16(i+3)];i+=len;}
  throw Error('Invalid JPEG map.');
 }
-async function preparedMap(data,item,res,prepare){
+// Treat a supplier's explicitly OPAQUE glTF material as the authority only
+// when its base-colour binding references the exact published JPEG variant.
+export function polyHavenRecipeIsOpaque(raw,uri){
+ if(raw?.asset?.version!=='2.0'||!Array.isArray(raw.materials)||raw.materials.length!==1)return false;
+ const m=raw.materials[0],binding=m?.pbrMetallicRoughness?.baseColorTexture?.index;
+ if(!m||!Number.isInteger(binding)||binding<0||(m.alphaMode??'OPAQUE')!=='OPAQUE'||m.extensions?.KHR_materials_transmission||m.extensions?.KHR_materials_volume)return false;
+ const source=raw.textures?.[binding]?.source;
+ return Number.isInteger(source)&&source>=0&&raw.images?.[source]?.uri===uri;
+}
+async function preparedMap(data,item,res,prepare,allowOpaque){
  const [w,h]=imageSize(data),limit=res==='2k'?2048:1024;
  if(w<16||h<16||w>limit||h>limit)throw Error('Unexpected map dimensions.');
  const name=decodeURIComponent(new URL(item.url).pathname.split('/').at(-1)).replace(/\.[^.]+$/,'.png');
@@ -87,13 +104,23 @@ async function preparedMap(data,item,res,prepare){
  if(item.channel==null&&item.format==='png'){
   try{return await prepare(item.slot,data,name);}catch{/* Convert unsupported PNG bit depth below, or reject invalid pixels. */}
  }
- const bitmap=await createImageBitmap(new Blob([data],{type:item.format==='png'?'image/png':'image/jpeg'}),{colorSpaceConversion:['color','emissive'].includes(item.slot)?'default':'none',premultiplyAlpha:'none'});
+ const decode=bytes=>createImageBitmap(new Blob([bytes],{type:item.format==='png'?'image/png':'image/jpeg'}),{colorSpaceConversion:['color','emissive'].includes(item.slot)?'default':'none',premultiplyAlpha:'none'});
+ let bitmap=await decode(data);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  try{
   if(bitmap.width!==w||bitmap.height!==h)throw Error('Unexpected decoded dimensions.');
   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('Map decoding unavailable.');
-  ctx.drawImage(bitmap,0,0);const rgba=new Uint8Array(ctx.getImageData(0,0,w,h).data);
-  for(let i=3;i<rgba.length;i+=4)if(rgba[i]!==255)throw Error('Use an opaque colour map and a separate opacity map.');
+  ctx.drawImage(bitmap,0,0);let rgba=new Uint8Array(ctx.getImageData(0,0,w,h).data);
+  const transparent=p=>p.some((v,i)=>i%4===3&&v!==255);
+  if(transparent(rgba)){
+   // No guessed alpha stripping. Only a proven opaque supplier material can
+   // take this path; remove incidental PNG alpha BEFORE browser premultiplication.
+   if(item.format!=='png'||!await allowOpaque())throw Error('Use an opaque colour map and a separate opacity map.');
+   bitmap.close();bitmap=await decode(await opaqueNomadColourPNG(data,true,{allow16:true}));
+   if(bitmap.width!==w||bitmap.height!==h)throw Error('Unexpected decoded dimensions.');
+   ctx.clearRect(0,0,w,h);ctx.drawImage(bitmap,0,0);rgba=new Uint8Array(ctx.getImageData(0,0,w,h).data);
+   if(transparent(rgba))throw Error('Could not decode the opaque vendor map.');
+  }
   let png;
   if(['roughness','metalness','opacity','displacement'].includes(item.slot))png=await encodeNomadScalarPNG(rgba,w,h,item.channel??1);
   else png=await (item.slot==='normal'?encodeNomadDataPNG:encodeNomadColourPNG)(rgba,w,h,limit===2048);
@@ -102,7 +129,15 @@ async function preparedMap(data,item,res,prepare){
 }
 export async function downloadPolyHavenSet(plan,res,prepare,{signal,progress=()=>{}}={}){
  if(plan.bytes>64*MiB)throw Error('Full source set is too large. Choose 1K.');
- const maps={};let bytes=0,previous=null,cached=null;
+ const maps={};let bytes=0,previous=null,cached=null,opaqueProof=null;
+ const allowOpaque=()=>{
+  const recipe=plan.opaqueRecipe;if(!recipe)return false;
+  return opaqueProof??=(async()=>{
+   const response=await fetch(recipe.url,{signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+   const data=await boundedResponse(response,recipe.size);if(data.length!==recipe.size)throw Error('Material recipe changed. Retry the material.');
+   return polyHavenRecipeIsOpaque(JSON.parse(new TextDecoder().decode(data)),recipe.uri);
+  })();
+ };
  // One decode at a time. Packed ARM roles share downloaded bytes.
  const ordered=[...plan.maps].sort((a,b)=>a.url.localeCompare(b.url));
  for(const item of ordered){
@@ -111,7 +146,7 @@ export async function downloadPolyHavenSet(plan,res,prepare,{signal,progress=()=
    const response=await fetch(item.url,{signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
    cached=await boundedResponse(response,Math.min(MAX,item.size));if(cached.length!==item.size)throw Error('Texture file size changed. Retry the material.');previous=item.url;
   }
-  const map=await preparedMap(cached,item,res,prepare);signal?.throwIfAborted();bytes+=map.data.length;
+  const map=await preparedMap(cached,item,res,prepare,allowOpaque);signal?.throwIfAborted();bytes+=map.data.length;
   if(bytes>TOTAL)throw Error('Full material exceeds 24 MiB. Choose 1K. No maps were replaced.');
   maps[item.slot]=map;
  }

@@ -109,7 +109,7 @@ async function packagePNG(rows,width,height,type,colour=true,large=false,depth=8
 
 // Preview-only alpha removal BEFORE browser decoding/resampling can discard RGB
 // beneath alpha zero. Source PNG bytes and colour/profile chunks are untouched.
-export async function opaqueNomadColourPNG(data,large=false){
+export async function opaqueNomadColourPNG(data,large=false,{allow16=false}={}){
  const fail=()=>{throw Error('Unsupported or invalid native colour PNG preview');};
  if(!(data instanceof Uint8Array)||data.length>(large?16:8)*1024*1024||data.length<45||![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))fail();
  const view=new DataView(data.buffer,data.byteOffset,data.byteLength),parts=[],idats=[];let width,height,type,depth,ended=false,transparent=false;
@@ -130,8 +130,8 @@ export async function opaqueNomadColourPNG(data,large=false){
  }
  if(!ended||!idats.length)fail();
  if(type!==4&&type!==6){if(!transparent)return data;return joinPNG(parts.map(p=>p.bytes),large);}
- if(depth!==8||typeof DecompressionStream!=='function'||typeof CompressionStream!=='function')fail();
- const bpp=type===6?4:2,stride=width*bpp,expected=(stride+1)*height,raw=new Uint8Array(expected);
+ if(depth!==8&&!(allow16&&depth===16)||typeof DecompressionStream!=='function'||typeof CompressionStream!=='function')fail();
+ const sampleBytes=depth/8,bpp=(type===6?4:2)*sampleBytes,stride=width*bpp,expected=(stride+1)*height,raw=new Uint8Array(expected);
  const reader=new Blob(idats).stream().pipeThrough(new DecompressionStream('deflate')).getReader();let filled=0;
  try{while(true){const {done,value}=await reader.read();if(done)break;if(value.length>expected-filled){await reader.cancel();fail();}raw.set(value,filled);filled+=value.length;}}finally{reader.releaseLock();}
  if(filled!==expected)fail();
@@ -140,7 +140,7 @@ export async function opaqueNomadColourPNG(data,large=false){
  for(let y=0;y<height;y++){
   const at=y*(stride+1),filter=raw[at],row=new Uint8Array(stride);if(filter>4)fail();
   for(let x=0;x<stride;x++){const a=x>=bpp?row[x-bpp]:0,b=previous[x],c=x>=bpp?previous[x-bpp]:0;const p=filter===0?0:filter===1?a:filter===2?b:filter===3?(a+b)>>>1:paeth(a,b,c);row[x]=(raw[at+1+x]+p)&255;}
-  rows.set(row,at+1);for(let x=bpp-1;x<stride;x+=bpp)rows[at+1+x]=255;previous=row;
+  rows.set(row,at+1);for(let x=bpp-sampleBytes;x<stride;x+=bpp)for(let j=0;j<sampleBytes;j++)rows[at+1+x+j]=255;previous=row;
  }
  const compressed=new Uint8Array(await new Response(new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
  let written=false;return joinPNG(parts.flatMap(p=>{if(p.name!=='IDAT')return [p.bytes];if(written)return [];written=true;return [chunk('IDAT',compressed)];}),large);

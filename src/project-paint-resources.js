@@ -1,10 +1,10 @@
-import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1505';
+import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1507';
 // Separate project colour pool. Opaque scenev2 stays byte-compatible; raster scenev3; image scenev4.
 // Native UV envelopev3 is still UV-only. History/duplicates share immutable resources.
-import {encodePaintResourceEntry,decodePaintResourceEntry,paintResourceEntryBytes} from './paint-layer-resource.js?v=0.36.18.1506';
-import {createPaintBytePool,expandPaintBytePool} from './project-paint-byte-pool.js?v=0.36.18.1506';
+import {encodePaintResourceEntry,decodePaintResourceEntry,paintResourceEntryBytes} from './paint-layer-resource.js?v=0.36.18.1507';
+import {createPaintBytePool,expandPaintBytePool} from './project-paint-byte-pool.js?v=0.36.18.1507';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.1087';
-import {isPBRPaintObject} from './pbr-paint-layers.js?v=0.36.18.1506';
+import {isPBRPaintObject} from './pbr-paint-layers.js?v=0.36.18.1507';
 const LIMIT=8*1024*1024;
 export function importedPaintEligible(o){
  const p=o?.glbPassthrough,m=o?.mesh,faces=m?.faces,uv=p?.uvCorners;

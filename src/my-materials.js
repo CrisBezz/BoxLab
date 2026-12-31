@@ -1,7 +1,7 @@
 // Portable material snapshots, independent of any mesh or project storage.
 // PNG bytes are stored directly, not base64-expanded. Local gallery is an
 // optional bounded cache; a Files backup never depends on browser site data.
-import {materialPlacement,placed} from './material-placement.js?v=0.36.18.1505';
+import {materialPlacement,placed} from './material-placement.js?v=0.36.18.1507';
 const MB=1024*1024,MAX=24*MB,LIB=48*MB,COUNT=24,HEADER=128*1024;
 const MAGIC='BLMAT001',BUNDLE='BLMLB001',enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const slots=['color','normal','roughness','metalness','emissive','opacity','displacement'];

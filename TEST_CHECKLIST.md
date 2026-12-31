@@ -1,10 +1,12 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1506 iPad acceptance
-- [ ] UV → Material slots → Material placement: tap Repeat/Rotate/Offset U/V value and enter exact signed decimals (up to four places); invalid values do not change preview; drag slider still works. Apply stores exact native values; Cancel unchanged.
-- [ ] Apply a Poly Haven material with height and nonidentity placement. View → Helios Ray Trace; samples progress and texture placement is visible. HUD explains rendering samples placement privately and does not render NOM-only height. Return Studio, reopen placement, original values/maps remain. External GLB still requires appropriate Bake and height removal; NOM retains live state.
-- .1505 scoped PASS except Helios, exact type-in requested 31 Dec 21:07 AEST. Original full checks archived [here](docs/archive/2026-12-31-build-1505/TEST_CHECKLIST.md). .1504 private UV handoff and .1505 exact hosted PASS; original device scope preserved.
+## .1507 iPad acceptance
+- [ ] Poly Haven → Wood Cabinet Worn Long → 1K including Height → Download full material, inspect and Apply. Genuine opaque supplier recipe allows incidental alpha normalization; the five intended maps survive Save/Open and NOM. Unsupported transparency remains guarded.
+- [ ] Open supplied stale-UV object (extruded wood cabinet): Auto Unwrap shows 14 faces / new islands with explicit retained-map warning; Cancel unchanged; Apply new UVs · retain maps, original texture maps retained but placement changes. Undo restores stale prior mapping. Chart-dependent baked maps remain protected.
+- [ ] PBR slots readily visible under Auto Unwrap; use a whole-UV base material, choose a separated Facegroup/Island or preselected complete UV islands, load another full PBR material, Preview zone, Bake material zone. Only target is changed, one Undo, native NOM and GLB where compatible. Atlas is baked; not independent live material recipes.
+- [ ] Paint next and Export options refuse a pending UV preview; Apply/Cancel first. Paint → UV tools / Export options keep committed paint. Check NOM / GLB reports actual availability without downloading; live placement and NOM-only height advice is specific.
+- .1506 scoped PASS 31 Dec 21:56 AEST except Wood Cabinet Worn Long and supplied stale UV project. Exact prior gates in [.1506 checkpoint](docs/archive/2026-12-31-build-1506/TEST_CHECKLIST.md).
 
 ## .1501 iPad acceptance
 - [ ] Import supported ordinary painted NOM, inspect V Paint RGB/roughness/metalness, edit or bake UV material, Undo/Redo and Save/Open; exact Base NOM roundtrip with original fit. Unsupported paint/layers give explicit warning.

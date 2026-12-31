@@ -1,9 +1,9 @@
 import {vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1501';
-import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG,encodeNativeRepeatOpacityPNG} from './nomad-scalar-png.js?v=0.36.18.1505';
+import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG,encodeNativeRepeatOpacityPNG} from './nomad-scalar-png.js?v=0.36.18.1507';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
-import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1506';
+import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1507';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
-import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1506';
+import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1507';
 // BoxLab .735 — native NOMAD handoff; regular OBJ/GLB exports remain available.
 // GLB keeps BoxLab editable objects as separate named scene nodes for Nomad/3D handoff.
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1494';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1506';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1507';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;
@@ -49,6 +49,13 @@ function updateNote(){
   shareButton.textContent='NOMAD';
   shareButton.title='Save native Nomad Sculpt project (.nom) to Downloads / Files';
   if(note){note.textContent='';note.hidden=true;}
+}
+function openExportOptions(){
+  const menu=document.querySelector('#fileMenu'),section=document.querySelector('#fileExportSection');
+  if(!menu||!section)return false;
+  menu.open=true;
+  requestAnimationFrame(()=>{if(menu.open)section.scrollIntoView({block:'start',inline:'nearest'});});
+  return true;
 }
 function reportNomad(message,detail=message){
   if(status)status.textContent=message;
@@ -746,7 +753,7 @@ async function buildGLB(sceneObjects,subd){
     const native=passthrough?.source==='nomad'&&!paintImage?.materialFactors?passthrough.nomadMaterial:null;
     const nativeFinish=native?(nativeAsyncMaps(passthrough)?await nativeFinishWithMaps(passthrough):nativeFinishForGLB(passthrough)):null;
     if(native&&!nativeFinish&&(Object.keys(native.textures||{}).length||(native.material_type??'opaque')!=='opaque'))
-      throw Error((object.name||'Object')+(native.name==='BoxLab PBR slots'&&Object.values(native.textures||{}).some(t=>t.rotation!==0||t.scale?.some(v=>v!==1)||t.offset?.some(v=>v!==0))?': Bake material placement in UV → Material slots before GLB, or use NOMAD to keep live placement.':': this native material cannot be preserved in GLB. Use NOMAD to keep it.'));
+      throw Error((object.name||'Object')+(native.name==='BoxLab PBR slots'&&Object.values(native.textures||{}).some(t=>t.rotation!==0||t.scale?.some(v=>v!==1)||t.offset?.some(v=>v!==0))?': Bake material placement in UV → Material slots before GLB, or use NOMAD to keep live placement.':native.name==='BoxLab PBR slots'&&native.textures?.displacement?': this native material cannot be preserved in GLB because Height is NOM-only. Use NOMAD or save a separate project copy and remove Height in UV → Material slots for GLB.':': this native material cannot be preserved in GLB. Use NOMAD to keep it.'));
     const multiMaterial=Array.isArray(passthrough?.materialIndices)&&new Set(passthrough.materialIndices).size>1;
     const materialFaces=multiMaterial&&!subd?faceMaterialAssignments(editable,passthrough):null;
     if(multiMaterial&&!materialFaces)throw Error('Multi-material GLB export requires matching Base face assignments. Reimport the original GLB with Split groups off; use Base geometry.');
@@ -950,8 +957,25 @@ const compatibilityResult=document.createElement('small');
 compatibilityResult.id='exportCompatibilityResult';compatibilityResult.className='panel-note';
 compatibilityResult.setAttribute('role','status');compatibilityResult.style.whiteSpace='pre-line';
 compatibilityResult.hidden=true;
+const workflowHint=document.createElement('small');workflowHint.className='panel-note';workflowHint.id='exportWorkflowHint';
+function refreshExportWorkflowHint(){
+  const scene=(manager()?.objects||[]).filter(o=>o.kind!=='reference'&&o.visible!==false&&o.mesh);
+  const authored=scene.map(o=>o.glbPassthrough?.nomadMaterial).filter(m=>m?.name==='BoxLab PBR slots');
+  const live=authored.filter(m=>Object.values(m.textures||{}).some(t=>t.rotation!==0||t.scale?.some(v=>v!==1)||t.offset?.some(v=>v!==0))).length;
+  const height=authored.filter(m=>m.textures?.displacement).length;
+  const scalars=scene.filter(o=>vertexPaintHasScalars(o.vertexPaint)).length;
+  const help=[];
+  if(live)help.push(live+' material'+(live===1?' has':'s have')+' live placement. NOM retains it; GLB needs Bake Placement in PBR slots.');
+  if(height)help.push(height+' material'+(height===1?' has':'s have')+' NOM-only Height. Use NOM or save a separate project copy without Height for GLB.');
+  if(scalars)help.push(scalars+' vertex-painted object'+(scalars===1?' has':'s have')+' roughness/metalness. Use NOM Base or bake UV material before GLB.');
+  workflowHint.textContent=(help.length?help.join(' '):'NOM and GLB preserve different features. OBJ is geometry-only.')+' Check both formats before saving. Save .boxlab to keep the editable project.';
+  workflowHint.style.color=help.length?'#ffd38a':'';
+}
+
+nomadOpenButton.insertAdjacentElement('afterend',workflowHint);
 nomadOpenButton.insertAdjacentElement('afterend',compatibilityButton);
 compatibilityButton.insertAdjacentElement('afterend',compatibilityResult);
+refreshExportWorkflowHint();
 let preparedNomad=null,nomadGeneration=0,checkingCompatibility=false;
 function compatibilityNotice(message){
   compatibilityResult.hidden=!message;compatibilityResult.textContent=message;
@@ -1048,7 +1072,7 @@ async function openNomadHandoff(){
   finally{nomadOpenButton.disabled=shareButton.disabled=false;if(exportButton)exportButton.disabled=false;}
 }
 nomadOpenButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openNomadHandoff();});
-document.querySelector('#fileMenu')?.addEventListener('toggle',event=>{if(!event.currentTarget.open)clearNomadHandoff();});
+document.querySelector('#fileMenu')?.addEventListener('toggle',event=>{if(!event.currentTarget.open)clearNomadHandoff();else refreshExportWorkflowHint();});
 window.addEventListener('boxlab-core-mesh-published',clearNomadHandoff);
 window.addEventListener('boxlab-tool-session-change',clearNomadHandoff);
 
@@ -1087,4 +1111,4 @@ setActive(formatButtons,'exportFormat',format);
 setActive(geometryButtons,'exportGeometry',geometry);
 updateNote();
 
-globalThis.__boxlabExportAs={version:VERSION,exportAs,shareOpenIn,exportNomad,buildNOM,buildGLB,verifyGLB,patchNomadFaceGroupGLB,buildUVPreviewGeometry,topologySignature,geometrySignature,maxUVPreviewCorners:MAX_UV_PREVIEW_CORNERS,get nomadTemplateReady(){return nomadTemplateReady;},get format(){return format;},get geometry(){return geometry;}};
+globalThis.__boxlabExportAs={version:VERSION,openOptions:openExportOptions,exportAs,shareOpenIn,exportNomad,buildNOM,buildGLB,verifyGLB,patchNomadFaceGroupGLB,buildUVPreviewGeometry,topologySignature,geometrySignature,maxUVPreviewCorners:MAX_UV_PREVIEW_CORNERS,get nomadTemplateReady(){return nomadTemplateReady;},get format(){return format;},get geometry(){return geometry;}};

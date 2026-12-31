@@ -272,6 +272,12 @@ jobs:
         run: node scripts/polyhaven-material-headless-1503.mjs
       - name: Material placement and portable My Materials
         run: node scripts/material-placement-library-headless-1505.mjs
+      - name: Material workflow shortcuts and export preflight
+        run: node scripts/material-workflow-headless-1507.mjs
+      - name: Bake selected chart material zones and native export
+        run: node scripts/material-zones-headless.mjs
+      - name: Stale authored PBR UV rebind without losing source maps
+        run: node scripts/authored-material-uv-rebind-headless.mjs
       - name: Test authored PBR transparent and native height slots
         run: node scripts/pbr-extra-slots-headless.mjs
       - name: Layered PBR material paint and bake

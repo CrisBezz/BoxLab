@@ -1,6 +1,6 @@
 // A shared material-space transform never edits mesh or face-corner UVs.
 // Native NOM UV convention: clockwise rotation after scaling, about UV zero.
-import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadDataPNG,encodeNomadScalarPNG,encodeNomadHeight16PNG} from './nomad-scalar-png.js?v=0.36.18.1505';
+import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadDataPNG,encodeNomadScalarPNG,encodeNomadHeight16PNG} from './nomad-scalar-png.js?v=0.36.18.1507';
 export const DEFAULT_MATERIAL_PLACEMENT=Object.freeze({repeat:1,rotation:0,u:0,v:0});
 export function materialPlacement(value=DEFAULT_MATERIAL_PLACEMENT){
  if(!value||Object.keys(value).length!==4||!['repeat','rotation','u','v'].every(k=>Number.isFinite(value[k]))||value.repeat<.25||value.repeat>16||Math.abs(value.rotation)>Math.PI||Math.abs(value.u)>1||Math.abs(value.v)>1)throw Error('Material placement is outside the supported range.');

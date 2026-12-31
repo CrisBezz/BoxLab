@@ -1,4 +1,4 @@
-import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1505';
+import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1507';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
 import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1501';
 import * as THREE from 'three';

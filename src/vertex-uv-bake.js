@@ -3,8 +3,8 @@
 // its resources. The caller stages privately and records one scene checkpoint.
 import {validateVertexPaint,vertexPaintBlock,vertexPaintHasScalars,vertexPaintDefaults} from './vertex-paint-core.js?v=0.36.18.1501';
 import {prepareAutoUnwrapMesh,validateAutoUnwrapResult,autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {buildMaterialSlotsPayload} from './uv-material-slots.js?v=0.36.18.1506';
-import {encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1505';
+import {buildMaterialSlotsPayload} from './uv-material-slots.js?v=0.36.18.1507';
+import {encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1507';
 import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1502';
 
 import {isNomadVertexBase} from './nomad-material-resource.js?v=0.36.18.1501';

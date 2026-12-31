@@ -1,12 +1,12 @@
-import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,bakePBRPaintPayload} from './pbr-paint-layers.js?v=0.36.18.1506';
-import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1505';
+import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,bakePBRPaintPayload} from './pbr-paint-layers.js?v=0.36.18.1507';
+import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1507';
 // Export-local adaptation only. Never add material/provenance fields to native UVs.
-import {captureFlattenedPaint,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1506';
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1506';
+import {captureFlattenedPaint,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1507';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1507';
 import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1501';
 import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1501';
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1501';
-import {encodeNomadScalarPNG,encodeNomadColourPNG,encodeNomadColourAlphaPNG,encodeNomadDataPNG} from './nomad-scalar-png.js?v=0.36.18.1505';
+import {encodeNomadScalarPNG,encodeNomadColourPNG,encodeNomadColourAlphaPNG,encodeNomadDataPNG} from './nomad-scalar-png.js?v=0.36.18.1507';
 import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1502';
 const prepared=new WeakMap(),roughnessPrepared=new WeakMap(),metalnessPrepared=new WeakMap(),opacityPrepared=new WeakMap(),nomadOpacityPrepared=new WeakMap(),packedPrepared=new WeakMap(),exportColourSource=new WeakMap();
 export function capturePaintExportObjects(objects){
