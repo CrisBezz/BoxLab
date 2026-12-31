@@ -1,8 +1,8 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1496 iPad acceptance
-- [ ] Reopen your supplied .boxlab with the 800×799 PBR maps. Enter Paint, add a layer, Pencil stroke with enabled roughness/metalness/opacity; Save/Open, hide layer, Undo/Redo, bake ZIP and export NOM/GLB. Original maps retained, 1024px atlas. Missing UV refusal remains readable in UV dock. .1495 Paint entry FAIL; prior scoped gates [archived](docs/archive/2026-12-31-build-1495/TEST_CHECKLIST.md).
+## .1497 iPad acceptance
+- [ ] UV → PBR slots, load 2K PNG colour/normal/roughness/metalness/opacity/emissive within 24 MiB combined; Apply, Paint → + Layer, stroke and change channels, Save/Open, Bake map ZIP and NOM/GLB. Live atlas 1024px, baked 2K editable maps; original source normal/emissive untouched, height NOM-only. Also retry .1496 exact 800×799 project. .1495 FAIL, previous gates [archived](docs/archive/2026-12-31-build-1496/TEST_CHECKLIST.md).
 
 ## Every runtime build
 - [ ] Actual requested tool owner, valid preview/apply/cancel, invalid/refusal unchanged; one Undo step, exact Undo/Redo; selection/state survives as appropriate.

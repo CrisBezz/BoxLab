@@ -1,20 +1,20 @@
 import {vertexPaintTopologyMatches} from './vertex-paint-core.js?v=0.36.18.1494';
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1496';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1497';
 import {setProjectUnit} from './project-units.js?v=0.36.18.1478';
-import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
+import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1497';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1494';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
-import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1493';
+import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1497';
 import * as THREE from 'three';
 import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.1368';
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror,mirrorOffset,mirrorInputValue } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1493';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1493';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1497';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1497';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1486';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1486';
-import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1493';
+import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1497';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');

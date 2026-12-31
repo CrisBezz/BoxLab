@@ -713,7 +713,7 @@ async function loadNOM(request){
   try{
     const file=request.file;
     if(file.size>128*1024*1024)throw Error('NOM file exceeds 128 MiB; decimate in Nomad first');
-    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1400');
+    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1497');
     if(!importCurrent(request))return;
     const bytes=await file.arrayBuffer();
     if(!importCurrent(request))return;

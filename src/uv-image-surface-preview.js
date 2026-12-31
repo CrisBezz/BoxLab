@@ -1,6 +1,6 @@
-import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1035';
+import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
-import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1433';
+import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1497';
 import * as THREE from 'three';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {importedUVImageChoices,embeddedUVImage,decodeUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';
@@ -8,7 +8,7 @@ import {importedUVImageChoices,embeddedUVImage,decodeUVImage,opaqueRGBPNG} from 
 export async function decodeSurfaceImage(choice){
  const perf=globalThis.__boxlabPerformance,decodeStart=perf?.start();
  try{
- const data=choice.ignoreColourAlpha&&choice.mime==='image/png'?await opaqueNomadColourPNG(choice.data):choice.data;
+ const data=choice.ignoreColourAlpha&&choice.mime==='image/png'?await opaqueNomadColourPNG(choice.data,choice.authoredPBR===true):choice.data;
  return await decodeUVImage(data===choice.data?choice:{...choice,data});
  }finally{perf?.stage?.('texture-decode',decodeStart);}
 }
@@ -115,7 +115,7 @@ export function createUVImageOverlay(body,mesh,payload,buildGeometry,hiddenMater
  const ids=multiple?Array.isArray(payload?.faceMaterialIndices)?[...new Set(payload.faceMaterialIndices)]:[]:[single.choice?.materialIndex];
  if(!ids.length||ids.length>4)return null;
  const sources=multiple?ids.map(id=>uvImageSurfaceSource({...payload,materialIndices:[id]})):[single];
- if(sources.some(s=>!s)||sources.reduce((n,s)=>n+(s.choice?.data.byteLength||0),0)>8*1024*1024)return null;
+ if(sources.some(s=>!s)||sources.reduce((n,s)=>n+(s.choice?.data.byteLength||0),0)>(native&&payload.nomadMaterial?.name==='BoxLab PBR slots'?24:8)*1024*1024)return null;
  // Solid imports need no UVs; borrow existing geometry and its disposal
  // lifetime rather than allocating a separate triangulation.
  const borrowed=(glb||native)&&single.solid;

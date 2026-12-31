@@ -2,27 +2,27 @@
 // mutate texture-paint layers or reinterpret imported materials.
 import * as THREE from 'three';
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
-import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1450';
-import {validateNomadResource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1433';
-import {createUVImageOverlay,decodeSurfaceImage} from './uv-image-surface-preview.js?v=0.36.18.1446';
+import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
+import {validateNomadResource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1497';
+import {createUVImageOverlay,decodeSurfaceImage} from './uv-image-surface-preview.js?v=0.36.18.1497';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
 export const MATERIAL_SLOTS=['color','normal','roughness','metalness','emissive','opacity','displacement'];
 const labels={color:'Base colour',normal:'Normal',roughness:'Roughness',metalness:'Metalness',emissive:'Emissive',opacity:'Opacity',displacement:'Height · NOM displacement'};
-const scalar=slot=>['roughness','metalness','opacity','displacement'].includes(slot),MAX=8*1024*1024;
+const scalar=slot=>['roughness','metalness','opacity','displacement'].includes(slot),MAX=16*1024*1024,TOTAL=24*1024*1024;
 const materialName='BoxLab PBR slots';
 const texture=(index,name)=>({index,name,projection:'uv',offset:[0,0],rotation:0,scale:[1,1],wrapS:'repeat',wrapT:'repeat',minFilter:'auto',magFilter:'auto'});
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const clamp=(v,min=0,max=1)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):min;
 export async function prepareMaterialSlot(slot,data,name='Map.png'){
- if(!MATERIAL_SLOTS.includes(slot)||!(data instanceof Uint8Array)||data.length<45||data.length>MAX)throw Error('Choose a PNG map within 8 MiB.');
+ if(!MATERIAL_SLOTS.includes(slot)||!(data instanceof Uint8Array)||data.length<45||data.length>MAX)throw Error('Choose a PNG map within 16 MiB.');
  let width,height;
  if(scalar(slot)&&data[25]===0){
-  const decoded=await decodeNomadHeightPNG(data);({width,height}=decoded);
-  if(!((decoded.bitDepth===8)||(slot==='displacement'&&decoded.bitDepth===16))||width<16||height<16||width>1024||height>1024)throw Error(slot==='displacement'?'Height maps need 16–1024px grayscale8/16 PNG.':'Scalar maps need 16–1024px grayscale8 PNG.');
+  const decoded=await decodeNomadHeightPNG(data,true);({width,height}=decoded);
+  if(!((decoded.bitDepth===8)||(slot==='displacement'&&decoded.bitDepth===16))||width<16||height<16||width>2048||height>2048)throw Error(slot==='displacement'?'Height maps need 16–2048px grayscale8/16 PNG.':'Scalar maps need 16–2048px grayscale8 PNG.');
  }else{
-  const decoded=await decodeNomadColourPixels(data);({width,height}=decoded);
-  if(width<16||height<16||width>1024||height>1024)throw Error('Colour and data maps need 16–1024px RGB/RGBA8 PNG.');
+  const decoded=await decodeNomadColourPixels(data,true);({width,height}=decoded);
+  if(width<16||height<16||width>2048||height>2048)throw Error('Colour and data maps need 16–2048px RGB/RGBA8 PNG.');
   const pixels=decoded.rgba;
   for(let i=0;i<pixels.length;i+=4){
    if(pixels[i+3]!==255)throw Error('Use opaque PNG pixels; author transparency with the separate Opacity slot.');
@@ -45,10 +45,10 @@ export function buildMaterialSlotsPayload(base,draft){
  const images=[],textures={};let bytes=0;
  for(const slot of MATERIAL_SLOTS){
   const map=maps[slot];if(!map)continue;
-  bytes+=map.data.length;
+  if(map.data.length>MAX)return {reason:'Individual PNG map exceeds 16 MiB.'};bytes+=map.data.length;
   images.push({definition:{type:'image/png'},data:map.data});textures[slot]=texture(images.length-1,map.name);
  }
- if(bytes>MAX)return {reason:'Map images exceed the combined 8 MiB material budget.'};
+ if(bytes>TOTAL)return {reason:'Map images exceed the combined 24 MiB material budget.'};
  const roughness=clamp(values.roughness),metalness=clamp(values.metalness),normal=clamp(values.normal,0,2),emissive=clamp(values.emissive);
  const opacity=clamp(values.opacity??1),blend=!!maps.opacity||opacity<1;
  const nominal={name:materialName,material_type:blend?'blending':'opaque',factorColor:[1,1,1],opacity:maps.opacity?1:opacity,factorOpacity:maps.opacity?opacity:1,...(blend?{use_color_opacity:0}:{}),roughness,metalness,factorRoughness:roughness,factorMetalness:metalness,factorNormal:normal,normal_neg_y:false,factorEmissive:[emissive,emissive,emissive],factorEmissiveStrength:1,textures};
@@ -110,7 +110,7 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
  details.prepend(section);
  const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]');
  const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';dialog.setAttribute('aria-labelledby','pbrMaterialHeading');
- dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag the sphere to inspect</small></div><div class="pbr-maps"></div><p class="pbr-caption">PNG maps · whole UV. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
+ dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag the sphere to inspect</small></div><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
  const viewport=document.querySelector('#viewportWrap');document.body.append(dialog);
  // The existing modal is a body-level top-layer element, so it remains
  // cancellable even if BoxLab's opt-in compact/portrait gate hides #app.
@@ -169,7 +169,7 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
    const f=file.files?.[0],identity=session;file.value='';if(!f||!session||!draft)return;
    const generation=++token;loading=true;syncApply();status.textContent='Validating '+labels[slot]+'…';
    try{
-    if(f.size>MAX)throw Error('Map exceeds 8 MiB.');
+    if(f.size>MAX)throw Error('Map exceeds 16 MiB.');
     const prepared=await prepareMaterialSlot(slot,new Uint8Array(await f.arrayBuffer()),f.name);
     if(session!==identity||generation!==token)return;
     const candidate={...draft,maps:{...draft.maps,[slot]:prepared}},check=buildMaterialSlotsPayload(session.payload,candidate);

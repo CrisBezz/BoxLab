@@ -1,4 +1,4 @@
-import {encodeOpacityEntry,decodeOpacityEntry,opacityEntryBytes} from './opacity-resource.js?v=0.36.18.1075';
+import {encodeOpacityEntry,decodeOpacityEntry,opacityEntryBytes} from './opacity-resource.js?v=0.36.18.1497';
 import {createScalarProjectPool,decodeScalarProjectPool} from './scalar-paint-pool.js?v=0.36.18.921';
 const codec={encode:encodeOpacityEntry,decode:decodeOpacityEntry,entryBytes:opacityEntryBytes};
 export function createProjectOpacityPool(){return createScalarProjectPool(codec,'Opacity');}

@@ -1,9 +1,9 @@
 import {vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
-import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG,encodeNativeRepeatOpacityPNG} from './nomad-scalar-png.js?v=0.36.18.1450';
+import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG,encodeNativeRepeatOpacityPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
-import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1496';
+import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1497';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
-import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1496';
+import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1497';
 // BoxLab .735 — native NOMAD handoff; regular OBJ/GLB exports remain available.
 // GLB keeps BoxLab editable objects as separate named scene nodes for Nomad/3D handoff.
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1494';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1496';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1497';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;
@@ -580,7 +580,7 @@ function nativeGLBMap(payload,slot,{scalar=false,alpha=false}={}){
      (t.rotation??0)!==0||(t.wrapS??'repeat')!=='repeat'||(t.wrapT??'repeat')!=='repeat'||
      (t.minFilter??'auto')!=='auto'||(t.magFilter??'auto')!=='auto')return null;
   const image=payload.images?.[t.index],data=image?.data,mime=image?.definition?.type;
-  if(!(data instanceof Uint8Array)||data.length<33||data.length>8*1024*1024)return null;
+  if(!(data instanceof Uint8Array)||data.length<33||data.length>(payload.nomadMaterial?.name==='BoxLab PBR slots'?16:8)*1024*1024)return null;
   if(mime==='image/jpeg'&&!scalar&&!alpha){
     try{if(inspectPaintImage(data).mime!=='image/jpeg')return null;}catch{return null;}
     // Orientation metadata is not a UV transform; reject EXIF JPEG to keep
@@ -595,7 +595,7 @@ function nativeGLBMap(payload,slot,{scalar=false,alpha=false}={}){
   }else if(mime==='image/png'){
     if(![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))return null;
     const png=new DataView(data.buffer,data.byteOffset,data.byteLength);
-    const max=scalar?1024:2048;
+    const max=scalar&&payload.nomadMaterial?.name!=='BoxLab PBR slots'?1024:2048;
     if(png.getUint32(8)!==13||png.getUint32(12)!==0x49484452||
        [png.getUint32(16),png.getUint32(20)].some(n=>n<(scalar?16:1)||n>max)||data[24]!==8||
        !(scalar?[0]:alpha?[6]:[2,6]).includes(data[25])||data[28]!==0)return null;
@@ -662,19 +662,19 @@ function nativeAsyncMaps(payload){
   return !!(slots.roughness||slots.metalness||slots.opacity||(slots.color&&m.material_type==='blending'&&![1,true].includes(m.use_color_opacity)));
 }
 async function nativeFinishWithMaps(payload){
-  const m=payload.nomadMaterial,slots=m?.textures||{};
+  const m=payload.nomadMaterial,slots=m?.textures||{},large=m.name==='BoxLab PBR slots';
   const rough=slots.roughness?nativeGLBMap(payload,'roughness',{scalar:true}):null;
   const metal=slots.metalness?nativeGLBMap(payload,'metalness',{scalar:true}):null;
   if(slots.roughness&&!rough||slots.metalness&&!metal)return null;
   let packed=null,colourOverride=null,resampledOpacity=false;
   try{
     if(rough||metal){
-      const r=rough?await decodeNomadHeightPNG(rough.data):null,b=metal?await decodeNomadHeightPNG(metal.data):null;
+      const r=rough?await decodeNomadHeightPNG(rough.data,large):null,b=metal?await decodeNomadHeightPNG(metal.data,large):null;
       const {width,height}=r||b;
       if(r&&b&&(r.width!==b.width||r.height!==b.height))return null;
       const pixels=new Uint8Array(width*height*4);
       for(let i=0;i<width*height;i++){pixels[4*i]=255;pixels[4*i+1]=r?r.samples[i]:255;pixels[4*i+2]=b?b.samples[i]:255;pixels[4*i+3]=255;}
-      packed={definition:{mimeType:'image/png',name:'Nomad roughness / metalness'},data:await encodeNomadDataPNG(pixels,width,height)};
+      packed={definition:{mimeType:'image/png',name:'Nomad roughness / metalness'},data:await encodeNomadDataPNG(pixels,width,height,large)};
     }
     if(slots.opacity){
       // Standard straight-alpha blend: keep uniform factor independent of
@@ -683,24 +683,24 @@ async function nativeFinishWithMaps(payload){
       // normal 1024 colour / 512 opacity paint sizes may be resampled.
       if(m.material_type!=='blending'||[1,true].includes(m.use_color_opacity))return null;
       const opacity=nativeGLBMap(payload,'opacity',{scalar:true});if(!opacity)return null;
-      const a=await decodeNomadHeightPNG(opacity.data),{width,height}=a;
+      const a=await decodeNomadHeightPNG(opacity.data,large),{width,height}=a;
       let pixels=new Uint8Array(width*height*4).fill(255);
       if(slots.color){
         const source=nativeGLBMap(payload,'color');if(source?.definition.mimeType!=='image/png')return null;
-        const c=await decodeNomadColourPixels(source.data);
+        const c=await decodeNomadColourPixels(source.data,large);
         if(c.width!==width||c.height!==height){
-          const data=await encodeNativeRepeatOpacityPNG(c,a);
+          const data=await encodeNativeRepeatOpacityPNG(c,a,large);
           colourOverride={definition:{mimeType:'image/png',name:'Nomad colour / resampled opacity'},data};
           resampledOpacity=true;
         }else pixels=c.rgba;
       }
       if(!resampledOpacity){
       for(let i=0;i<a.samples.length;i++)pixels[4*i+3]=a.samples[i];
-      colourOverride={definition:{mimeType:'image/png',name:'Nomad colour / opacity'},data:await encodeImportedRGBAPNG(pixels,width,height,true)};
+      colourOverride={definition:{mimeType:'image/png',name:'Nomad colour / opacity'},data:await encodeImportedRGBAPNG(pixels,width,height,true,large)};
       }
     }else if(slots.color&&m.material_type==='blending'&&![1,true].includes(m.use_color_opacity)){
       const source=nativeGLBMap(payload,'color');if(!source)return null;
-      if(source.definition.mimeType==='image/png')colourOverride={...source,data:await opaqueNomadColourPNG(source.data)};
+      if(source.definition.mimeType==='image/png')colourOverride={...source,data:await opaqueNomadColourPNG(source.data,large)};
     }
     const finish=nativeFinishForGLB(payload,packed,colourOverride);
     return finish&&resampledOpacity?{...finish,resampledOpacity:true}:finish;
@@ -910,7 +910,7 @@ async function exportAs(){
         const lines=[];
         if(nativeCount){const mappedNative=result.objectDetails.filter(item=>item.nativeFinish&&item.passthrough?.textures?.length).length;lines.push(`kept Nomad finishes on ${nativeCount} object${nativeCount===1?'':'s'}${mappedNative?` (${mappedNative} with texture maps)`:''}`);}
         const resampled=result.objectDetails.filter(item=>item.nativeFinish&&item.passthrough?.resampledOpacity).length;
-        if(resampled)lines.push(`opacity resampled 512 → 1024 on ${resampled} object${resampled===1?'':'s'} (source retained)`);
+        if(resampled)lines.push(`opacity resampled to colour resolution on ${resampled} object${resampled===1?'':'s'} (source retained)`);
         if(importedCount)lines.push(`kept imported GLB/glTF finishes on ${importedCount} object${importedCount===1?'':'s'}${mappedCount?` (${mappedCount} with texture maps)`:''}`);
         note.textContent='GLB • '+lines.join(' • ')+' • '+outcome;note.hidden=false;
       }

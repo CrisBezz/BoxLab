@@ -29,17 +29,17 @@ export async function encodeNomadScalarPNG(rgba,width,height,channel){
  return packagePNG(rows,width,height,0);
 }
 // Opaque sRGB colour transport; UV-v0-first rows stay in their original order.
-export async function encodeNomadColourPNG(rgba,width,height){return encodeRGBPNG(rgba,width,height,true);}
+export async function encodeNomadColourPNG(rgba,width,height,large=false){return encodeRGBPNG(rgba,width,height,true,large);}
 // Preserve imported straight alpha and data-channel bytes through UV migration.
 // Colour metadata is only appropriate for colour images, never normal/PBR maps.
-export async function encodeImportedRGBAPNG(rgba,width,height,colour=false){
- if(!Number.isInteger(width)||!Number.isInteger(height)||width<16||height<16||width>1024||height>1024||!(rgba instanceof Uint8Array)||rgba.length!==width*height*4)throw Error('Imported PNG input is invalid');
+export async function encodeImportedRGBAPNG(rgba,width,height,colour=false,large=false){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<16||height<16||width>(large?2048:1024)||height>(large?2048:1024)||!(rgba instanceof Uint8Array)||rgba.length!==width*height*4)throw Error('Imported PNG input is invalid');
  const rows=new Uint8Array((width*4+1)*height);
  for(let y=0;y<height;y++)rows.set(rgba.subarray(y*width*4,(y+1)*width*4),y*(width*4+1)+1);
- return packagePNG(rows,width,height,6,colour);
+ return packagePNG(rows,width,height,6,colour,large);
 }
 // Packed scalar RGB uses the same PNG owner without colour metadata or conversion.
-export async function encodeNomadDataPNG(rgba,width,height){return encodeRGBPNG(rgba,width,height,false);}
+export async function encodeNomadDataPNG(rgba,width,height,large=false){return encodeRGBPNG(rgba,width,height,false,large);}
 // glTF has no separate opacity texture slot. Preserve authored colour and alpha
 // together in the standard base-colour RGBA texture. When map resolutions differ,
 // resample the lower-resolution alpha with the same linear/clamped sampling used by
@@ -70,40 +70,41 @@ export async function encodeNomadColourAlphaPNG(colourPixels,colourWidth,colourH
 // clamp sampler. Keep the existing colour texels straight; sample only the
 // 512px opacity plane at the higher-resolution texel centres, wrapping both
 // axes. This is a bounded resampling approximation, not lossless alpha parity.
-export async function encodeNativeRepeatOpacityPNG(colour,alpha){
- if(colour?.width!==1024||colour?.height!==1024||!(colour.rgba instanceof Uint8Array)||colour.rgba.length!==1024*1024*4||
-    alpha?.width!==512||alpha?.height!==512||alpha.bitDepth!==8||!(alpha.samples instanceof Uint8Array)||alpha.samples.length!==512*512)throw Error('Native opacity resampling requires 1024 colour and 512 grayscale alpha');
+export async function encodeNativeRepeatOpacityPNG(colour,alpha,large=false){
+ const w=colour?.width,h=colour?.height,aw=alpha?.width,ah=alpha?.height;
+ const valid=large&&w===2048&&h===2048&&[512,1024].includes(aw)&&aw===ah||w===1024&&h===1024&&aw===512&&ah===512;
+ if(!valid||!(colour.rgba instanceof Uint8Array)||colour.rgba.length!==w*h*4||alpha.bitDepth!==8||!(alpha.samples instanceof Uint8Array)||alpha.samples.length!==aw*ah)throw Error('Native opacity resampling requires 1024 colour and 512 grayscale alpha, or authored 2048 colour and 512/1024 alpha');
  const pixels=colour.rgba.slice(),a=alpha.samples;
- for(let y=0;y<1024;y++){
-  const sy=(y+.5)*.5-.5,iy=Math.floor(sy),fy=sy-iy,y0=(iy+512)%512,y1=(y0+1)%512;
-  for(let x=0;x<1024;x++){
-   const sx=(x+.5)*.5-.5,ix=Math.floor(sx),fx=sx-ix,x0=(ix+512)%512,x1=(x0+1)%512;
-   const lo=a[y0*512+x0]*(1-fx)+a[y0*512+x1]*fx,hi=a[y1*512+x0]*(1-fx)+a[y1*512+x1]*fx;
-   pixels[4*(y*1024+x)+3]=Math.round(lo*(1-fy)+hi*fy);
+ for(let y=0;y<h;y++){
+  const sy=(y+.5)*ah/h-.5,iy=Math.floor(sy),fy=sy-iy,y0=(iy+ah)%ah,y1=(y0+1)%ah;
+  for(let x=0;x<w;x++){
+   const sx=(x+.5)*aw/w-.5,ix=Math.floor(sx),fx=sx-ix,x0=(ix+aw)%aw,x1=(x0+1)%aw;
+   const lo=a[y0*aw+x0]*(1-fx)+a[y0*aw+x1]*fx,hi=a[y1*aw+x0]*(1-fx)+a[y1*aw+x1]*fx;
+   pixels[4*(y*w+x)+3]=Math.round(lo*(1-fy)+hi*fy);
   }
  }
- return encodeImportedRGBAPNG(pixels,1024,1024,true);
+ return encodeImportedRGBAPNG(pixels,w,h,true,large);
 }
-async function encodeRGBPNG(rgba,width,height,colour){
- if(!Number.isInteger(width)||!Number.isInteger(height)||width<16||height<16||width>1024||height>1024||!(rgba instanceof Uint8Array)||rgba.length!==width*height*4)throw Error('Paint PNG input is invalid');
+async function encodeRGBPNG(rgba,width,height,colour,large=false){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<16||height<16||width>(large?2048:1024)||height>(large?2048:1024)||!(rgba instanceof Uint8Array)||rgba.length!==width*height*4)throw Error('Paint PNG input is invalid');
  const stride=width*3+1,rows=new Uint8Array(stride*height);
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*4;if(rgba[i+3]!==255)throw Error('Paint PNG requires opaque pixels');const at=y*stride+1+x*3;rows[at]=rgba[i];rows[at+1]=rgba[i+1];rows[at+2]=rgba[i+2];}
- return packagePNG(rows,width,height,2,colour);
+ return packagePNG(rows,width,height,2,colour,large);
 }
-async function packagePNG(rows,width,height,type,colour=true){
+async function packagePNG(rows,width,height,type,colour=true,large=false){
  if(typeof globalThis.CompressionStream!=='function')throw Error('NOMAD PNG compression is unavailable in this browser');
  const compressed=new Uint8Array(await new Response(new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
  const header=new Uint8Array(13),view=new DataView(header.buffer);view.setUint32(0,width);view.setUint32(4,height);header[8]=8;header[9]=type; // scalar remains type0 without colour metadata
  const parts=[new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',header),...([2,6].includes(type)&&colour?[chunk('sRGB',new Uint8Array([0]))]:[]),chunk('IDAT',compressed),chunk('IEND',new Uint8Array())],size=parts.reduce((n,b)=>n+b.length,0);
- if(size>8*1024*1024)throw Error('NOMAD converted map exceeds 8 MB');
+ if(size>(large?24:8)*1024*1024)throw Error('NOMAD converted map exceeds '+(large?24:8)+' MiB');
  const png=new Uint8Array(size);let at=0;for(const part of parts){png.set(part,at);at+=part.length;}return png;
 }
 
 // Preview-only alpha removal BEFORE browser decoding/resampling can discard RGB
 // beneath alpha zero. Source PNG bytes and colour/profile chunks are untouched.
-export async function opaqueNomadColourPNG(data){
+export async function opaqueNomadColourPNG(data,large=false){
  const fail=()=>{throw Error('Unsupported or invalid native colour PNG preview');};
- if(!(data instanceof Uint8Array)||data.length>8*1024*1024||data.length<45||![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))fail();
+ if(!(data instanceof Uint8Array)||data.length>(large?16:8)*1024*1024||data.length<45||![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))fail();
  const view=new DataView(data.buffer,data.byteOffset,data.byteLength),parts=[],idats=[];let width,height,type,depth,ended=false,transparent=false;
  for(let at=8;at<data.length;){
   if(at+12>data.length)fail();const n=view.getUint32(at);if(n>data.length-at-12)fail();
@@ -121,7 +122,7 @@ export async function opaqueNomadColourPNG(data){
   at+=n+12;if(name==='IEND'){if(n||at!==data.length)fail();ended=true;break;}
  }
  if(!ended||!idats.length)fail();
- if(type!==4&&type!==6){if(!transparent)return data;return joinPNG(parts.map(p=>p.bytes));}
+ if(type!==4&&type!==6){if(!transparent)return data;return joinPNG(parts.map(p=>p.bytes),large);}
  if(depth!==8||typeof DecompressionStream!=='function'||typeof CompressionStream!=='function')fail();
  const bpp=type===6?4:2,stride=width*bpp,expected=(stride+1)*height,raw=new Uint8Array(expected);
  const reader=new Blob(idats).stream().pipeThrough(new DecompressionStream('deflate')).getReader();let filled=0;
@@ -135,23 +136,23 @@ export async function opaqueNomadColourPNG(data){
   rows.set(row,at+1);for(let x=bpp-1;x<stride;x+=bpp)rows[at+1+x]=255;previous=row;
  }
  const compressed=new Uint8Array(await new Response(new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
- let written=false;return joinPNG(parts.flatMap(p=>{if(p.name!=='IDAT')return [p.bytes];if(written)return [];written=true;return [chunk('IDAT',compressed)];}));
+ let written=false;return joinPNG(parts.flatMap(p=>{if(p.name!=='IDAT')return [p.bytes];if(written)return [];written=true;return [chunk('IDAT',compressed)];}),large);
 }
-function joinPNG(parts){
- const size=8+parts.reduce((n,p)=>n+p.length,0);if(size>8*1024*1024)throw Error('Native colour preview exceeds 8 MB');
+function joinPNG(parts,large=false){
+ const size=8+parts.reduce((n,p)=>n+p.length,0);if(size>(large?24:8)*1024*1024)throw Error('Native colour preview exceeds bounded image budget');
  const out=new Uint8Array(size);out.set([137,80,78,71,13,10,26,10]);let at=8;for(const p of parts){out.set(p,at);at+=p.length;}return out;
 }
 
 // Raw height samples, not browser colour pixels. PNG filters operate on bytes;
 // 16-bit samples are big-endian (https://www.w3.org/TR/png-3/). No gamma, alpha,
 // resampling, strength or midpoint is applied. Kept out of the viewport graph.
-export async function decodeNomadHeightPNG(data){return decodeNativeRawPNG(data,false);}
+export async function decodeNomadHeightPNG(data,large=false){return decodeNativeRawPNG(data,false,large);}
 // Strict sRGB RGB/RGBA for lossless colour + opacity packing. Never decode
 // through a premultiplying canvas (RGB under alpha zero must survive).
-export async function decodeNomadColourPixels(data){return decodeNativeRawPNG(data,true);}
-async function decodeNativeRawPNG(data,colour){
+export async function decodeNomadColourPixels(data,large=false){return decodeNativeRawPNG(data,true,large);}
+async function decodeNativeRawPNG(data,colour,large=false){
  const fail=detail=>{throw Error((colour?'Native colour PNG: ':'Native height PNG: ')+detail);};
- if(!(data instanceof Uint8Array)||data.length<45||data.length>8*1024*1024||![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))fail('requires a PNG within 8 MiB');
+ if(!(data instanceof Uint8Array)||data.length<45||data.length>(large?16:8)*1024*1024||![137,80,78,71,13,10,26,10].every((v,i)=>data[i]===v))fail('requires a PNG within '+(large?16:8)+' MiB');
  const view=new DataView(data.buffer,data.byteOffset,data.byteLength),idats=[];let width,height,bitDepth,channels=1,ended=false,idatEnded=false;
  for(let at=8;at<data.length;){
   if(at+12>data.length)fail('truncated chunk');const n=view.getUint32(at);if(n>data.length-at-12)fail('truncated chunk');
@@ -163,7 +164,7 @@ async function decodeNativeRawPNG(data,colour){
    if(width!==undefined||n!==13)fail('invalid header');width=view.getUint32(at+8);height=view.getUint32(at+12);bitDepth=body[8];
    if(!width||!height||width>2048||height>2048)fail('dimensions exceed 2048 × 2048');
    if(colour){
-    if(bitDepth!==8||![2,6].includes(body[9])||body[10]||body[11]||body[12]||width<16||height<16||width>1024||height>1024)fail('requires bounded non-interlaced RGB/RGBA8');
+    if(bitDepth!==8||![2,6].includes(body[9])||body[10]||body[11]||body[12]||width<16||height<16||width>(large?2048:1024)||height>(large?2048:1024))fail('requires bounded non-interlaced RGB/RGBA8');
     channels=body[9]===6?4:3;
    }else if(![8,16].includes(bitDepth)||body[9]!==0||body[10]||body[11]||body[12])fail('requires non-interlaced 8/16-bit grayscale');
   }else if(name==='IDAT'){

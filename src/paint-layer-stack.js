@@ -2,9 +2,9 @@ import {paintBudget} from './paint-budget.js?v=0.36.18.936';
 // Layer/compositor foundation only: not a scene resource or a second history owner.
 // Straight RGBA8 sRGB byte-space source-over matches the accepted paint raster.
 import {captureColourResource} from './paint-resource.js?v=898';
-import {blendPaintRGB,isPaintBlendMode} from './paint-blend-modes.js?v=0.36.18.903';
+import {compositePaintRaster,isPaintBlendMode} from './paint-blend-modes.js?v=0.36.18.1497';
 import {capturePaintImageLayer,paintImageLayerBytes} from './paint-image-layer.js?v=0.36.18.908';
-import {materialLayerSettings} from './pbr-paint-layers.js?v=0.36.18.1496';
+import {materialLayerSettings} from './pbr-paint-layers.js?v=0.36.18.1497';
 const MAX_LAYERS=4,MAX_SIZE=1024;
 const baseFields=['version','channel','width','height','colorSpace','rowOrder','binding','pixels'];
 function exact(value,fields){if(!value||typeof value!=='object'||Object.keys(value).some(k=>!fields.includes(k))||fields.some(k=>!Object.hasOwn(value,k)))throw Error('Unsupported paint layer fields');}
@@ -48,18 +48,7 @@ export function replacePaintLayer(stack,id,patch){
 }
 export function flattenPaintLayerStack(stack){
  const snapshot=capturePaintLayerStack(stack),pixels=snapshot.base.pixels;
- // Bottom to top; round once per composited channel/layer, matching raster bytes.
- for(const layer of snapshot.layers){
-  if(!layer.visible||!layer.opacity||layer.material?.colour===false)continue;
-  for(let i=0;i<pixels.length;i+=4){
-   const mask=layer.mask,coverage=mask?.enabled?(mask.inverted?255-mask.pixels[i/4]:mask.pixels[i/4])/255:1;
-   const a=layer.pixels[i+3]/255*layer.opacity*coverage;if(!a)continue;
-   const mode=layer.blendMode||'normal';
-   // Preserve exact902 Normal arithmetic; other modes operate on normalized RGB.
-   const rgb=mode==='normal'?null:blendPaintRGB(mode,[pixels[i]/255,pixels[i+1]/255,pixels[i+2]/255],[layer.pixels[i]/255,layer.pixels[i+1]/255,layer.pixels[i+2]/255]);
-   for(let k=0;k<3;k++)pixels[i+k]=Math.round(pixels[i+k]*(1-a)+(rgb?rgb[k]*255:layer.pixels[i+k])*a);
-  }
- }
+ compositePaintRaster(pixels,snapshot.layers,snapshot.base.width,snapshot.base.height);
  return captureColourResource({...snapshot.base,pixels});
 }
 

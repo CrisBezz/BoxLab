@@ -260,6 +260,8 @@ jobs:
         run: node scripts/pbr-paint-layers-headless.mjs
       - name: Rectangular authored PBR painting and bake
         run: node scripts/pbr-paint-rectangular-headless.mjs
+      - name: Test 2K PBR source, layered workflow and full-resolution bake
+        run: node scripts/pbr-paint-2k-headless.mjs
       - name: Test direct connected Soft UV Tweak
         run: node scripts/uv-surface-tweak-headless.mjs
       - name: Test session UV chart locks and clone protection

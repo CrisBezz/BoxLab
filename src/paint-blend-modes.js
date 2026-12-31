@@ -47,3 +47,20 @@ export function blendPaintRGB(mode,backdrop,source){
  default:return Array.from(backdrop,(b,k)=>clamp(channel(mode,b,source[k])));
  }
 }
+
+// Shared straight-RGBA compositor. An export may sample an editable layer
+// onto a larger output lattice without allocating another full layer stack.
+export function compositePaintRaster(pixels,layers,width,height,layerWidth=width,layerHeight=height){
+ const same=width===layerWidth&&height===layerHeight;
+ for(const layer of layers){
+  if(!layer.visible||!layer.opacity||layer.material?.colour===false)continue;
+  for(let i=0;i<pixels.length;i+=4){
+   const n=i/4,from=same?i:(Math.floor(Math.floor(n/width)*layerHeight/height)*layerWidth+Math.floor((n%width)*layerWidth/width))*4;
+   const mask=layer.mask,coverage=mask?.enabled?(mask.inverted?255-mask.pixels[from/4]:mask.pixels[from/4])/255:1;
+   const a=layer.pixels[from+3]/255*layer.opacity*coverage;if(!a)continue;
+   const mode=layer.blendMode||'normal',rgb=mode==='normal'?null:blendPaintRGB(mode,[pixels[i]/255,pixels[i+1]/255,pixels[i+2]/255],[layer.pixels[from]/255,layer.pixels[from+1]/255,layer.pixels[from+2]/255]);
+   for(let k=0;k<3;k++)pixels[i+k]=Math.round(pixels[i+k]*(1-a)+(rgb?rgb[k]*255:layer.pixels[from+k])*a);
+  }
+ }
+ return pixels;
+}

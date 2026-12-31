@@ -1,14 +1,14 @@
 import {validateVertexPaint} from './vertex-paint-core.js?v=0.36.18.1494';
 import {validateArchitectureRecipe} from './architectural-recipe.js?v=0.36.18.1482';
 import {validateProjectUnit,validateProjectGrid} from './project-units.js?v=0.36.18.1478';
-import {createProjectOpacityPool,decodeProjectOpacityPool} from './project-opacity-resources.js?v=0.36.18.1075';
-import {createProjectMetalnessPool,decodeProjectMetalnessPool} from './project-metalness-resources.js?v=0.36.18.1075';
-import {createProjectRoughnessPool,decodeProjectRoughnessPool} from './project-roughness-resources.js?v=0.36.18.1075';
+import {createProjectOpacityPool,decodeProjectOpacityPool} from './project-opacity-resources.js?v=0.36.18.1497';
+import {createProjectMetalnessPool,decodeProjectMetalnessPool} from './project-metalness-resources.js?v=0.36.18.1497';
+import {createProjectRoughnessPool,decodeProjectRoughnessPool} from './project-roughness-resources.js?v=0.36.18.1497';
 // Versioned, non-destructive BoxLab scene codec foundation.
 // Explicitly refuse resources not yet representable, rather than losing them.
-import {encodeProjectGLB,decodeProjectGLB,createProjectGLBImagePool,decodeProjectGLBImagePool} from './project-glb-resources.js?v=0.36.18.1033';
+import {encodeProjectGLB,decodeProjectGLB,createProjectGLBImagePool,decodeProjectGLBImagePool} from './project-glb-resources.js?v=0.36.18.1497';
 import {evaluateArray} from './live-array-core.js?v=0.36.18.1486';
-import {createProjectPaintPool,decodeProjectPaintPool,paintOwner} from './project-paint-resources.js?v=0.36.18.1496';
+import {createProjectPaintPool,decodeProjectPaintPool,paintOwner} from './project-paint-resources.js?v=0.36.18.1497';
 const plain=value=>value==null?null:JSON.parse(JSON.stringify(value));
 function checkedQuickSelections(entries,objects){
  if(entries==null)return undefined;

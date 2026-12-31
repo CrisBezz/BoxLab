@@ -1,13 +1,13 @@
-import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,bakePBRPaintPayload} from './pbr-paint-layers.js?v=0.36.18.1496';
-import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1095';
+import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,bakePBRPaintPayload} from './pbr-paint-layers.js?v=0.36.18.1497';
+import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1497';
 // Export-local adaptation only. Never add material/provenance fields to native UVs.
-import {captureFlattenedPaint,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1496';
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1496';
-import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
-import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
-import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
-import {encodeNomadScalarPNG,encodeNomadColourPNG,encodeNomadColourAlphaPNG,encodeNomadDataPNG} from './nomad-scalar-png.js?v=0.36.18.1086';
-import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1091';
+import {captureFlattenedPaint,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1497';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1497';
+import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1497';
+import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1497';
+import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1497';
+import {encodeNomadScalarPNG,encodeNomadColourPNG,encodeNomadColourAlphaPNG,encodeNomadDataPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
+import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1497';
 const prepared=new WeakMap(),roughnessPrepared=new WeakMap(),metalnessPrepared=new WeakMap(),opacityPrepared=new WeakMap(),nomadOpacityPrepared=new WeakMap(),packedPrepared=new WeakMap(),exportColourSource=new WeakMap();
 export function capturePaintExportObjects(objects){
  const copies=new WeakMap(),roughnessCopies=new WeakMap(),metalnessCopies=new WeakMap(),opacityCopies=new WeakMap();return (objects||[]).map(o=>{

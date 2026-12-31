@@ -1,9 +1,9 @@
 import {validateVertexPaint,vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
-import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1033';
+import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1497';
 import {faceGroupPalette} from './facegroup-colours-core.js?v=0.36.18.992';
-import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1496';
+import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1497';
 import {nomadDisplacementMap} from './nomad-displacement-map.js?v=0.36.18.1032';
-import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1035';
+import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1497';
 import {embeddedUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 // NOM container/header, field and scene-node conventions adapted from CrisBezz/

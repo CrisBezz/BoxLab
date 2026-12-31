@@ -41,7 +41,8 @@ test('map input refuses alpha and oversize or undersize dimensions before commit
  const rgba=new Uint8Array(16*16*4).fill(255);rgba[3]=128;
  await assert.rejects(prepareMaterialSlot('color',await encodeImportedRGBAPNG(rgba,16,16,true)),/opaque/);
  await assert.rejects(prepareMaterialSlot('normal',await encodeImportedRGBAPNG(rgba,16,16,false)),/opaque/);
- for(const width of [8,1025]){const data=await encodeNomadScalarPNG(new Uint8Array(width*16*4).fill(255),width,16,1);await assert.rejects(prepareMaterialSlot('roughness',data),/16–1024/);}
+ const small=await encodeNomadScalarPNG(new Uint8Array(8*16*4).fill(255),8,16,1);await assert.rejects(prepareMaterialSlot('roughness',small),/16–2048/);
+ const revised=await encodeNomadScalarPNG(new Uint8Array(1025*16*4).fill(255),1025,16,1);assert.equal((await prepareMaterialSlot('roughness',revised)).width,1025);await assert.rejects(encodeNomadScalarPNG(new Uint8Array(2049*16*4),2049,16,1),/invalid/);
  const tiny=new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR42mP4z8AAAAMBAQAY3Y2AAAAAAElFTkSuQmCC','base64'));
  for(const slot of ['color','normal','emissive'])await assert.rejects(prepareMaterialSlot(slot,tiny));
 });
