@@ -273,7 +273,7 @@ try{
  const nativeWindowSaved=await download('#projectSaveBasicBtn');
  await openMenu();await page.locator('#exportFormat [data-export-format="glb"]').tap();await page.locator('#exportGeometry [data-export-geometry="base"]').tap();
  const paintedGLB=await download('#exportAsBtn');
- await page.locator('#exportDestinationNote').filter({hasText:/opacity resampled 512 → 1024 on 1 object/}).waitFor({state:"attached"});
+ await page.locator('#exportDestinationNote').filter({hasText:/opacity resampled to colour resolution on 1 object \(source retained\)/}).waitFor({state:"attached"});
  assert.deepEqual(await download('#projectSaveBasicBtn'),nativeWindowSaved,'resampled export preserves original NOM project');
  const jsonLen=paintedGLB.readUInt32LE(12),g=JSON.parse(paintedGLB.subarray(20,20+jsonLen).toString()),gbin=paintedGLB.subarray(28+jsonLen),gm=g.materials[g.meshes[0].primitives[0].material],gi=g.images[g.textures[gm.pbrMetallicRoughness.baseColorTexture.index].source],gv=g.bufferViews[gi.bufferView],packed=gbin.subarray(gv.byteOffset??0,(gv.byteOffset??0)+gv.byteLength),combined=inspectPNG(packed);
  assert.equal(gm.alphaMode,'BLEND');assert.deepEqual([combined.width,combined.height],[1024,1024]);
