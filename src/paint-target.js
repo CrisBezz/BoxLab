@@ -1,13 +1,13 @@
-import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,compositePBRScalars} from './pbr-paint-layers.js?v=0.36.18.1503';
-import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1501';
+import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,compositePBRScalars} from './pbr-paint-layers.js?v=0.36.18.1505';
+import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1505';
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1501';
 import * as THREE from 'three';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
-import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1503';
+import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1505';
 import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1501';
 import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1501';
 import {paintDigest} from './paint-resource.js?v=898';
-import {importedPaintEligible} from './project-paint-resources.js?v=0.36.18.1503';
+import {importedPaintEligible} from './project-paint-resources.js?v=0.36.18.1505';
 import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1502';
 const encoder=new TextEncoder(),hidden=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 const PAINT_EDGE_PADDING=4;
@@ -17,6 +17,7 @@ const COMBINED_PAINT_ENV_INTENSITY=.35;
 export function paintTargetKey(object,mesh=object?.mesh,owner=globalThis.__boxlabExportAs){
  const s=object?.settings||{},p=object?.glbPassthrough;
  const imported=p?.source==='glb'||p?.source==='nomad';
+ if(p?.nomadMaterial?.name==='BoxLab PBR slots'&&Object.values(p.nomadMaterial.textures||{}).some(t=>t.rotation!==0||t.scale?.some(v=>v!==1)||t.offset?.some(v=>v!==0)))throw Error('Bake material placement in UV → Material slots before layered Paint.');
  if(!object||object.vertexPaint||object.kind==='reference'||object.sourceId||object.arrayRecipe||object.booleanRecipe||object.curveProfile||s.subd||Object.values(s.mirror||{}).some(Boolean)||(!imported&&p?.source!=='boxlab')||p.version!==1||p.uvTopologySignature!==owner?.topologySignature(mesh)||imported&&!importedPaintEligible({...object,mesh})||!mesh?.faces?.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)throw Error(p?.nomadMaterial?.name==='BoxLab PBR slots'?'PBR Paint requires an independent Base mesh, valid 0–1 UVs, and authored PNG maps up to 2048px. Bake modifiers first and keep the original material.':'Paint requires an independent native UV object or an imported single-material UV mesh with no embedded images or one opaque 512/1024 square colour texture (PNG/JPEG, at most 2 MiB); authored PBR slots support rectangular maps up to 2048px; imported UVs must fit the 0–1 tile (20,000 corners maximum)');
  const encoded=encodeBoxlabScene({objects:[{mesh,glbPassthrough:p,kind:'editable',settings:{}}]}).objects[0];
  return JSON.stringify({uv:encoded.glbResource});

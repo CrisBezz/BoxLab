@@ -270,6 +270,8 @@ jobs:
         run: node scripts/uv-material-slots-headless.mjs
       - name: Poly Haven full material gallery and transactional download
         run: node scripts/polyhaven-material-headless-1503.mjs
+      - name: Material placement and portable My Materials
+        run: node scripts/material-placement-library-headless-1505.mjs
       - name: Test authored PBR transparent and native height slots
         run: node scripts/pbr-extra-slots-headless.mjs
       - name: Layered PBR material paint and bake

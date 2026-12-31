@@ -1,6 +1,6 @@
 // Poly Haven public API material browser. Only metadata is fetched until a
 // user requests a complete material; the caller owns the private draft.
-import {encodeNomadColourPNG,encodeNomadDataPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
+import {encodeNomadColourPNG,encodeNomadDataPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1505';
 const API='https://api.polyhaven.com',CDN='cdn.polyhaven.com',DOWNLOADS=new Set(['dl.polyhaven.org','dl.polyhaven.com','cdn.polyhaven.com']);
 const MiB=1024*1024,MAX=16*MiB,TOTAL=24*MiB,PAGE=24;
 const safeId=id=>typeof id==='string'&&/^[a-z0-9_-]{1,100}$/i.test(id);

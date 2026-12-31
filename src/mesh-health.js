@@ -1,13 +1,13 @@
 import {installUVVisualReview} from './uv-visual-review.js?v=0.36.18.1504';
-import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1503';
+import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1505';
 import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1504';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1502';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1502';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1503';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1503';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1503';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1505';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1505';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1505';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1502';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -206,8 +206,9 @@ const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
 const materialSlots=installUVMaterialSlots({
  details:uvDetails,
- context:()=>{const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;return active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&mesh&&signature&&!autoUVFlow?.pending&&!facegroupUVFlow?.busy?{object,mesh,signature}:null;},
+ context:()=>{const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;return active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&mesh&&signature&&!autoUVFlow?.pending&&!facegroupUVFlow?.busy?{object,mesh,signature,scene:globalThis.__boxlabBridgeState?.scene,body:globalThis.__boxlabBridgeState?.root?.children?.find(o=>o.userData?.kind==='body'),owner:globalThis.__boxlabExportAs}:null;},
  history:()=>globalThis.__boxlabObjectHistory,
+ setModelReview:()=>{const previous=uvDetails.querySelector('[data-uv-review][aria-pressed="true"]')?.dataset.uvReview;visualUV?.setMode('material');return ()=>{if(previous)visualUV?.setMode(previous);};},
  onApplied:result=>{visualUV?.setMode('material');renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});setStatus(result.changed?'PBR material applied • Studio to inspect • Undo to restore':'Material unchanged');}
 });
 const uvMakeUnique=panel.querySelector('#meshHealthUVMakeUnique');

@@ -1,4 +1,4 @@
-import {decodeNomadHeightPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
+import {decodeNomadHeightPNG} from './nomad-scalar-png.js?v=0.36.18.1505';
 import {readNomadImport} from './nomad-import-core.js?v=0.36.18.1501';
 
 // Container/material/image reader only: no geometry parsing, UV replacement or
