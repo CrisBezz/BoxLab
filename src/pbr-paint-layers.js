@@ -1,10 +1,10 @@
 import {compositePaintRaster} from './paint-blend-modes.js?v=0.36.18.1497';
 // Author material channels on the existing UV paint stack. Original PBR source
 // images are never replaced by painting; flatten only private export snapshots.
-import {existingMaterialDraft,buildMaterialSlotsPayload} from './uv-material-slots.js?v=0.36.18.1501';
+import {existingMaterialDraft,buildMaterialSlotsPayload} from './uv-material-slots.js?v=0.36.18.1502';
 import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 import {captureColourResource} from './paint-resource.js?v=898';
-import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1497';
+import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1502';
 export const PBR_PAINT_SIZE=512;
 export const PBR_PAINT_CHANNELS=['roughness','metalness','opacity'];
 export function pbrPaintDraft(payload){

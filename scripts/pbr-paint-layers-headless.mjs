@@ -12,7 +12,7 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;await page.goto(origin);await page.waitForFunction(()=>globalThis.__boxlabUVTools&&globalThis.__boxlabObjectManager?.activeObject?.());
  await page.evaluate(()=>{window.showSaveFilePicker=undefined;Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
  await page.locator('#selectionModes [data-mode="object"]').tap();await page.locator('#uvModeBtn').tap();
- const projection=page.locator('#meshHealthUVDetails details').filter({hasText:'Project by shape or plane'});await projection.locator('summary').tap();await page.locator('#meshHealthUVBox').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().glbPassthrough?.uvCorners?.length===6);
+ await page.locator('[data-uv-advanced] > summary').tap();const projection=page.locator('[data-uv-advanced] > details').filter({hasText:'Project by shape or plane'});await projection.locator('summary').tap();await page.locator('#meshHealthUVBox').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().glbPassthrough?.uvCorners?.length===6);
  const dialog=page.locator('#boxlabMaterialSlots'),ready=()=>page.waitForFunction(()=>document.querySelector('#boxlabMaterialSlots [data-material-status]').textContent.includes('Preview ready'));
  await page.locator('[data-material-open]').tap();await dialog.waitFor({state:'visible'});await ready();
  for(const [slot,data] of Object.entries(slotData)){await dialog.locator('[data-slot="'+slot+'"] input[type=file]').setInputFiles({name:slot+'.png',mimeType:'image/png',buffer:Buffer.from(data)});await page.waitForFunction(slot=>document.querySelector('[data-slot="'+slot+'"] small')?.textContent.startsWith(slot+'.png'),slot);await ready();}

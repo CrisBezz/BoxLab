@@ -1,5 +1,5 @@
 // Native UV compatibility for the original Array owner. No geometry or paint engine.
-import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
+import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 
 export function arrayNativeUVSource(object,mesh,live=false){

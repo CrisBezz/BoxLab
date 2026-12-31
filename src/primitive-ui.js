@@ -1,6 +1,6 @@
 import {editableArchitectureRecipe,validateArchitectureRecipe} from './architectural-recipe.js?v=0.36.18.1482';
 import {projectUnit,sceneLength,displayLength,lengthUnitLabel} from './project-units.js?v=0.36.18.1478';
-import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1501';
+import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1502';
 import './curve-profile-ui.js?v=0.36.18.1389';
 import { makePrimitive,primitiveDensity,architectureControls,archFrameThicknessLimit } from './primitive-factory.js?v=0.36.18.1470';
 import { makeTextObject } from './text-object-core.js?v=0.36.18.771';

@@ -1,5 +1,5 @@
-import {inspectImportedUV,importedUVIslandBounds} from './imported-uv-inspection.js?v=0.36.18.951';
-import {measureUVStretch} from './uv-stretch-metric.js?v=0.36.18.1346';
+import {inspectImportedUV,importedUVIslandBounds} from './imported-uv-inspection.js?v=0.36.18.1502';
+import {measureUVStretch} from './uv-stretch-metric.js?v=0.36.18.1502';
 import {prepareAutoUnwrapMesh,validateAutoUnwrapResult,validateMarkedUVSeams} from './auto-unwrap-core.js?v=0.36.18.1200';
 
 // Group labels are part of the legacy signature. Reuse corners only when

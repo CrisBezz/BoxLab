@@ -2,10 +2,10 @@ import {ShapeUtils,Vector2} from 'three';
 
 // Ratio of the UV mapping's largest and smallest local scales. A uniform
 // rotation or resize is 1; shear and unequal U/V scale are greater than 1.
-export function measureUVStretch(mesh,payload,report,{island=null}={}){
+export function measureUVStretch(mesh,payload,report,{island=null,includeFaces=false}={}){
  if(report?.state!=='ready'||report.mappedFaces!==report.faces||mesh?.faces?.length!==report.faces||payload?.uvCorners?.length!==report.faces||report.faceIslands?.length!==report.faces)return null;
  if(island!==null&&(!Number.isInteger(island)||island<0||island>=report.islandCount||!report.faceIslands.includes(island)))return null;
- const byIsland=Array(report.islandCount).fill(1);let worst=1,faceIndex=null,triangles=0;
+ const byIsland=Array(report.islandCount).fill(1);const byFace=includeFaces?Array(report.faces).fill(1):null;let worst=1,faceIndex=null,triangles=0;
  for(let fi=0;fi<report.faces;fi++){
   const faceIsland=report.faceIslands[fi];
   if(island!==null&&faceIsland!==island)continue;
@@ -35,10 +35,10 @@ export function measureUVStretch(mesh,payload,report,{island=null}={}){
    if(!Number.isFinite(ratio))return {state:'collapsed',face:fi};
    if(ratio>worst){worst=ratio;faceIndex=fi;}
    if(!Number.isInteger(faceIsland)||faceIsland<0||faceIsland>=byIsland.length)return null;
-   byIsland[faceIsland]=Math.max(byIsland[faceIsland],ratio);
+   byIsland[faceIsland]=Math.max(byIsland[faceIsland],ratio);if(byFace)byFace[fi]=Math.max(byFace[fi],ratio);
   }
  }
- return {state:'ready',ratio:worst,face:faceIndex,byIsland};
+ return {state:'ready',ratio:worst,face:faceIndex,byIsland,...(byFace?{byFace}:{})};
 }
 
 // Format the same shape measure for both the stored and displayed candidates.

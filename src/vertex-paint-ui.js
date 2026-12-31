@@ -1,7 +1,7 @@
 import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1501';
 import * as THREE from 'three';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
-import {vertexUVBakeStage,vertexUVBakeCurrent,buildVertexUVMaterial,commitVertexUVMaterial} from './vertex-uv-bake.js?v=0.36.18.1501';
+import {vertexUVBakeStage,vertexUVBakeCurrent,buildVertexUVMaterial,commitVertexUVMaterial} from './vertex-uv-bake.js?v=0.36.18.1502';
 import {vertexPaintDraft,vertexPaintBlock,validateVertexPaint,vertexPaintFan,vertexPaintGraph,brushVertices,brushVertexChannel} from './vertex-paint-core.js?v=0.36.18.1501';
 export function installVertexPaint(){
  const canvas=document.querySelector('#viewport'),bar=document.querySelector('#selectionModes');if(!canvas||!bar)return;

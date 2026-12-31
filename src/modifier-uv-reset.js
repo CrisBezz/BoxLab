@@ -1,5 +1,5 @@
-import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1501';
-import {importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1501';
+import {clearNativePaint} from './imported-uv-edit.js?v=0.36.18.1502';
+import {importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1502';
 
 const paintKeys=['colourPaint','roughnessPaint','metalnessPaint','opacityPaint'];
 const meshUVs=mesh=>!!(mesh?.uvs||mesh?.faceUVs||mesh?.uvLayers);

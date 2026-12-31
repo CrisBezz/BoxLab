@@ -1,4 +1,4 @@
-import {arrayNativeUVSource,arrayNativeUVResult} from './array-native-uv.js?v=0.36.18.1075';
+import {arrayNativeUVSource,arrayNativeUVResult} from './array-native-uv.js?v=0.36.18.1502';
 import * as THREE from 'three';
 import {spatialGuideTurns} from './array-spatial-turns.js?v=0.36.18.1385';
 import {GUIDE_SIZE,GUIDE_TWIST,exactGuideAppearance,guideItemPose} from './array-guide-pose.js?v=0.36.18.1388';

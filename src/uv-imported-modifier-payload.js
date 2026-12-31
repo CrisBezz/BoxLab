@@ -1,6 +1,6 @@
-import {autoUnwrapTargetError} from './imported-uv-edit.js?v=0.36.18.1501';
+import {autoUnwrapTargetError} from './imported-uv-edit.js?v=0.36.18.1502';
 
-import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
+import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
 import {validateNomadResource,nomadColourSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1501';
 
 // Only opt-in Modifier Bake may preserve a mapped import. Auto Unwrap keeps

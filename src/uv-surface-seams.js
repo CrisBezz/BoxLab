@@ -47,17 +47,19 @@ export function createSurfaceSeamPicker(mesh,canvas){
  },dispose(){for(const p of proxies)p.geometry.dispose();material.dispose();}};
 }
 
-export function installSurfaceSeamWorkflow({document,host,getContext,getMarks,setMarks,beforeStart=()=>{},preview=()=>{},say=()=>{}}){
+export function installSurfaceSeamWorkflow({document,host,getContext,getMarks,setMarks,beforeStart=()=>{},preview=()=>{},livePreview=()=>{},cancelPreview=()=>{},say=()=>{}}){
  const row=document.createElement('section');row.className='uv-menu-group';row.setAttribute('aria-label','Draw UV seams on model');
- row.innerHTML='<strong>Draw seams on model</strong><button type="button" data-surface-seams="start">Draw UV seams</button><div data-surface-seams="tools" hidden><div class="outliner-actions" style="grid-template-columns:1fr 1fr"><button type="button" data-surface-seams="mark" aria-pressed="true">Mark</button><button type="button" data-surface-seams="erase" aria-pressed="false">Erase</button><button type="button" data-surface-seams="undo" disabled>Undo stroke</button><button type="button" data-surface-seams="done">Done</button></div><button type="button" data-surface-seams="clear">Clear all guides</button><button type="button" data-surface-seams="preview">Preview Seam Unwrap</button><div class="boxlab-tool-session-subtitle">Pencil or mouse follows shared edges. Fingers orbit/pan/zoom. Magenta = marked; cyan = draft; orange = existing UV boundaries. Guides are included in .boxlab Save. UVs/paint change only after explicit Apply.</div><output data-surface-seams="status" role="status" aria-live="polite"></output></div>';
+ row.innerHTML='<strong>3 · Refine seams on model</strong><button type="button" data-surface-seams="start">Draw UV seams</button><div data-surface-seams="tools" hidden><div class="outliner-actions" style="grid-template-columns:1fr 1fr"><button type="button" data-surface-seams="mark" aria-pressed="true">Mark</button><button type="button" data-surface-seams="erase" aria-pressed="false">Erase</button><button type="button" data-surface-seams="undo" disabled>Undo stroke</button><button type="button" data-surface-seams="done">Done</button></div><button type="button" data-surface-seams="clear">Clear all guides</button><label><input type="checkbox" data-surface-seams="live" checked> Live unwrap preview</label><button type="button" data-surface-seams="preview">Review updated unwrap</button><div class="boxlab-tool-session-subtitle">Pencil draws seams; fingers orbit and zoom. Cyan = stroke, magenta = guides, orange = UV borders. Live preview calculates after each stroke; Apply commits.</div><output data-surface-seams="status" role="status" aria-live="polite"></output></div>';
  host.prepend(row);
- const control=n=>row.querySelector(`[data-surface-seams="${n}"]`),start=control('start'),tools=control('tools'),mark=control('mark'),erase=control('erase'),undo=control('undo'),done=control('done'),clear=control('clear'),review=control('preview'),status=control('status');
+ const control=n=>row.querySelector(`[data-surface-seams="${n}"]`),start=control('start'),tools=control('tools'),mark=control('mark'),erase=control('erase'),undo=control('undo'),done=control('done'),clear=control('clear'),review=control('preview'),live=control('live'),status=control('status');
  const canvas=document.querySelector('#viewport');
- let session=null,stroke=null,drawMark=true,overlay=null,draftOverlay=null,existingOverlay=null,raf=null,lastCheck=0;
+ let session=null,stroke=null,drawMark=true,overlay=null,draftOverlay=null,existingOverlay=null,raf=null,lastCheck=0,previewTimer=null;
+ const cancelScheduled=()=>{if(previewTimer!==null)clearTimeout(previewTimer);previewTimer=null;};
+ const changed=()=>{cancelScheduled();cancelPreview();if(live.checked)previewTimer=setTimeout(()=>{previewTimer=null;if(session&&!stroke&&contextCurrent(true))livePreview();},220);};
  const message=t=>{status.textContent=t;say(t);};
  const same=(a,b)=>a.length===b.length&&a.every((p,i)=>surfaceSeamKey(p)===surfaceSeamKey(b[i]));
  const contextCurrent=(deep=false)=>{const c=getContext();return !!session&&!!c&&c.object===session.object&&c.mesh===session.mesh&&c.scene===session.scene&&c.body&&JSON.stringify(c.object.settings||{})===session.settings&&(!deep||autoUVFingerprint(c.mesh)===session.fingerprint)&&c.object.glbPassthrough===session.payload;};
- const sync=()=>{start.hidden=!!session;tools.hidden=!session;mark.setAttribute('aria-pressed',String(drawMark));erase.setAttribute('aria-pressed',String(!drawMark));undo.disabled=!session?.history.length||!!stroke;review.disabled=clear.disabled=!!stroke||!session?.marks.length;};
+ const sync=()=>{host.classList?.toggle('uv-drawing-seams',!!session);start.hidden=!!session;tools.hidden=!session;mark.setAttribute('aria-pressed',String(drawMark));erase.setAttribute('aria-pressed',String(!drawMark));undo.disabled=!session?.history.length||!!stroke;review.disabled=!!stroke;clear.disabled=!!stroke||!session?.marks.length;};
  const dispose=()=>{overlay?.dispose();draftOverlay?.dispose();existingOverlay?.dispose();overlay=draftOverlay=existingOverlay=null;};
  const refresh=()=>{
   if(!session)return;const c=getContext();if(!c?.body)return;
@@ -73,13 +75,13 @@ export function installSurfaceSeamWorkflow({document,host,getContext,getMarks,se
   try{canvas.releasePointerCapture(d.id);}catch{}
   if(!cancel&&contextCurrent(true)){
    const result=updateSurfaceSeams(session.mesh,session.marks,[...d.picked.values()],d.mark);
-   if(!same(session.marks,result)){session.history.push(session.marks);if(session.history.length>24)session.history.shift();setMarks(session.object,session.mesh,result);session.marks=result;}
+   if(!same(session.marks,result)){session.history.push(session.marks);if(session.history.length>24)session.history.shift();setMarks(session.object,session.mesh,result);session.marks=result;changed();}
    message(`${session.marks.length} marked shared edges · preview when ready`);
   }else if(session)message('Stroke cancelled · marks unchanged');
   refresh();sync();
  }
  function close(){
-  finish(true);if(!session)return;
+  cancelScheduled();finish(true);if(!session)return;
   session.picker.dispose();session=null;dispose();
   if(raf!==null)cancelAnimationFrame(raf);raf=null;sync();
  }
@@ -119,7 +121,7 @@ export function installSurfaceSeamWorkflow({document,host,getContext,getMarks,se
   if(stroke||!e.isPrimary||!['pen','mouse'].includes(e.pointerType)||e.button!==0||e.pointerType==='pen'&&!(e.pressure>0||e.buttons&1))return;
   const controls=globalThis.__boxlabBridgeState?.controls;
   if(!controls||controls.enabled===false)return;
-  consume(e);stroke={id:e.pointerId,controls,enabled:controls.enabled,mark:drawMark,picked:new Map(),x:e.clientX,y:e.clientY,changed:false};controls.enabled=false;
+  cancelScheduled();cancelPreview();consume(e);stroke={id:e.pointerId,controls,enabled:controls.enabled,mark:drawMark,picked:new Map(),x:e.clientX,y:e.clientY,changed:false};controls.enabled=false;
   try{canvas.setPointerCapture(e.pointerId);}catch{}
   sample(e.clientX,e.clientY);refresh();sync();
  },true);
@@ -140,16 +142,17 @@ export function installSurfaceSeamWorkflow({document,host,getContext,getMarks,se
  window.addEventListener('pagehide',close);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish(true);});
  window.addEventListener('keydown',e=>{if(session&&e.key==='Escape'){consume(e);close();}});
- function undoStroke(){if(!session?.history.length||stroke||!contextCurrent(true))return;session.marks=session.history.pop();setMarks(session.object,session.mesh,session.marks);refresh();sync();message(`${session.marks.length} marked shared edges · stroke undone`);}
- start.addEventListener('click',open);done.addEventListener('click',()=>{close();say('Seam guides retained · choose Seam Unwrap to preview');});
+ function undoStroke(){if(!session?.history.length||stroke||!contextCurrent(true))return;session.marks=session.history.pop();setMarks(session.object,session.mesh,session.marks);changed();refresh();sync();message(`${session.marks.length} marked shared edges · stroke undone`);}
+ start.addEventListener('click',open);done.addEventListener('click',()=>{close();say('Seam guides retained · review preview or Auto Unwrap');});
  mark.addEventListener('click',()=>{finish(true);drawMark=true;sync();});erase.addEventListener('click',()=>{finish(true);drawMark=false;sync();});undo.addEventListener('click',undoStroke);
  clear.addEventListener('click',()=>{
   if(stroke||!session?.marks.length||!contextCurrent(true))return;
   session.history.push(session.marks);if(session.history.length>24)session.history.shift();
-  setMarks(session.object,session.mesh,[]);session.marks=[];refresh();sync();message('Guides cleared · Undo stroke restores them');
+  setMarks(session.object,session.mesh,[]);session.marks=[];changed();refresh();sync();message('Guides cleared · Undo stroke restores them');
  });
- review.addEventListener('click',()=>{if(!session?.marks.length)return;close();preview();});
+ live.addEventListener('change',()=>{if(live.checked)changed();else{cancelScheduled();cancelPreview();}});
+ review.addEventListener('click',()=>{if(!session)return;close();preview();});
  // Any other UV command must dispose the drawing tool first.
- host.addEventListener('click',e=>{if(session&&!row.contains(e.target)&&e.target.closest?.('button,input,select'))close();},true);
+ host.addEventListener('click',e=>{if(session&&!row.contains(e.target)&&e.target.closest?.('button,input,select')&&!e.target.closest?.('[data-uv-review]'))close();},true);
  return {open,close,get active(){return !!session;},get dragging(){return !!stroke;}};
 }

@@ -62,7 +62,7 @@ function inspectConnectivity(faces,uvs,report,includeEdgeOwners=false,canJoinFac
  report.previewIslands=report.previewFaceIndices.map(fi=>report.faceIslands[fi]);
  report.previewSeamIslands=seamFaces.map(fi=>report.faceIslands[fi]);
 }
-export function drawImportedUV(canvas,report,{padding=12,center=false,pixelRatio=1,view={},selectedIsland=null,selectedIslands=[],previewOffset=null,previewScale=null,previewRotation=null,checker=false,image=null,relaxPoints=[]}={}){
+export function drawImportedUV(canvas,report,{padding=12,center=false,pixelRatio=1,view={},selectedIsland=null,selectedIslands=[],previewOffset=null,previewScale=null,previewRotation=null,checker=false,image=null,relaxPoints=[],filled=false,problemFaces=null}={}){
  const ctx=canvas?.getContext?.('2d');if(!ctx)return false;
  const width=canvas.width,height=canvas.height;
  ctx.clearRect(0,0,width,height);ctx.fillStyle='#101722';ctx.fillRect(0,0,width,height);
@@ -93,10 +93,10 @@ export function drawImportedUV(canvas,report,{padding=12,center=false,pixelRatio
  ctx.strokeStyle='#69788e';ctx.lineWidth=pixelRatio;ctx.strokeRect(x(0),y(1),x(1)-x(0),y(0)-y(1));
  ctx.strokeStyle='#65d5f5';ctx.lineWidth=pixelRatio;
  // Bound each canvas path, including dense imports; no viewport render work.
- const colours=['#65d5f5','#b69aff','#8fe3a5','#f7cf72','#f39ac5','#82b3ff'];
+ const colours=['#65d5f5','#b69aff','#8fe3a5','#f7cf72','#f39ac5','#82b3ff',...(filled?['#8de3d7','#d19bec']:[])];
  for(let i=0;i<report.previewFaces.length;i++){
-  const face=report.previewFaces[i],moving=report.previewIslands?.[i]===selectedIsland;ctx.strokeStyle=colours[(report.previewIslands?.[i]||0)%colours.length];
-  ctx.beginPath();face.forEach((p,i)=>i?ctx.lineTo(px(p,moving),py(p,moving)):ctx.moveTo(px(p,moving),py(p,moving)));ctx.closePath();ctx.stroke();
+  const face=report.previewFaces[i],moving=report.previewIslands?.[i]===selectedIsland;ctx.strokeStyle=problemFaces?.has(report.previewFaceIndices[i])?'#ff3448':colours[(report.previewIslands?.[i]||0)%colours.length];
+  ctx.beginPath();face.forEach((p,i)=>i?ctx.lineTo(px(p,moving),py(p,moving)):ctx.moveTo(px(p,moving),py(p,moving)));ctx.closePath();if(filled){ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.strokeStyle="#17212c";}ctx.stroke();
  }
  // Selection is view state only; preserve island colours/seams beneath it.
  const highlighted=new Set(selectedIslands);

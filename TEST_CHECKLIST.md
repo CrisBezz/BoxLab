@@ -1,19 +1,22 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1502 iPad acceptance
+- [ ] Select cube, UV → Auto Unwrap; confirm matching coloured islands/atlas, honest quality and persistent preview after Apply. Checker/Stretch/Model, Cancel and Undo.
+- [ ] Use Facegroups and Draw UV seams (Pencil; finger orbit), mark/erase, live preview after release, review and Apply only when ready. Edit islands on model → Done returns visual review. Advanced projections and optional 2D editor still reachable. Paint/material migration, NOM export.
+
 ## .1501 iPad acceptance
 - [ ] Import supported ordinary painted NOM, inspect V Paint RGB/roughness/metalness, edit or bake UV material, Undo/Redo and Save/Open; exact Base NOM roundtrip with original fit. Unsupported paint/layers give explicit warning.
 - [ ] Import canonical BoxLab PBR NOM, UV → Material slots, change factor and Apply; enter layered Paint, add layer, Save/Open and export NOM/GLB with original maps and placement.
 
-## .1500 user PASS (31 Dec 16:43 AEST)
-- [x] Four final bundles, scoped user PASS. Exact earlier device checklist archived [here](docs/archive/2026-12-31-build-1500/TEST_CHECKLIST.md).
+## .1500 PASS and earlier exact contracts
+See [.1501 checkpoint](docs/archive/2026-12-31-build-1501/TEST_CHECKLIST.md).
 
 ## .1499 iPad acceptance
 - [ ] Switch between Vertex/Edge/Face/Object radial menus: Circle at outer top, Clean Vertices outer left, Merge Dist above it, Tube Network outer lower-left in Edge/Object; all repeated labels and targets same tier/angle. Existing Extrude, Bevel, Brush shelf, Delete unchanged; all targets remain tappable. Compare Tube launch/cancel in both modes.
 
-## .1498 iPad acceptance — MeshUtilz scoped user PASS 31 Dec 16:15 AEST
-- [ ] Edge/Object radial → Tube Network: select edges/all/sharp/boundary/facegroup; diameter/facets/overlap preview, optional Hide source, Cancel/Apply/Undo/Redo and .boxlab reopen. File → NOMAD: genuine shared live Tube master and all linked nodes. Add+ → Live Nomad primitive Box/Cylinder/Torus, move/export and verify live controls. Incompatible edits report polygon fallback.
-- [ ] Object radial Surface/Solid Web (cube six holes, Solid closed); Face Active Tools selected square (one hole), adjust width/thickness, Cancel and native project reopen. Hide source optional. Surface Distribution select source/different target, switch face/edge/vertex, scale/random roll, linked or gallery copies, Apply/Undo. Source unchanged.
+## .1498 MeshUtilz scoped user PASS 31 Dec 16:15 AEST
+Exact earlier checks in [.1501 checkpoint](docs/archive/2026-12-31-build-1501/TEST_CHECKLIST.md).
 
 ## .1497 iPad acceptance
 - [ ] UV → PBR slots, load 2K PNG colour/normal/roughness/metalness/opacity/emissive within 24 MiB combined; Apply, Paint → + Layer, stroke and change channels, Save/Open, Bake map ZIP and NOM/GLB. Live atlas 1024px, baked 2K editable maps; original source normal/emissive untouched, height NOM-only. .1496 exact 800×799 project user PASS; .1497 pending. .1495 FAIL, previous gates [archived](docs/archive/2026-12-31-build-1496/TEST_CHECKLIST.md).

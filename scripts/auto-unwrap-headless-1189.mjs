@@ -14,7 +14,7 @@ try{
  await page.locator('[data-autouv="preview"]').click();await page.waitForFunction(()=>document.querySelector('[data-autouv="apply"]').hidden===false,{},{timeout:60000});assert.deepEqual(await state(),before,'preview must be private');
  await page.locator('[data-autouv="cancel"]').click();assert.deepEqual(await state(),before,'cancel must preserve UVs');
  await page.locator('[data-autouv="preview"]').click();await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden,{},{timeout:60000});await page.locator('[data-autouv="apply"]').click();const after=await state();assert.equal(after.geometry,before.geometry);assert.notEqual(after.uv,before.uv);
- assert.equal(await page.locator('#viewportRenderLooks button.active').getAttribute('data-render'),'uvchecker');
+ assert.equal(await page.locator('#viewportRenderLooks button.active').getAttribute('data-render'),'studio','review must not switch the underlying shading');assert(await page.evaluate(()=>!!__boxlabBridgeState.scene.getObjectByName('BoxLab visual UV review')));
  await page.locator('#meshHealthClose').click();
  assert.equal(await page.locator('#viewportRenderLooks button.active').getAttribute('data-render'),'studio');
  await page.evaluate(()=>globalThis.__boxlabUVTools.open());
@@ -24,12 +24,14 @@ try{
    mesh.faceGroups=mesh.faces.map(()=> 'Body');
  });
  const grouped=await state();
+ if(!await page.locator('[data-autouv="advanced"]').evaluate(n=>n.open))await page.locator('[data-autouv="advanced"] > summary').click();
  await page.locator('[data-autouv="guided"]').click();
  await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden,{},{timeout:60000});
  assert.match(await page.locator('[data-autouv="status"]').textContent(),/1 patch · cyan group borders/);
  assert.deepEqual(await state(),grouped);
  await page.locator('[data-autouv="cancel"]').click();
  assert.deepEqual(await state(),grouped);
+ if(!await page.locator('[data-autouv="advanced"]').evaluate(n=>n.open))await page.locator('[data-autouv="advanced"] > summary').click();
  await page.locator('[data-autouv="guided"]').click();
  await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden,{},{timeout:60000});
  await page.locator('[data-autouv="apply"]').click();
@@ -47,6 +49,7 @@ try{
   document.querySelector('#selectionModes button[data-mode="object"]').click();
   globalThis.__boxlabUVTools.open();
  });
+ if(!await page.locator('[data-autouv="advanced"]').evaluate(n=>n.open))await page.locator('[data-autouv="advanced"] > summary').click();
  await page.locator('[data-autouv="seams"]').click();
  await page.waitForFunction(()=>!document.querySelector('[data-autouv="apply"]').hidden,{},{timeout:60000});
  assert.match(await page.locator('[data-autouv="status"]').textContent(),/1 marked seam/);
@@ -59,6 +62,7 @@ try{
   document.querySelector('#selectionModes button[data-mode="object"]').click();
   globalThis.__boxlabUVTools.open();
  });
+ if(!await page.locator('[data-autouv="advanced"]').evaluate(n=>n.open))await page.locator('[data-autouv="advanced"] > summary').click();
  await page.locator('[data-autouv="seams"]').click();
  assert.match(await page.locator('[data-autouv="status"]').textContent(),/Mark UV Seams first/);
  await page.locator('[data-autouv="map-size"]').selectOption('2048');

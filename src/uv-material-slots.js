@@ -1,7 +1,7 @@
 // Author a private native material draft on an existing UV layout; never
 // mutate texture-paint layers or reinterpret imported materials.
 import * as THREE from 'three';
-import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
+import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
 import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 import {validateNomadResource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1501';
 import {createUVImageOverlay,decodeSurfaceImage} from './uv-image-surface-preview.js?v=0.36.18.1501';

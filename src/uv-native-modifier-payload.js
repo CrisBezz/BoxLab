@@ -1,6 +1,6 @@
 // Native corner UVs may be carried through a topology-changing bake only by
 // its matching evaluator. Do not reinterpret imported or painted resources.
-import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
+import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
 const keys=['version','source','uvTopologySignature','uvCorners'];
 
 export function nativeModifierUVError(object,mesh,signature,options){

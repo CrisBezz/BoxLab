@@ -1,7 +1,7 @@
 // A Join stages native corner UVs privately and uses the existing chart Pack
 // operation. No secondary UV store or live checkpoint is involved.
-import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
-import {packImportedUVIslands} from './imported-uv-edit.js?v=0.36.18.1501';
+import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
+import {packImportedUVIslands} from './imported-uv-edit.js?v=0.36.18.1502';
 import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1492';
 
 const keys=new Set(['version','source','uvTopologySignature','uvCorners']);

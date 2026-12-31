@@ -1,9 +1,9 @@
 import {nativeImageChoices} from './nomad-uv-image-choices.js?v=0.36.18.1501';
 import {createUVImagePreview,importedUVImageChoices} from './uv-image-preview.js?v=0.36.18.1420';
-import {uvProjection,drawImportedUV,pickImportedUVIsland,importedUVScreenDelta,importedUVIslandCentre} from './imported-uv-inspection.js?v=0.36.18.951';
+import {uvProjection,drawImportedUV,pickImportedUVIsland,importedUVScreenDelta,importedUVIslandCentre} from './imported-uv-inspection.js?v=0.36.18.1502';
 import {createUVNavigation} from './uv-navigation.js?v=0.36.18.1346';
 import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1492';
-import {describeUVRelaxStretch,measureUVStretch} from './uv-stretch-metric.js?v=0.36.18.1346';
+import {describeUVRelaxStretch,measureUVStretch} from './uv-stretch-metric.js?v=0.36.18.1502';
 // Measure the complete corner channel, including faces beyond the canvas preview.
 // This is summed chart area, not unique coverage when charts overlap.
 export function measureUVAtlas(payload,report){

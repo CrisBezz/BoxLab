@@ -1,24 +1,25 @@
-import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1501';
-import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1493';
-import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1473';
-import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1480';
+import {installUVVisualReview} from './uv-visual-review.js?v=0.36.18.1502';
+import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1502';
+import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1502';
+import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1502';
+import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1502';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1501';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1501';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1501';
-import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1501';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1502';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1502';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1502';
+import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1502';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
 import {autoCloseSimpleHoles,simpleBoundaryLoops} from './mesh-auto-close-core.js?v=0.36.18.443';
 import {boundaryDiagnostics} from './mesh-boundary-diagnostics-core.js?v=0.36.18.443';
 import {unifyFaceWinding,flipAllFaces,triangulateMesh} from './mesh-normals-triangulate-core.js?v=0.36.18.443';
-import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
-import {cloneNativeUVIsland,relaxNativeUVIsland,autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1501';
-import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1501';
+import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
+import {cloneNativeUVIsland,relaxNativeUVIsland,autoUnwrapTargetError,commitAutoUnwrapUV,stitchNativeUVEdge,cutNativeUVEdges,clearNativePaint,rotateImportedUV,flipImportedUV,moveImportedUV,scaleImportedUV,rotateImportedUVByAngle,fitImportedUVToTile,packImportedUVIslands,equalizeImportedUVDensity,createPlanarUV,createFaceAtlasUV,createCoplanarAtlasUV,createBoxUV,createCylinderUV,createSphereUV,createTorusUV} from './imported-uv-edit.js?v=0.36.18.1502';
+import {createUVWorkspace} from './uv-workspace.js?v=0.36.18.1502';
 import {uvIslandAvailability} from './uv-menu-availability.js?v=0.36.18.1339';
-import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1501';
-import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1501';
+import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1502';
+import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1502';
 
 // One-shot Edge action uses the original selected edge indices and native history.
 const cutUVButton=document.createElement('button');
@@ -118,8 +119,8 @@ panel.innerHTML=`
     <summary class="boxlab-tool-session-section">UV tools</summary>
     <div id="meshHealthUVSummary" class="boxlab-tool-session-subtitle" aria-live="polite"></div>
     <section class="uv-menu-group" aria-label="Inspect and edit UVs">
-      <strong>1 · Inspect & edit</strong>
-      <button id="meshHealthUVOpen" type="button" disabled>Open UV Editor</button><button id="meshHealthUVSurfaceIslands" type="button" disabled aria-pressed="false">Surface islands · 3D</button>
+      <strong>Island editing</strong>
+      <div class="outliner-actions" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button id="meshHealthUVSurfaceIslands" type="button" disabled aria-pressed="false">Edit islands on model</button><button id="meshHealthUVOpen" type="button" disabled>2D UV Editor</button></div>
       <div id="meshHealthUVStorage" hidden>
         <canvas id="meshHealthUVPreview" width="256" height="200" role="img" aria-label="UV islands in different colours, orange seams, grey square marks UV tile zero to one" style="width:256px;max-width:100%;height:auto;margin:6px 0" hidden></canvas>
         <div id="meshHealthUVNote" class="boxlab-tool-session-subtitle"></div>
@@ -205,9 +206,9 @@ const closeButton=panel.querySelector('#meshHealthClose');
 const uvDetails=panel.querySelector('#meshHealthUVDetails');
 const materialSlots=installUVMaterialSlots({
  details:uvDetails,
- context:()=>{const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;return active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&mesh&&signature&&!autoUVFlow?.busy&&!facegroupUVFlow?.busy?{object,mesh,signature}:null;},
+ context:()=>{const object=activeObject(),mesh=liveMesh(),signature=globalThis.__boxlabExportAs?.topologySignature;return active&&uvOnly&&currentMode()==='object'&&object?.id===objectId&&mesh&&signature&&!autoUVFlow?.pending&&!facegroupUVFlow?.busy?{object,mesh,signature}:null;},
  history:()=>globalThis.__boxlabObjectHistory,
- onApplied:result=>{renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});setStatus(result.changed?'PBR material applied • Studio to inspect • Undo to restore':'Material unchanged');}
+ onApplied:result=>{visualUV?.setMode('material');renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});setStatus(result.changed?'PBR material applied • Studio to inspect • Undo to restore':'Material unchanged');}
 });
 const uvMakeUnique=panel.querySelector('#meshHealthUVMakeUnique');
 const uvApplyMirror=panel.querySelector('#meshHealthUVApplyMirror');
@@ -229,7 +230,7 @@ const uvCylinder=panel.querySelector('#meshHealthUVCylinder');
 const uvSphere=panel.querySelector('#meshHealthUVSphere');
 const uvTorus=panel.querySelector('#meshHealthUVTorus');
 const clearPaint=panel.querySelector('#meshHealthClearPaint'),clearPaintUV=panel.querySelector('#meshHealthClearPaintUV');
-let active=false,last=null,lastBoundary=null,objectId=null,uvWorkspace=null,uvMesh=null,uvPayload=null;
+let active=false,last=null,lastBoundary=null,objectId=null,uvWorkspace=null,uvMesh=null,uvPayload=null,visualUV=null;
 
 const refineGroupSelect=panel.querySelector('#uvRefineFacegroup');
 const refineGroupButton=panel.querySelector('#uvRefineFacegroupBtn');
@@ -286,14 +287,17 @@ function renderUVReport(object,mesh){
  uvNote.textContent=report.state==='ready'?`${object?.glbPassthrough?.source==='boxlab'?'BoxLab native':'Imported base'} UVs · island colours · orange = seams · grey square = tile 0–1${report.nonManifoldEdges?' · ambiguous edges do not join islands':''}${report.previewFaces.length<report.mappedFaces?` · preview shows ${report.previewFaces.length} of ${report.mappedFaces} mapped faces`:''}`:report.state==='stale'?'Stored data is retained; this preview is hidden.':'Read-only inspection of imported UVs.';
  materialSlots.refresh();
  uvWorkspace?.setReport(report,`${object?.name||'UVs'} · ${uvSummary.textContent}`);
+ visualUV?.refresh(true);
  return report;
 }
 let uvMenuEntryLook=null,islandRefinementJob=null;
 const renderLook=()=>document.querySelector('#viewportRenderLooks button[data-render].active')?.dataset.render;
 function showUVChecker(){
+ if(visualUV&&uvOnly)return;
  document.querySelector('#viewportRenderLooks [data-render="uvchecker"]')?.click();
 }
 function openUVEditor(){
+ if(autoUVFlow?.pending)autoUVFlow.cancel();if(facegroupUVFlow?.busy)facegroupUVFlow.cancel();
  globalThis.__boxlabUVSurfaceIslands?.close?.();
  globalThis.__boxlabUVSurfaceSeams?.close?.();
  const object=activeObject();if(!active||currentMode()!=='object'||!object||object.id!==objectId||uvWorkspace?.active)return false;
@@ -624,7 +628,7 @@ function close(){
   const previous=uvMenuEntryLook;
   uvMenuEntryLook=null;
   islandRefinementJob?.cancel();islandRefinementJob=null;
-  autoUVFlow?.cancel();active=false;objectId=null;uvWorkspace?.close();panel.hidden=true;toolSession()?.end?.(sessionId());
+  autoUVFlow?.cancel();active=false;visualUV?.close();objectId=null;uvWorkspace?.close();panel.hidden=true;toolSession()?.end?.(sessionId());
   if(previous&&previous!==renderLook())document.querySelector(`#viewportRenderLooks button[data-render="${previous}"]`)?.click();
   setStatus(uvOnly?'UV tools closed':'Mesh Health closed • no geometry changed');
 }
@@ -636,13 +640,13 @@ function launch({uvOnly:showUV=false}={}){
   uvOnly=showUV;
   uvMenuEntryLook=showUV?renderLook():null;
   panel.querySelector('#meshHealthTitle').textContent=uvOnly?'UV':'Mesh Health';
-  panel.querySelector('#meshHealthSubtitle').textContent=uvOnly?'Project · edit UVs':'Inspect · safe repair';
+  panel.querySelector('#meshHealthSubtitle').textContent=uvOnly?'Unwrap · review · refine':'Inspect · safe repair';
   panel.querySelector('#meshHealthDiagnosticsSummary').hidden=uvOnly;
   panel.querySelector('#meshHealthDiagnosticsTools').hidden=uvOnly;
   uvDetails.hidden=!uvOnly;uvDetails.open=uvOnly;
   uvWorkspace?.close();objectId=object.id;active=true;panel.hidden=false;
-  toolSession()?.begin?.({id:sessionId(),title:uvOnly?'UV':'Mesh Health',node:panel,subtitle:uvOnly?'Project · edit UVs':'Inspect · safe repair'});
-  renderReport();
+  toolSession()?.begin?.({id:sessionId(),title:uvOnly?'UV':'Mesh Health',node:panel,subtitle:uvOnly?'Unwrap · review · refine':'Inspect · safe repair'});
+  renderReport();if(uvOnly)visualUV?.start();
 }
 launchButton?.addEventListener('click',launch);
 uvLaunchButton?.addEventListener('click',()=>launch({uvOnly:true}));
@@ -711,7 +715,7 @@ const facegroupUVFlow=installFacegroupUVWorkflow({document,host:uvDetails,notice
  }
 });
 
-const autoUVFlow=installAutoUnwrapWorkflow({document,host:uvDetails,notice:uvNotice,say:setStatus,beforeStart:()=>{globalThis.__boxlabUVSurfaceIslands?.close?.();globalThis.__boxlabUVSurfaceSeams?.close?.();islandRefinementJob?.cancel();islandRefinementJob=null;facegroupUVFlow.cancel();},
+const autoUVFlow=installAutoUnwrapWorkflow({document,host:uvDetails,notice:uvNotice,say:setStatus,compact:true,onPreview:candidate=>visualUV?.setCandidate(candidate)||false,beforeStart:({keepSeams=false}={})=>{globalThis.__boxlabUVSurfaceIslands?.close?.();if(!keepSeams)globalThis.__boxlabUVSurfaceSeams?.close?.();islandRefinementJob?.cancel();islandRefinementJob=null;facegroupUVFlow.cancel();},
  getMarkedEdges:(object,mesh)=>[...seamMarks(object,mesh).values()],
  getContext:()=>{
   if(!active||!uvOnly||uvWorkspace?.active||currentMode()!=='object'||activeObject()?.id!==objectId)return null;
@@ -725,7 +729,7 @@ globalThis.__boxlabUVSurfaceIslands=installUVSurfaceIslands({
  details:uvDetails,launch:panel.querySelector('#meshHealthUVSurfaceIslands'),
  getContext:()=>{
   const object=activeObject(),mesh=liveMesh(),b=globalThis.__boxlabBridgeState;
-  if(!active||!uvOnly||uvWorkspace?.active||currentMode()!=='object'||object?.id!==objectId||facegroupUVFlow.busy||autoUVFlow.busy||!b?.scene||!b?.camera||!mesh)return null;
+  if(!active||!uvOnly||uvWorkspace?.active||currentMode()!=='object'||object?.id!==objectId||facegroupUVFlow.busy||autoUVFlow.pending||!b?.scene||!b?.camera||!mesh)return null;
   return {object,mesh,payload:object.glbPassthrough,root:b.root,scene:b.scene,camera:b.camera,controls:b.controls,canvas:document.querySelector('#viewport'),owner:globalThis.__boxlabExportAs};
  },
  commit:(op,island,context)=>{
@@ -824,7 +828,7 @@ globalThis.__boxlabUVSurfaceIslands=installUVSurfaceIslands({
   const result=relaxNativeUVIsland(object,mesh,signature,globalThis.__boxlabObjectHistory,{island,payload:context.payload},settings);
   if(result.ok&&result.changed){renderReport();globalThis.__boxlabBridgeState?.scene?.traverse(body=>{if(body.userData?.kind==='body')globalThis.__boxlabRenderModes?.apply?.(body);});}
   return result;
- },notice:setStatus
+ },notice:setStatus,onActive:()=>visualUV?.refresh(true)
 });
 
 // Surface seam drawing is another view/input route onto the existing marker
@@ -841,5 +845,60 @@ globalThis.__boxlabUVSurfaceSeams=installSurfaceSeamWorkflow({document,host:uvDe
   const marks=seamMarks(object,mesh);marks.clear();
   for(const [a,b] of pairs)marks.set(a<b?`${a}:${b}`:`${b}:${a}`,[a,b]);
  },
- preview:()=>uvDetails.querySelector('[data-autouv="seams"]')?.click()
+ preview:()=>autoUVFlow.pending?true:autoUVFlow.primary({forceMarks:true}),
+ livePreview:()=>autoUVFlow.primary({keepSeams:true,forceMarks:true}),
+ cancelPreview:()=>{if(autoUVFlow.pending)autoUVFlow.cancel();}
 });
+
+// The simple workflow reorders the existing controls; no duplicate solver or
+// alternate material/history owner. Advanced commands remain accessible.
+if(typeof installUVVisualReview==='function'){
+ visualUV=installUVVisualReview({document,host:uvDetails,getContext:()=>{
+  if(!active||!uvOnly||uvWorkspace?.active||globalThis.__boxlabUVSurfaceIslands?.active||document.querySelector('#boxlabMaterialSlots')?.open)return null;
+  const object=activeObject(),mesh=liveMesh(),b=globalThis.__boxlabBridgeState,owner=globalThis.__boxlabExportAs;
+  const body=b?.root?.children?.find(o=>o.userData?.kind==='body'&&o.visible!==false);
+  if(!object||object.id!==objectId||!mesh||!b?.scene||!body||!owner?.buildUVPreviewGeometry)return null;
+  return {object,mesh,scene:b.scene,body,owner};
+ }});
+ const primary=uvDetails.querySelector('.uv-primary-unwrap'),review=visualUV.section,inspect=uvDetails.querySelector('[aria-label="Inspect and edit UVs"]'),seams=uvDetails.querySelector('[aria-label="Draw UV seams on model"]'),atlas=uvDetails.querySelector('[aria-label="Automatic UV islands"]'),facegroup=uvDetails.querySelector('[data-fguv="preview"]')?.parentElement;
+ const advanced=document.createElement('details');advanced.className='uv-menu-group uv-menu-fold';advanced.dataset.uvAdvanced='true';advanced.innerHTML='<summary>More unwrap & projection tools</summary>';
+ const preparation=document.createElement('div');preparation.className='outliner-actions';
+ for(const control of [uvMakeUnique,uvApplyMirror,uvApplySubd])preparation.append(control);
+ primary.prepend(preparation);
+ const summaries=[...uvDetails.querySelectorAll(':scope > details')].filter(n=>n!==advanced);
+ atlas.querySelector('strong').textContent='Planar atlas methods';
+ advanced.append(atlas);if(facegroup)advanced.append(facegroup);
+ for(const detail of summaries)advanced.append(detail);
+ uvDetails.append(advanced);
+ uvDetails.prepend(primary);primary.after(review);review.after(seams);seams.after(inspect);
+ const pbr=uvDetails.querySelector('[data-material-slots]');if(pbr)inspect.after(pbr);
+ uvDetails.classList.add('uv-simple-workflow');
+ const css=document.createElement('style');css.textContent=`
+ #meshHealthUVDetails.uv-simple-workflow>summary,#meshHealthUVDetails.uv-simple-workflow>#meshHealthUVSummary{display:none}
+ #meshHealthUVDetails .uv-primary-unwrap{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #meshHealthUVDetails .uv-primary-unwrap>:not(label){grid-column:1/-1}
+ #meshHealthUVDetails .uv-primary-unwrap>button[data-autouv="preview"]{min-height:38px;background:#245475;border-color:#679bc3;font-weight:700}
+ #meshHealthUVDetails .uv-primary-unwrap>label{display:flex;align-items:center;gap:6px;font-size:12px;min-height:26px}
+ #meshHealthUVDetails .uv-primary-unwrap>output:empty{display:none}
+ #meshHealthUVDetails .uv-primary-unwrap>output{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+ #meshHealthUVDetails .uv-primary-unwrap>div:not(:has(button:not([hidden]))){display:none}
+ #meshHealthUVDetails .uv-review-looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #meshHealthUVDetails .uv-review-looks button{padding:5px 2px;font-size:11px;min-height:30px}
+ #meshHealthUVDetails .uv-review-looks button[aria-pressed=true]{background:#335d80;border-color:#72bfff;color:white}
+ #meshHealthUVDetails [data-uv-review="atlas"]{width:100%;height:112px;object-fit:contain;background:#101722;border-radius:5px}
+ #meshHealthUVDetails [data-uv-review="quality"]{font-size:12px;line-height:1.4}
+ #meshHealthUVDetails [data-uv-review="phase"]{font-weight:600;color:#a9d9ff}
+ #meshHealthUVDetails [data-uv-review="atlas"][hidden]{display:none}
+ #viewportWrap #meshHealthSession[data-wide-tool-layout="true"]:has(#meshHealthUVDetails.uv-simple-workflow:not(.uv-surface-islands-open)){grid-template-columns:minmax(0,1fr)!important;gap:4px!important}
+ #viewportWrap #meshHealthSession[data-wide-tool-layout="true"]:has(#meshHealthUVDetails.uv-simple-workflow:not(.uv-surface-islands-open))>.ts-wide-body{min-width:0!important}
+ #viewportWrap #meshHealthSession[data-wide-tool-layout="true"]:has(#meshHealthUVDetails.uv-simple-workflow:not(.uv-surface-islands-open))>.ts-wide-actions{grid-row:1;position:sticky;top:0;z-index:2;background:#191d25;flex-direction:row!important;flex-wrap:wrap;align-self:start!important;border-left:0!important;padding:0!important;gap:5px!important}
+ #viewportWrap #meshHealthSession[data-wide-tool-layout="true"]:has(#meshHealthUVDetails.uv-simple-workflow:not(.uv-surface-islands-open))>.ts-wide-actions>button{width:auto!important;min-height:32px!important;flex:1 1 auto!important;font-size:12px!important}
+ #meshHealthSession .ts-wide-actions>[data-autouv="apply"]{order:-2;background:#285b76!important;border-color:#70add1!important;font-weight:650}
+ #meshHealthSession .ts-wide-actions>[data-autouv="cancel"]{order:-1}
+ #meshHealthUVDetails.uv-drawing-seams:not(.uv-surface-islands-open){display:flex;flex-direction:column}
+ #meshHealthUVDetails.uv-drawing-seams>[aria-label="Draw UV seams on model"]{order:-2}
+ #meshHealthUVDetails.uv-drawing-seams>.uv-primary-unwrap{order:-1}
+ #meshHealthUVDetails.uv-drawing-seams>[data-uv-advanced],#meshHealthUVDetails.uv-drawing-seams>[aria-label="Inspect and edit UVs"],#meshHealthUVDetails.uv-drawing-seams>[data-material-slots]{display:none!important}
+ #meshHealthUVDetails.uv-drawing-seams [data-autouv="advanced"]{display:none!important}
+ `;document.head.append(css);
+}

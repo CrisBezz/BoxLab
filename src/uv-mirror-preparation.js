@@ -1,7 +1,7 @@
 import {applyMirror,applyMirrorWithCornerUVs} from './mirror.js';
-import {importedModifierUVPayload,importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1501';
+import {importedModifierUVPayload,importedModifierUVError} from './uv-imported-modifier-payload.js?v=0.36.18.1502';
 
-import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1469';
+import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1502';
 
 // Stage the existing Mirror evaluation without touching the scene or history.
 export function mirrorBaseUVError(object,mesh,signature,options){

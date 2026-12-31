@@ -8,7 +8,7 @@ try{
  await page.locator('#selectionModes [data-mode="object"]').tap();
  await page.locator('#uvModeBtn').tap();
  // Actual default cube and existing Box UV creation action.
- const projection=page.locator('#meshHealthUVDetails details').filter({hasText:'Project by shape or plane'});await projection.locator('summary').tap();await page.locator('#meshHealthUVBox').tap();
+ await page.locator('[data-uv-advanced] > summary').tap();const projection=page.locator('[data-uv-advanced] > details').filter({hasText:'Project by shape or plane'});await projection.locator('summary').tap();await page.locator('#meshHealthUVBox').tap();
  await page.waitForFunction(()=>__boxlabObjectManager.activeObject().glbPassthrough?.uvCorners?.length===6);
  const state=()=>page.evaluate(()=>({uv:__boxlabObjectManager.activeObject().glbPassthrough.uvCorners,positions:__boxlabBridgeState.mesh.vertices.map(v=>v.toArray()),faces:__boxlabBridgeState.mesh.faces}));
  const before=await state();await page.locator('#meshHealthUVSurfaceIslands').tap();await page.waitForFunction(()=>__boxlabUVSurfaceIslands.active);

@@ -1,8 +1,8 @@
 import {subdivide,subdivideWithCornerUVs,directionalSubdCheck,directionalSubdLevels} from './subdivision.js?v=0.36.18.1340';
 import {applyMirror,applyMirrorWithCornerUVs} from './mirror.js';
-import {importedModifierUVPayload,importedModifierUVError,importedColourSubdError,importedColourSubdPayload} from './uv-imported-modifier-payload.js?v=0.36.18.1501';
+import {importedModifierUVPayload,importedModifierUVError,importedColourSubdError,importedColourSubdPayload} from './uv-imported-modifier-payload.js?v=0.36.18.1502';
 
-import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1469';
+import {nativeModifierUVError,nativeModifierUVPayload} from './uv-native-modifier-payload.js?v=0.36.18.1502';
 
 // Evaluate the native SubD owner privately before the scene history transaction.
 export function subdBaseUVError(object,mesh,signature,options){
