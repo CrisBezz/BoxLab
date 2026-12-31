@@ -1,0 +1,2 @@
+# Exact .1508 checkpoint
+Active documents from main commit 44ba7f07badef10ba93233159f608c067bdc00d3. Pages 52963674447 succeeded; all 34 changed live assets and original root verified. Independent hosted Topology 52963676107: 4,196 unit tests and previous browser steps passed before the 2K layered Paint ZIP download timed out. Same earlier .1507 52962344640 timeout; device acceptance remains pending.

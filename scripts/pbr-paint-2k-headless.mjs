@@ -36,9 +36,16 @@ try{
  // Layer visibility and Undo/Redo affect the material coverage without repainting.
  const visibility=panel.locator('.paint-stack-row[data-selected="true"] button[aria-label^="Hide"]');await visibility.tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().colourPaint.layers.layers[0].visible===false);
  await page.locator('#undoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().colourPaint.layers.layers[0].visible===true);assert.deepEqual((await snapshot()).layers,painted.layers);
- await page.locator('#redoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().colourPaint.layers.layers[0].visible===false);await page.locator('#undoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().colourPaint.layers.layers[0].visible===true);
+ await page.locator('#redoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().colourPaint.layers.layers[0].visible===false);
+ // Hold actual PNG decompression during the final history restore. Large maps
+ // made the old panel visible with stale, apparently enabled controls while
+ // the new painter was still opening; tapping ZIP then silently did nothing.
+ await page.evaluate(()=>{const Native=globalThis.DecompressionStream;let release;const pending=new Promise(r=>{release=r;});globalThis.__paintDecodeBlocked=false;globalThis.__releasePaintDecode=()=>{globalThis.DecompressionStream=Native;release();};globalThis.DecompressionStream=class extends Native{get readable(){globalThis.__paintDecodeBlocked=true;return super.readable.pipeThrough(new TransformStream({start:()=>pending}));}};});
+ await page.locator('#undoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().colourPaint.layers.layers[0].visible===true&&globalThis.__paintDecodeBlocked&&!document.querySelector('#boxlabViewportPaint').hidden&&!__boxlabViewportPaint.active);
+ assert.equal(await panel.getAttribute('aria-busy'),'true');assert(await control('loading').isVisible());assert.equal(await control('pbr-bake-maps').isVisible(),false);assert.equal(await control('add-layer').isVisible(),false);
+ await page.evaluate(()=>globalThis.__releasePaintDecode());
  // Download the actual standard ZIP through the UI.
- await page.waitForFunction(()=>!document.querySelector('#boxlabViewportPaint').hidden);const [zip]=await Promise.all([page.waitForEvent('download'),control('pbr-bake-maps').tap()]);const zipPath=await zip.path();assert.equal(zip.suggestedFilename(),'BoxLab-PBR-maps.zip');
+ await page.waitForFunction(()=>!document.querySelector('#boxlabViewportPaint').hidden);const [zip]=await Promise.all([page.waitForEvent('download'),control('pbr-bake-maps').tap()]);const zipPath=await zip.path();assert.equal(zip.suggestedFilename(),'BoxLab-PBR-maps.zip');assert.equal(await panel.getAttribute('aria-busy'),'false');assert.equal(await control('loading').isVisible(),false);
  const file=await fs.readFile(zipPath);assert.equal(file.readUInt32LE(0),0x04034b50);assert.equal(file.readUInt16LE(file.length-12),7);
  if(process.env.PBR_ZIP_OUT)await fs.writeFile(process.env.PBR_ZIP_OUT,file);
  await control('done').tap();await page.waitForFunction(()=>document.querySelector('#boxlabViewportPaint').hidden);

@@ -1,6 +1,10 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1509 corrective overnight polish — iPad acceptance
+- [ ] Apply a 2K PBR material, Paint → + Layer, add brush strokes and change a material channel; Undo/Redo. While rebuilding the paint session, Preparing paint layers / Cancel replaces stale controls. When ready, tap Bake map set · ZIP; actual full-resolution PNG set downloads. Save project and verify editable layers on reopen, export NOM or compatible GLB.
+- [ ] Cancel preparation during a slower restore: return to modelling with the restored project unchanged; reopening Paint succeeds. No 2K preview memory expansion.
+
 ## .1508 overnight polish — iPad acceptance
 - [ ] On a normal landscape iPad, UV → Auto Unwrap: the PBR entry remains directly below Auto Unwrap, atlas + island/quality review visible without scrolling, material button clearly disabled while preview is pending. Apply or Cancel re-enables it. Zone chooser and Paint/Export shortcuts below the atlas; seam-drawing tool remains unobscured.
 - [ ] Select a separated face group/complete island in Face mode then UV: Selected faces is default. If selection cuts through an island, inspect explicit explanation, choose a complete chart instead. Repeated zone bakes preserve earlier unselected map samples.

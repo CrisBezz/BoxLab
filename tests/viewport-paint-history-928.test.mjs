@@ -12,3 +12,11 @@ test('scalar material context survives original history, without a second checkp
 test('two-finger Undo and three-finger Redo use the original gesture path and keep Paint',async()=>{const {r,ui}=setup();await ui.api.open();stroke(ui);const painted=r.target().colourPaint;Object.assign(ui.c,{gesture:{active:true,maxTouches:2,startedAt:0,starts:new Map(),moved:false},performance:{now:()=>10},TAP_MAX_MS:300});vm.runInContext(main.slice(main.indexOf('function endGesture(event){'),main.indexOf('\n',main.indexOf('function endGesture(event){'))),ui.c);ui.c.endGesture({touches:[]});await settle(ui);assert.equal(ui.api.active,true);assert.equal(r.target().colourPaint,undefined);Object.assign(ui.c.gesture,{active:true,maxTouches:3,startedAt:0});ui.c.endGesture({touches:[]});await settle(ui);assert.equal(ui.api.active,true);assert.equal(r.target().colourPaint,painted);});
 
 test('rapid repeated history replaces pending reopen without losing Paint',async()=>{const {ui}=setup();await ui.api.open();stroke(ui);ui.c.doUndo();ui.c.doRedo();ui.c.doUndo();await settle(ui);assert.equal(ui.api.active,true);stroke(ui);assert.equal(ui.api.active,true);});
+
+test('Paint preparation is cancellable, stale async completion cannot reopen or overwrite the cancellation, and the next open succeeds',async()=>{
+ const {r,ui}=setup();const loading=ui.nodes.get('paint-loading'),status=ui.nodes.get('selectionStatus'),initial=r.h.undoStack.length;
+ const pending=ui.api.open();assert.equal(loading.hidden,false);assert.equal(ui.api.active,false);
+ await ui.nodes.get('paint-cancel-loading').click();await pending;
+ assert.equal(loading.hidden,true);assert.equal(ui.api.active,false);assert.match(status.textContent,/preparation cancelled/);assert.equal(r.h.undoStack.length,initial);
+ await ui.api.open();assert.equal(ui.api.active,true);assert.equal(loading.hidden,true);assert.equal(r.h.undoStack.length,initial);ui.api.close();
+});
