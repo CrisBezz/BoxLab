@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from 'three';
+import {vertexPaintTopologyMatches} from '../src/vertex-paint-core.js';
 import {EditableMesh} from '../src/mesh.js';
 import {History} from '../src/history.js';
 import {matrixForInstance,setInstanceMatrix,localMeshFromWorld,meshesNear,transformEditableMesh,deriveInstancePlacement} from '../src/instance-core.js';
 const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),manager=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');
 function fixture(){
  const base=EditableMesh.cube(2),copy={id:2,sourceId:'source-1',mesh:base.clone(),instanceMatrix:new THREE.Matrix4().elements},original={id:1,sourceId:'source-1',mesh:base.clone(),instanceMatrix:new THREE.Matrix4().elements},pool={mesh:base.clone(),revision:0};let mode='object';const events={};
- const c={THREE,mesh:base.clone(),drag:null,objects:[original,copy],linkedSources:new Map([['source-1',pool]]),activeObject:()=>copy,currentMode:()=>mode,state:()=>({mesh:c.mesh}),history:new History(),traceLinkedSourceWrite(){},captureSettings:()=>({}),captureHistory:()=>({}),matrixForInstance,setInstanceMatrix,localMeshFromWorld,meshesNear,transformEditableMesh,deriveInstancePlacement,
+ const c={vertexPaintTopologyMatches,THREE,mesh:base.clone(),drag:null,objects:[original,copy],linkedSources:new Map([['source-1',pool]]),activeObject:()=>copy,currentMode:()=>mode,state:()=>({mesh:c.mesh}),history:new History(),traceLinkedSourceWrite(){},captureSettings:()=>({}),captureHistory:()=>({}),matrixForInstance,setInstanceMatrix,localMeshFromWorld,meshesNear,transformEditableMesh,deriveInstancePlacement,
  canvas:{addEventListener:(t,fn)=>{(events[t]||=[]).push(fn);}},window:{addEventListener(){},dispatchEvent(){}},controls:{enabled:false},CustomEvent:class{},resetEdgeHoldCycle(){},toolMode:'move',axisSnapEnabled:false,inferenceSnapEnabled:false,EDIT_DRAG_THRESHOLD:8,rayPlanePoint:e=>new THREE.Vector3(e.clientX/100,e.clientY/100,0),clearLoopSlide(){},componentVertexIndicesOn:(m)=>m.vertices.map((_,i)=>i),crossObjectMoveSnap:()=>null};
- c.renderMesh=()=>c.saveActive();vm.createContext(c);vm.runInContext(manager.slice(manager.indexOf('function syncLinkedPeers('),manager.indexOf('function evaluatedLinkedMesh('))+manager.slice(manager.indexOf('function saveActive()'),manager.indexOf('function activeShouldShow()')),c);
+ c.renderMesh=()=>c.saveActive();vm.createContext(c);vm.runInContext(manager.slice(manager.indexOf('function syncLinkedPeers('),manager.indexOf('function evaluatedLinkedMesh('))+manager.slice(manager.indexOf('function protectVertexPaintTopology('),manager.indexOf('function activeShouldShow()')),c);
  const move=main.split('\n').find(s=>s.startsWith("canvas.addEventListener('pointermove',event=>{if(!drag"));
  const end=main.split('\n').find(s=>s.startsWith('function endDrag(event)'));
  vm.runInContext(main.match(/function beginDragChange\(\)[^\n]*/)[0]+'\n'+main.match(/function moveSelection\(sel,delta\)[^\n]*/)[0]+'\n'+move+'\n'+end+'\n'+main.slice(main.indexOf('function finishPendingObjectMove('),main.indexOf('function transferSelection(')),c);

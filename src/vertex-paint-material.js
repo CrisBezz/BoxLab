@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {vertexPaintFan,vertexMaterialFan,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1493';
+import {vertexPaintFan,vertexMaterialFan,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
 // Same physically based Studio material as RGB painting. The scalar channels
 // are linear, interpolated over the actual rendered triangles, and consumed by
 // the existing Three standard lighting BRDF, not a false-colour heatmap.

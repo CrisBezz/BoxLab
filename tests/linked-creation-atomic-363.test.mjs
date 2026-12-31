@@ -8,7 +8,7 @@ test('363 addObject can receive linked metadata before activation',()=>{
   const block=src.slice(src.indexOf('function addObject'),src.indexOf('function duplicateActive'));
   assert.match(block,/if\(options\.sourceId\)object\.sourceId=options\.sourceId/);
   assert.match(block,/options\.instanceMatrix/);
-  assert.match(block,/objects\.push\(object\);\s*if \(!object\.locked\) \{\s*activateObject\(object\.id\)/s);
+  assert.match(block,/objects\.push\(object\);\s*if \(!object\.locked\|\|object\.vertexPaint\) \{\s*activateObject\(object\.id\)/s);
 });
 
 test('363 linked duplicate is born linked before addObject activates it',()=>{

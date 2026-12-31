@@ -279,7 +279,7 @@ function startPivotGesture(event){
   const t=tool();
   if(t!=='scale' && t!=='rotate') return;
   const s=state(), object=activeObject(), mesh=s?.mesh, camera=s?.camera;
-  if(!object || object.locked || !mesh?.vertices?.length || !camera) return;
+  if(!object || (object.locked&&!object.vertexPaint) || !mesh?.vertices?.length || !camera) return;
   const center=ensureOrigin(object,mesh), normal=camera.getWorldDirection(new THREE.Vector3()).normalize(), plane=new THREE.Plane().setFromNormalAndCoplanarPoint(normal,center), start=planePoint(event,plane,camera);
   if(!start) return;
   const c=constraint(), explicit=['x','y','z'].includes(c)?c:null, centerScreen=screenPoint(center,camera);
@@ -324,7 +324,7 @@ function numericTransform(event){
   if(event.key!=='Enter' || event.target!==valueInput || !isSingleObjectTransform()) return;
   const t=tool(); if(!['move','scale','rotate'].includes(t)) return;
   const n=Number(valueInput.value); if(!Number.isFinite(n) || !valueInput.value.trim()) return;
-  const s=state(), object=activeObject(), mesh=s?.mesh; if(!object || object.locked || !mesh?.vertices?.length) return;
+  const s=state(), object=activeObject(), mesh=s?.mesh; if(!object || (object.locked&&!object.vertexPaint) || !mesh?.vertices?.length) return;
   event.preventDefault(); event.stopImmediatePropagation();
   const origin=ensureOrigin(object,mesh), c=constraint(), axis=['x','y','z'].includes(c)?c:null;
   globalThis.__boxlabHistory?.push?.(mesh.clone());

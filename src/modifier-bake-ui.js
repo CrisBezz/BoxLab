@@ -1,5 +1,5 @@
 import {mirrorInputValue} from './mirror.js';
-import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1490';
+import {hasMeshRefinement,meshRefinementBlock,MAX_REFINEMENT_PERCENT,writeRefinementRange} from './whole-mesh-refine.js?v=0.36.18.1494';
 import {clearModifierUVsAndPaint,hasModifierUVResetData,planModifierUVReset} from './modifier-uv-reset.js?v=0.36.18.1493';
 import {mirrorBaseUVError} from './uv-mirror-preparation.js?v=0.36.18.1493';
 import {subdBaseUVError} from './uv-subd-preparation.js?v=0.36.18.1493';

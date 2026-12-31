@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from 'three';
+import {vertexPaintTopologyMatches} from '../../src/vertex-paint-core.js';
 import {EditableMesh} from '../../src/mesh.js';
 import {createCageBatch} from '../../src/cage-render-batches.js';
 const read=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
@@ -17,10 +18,10 @@ export function cageHarness({legacy=false,mesh=grid(4),mode='face',group=false,h
  const selectedIds=new Set(group?[1,2]:[1]),historyMesh=mesh.clone(),h={undoStack:[historyMesh],redoStack:[]};let saves=0,clones=0;const cloneOwners=[];
  for(const m of [mesh,historyMesh]){const clone=m.clone,descriptor=Object.getOwnPropertyDescriptor(m,'clone'),wrapper=function(){clones++;return clone.call(this);};m.clone=wrapper;cloneOwners.push({m,descriptor,wrapper});}
  const material=new THREE.MeshBasicMaterial(),line=new THREE.LineBasicMaterial(),bridge={mesh};
- const c={THREE:apiTHREE,objects,activeId:1,activeRoot:null,activeBody:null,soloId,linkedSources:new Map(),state:()=>bridge,history:()=>h,document:{querySelector:()=>null,querySelectorAll:()=>[]},queueMicrotask:()=>{},saveActive:null,
+ const c={vertexPaintTopologyMatches,status:{},THREE:apiTHREE,objects,activeId:1,activeRoot:null,activeBody:null,soloId,linkedSources:new Map(),state:()=>bridge,history:()=>h,document:{querySelector:()=>null,querySelectorAll:()=>[]},queueMicrotask:()=>{},saveActive:null,
   rebuildInactiveLayer:()=>{},queueOutliner:()=>{},createCageBatch,mesh,root,activeLoopSlides:[],activeLoopSlide:null,selection:componentSelection,selectionMode:mode,directTool:null,selectionHas:()=>false,edgeAxis:()=> 'neutral',axisLineMaterials:{neutral:line},creaseEdgeMaterial:line,edgeMaterial:line,selectedVertexMaterial:material,vertexMaterial:material,activeLoopMaterial:line,currentLoopMaterial:line,addSelectedEdgeOverlay:()=>{}};
  vm.createContext(c);
- vm.runInContext(['activeObject','groupMetadata','captureSettings','captureHistory','saveActive','activeShouldShow','installRenderObserver'].map(n=>extractFunction(multi,n)).join('\n')+'\n'+['selectionIndices','selectionHas','clearGroup'].map(n=>extractFunction(mainSource,n).split('\n')[0]).join('\n')+'\n'+extractFunction(mainSource,'addCage').split('\n')[0]+'\n'+extractFunction(mainSource,'addFacePickers').split('\n')[0],c);
+ vm.runInContext(['activeObject','groupMetadata','captureSettings','captureHistory','protectVertexPaintTopology','saveActive','activeShouldShow','installRenderObserver'].map(n=>extractFunction(multi,n)).join('\n')+'\n'+['selectionIndices','selectionHas','clearGroup'].map(n=>extractFunction(mainSource,n).split('\n')[0]).join('\n')+'\n'+extractFunction(mainSource,'addCage').split('\n')[0]+'\n'+extractFunction(mainSource,'addFacePickers').split('\n')[0],c);
  const originalSave=c.saveActive;c.saveActive=()=>{saves++;return originalSave();};
  const manager={get objects(){c.saveActive();return objects;},groupMetadata:c.groupMetadata};
  const selection={manager:()=>manager,objects:()=>manager.objects,selectedIds};selection.selectedObjects=()=>selection.objects().filter(o=>selectedIds.has(o.id));selection.groupMembers=id=>selection.objects().filter(o=>o.groupId===id);

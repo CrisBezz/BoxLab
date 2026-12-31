@@ -1,4 +1,4 @@
-import {refineMeshForModifiers} from './whole-mesh-refine.js?v=0.36.18.1490';
+import {refineMeshForModifiers} from './whole-mesh-refine.js?v=0.36.18.1494';
 import {subdivide} from './subdivision.js?v=0.36.18.1340';
 import {applyMirror} from './mirror.js?v=0.36.18.1486';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.444';

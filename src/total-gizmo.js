@@ -840,7 +840,7 @@ function baseMeasure(){
 }
 function sizeTarget(spec,measure){
   const o=globalThis.__boxlabObjectManager?.activeObject?.(),axis=spec?.constraint;
-  if(!o||o.locked||o.kind==='reference'||o.sourceId||o.arrayRecipe||o.booleanRecipe||o.curveProfile||
+  if(!o||(o.locked&&!o.vertexPaint)||o.kind==='reference'||o.sourceId||o.arrayRecipe||o.booleanRecipe||o.curveProfile||
      currentMode()!=='object'||multiObjectTransformActive()||spec?.tool!=='scale'||!['x','y','z'].includes(axis)||
      globalThis.__boxlabLocalPivot?.frame?.()||document.querySelector('#subdToggle:checked,[data-mirror-axis]:checked')||
      Number(document.querySelector('#wholeMeshRelax')?.value||0)>0||Number(document.querySelector('#wholeMeshSmooth')?.value||0)>0)return null;

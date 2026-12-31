@@ -1,17 +1,17 @@
-import {vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1493';
+import {vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
 import {decodeNomadHeightPNG,encodeNomadDataPNG,decodeNomadColourPixels,encodeImportedRGBAPNG,opaqueNomadColourPNG,encodeNativeRepeatOpacityPNG} from './nomad-scalar-png.js?v=0.36.18.1450';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
-import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1493';
+import {nomadAssemblyPlacement} from './nomad-export-core.js?v=0.36.18.1494';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
-import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1493';
+import {capturePaintExportObjects,preparePaintExportObjects,preparedPaintImage,preparedOpacityImage,preparedRoughnessImage,preparedMetalnessImage,preparedMetallicRoughnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1494';
 // BoxLab .735 — native NOMAD handoff; regular OBJ/GLB exports remain available.
 // GLB keeps BoxLab editable objects as separate named scene nodes for Nomad/3D handoff.
 import * as THREE from 'three';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1493';
+import {buildSceneOBJ,resolveExportMesh,safeOBJName} from './scene-obj-export-core.js?v=0.36.18.1494';
 
-import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1493';
+import {buildNomadProjectWithMaps} from './nomad-packed-maps.js?v=0.36.18.1494';
 
 const VERSION='0.36.18.892';
 const MAX_UV_PREVIEW_CORNERS=20000;

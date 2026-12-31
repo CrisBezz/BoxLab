@@ -62,6 +62,9 @@ function isPuckTarget(target){return !!target?.closest?.('#totalGizmo[data-hub-s
 function assistedPick(event){
   if(globalThis.__boxlabVertexTweak?.active)return null;
   const puck=isPuckTarget(event.target);
+  // Painted geometry keeps a deliberately narrow editing lane. Its transform
+  // puck must not be mistaken for another painted vertex on a dense mesh.
+  if(puck&&globalThis.__boxlabObjectManager?.activeObject?.()?.vertexPaint)return null;
   if((event.target!==canvas&&!puck)||!event.isPrimary||mode()!=='vertex'||addVertexSessionActive()||directToolActive()||transformArmed())return null;
   if(event.pointerType==='pen'&&!(event.buttons&1)&&!(event.pressure>0))return null;
   const hit=nearestVertexAt(event.clientX,event.clientY);

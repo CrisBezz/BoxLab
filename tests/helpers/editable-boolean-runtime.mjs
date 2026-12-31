@@ -3,6 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {EditableMesh} from '../../src/mesh.js';
+import {vertexPaintTopologyMatches} from '../../src/vertex-paint-core.js';
 import {History} from '../../src/history.js';
 import {meshIntersections,epsilonForMeshes} from '../../src/boolean-intersections.js';
 import {topologyInfo,classifyPoint} from '../../src/boolean-classify.js';
@@ -20,7 +21,7 @@ export function editableBooleanRuntime(operation='difference'){
   const a=make(1,'A',live.clone()),b=make(2,'B',EditableMesh.cube(1.4));b.mesh.vertices.forEach(v=>v.add(new THREE.Vector3(.8,.17,.13)));
   const objects=[a,b,make(3,'Unrelated',EditableMesh.cube(.4))];
   let currentSettings={...settings};
-  const c={THREE,EditableMesh,Map,Set,Array,__boxlabHistory:h,__boxlabBridgeState:{mesh:live},sceneObjects:objects,sceneActiveId:1,nextId:4,
+  const c={vertexPaintTopologyMatches,THREE,EditableMesh,Map,Set,Array,__boxlabHistory:h,__boxlabBridgeState:{mesh:live},sceneObjects:objects,sceneActiveId:1,nextId:4,
     selectedIds:new Set([1,2]),multiEnabled:true,groupNames:new Map(),collapsedGroups:new Set(),historyBridgeInstalled:false,
     linkedSources:new Map(),queueMicrotask:()=>{},requestAnimationFrame:()=>{},setTimeout:()=>{},
     currentMode:()=> 'object',state:()=>c.__boxlabBridgeState,history:()=>h,
@@ -34,7 +35,7 @@ export function editableBooleanRuntime(operation='difference'){
   c.forceRender=()=>{};c.currentMode=()=> 'object';c.activeObject=()=>objects.find(o=>o.id===c.sceneActiveId);
   const multiCode=section(source,'function cloneLooseValue(','function captureSettings()')
     +section(source,'function captureHistory()','function linkedCount(')
-    +section(source,'function saveActive()','function activeShouldShow()')
+    +section(source,'function protectVertexPaintTopology(','function activeShouldShow()')
     +section(source,'function activateObject(','function duplicateStem(')
     +section(source,'function addObject(','function duplicateActive()');
   const moduleNames=code=>code.replace(/\bobjects\b/g,'sceneObjects').replace(/\bactiveId\b/g,'sceneActiveId');

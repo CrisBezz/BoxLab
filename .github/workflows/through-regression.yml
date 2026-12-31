@@ -254,6 +254,8 @@ jobs:
       - run: npm test
       - name: Test five authored PBR slots, real preview and native exports
         run: node scripts/uv-material-slots-headless.mjs
+      - name: Test authored PBR transparent and native height slots
+        run: node scripts/pbr-extra-slots-headless.mjs
       - name: Test direct connected Soft UV Tweak
         run: node scripts/uv-surface-tweak-headless.mjs
       - name: Test session UV chart locks and clone protection
@@ -266,6 +268,10 @@ jobs:
         run: node scripts/vertex-paint-headless.mjs
       - name: Test native per-vertex PBR material painting and NOM scalar fields
         run: node scripts/vertex-material-headless.mjs
+      - name: Test vertex painted geometry-preserving edits
+        run: node scripts/vertex-paint-edit-headless.mjs
+      - name: Test vertex painted component exact gizmo edits
+        run: node scripts/vertex-paint-component-gizmo-headless.mjs
       - name: Run subdivision comparison in headless browser
         run: npm run benchmark:subdivision:headless -- --output "benchmark-artifacts/subdivision-wasm-${{ github.run_id }}.json"
       - name: Upload subdivision comparison report

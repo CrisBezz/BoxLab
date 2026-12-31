@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {baseShearBlock,shearBase,SHEAR_LIMIT} from './base-shear-core.js?v=0.36.18.1490';
+import {baseShearBlock,shearBase,SHEAR_LIMIT} from './base-shear-core.js?v=0.36.18.1494';
 
 import {taperBase,TAPER_MIN,TAPER_MAX} from './base-taper-core.js?v=0.36.18.1371';
 

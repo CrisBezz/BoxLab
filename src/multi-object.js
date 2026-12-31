@@ -1,7 +1,8 @@
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1493';
+import {vertexPaintTopologyMatches} from './vertex-paint-core.js?v=0.36.18.1494';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1494';
 import {setProjectUnit} from './project-units.js?v=0.36.18.1478';
 import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1033';
-import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1490';
+import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1494';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
 import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1493';
 import * as THREE from 'three';
@@ -284,9 +285,22 @@ function traceLinkedSourceWrite(object,source,local,branch){
   const centre=mesh=>{const box=new THREE.Box3().setFromPoints(mesh.vertices),v=box.getCenter(new THREE.Vector3());return [v.x,v.y,v.z].map(n=>Number(n.toFixed(3))).join(',');};
   debug.log('LINKED SOURCE WRITE',{id:object.id,branch,mode:currentMode(),from:centre(source.mesh),to:centre(local),live:centre(state()?.mesh),stored:centre(object.mesh),placement:object.instanceMatrix?.slice(12,15),stack:new Error().stack?.split('\n').slice(2,7).join(' | ')});
 }
+// The paint lock protects vertex identity rather than position. All retained
+// topology tools still see object.locked. Reject an unexpected topology edit
+// before publishing geometry or overwriting the last valid Base mesh.
+function protectVertexPaintTopology(live,publishing=false) {
+  const object=activeObject();
+  if(!object?.vertexPaint||vertexPaintTopologyMatches(object.vertexPaint,live)){if(publishing)globalThis.__boxlabObjectHistory?.settleVertexEdit?.(object);return true;}
+  if(!vertexPaintTopologyMatches(object.vertexPaint,object.mesh))return false;
+  replaceMeshInPlace(live,object.mesh);
+  globalThis.__boxlabObjectHistory?.settleVertexEdit?.(object,true);
+  if(status)status.textContent='Vertex paint retained · topology changes need Clear paint.';
+  return false;
+}
 function saveActive() {
   const object = activeObject(), live = state()?.mesh;
   if (!object || !live) return;
+  if(!protectVertexPaintTopology(live))return;
   if(object.sourceId&&linkedSources.has(object.sourceId)){
     const source=linkedSources.get(object.sourceId);
     if(currentMode()==='object'){
@@ -402,7 +416,16 @@ function queueOutliner() {
 function updateLockUI() {
   app?.classList.toggle('boxlab-no-active', !activeObject());
   if(!document.querySelector('#boxlabEmptySceneStyle')){const style=document.createElement('style');style.id='boxlabEmptySceneStyle';style.textContent='#app.boxlab-no-active #totalGizmo{display:none!important}#app.boxlab-no-active #selectionDrawer{pointer-events:auto;opacity:1}';document.head.appendChild(style);}
+  const painted=!!activeObject()?.vertexPaint;
   app?.classList.toggle('boxlab-active-locked', !activeObject() || !!activeObject()?.locked);
+  app?.classList.toggle('boxlab-vertex-paint-protected', painted);
+  // Only selection and Move/Scale/Rotate are reopened; topology radials,
+  // modifiers, direct editing and explicit replacement retain the lock.
+  if(!document.querySelector('#boxlabVertexPaintTransformStyle')){
+    const style=document.createElement('style');style.id='boxlabVertexPaintTransformStyle';
+    style.textContent='#app.boxlab-active-locked.boxlab-vertex-paint-protected #selectionDrawer,#app.boxlab-active-locked.boxlab-vertex-paint-protected #transformDrawer,#app.boxlab-active-locked.boxlab-vertex-paint-protected #transformStrip{pointer-events:auto;opacity:1}#app .outliner-row.locked.paint-protected .outliner-name{opacity:1}';
+    document.head.appendChild(style);
+  }
 }
 
 function setObjectSubd(object,next){
@@ -434,7 +457,7 @@ function renderOutliner() {
   if (!list) return;
   const mode = currentMode();
   const active = activeObject();
-  if (modeLabel) modeLabel.textContent = active ? `${mode === 'object' ? 'Object Mode' : `Edit • ${cap(mode)}`} • ${active.name}${active.kind === 'reference' ? ' • Reference' : ''}${active.locked ? ' • Locked' : ''}` : 'No active object';
+  if (modeLabel) modeLabel.textContent = active ? `${mode === 'object' ? 'Object Mode' : `Edit • ${cap(mode)}`} • ${active.name}${active.kind === 'reference' ? ' • Reference' : ''}${active.vertexPaint ? ' • V Paint · transforms OK' : active.locked ? ' • Locked' : ''}` : 'No active object';
   list.replaceChildren();
   // Sources belong to the editable result; retain them in the scene/history.
   // Unusable recipes expose their sources again rather than stranding objects.
@@ -447,7 +470,7 @@ function renderOutliner() {
   for (const object of objects) {
     if (booleanSources.has(object.id)) continue;
     const row = document.createElement('div');
-    row.className = `outliner-row compact-object-row${object.id === activeId ? ' active' : ''}${object.locked ? ' locked' : ''}`;
+    row.className = `outliner-row compact-object-row${object.id === activeId ? ' active' : ''}${object.locked ? ' locked' : ''}${object.vertexPaint?' paint-protected':''}`;
     row.dataset.objectId = String(object.id);
 
     const name = document.createElement('button');
@@ -457,7 +480,7 @@ function renderOutliner() {
     name.textContent = object.arrayRecipe ? `${baseName} • Array ×${object.arrayRecipe.count}` : links > 1 ? `${baseName} • Link ×${links}` : baseName;
     name.title = object.kind === 'reference'
       ? 'Reference guide — read-only snapping geometry'
-      : (object.locked ? 'Locked object — unlock from More' : 'Make active object');
+      : (object.vertexPaint ? 'Vertex paint retained · Move, Scale and Rotate allowed' : object.locked ? 'Locked object — unlock from More' : 'Make active object');
     name.addEventListener('click', () => activateObject(object.id));
 
     const subd = document.createElement('button');
@@ -498,7 +521,7 @@ function renderOutliner() {
     lock.type = 'button';
     lock.className = 'outliner-lock-action';
     lock.textContent = referenceGuide ? 'Reference • Read Only' : (object.locked ? 'Unlock' : 'Lock');
-    lock.disabled = referenceGuide||!!object.vertexPaint;if(object.vertexPaint)lock.textContent='Vertex paint · protected';
+    lock.disabled = referenceGuide||!!object.vertexPaint;if(object.vertexPaint){lock.textContent='Topology protected';lock.title='Move, Scale and Rotate are available. Clear paint first to change topology.';}
     lock.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
@@ -641,7 +664,7 @@ function addObject(mesh, name = 'Cube', options = {}, staged = null) {
   if(options.origin)object.origin={...options.origin};
   if(staged){staged.records.push(object);return object;}
   objects.push(object);
-  if (!object.locked) {
+  if (!object.locked||object.vertexPaint) {
     activateObject(object.id);
     if (options.enterObjectMode !== false) enterObjectMode();
   } else {
@@ -962,7 +985,7 @@ function handleViewportActivation(event, stopEvent = true) {
     }
   }
   const active = activeObject();
-  if (active?.locked && activeBody && hitObject(event, activeBody)) {
+  if (active?.locked && !active.vertexPaint && activeBody && hitObject(event, activeBody)) {
     if (stopEvent) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -1151,6 +1174,12 @@ function flushLinkedPlacementOnModeChange(event){
   }
 }
 function installUI() {
+  document.addEventListener('click',event=>{
+    if(!activeObject()?.vertexPaint||!event.target?.closest?.('#editDrawer button,#modifiersDrawer button,#editDrawer input,#modifiersDrawer input'))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(status)status.textContent='Topology protected · use Move, Scale, Rotate or Clear paint.';
+  },true);
+
   const standardRow=addButton?.parentElement;
   if(standardRow&&!document.querySelector('#objectActionMore')){
     linkedDuplicateButton=document.createElement('button');
@@ -1226,6 +1255,7 @@ function initialize() {
     deleteButton.click();
   }, true);
   globalThis.__boxlabObjectManager = {
+    protectVertexPaintTopology,
     deleteObjects,
     restoreSceneSnapshot:restoreSceneObjects,
     replaceActiveMesh(mesh) {

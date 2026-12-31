@@ -13,6 +13,9 @@ export function vertexPaintBlock(object,mesh,{stored=false}={}){
  if(!mesh?.vertices?.length||!mesh.faces?.length||mesh.vertices.length>VERTEX_PAINT_LIMIT||mesh.faces.length>VERTEX_PAINT_LIMIT||mesh.faces.reduce((n,f)=>n+Math.max(0,f.length-2),0)>4000||mesh.looseEdges?.size||mesh.looseVertices?.size)return 'Vertex paint needs 1–4,000 vertices and triangles, with no loose geometry.';
  return '';
 }
+export function vertexPaintTopologyMatches(p,mesh){
+ return !!p&&!!mesh&&mesh.vertices.length*3===p.rgb?.length&&p.topology===meshTopologySignature(mesh)&&!mesh.looseEdges?.size&&!mesh.looseVertices?.size&&mesh.vertices.every(v=>[v.x,v.y,v.z].every(Number.isFinite));
+}
 export function validateVertexPaint(object,mesh=object?.mesh){
  if(!object||!Object.hasOwn(object,'vertexPaint'))return null;const p=object.vertexPaint;if(!p)throw Error('Invalid vertex paint payload.');
  const block=vertexPaintBlock(object,mesh,{stored:true});

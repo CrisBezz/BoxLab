@@ -3,28 +3,29 @@
 import * as THREE from 'three';
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1450';
-import {validateNomadResource,nomadColourSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1433';
-import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1446';
-export const MATERIAL_SLOTS=['color','normal','roughness','metalness','emissive'];
-const labels={color:'Base colour',normal:'Normal',roughness:'Roughness',metalness:'Metalness',emissive:'Emissive'};
-const scalar=slot=>slot==='roughness'||slot==='metalness',MAX=8*1024*1024;
+import {validateNomadResource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1433';
+import {createUVImageOverlay,decodeSurfaceImage} from './uv-image-surface-preview.js?v=0.36.18.1446';
+import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
+export const MATERIAL_SLOTS=['color','normal','roughness','metalness','emissive','opacity','displacement'];
+const labels={color:'Base colour',normal:'Normal',roughness:'Roughness',metalness:'Metalness',emissive:'Emissive',opacity:'Opacity',displacement:'Height · NOM displacement'};
+const scalar=slot=>['roughness','metalness','opacity','displacement'].includes(slot),MAX=8*1024*1024;
 const materialName='BoxLab PBR slots';
 const texture=(index,name)=>({index,name,projection:'uv',offset:[0,0],rotation:0,scale:[1,1],wrapS:'repeat',wrapT:'repeat',minFilter:'auto',magFilter:'auto'});
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const clamp=(v,min=0,max=1)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):min;
 export async function prepareMaterialSlot(slot,data,name='Map.png'){
- if(!MATERIAL_SLOTS.includes(slot)||!(data instanceof Uint8Array)||data.length<45||data.length>MAX)throw Error('Choose an 8-bit PNG map within 8 MiB.');
+ if(!MATERIAL_SLOTS.includes(slot)||!(data instanceof Uint8Array)||data.length<45||data.length>MAX)throw Error('Choose a PNG map within 8 MiB.');
  let width,height;
  if(scalar(slot)&&data[25]===0){
   const decoded=await decodeNomadHeightPNG(data);({width,height}=decoded);
-  if(decoded.bitDepth!==8||width<16||height<16||width>1024||height>1024)throw Error('Scalar maps need 16–1024px grayscale8 PNG.');
+  if(!((decoded.bitDepth===8)||(slot==='displacement'&&decoded.bitDepth===16))||width<16||height<16||width>1024||height>1024)throw Error(slot==='displacement'?'Height maps need 16–1024px grayscale8/16 PNG.':'Scalar maps need 16–1024px grayscale8 PNG.');
  }else{
   const decoded=await decodeNomadColourPixels(data);({width,height}=decoded);
   if(width<16||height<16||width>1024||height>1024)throw Error('Colour and data maps need 16–1024px RGB/RGBA8 PNG.');
   const pixels=decoded.rgba;
   for(let i=0;i<pixels.length;i+=4){
-   if(pixels[i+3]!==255)throw Error('This material is opaque; choose a map without alpha.');
+   if(pixels[i+3]!==255)throw Error('Use opaque PNG pixels; author transparency with the separate Opacity slot.');
    if(scalar(slot)&&(pixels[i]!==pixels[i+1]||pixels[i]!==pixels[i+2]))throw Error('Scalar maps must be grayscale, not packed RGB.');
   }
   if(scalar(slot))data=await encodeNomadScalarPNG(pixels,width,height,1);
@@ -34,7 +35,7 @@ export async function prepareMaterialSlot(slot,data,name='Map.png'){
 let white;
 export async function defaultMaterialDraft(){
  white??=prepareMaterialSlot('color',await encodeNomadColourPNG(new Uint8Array(16*16*4).fill(255),16,16),'White.png');
- return {maps:{color:await white},values:{roughness:.5,metalness:0,normal:1,emissive:1}};
+ return {maps:{color:await white},values:{roughness:.5,metalness:0,normal:1,emissive:1,opacity:1,displacement:.1,displacementMid:.5}};
 }
 export function buildMaterialSlotsPayload(base,draft){
  const {maps,values}=draft;
@@ -49,14 +50,18 @@ export function buildMaterialSlotsPayload(base,draft){
  }
  if(bytes>MAX)return {reason:'Map images exceed the combined 8 MiB material budget.'};
  const roughness=clamp(values.roughness),metalness=clamp(values.metalness),normal=clamp(values.normal,0,2),emissive=clamp(values.emissive);
- const nominal={name:materialName,material_type:'opaque',factorColor:[1,1,1],opacity:1,factorOpacity:1,roughness,metalness,factorRoughness:roughness,factorMetalness:metalness,factorNormal:normal,normal_neg_y:false,factorEmissive:[emissive,emissive,emissive],factorEmissiveStrength:1,textures};
+ const opacity=clamp(values.opacity??1),blend=!!maps.opacity||opacity<1;
+ const nominal={name:materialName,material_type:blend?'blending':'opaque',factorColor:[1,1,1],opacity:maps.opacity?1:opacity,factorOpacity:maps.opacity?opacity:1,...(blend?{use_color_opacity:0}:{}),roughness,metalness,factorRoughness:roughness,factorMetalness:metalness,factorNormal:normal,normal_neg_y:false,factorEmissive:[emissive,emissive,emissive],factorEmissiveStrength:1,textures};
+ // Displacement has an exact native NOM representation but no editable mesh
+ // or production viewport equivalent. Keep its bytes and native settings only.
+ if(maps.displacement){nominal.factorDisplacement=clamp(values.displacement??.1);nominal.displacementMid=clamp(values.displacementMid??.5);nominal.displacementWorld=false;}
  const payload={version:1,source:'nomad',uvTopologySignature:base.uvTopologySignature,uvCorners:base.uvCorners,nomadMaterial:nominal,images};
  try{validateNomadResource(payload);}catch{return {reason:'Material source resources are invalid.'};}
- const color=nomadColourSurfaceSource(payload),valid=nomadPBRSurfaceSources(payload,color);
- if(!color||Object.keys(textures).some(slot=>slot!=='color'&&!valid[slot]))return {reason:'Material slots exceed supported native preview limits.'};
+ const color=nomadLitSurfaceSource(payload),valid=nomadPBRSurfaceSources(payload,color);
+ if(!color||Object.keys(textures).some(slot=>!['color','displacement'].includes(slot)&&!valid[slot]))return {reason:'Material slots exceed supported native preview limits.'};
  return {payload};
 }
-// Only our exact, canonical opaque material representation is editable again.
+// Only our exact, canonical authored material representation is editable again.
 // Imported maps (including transformed or alpha resources) remain read-only.
 export function existingMaterialDraft(payload){
  if(payload?.source!=='nomad'||payload.nomadMaterial?.name!==materialName)return null;
@@ -69,7 +74,7 @@ export function existingMaterialDraft(payload){
    const data=payload.images[t.index].data,v=new DataView(data.buffer,data.byteOffset,data.byteLength);
    maps[slot]={name:t.name,data,width:v.getUint32(16),height:v.getUint32(20)};
   }
-  const values={roughness:m.roughness,metalness:m.metalness,normal:m.factorNormal,emissive:m.factorEmissive[0]};
+  const values={roughness:m.roughness,metalness:m.metalness,normal:m.factorNormal,emissive:m.factorEmissive[0],opacity:maps.opacity?m.factorOpacity:m.opacity,displacement:m.factorDisplacement??.1,displacementMid:m.displacementMid??.5};
   const rebuilt=buildMaterialSlotsPayload(payload,{maps,values}).payload;
   if(!rebuilt||!same(m,rebuilt.nomadMaterial)||rebuilt.images.length!==payload.images.length||rebuilt.images.some((im,i)=>im.data!==payload.images[i].data||!same(im.definition,payload.images[i].definition)))return null;
   return {maps,values};
@@ -104,22 +109,65 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
  section.innerHTML='<strong>Material setup</strong><button type="button" data-material-open>Material slots · PBR</button><small data-material-note></small>';
  details.prepend(section);
  const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]');
- const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';
- dialog.innerHTML='<div class="pbr-heading"><strong>Material slots · PBR</strong><button type="button" data-material-cancel>Cancel</button></div><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag the sphere to inspect</small></div><div class="pbr-maps"></div><div class="pbr-sliders"></div><p class="pbr-caption">Opaque PNG maps · UV · all faces. Existing paint and imported maps are protected. AO and opacity remain separate workflows.</p><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-apply disabled>Apply to whole UV</button>';
- document.body.append(dialog);
+ const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';dialog.setAttribute('aria-labelledby','pbrMaterialHeading');
+ dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag the sphere to inspect</small></div><div class="pbr-maps"></div><p class="pbr-caption">PNG maps · whole UV. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
+ const viewport=document.querySelector('#viewportWrap');document.body.append(dialog);
+ // The existing modal is a body-level top-layer element, so it remains
+ // cancellable even if BoxLab's opt-in compact/portrait gate hides #app.
+ // Inherit the authoritative dock tokens from the viewport on each open/resize.
+ function syncDockTokens(){
+  const css=getComputedStyle(viewport);
+  for(const name of ['--object-dock-width','--object-dock-edge','--object-dock-bg','--object-dock-accent'])dialog.style.setProperty(name,css.getPropertyValue(name));
+ }
+ window.addEventListener('resize',()=>{if(dialog.open)syncDockTokens();});
  const style=document.createElement('style');
- style.textContent='#boxlabMaterialSlots{color:#f1f4f8;background:#252c37;border:1px solid #566478;border-radius:14px;width:min(430px,92vw);max-height:88dvh;box-sizing:border-box;padding:13px;overflow:auto;z-index:10000;box-shadow:0 16px 58px #0009;font:14px system-ui}#boxlabMaterialSlots::backdrop{background:#101621a6}#boxlabMaterialSlots button{min-height:38px;color:inherit;background:#384759;border:1px solid #6c7d91;border-radius:8px;padding:5px 10px;font:inherit}#boxlabMaterialSlots button:disabled{opacity:.45}#boxlabMaterialSlots .pbr-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-13px;background:#252c37;padding:7px 0;z-index:1}.pbr-preview{display:grid;justify-items:center;background:#1b222e;border-radius:10px;padding:6px;margin:8px 0}.pbr-preview canvas{width:180px;height:180px;touch-action:none;border-radius:90px}.pbr-preview small,.pbr-caption{color:#bac5d2;font-size:12px}.pbr-maps{display:grid;gap:5px}#boxlabMaterialSlots .pbr-row{display:grid;grid-template-columns:38px 1fr auto auto;align-items:center;gap:6px;background:#202632;border-radius:8px;padding:4px}.pbr-row img,.pbr-empty{width:36px;height:36px;border-radius:6px;background:#364150;object-fit:cover}.pbr-row small{display:block;color:#abb6c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}.pbr-sliders{display:grid;gap:6px;margin-top:10px}.pbr-sliders label{display:grid;grid-template-columns:90px 1fr 40px;align-items:center;gap:6px}.pbr-sliders input{width:100%;min-height:32px}.pbr-status{color:#c7dffa;min-height:20px;font-size:12px;margin:3px 0 8px}#boxlabMaterialSlots [data-material-apply]{width:100%;background:#265e83;position:sticky;bottom:0}';
+ // Keep the private modal transaction, but dock it to the same viewport edge
+ // and width as Objects. The transparent backdrop preserves the model and the
+ // UV source panel is temporarily tucked away, not closed or re-created.
+ style.textContent=`
+ #boxlabMaterialSlots{
+  position:fixed;top:calc(var(--boxlab-topbar-h,60px) + 8px);right:var(--object-dock-edge);left:auto;bottom:auto;
+  width:var(--object-dock-width);max-width:calc(100vw - 16px);
+  max-height:calc(100dvh - var(--boxlab-topbar-h,60px) - 24px);margin:0;transform:none;
+  color:#eef1f7;background:var(--object-dock-bg);border:1px solid #ffffff30;border-radius:12px;
+  box-sizing:border-box;padding:8px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;pointer-events:auto;box-shadow:0 10px 28px #0006;font:12px/1.35 system-ui;
+ }
+ html.boxlab-left-handed #boxlabMaterialSlots{right:auto;left:max(8px,env(safe-area-inset-left))}
+ #boxlabMaterialSlots::backdrop{background:transparent}
+ body:has(>#boxlabMaterialSlots[open]) #boxlabToolSessionHost:has(#meshHealthSession){visibility:hidden}
+ #boxlabMaterialSlots [hidden]{display:none!important}
+ #boxlabMaterialSlots button{min-height:36px;min-width:0;font-size:12px;padding:4px 7px;border-radius:8px}
+ #boxlabMaterialSlots .pbr-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;position:sticky;top:-8px;background:var(--object-dock-bg);padding:4px 0;z-index:2;font-size:13px}
+ #boxlabMaterialSlots .pbr-preview{display:grid;justify-items:center;background:#1b222e;border-radius:8px;padding:4px;margin:4px 0}
+ #boxlabMaterialSlots .pbr-preview canvas{width:112px;height:112px;touch-action:none;border-radius:56px}
+ #boxlabMaterialSlots .pbr-preview small,#boxlabMaterialSlots .pbr-caption{color:#bac4d4;font-size:11px;line-height:1.3}
+ #boxlabMaterialSlots .pbr-caption{margin:5px 0;overflow-wrap:anywhere}
+ #boxlabMaterialSlots .pbr-maps{display:grid;gap:4px}
+ #boxlabMaterialSlots .pbr-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;align-items:center;gap:2px 4px;background:#ffffff07;border:1px solid #ffffff16;border-radius:8px;padding:4px;min-width:0}
+ #boxlabMaterialSlots .pbr-row img,#boxlabMaterialSlots .pbr-empty{width:34px;height:34px;border-radius:6px;background:#364150;object-fit:cover}
+ #boxlabMaterialSlots .pbr-row strong{display:block;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+ #boxlabMaterialSlots .pbr-row small{display:block;color:#bac4d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+ #boxlabMaterialSlots .pbr-row button{padding-inline:5px;font-size:11px}
+ #boxlabMaterialSlots .pbr-row label{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) 31px;align-items:center;gap:4px;min-width:0}
+ #boxlabMaterialSlots .pbr-row label.pbr-height-value{grid-template-columns:50px minmax(0,1fr) 31px}#boxlabMaterialSlots .pbr-row label.pbr-height-value span{font-size:11px;color:#bac4d4}#boxlabMaterialSlots .pbr-row label input{width:100%;min-width:0;min-height:28px;margin:0;accent-color:var(--object-dock-accent);touch-action:none}
+ #boxlabMaterialSlots .pbr-row output{text-align:right;font-size:11px;color:#bac4d4;font-variant-numeric:tabular-nums}
+ #boxlabMaterialSlots .pbr-status{color:#c7dffa;font-size:11px;line-height:1.3;min-height:15px;overflow-wrap:anywhere;margin:2px 0 4px}
+ #boxlabMaterialSlots .pbr-actions{position:sticky;bottom:-8px;padding:4px 0;background:var(--object-dock-bg);border-top:1px solid #ffffff20;z-index:1}
+ #boxlabMaterialSlots [data-material-apply]{width:100%;background:#265e83}
+ @media(max-width:740px){#boxlabMaterialSlots .pbr-row{grid-template-columns:30px minmax(0,1fr) auto auto;gap:2px 3px}#boxlabMaterialSlots .pbr-row img,#boxlabMaterialSlots .pbr-empty{width:30px;height:30px}#boxlabMaterialSlots .pbr-row button{padding-inline:4px}}
+ `;
  document.head.append(style);
- const select=q=>dialog.querySelector(q),status=select('[data-material-status]'),apply=select('[data-material-apply]');let canvas=select('[data-material-preview]');
- const controlRows={},sliders={};let session=null,draft=null,renderer=null,scene=null,camera=null,body=null,overlay=null,hidden=null,frame=0,delay=0,token=0,ready=false,loading=false,drag=null,urls=[],notice='';
+ const select=q=>dialog.querySelector(q),status=select('[data-material-status]'),apply=select('[data-material-apply]'),retry=select('[data-material-retry]');let canvas=select('[data-material-preview]');
+ const controlRows={},sliders={};let session=null,draft=null,renderer=null,scene=null,camera=null,body=null,overlay=null,hidden=null,frame=0,delay=0,token=0,ready=false,loading=false,drag=null,urls=[],notice='',factorEnvironment=null;
  for(const slot of MATERIAL_SLOTS){
   const row=document.createElement('div');row.className='pbr-row';row.dataset.slot=slot;
   row.innerHTML='<span class="pbr-empty"></span><div><strong></strong><small></small></div><button type="button" data-load>Load</button><button type="button" data-clear>'+ (slot==='color'?'White':'Clear')+'</button><input type="file" accept="image/png,.png" hidden>';
   row.querySelector('strong').textContent=labels[slot];
   const file=row.querySelector('input');row.querySelector('[data-load]').onclick=()=>file.click();
   file.addEventListener('change',async()=>{
-   const f=file.files?.[0],identity=session;file.value='';if(!f||!session)return;
-   const generation=++token;stopPreview();loading=true;ready=false;apply.disabled=true;status.textContent='Validating '+labels[slot]+'…';
+   const f=file.files?.[0],identity=session;file.value='';if(!f||!session||!draft)return;
+   const generation=++token;loading=true;syncApply();status.textContent='Validating '+labels[slot]+'…';
    try{
     if(f.size>MAX)throw Error('Map exceeds 8 MiB.');
     const prepared=await prepareMaterialSlot(slot,new Uint8Array(await f.arrayBuffer()),f.name);
@@ -128,20 +176,20 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
     if(!check.payload)throw Error(check.reason);
     draft=candidate;notice='';loading=false;refreshRows();if(slot==='metalness'&&draft.values.metalness===0){draft.values={...draft.values,metalness:1};refreshSliders();}
     schedule();
-   }catch(e){if(session===identity&&generation===token){loading=false;notice=e.message;refreshRows();schedule();status.textContent=e.message;}}
+   }catch(e){if(session===identity&&generation===token){loading=false;notice=e.message;refreshRows();syncApply();status.textContent=notice+' Previous map retained.';if(ready&&overlay){updatePreviewValues();markReady();}else if(!frame&&!delay)schedule();}}
   });
   row.querySelector('[data-clear]').onclick=async()=>{
-   const identity=session;if(!identity)return;
+   const identity=session;if(!identity||!draft)return;
    const generation=++token;stopPreview();ready=false;loading=true;apply.disabled=true;
    const maps={...draft.maps};if(slot==='color')maps.color=(await defaultMaterialDraft()).maps.color;else delete maps[slot];
    if(session!==identity||generation!==token)return;draft={...draft,maps};notice='';loading=false;refreshRows();schedule();
   };
   controlRows[slot]=row;select('.pbr-maps').append(row);
  }
- for(const [key,label] of [['roughness','Roughness'],['metalness','Metalness'],['normal','Normal strength'],['emissive','Emissive strength']]){
-  const el=document.createElement('label');el.innerHTML='<span></span><input type="range" min="0" max="'+(key==='normal'?2:1)+'" step=".05"><output></output>';el.querySelector('span').textContent=label;
-  const input=el.querySelector('input');input.setAttribute('aria-label',label);input.addEventListener('input',()=>{if(!session)return;draft={...draft,values:{...draft.values,[key]:Number(input.value)}};refreshSliders();if(!loading)schedule();});
-  sliders[key]={input,output:el.querySelector('output')};select('.pbr-sliders').append(el);
+ for(const [key,label] of [['roughness','Roughness'],['metalness','Metalness'],['normal','Normal strength'],['emissive','Emissive strength'],['opacity','Opacity'],['displacement','Displacement strength'],['displacementMid','Displacement midpoint']]){
+  const el=document.createElement('label');el.className='pbr-slot-value';el.title=label;const height=key==='displacement'||key==='displacementMid';if(height)el.classList.add('pbr-height-value');el.innerHTML=(height?'<span>'+(key==='displacement'?'Strength':'Midpoint')+'</span>':'')+'<input type="range" min="0" max="'+(key==='normal'?2:1)+'" step=".05"><output></output>';
+  const input=el.querySelector('input');input.setAttribute('aria-label',label);input.addEventListener('input',()=>{if(!session||!draft)return;const beforeOpaque=(draft.values.opacity??1)===1&&!draft.maps.opacity;draft={...draft,values:{...draft.values,[key]:Number(input.value)}};refreshSliders();syncApply();const afterOpaque=(draft.values.opacity??1)===1&&!draft.maps.opacity;if(key==='opacity'&&beforeOpaque!==afterOpaque&&!loading){schedule();return;}if(ready&&overlay){updatePreviewValues();markReady();}else if(!loading&&!frame&&!delay)schedule();});
+  sliders[key]={input,output:el.querySelector('output')};controlRows[key==='displacementMid'?'displacement':key].append(el);
  }
  function refreshSliders(){for(const [key,el] of Object.entries(sliders)){el.input.value=draft.values[key];el.output.value=Number(draft.values[key]).toFixed(2);}}
  function refreshRows(){
@@ -155,12 +203,49 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
    row.querySelector('[data-load]').textContent=map?'Replace':'Load';
   }
  }
- function stopPreview(){if(delay){clearTimeout(delay);delay=0;}if(frame){cancelAnimationFrame(frame);frame=0;}overlay?.userData.boxlabUVImageDispose?.();overlay=null;ready=false;apply.disabled=true;}
+ function stopPreview(){if(delay){clearTimeout(delay);delay=0;}if(frame){clearTimeout(frame);frame=0;}overlay?.userData.boxlabUVImageDispose?.();overlay=null;factorEnvironment?.release();factorEnvironment=null;ready=false;apply.disabled=true;retry.hidden=true;}
+ // Slider drags never invalidate the decoded-map preview: update its own
+ // material and retain all images/textures. A pending decode takes the latest
+ // draft factors on completion instead of repeatedly restarting.
+ function updatePreviewValues(){
+  const m=overlay?.material;if(!m||!draft)return;
+  const {roughness,metalness,normal,emissive,opacity=1}=draft.values;
+  m.roughness=roughness;m.metalness=metalness;if(m.transparent)m.opacity=opacity;
+  if(m.normalMap)m.normalScale.set(normal,normal);
+  if(m.emissiveMap)m.emissive.setRGB(emissive,emissive,emissive);
+  if(m.metalnessMap&&metalness>0&&!m.envMap){
+   try{factorEnvironment??=paintMaterialEnvironments.acquire(renderer);if(factorEnvironment){m.envMap=factorEnvironment.texture;m.needsUpdate=true;}}catch{/* Direct-light fallback like the existing preview owner. */}
+  }
+  redraw();
+ }
+ // Apply is owned by the validated native payload, not GPU work. The
+ // author may choose to apply already-decoded/validated maps while the
+ // optional lit sphere is still rendering on a slower device.
+ function syncApply(){
+  apply.disabled=true;
+  if(!session||!draft||loading)return null;
+  const current=context();
+  if(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload||current.signature(current.mesh)!==session.signatureValue){
+   status.textContent='Object or UVs changed; reopen material setup.';return null;
+  }
+  const check=buildMaterialSlotsPayload(session.payload,draft);
+  if(!check.payload){status.textContent=check.reason;return null;}
+  apply.disabled=false;return check.payload;
+ }
+ function markReady(){
+  ready=true;retry.hidden=true;
+  if(syncApply())status.textContent=(notice?notice+' Previous map retained. ':'')+'Preview ready · Apply places these maps on the entire UV layout.'+(draft.maps.displacement?' Height is retained for NOM only.':'');
+ }
+ function previewFailure(reason){
+  ready=false;retry.hidden=false;
+  if(syncApply())status.textContent=(notice?notice+' Previous map retained. ':'')+reason+' Validated maps can still be applied.';
+ }
+ retry.onclick=()=>{if(session&&!loading)schedule();};
  function redraw(){if(renderer&&scene&&camera)renderer.render(scene,camera);}
- function schedule(){stopPreview();if(!session||loading)return;status.textContent='Previewing material…';delay=setTimeout(preview,100);}
+ function schedule(){stopPreview();if(!syncApply())return;status.textContent=(notice?notice+' Previous map retained. ':'')+'Maps validated · sphere preview updating…';delay=setTimeout(preview,100);}
  function preview(){
   delay=0;if(!session)return;const result=buildMaterialSlotsPayload(session.payload,draft);
-  if(!result.payload){status.textContent=result.reason;return;}
+  if(!result.payload){previewFailure(result.reason);return;}
   if(!renderer){try{
    renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setSize(240,240,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x1b222e);
    scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(37,1,.1,20);camera.position.z=3.5;
@@ -168,19 +253,29 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
    hidden=new THREE.MeshBasicMaterial({visible:false});
    body=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x8c9aad,roughness:.6}));body.rotation.y=.45;scene.add(body,new THREE.HemisphereLight(0xffffff,0x5b6677,1.8));
    const key=new THREE.DirectionalLight(0xfff2df,3);key.position.set(3,4,5);const rim=new THREE.DirectionalLight(0xabcfff,1.8);rim.position.set(-4,1,-2);scene.add(key,rim);
-  }catch(e){status.textContent='Material preview unavailable: '+e.message;return;}}
-  overlay=createUVImageOverlay(body,null,result.payload,()=>body.geometry.clone(),hidden,{lit:true,renderer});
-  if(!overlay){status.textContent='Material preview memory limit; close other mapped previews.';redraw();return;}
-  const start=performance.now(),slots=Object.keys(result.payload.nomadMaterial.textures),current=overlay;
+  }catch(e){previewFailure('Material preview unavailable: '+e.message);return;}}
+  let failed=false;
+  const decode=async choice=>{
+   try{const image=await decodeSurfaceImage(choice);if(!image)failed=true;return image;}
+   catch(e){failed=true;throw e;}
+  };
+  overlay=createUVImageOverlay(body,null,result.payload,()=>body.geometry.clone(),hidden,{lit:true,renderer,decode});
+  if(!overlay){previewFailure('Material preview memory limit; close other mapped previews or retry.');redraw();return;}
+  const start=performance.now(),slots=Object.keys(result.payload.nomadMaterial.textures).filter(slot=>slot!=='displacement'),current=overlay;
+  let shown=-1;
   function loop(){
-   frame=0;if(!session||overlay!==current)return;redraw();
-   if(current.visible&&slots.every(slot=>!!current.material[slot==='color'?'map':slot+'Map'])){
-    status.textContent=(notice?notice+' Previous map retained. ':'')+'Preview ready · Apply places these maps on the entire UV layout.';ready=true;apply.disabled=false;return;
-   }
-   if(performance.now()-start>12000){status.textContent='Not all maps could be previewed; review map files.';return;}
-   frame=requestAnimationFrame(loop);
+   frame=0;if(!session||overlay!==current)return;
+   const count=slots.filter(slot=>!!current.material[slot==='color'?'map':slot==='opacity'?'alphaMap':slot+'Map']).length;
+   if(current.visible&&count!==shown){shown=count;redraw();}
+   if(current.visible&&count===slots.length){updatePreviewValues();markReady();return;}
+   if(failed||current.parent!==body){previewFailure('A map could not be displayed. Review the map files or retry the sphere preview.');return;}
+   if(performance.now()-start>60000){previewFailure('Sphere preview is taking too long. Retry preview or choose smaller maps.');return;}
+   if(!loading)status.textContent=(notice?notice+' Previous map retained. ':'')+'Maps validated · sphere updating '+count+' / '+slots.length+'…';
+   // A sparse progress poll avoids competing with image decode for every
+   // animation frame; slow iPad decodes may legitimately take over 12 seconds.
+   frame=setTimeout(loop,80);
   }
-  frame=requestAnimationFrame(loop);
+  frame=setTimeout(loop,0);
  }
  function close(){
   ++token;stopPreview();session=null;draft=null;loading=false;drag=null;urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
@@ -191,13 +286,13 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
   const current=context(),reason=current?materialSlotsError(current.object,current.mesh,current.signature):'Open UV tools first.';
   if(reason){note.textContent=reason;return;}
   notice='';session={...current,payload:current.object.glbPassthrough,signatureValue:current.signature(current.mesh)};
-  const identity=session;dialog.showModal();status.textContent='Preparing material…';
+  const identity=session;syncDockTokens();dialog.showModal();status.textContent='Preparing material…';
   const existing=existingMaterialDraft(session.payload);draft=existing||await defaultMaterialDraft();
   if(session!==identity)return;refreshRows();refreshSliders();schedule();
  }
  launch.onclick=open;select('[data-material-cancel]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  apply.addEventListener('click',()=>{
-  if(!session||!ready||loading)return;
+  if(!session||loading||!syncApply())return;
   const current=context();
   if(!current){status.textContent='Object changed; reopen material setup.';return;}
   const expected={object:session.object,mesh:session.mesh,payload:session.payload,signature:session.signatureValue};
@@ -209,5 +304,5 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
  canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||!body)return;body.rotation.y+=(e.clientX-drag.x)*.014;body.rotation.x=Math.max(-1,Math.min(1,body.rotation.x+(e.clientY-drag.y)*.014));drag.x=e.clientX;drag.y=e.clientY;redraw();});
  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>drag=null);}
  bindCanvas();
- return {close,refresh(){const current=context(),reason=current?materialSlotsError(current.object,current.mesh,current.signature):'Open UV tools first.';launch.disabled=!!reason;note.textContent=reason||'Preview and apply an opaque PBR material to the whole UV.';if(session&&(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload))close();}};
+ return {close,refresh(){const current=context(),reason=current?materialSlotsError(current.object,current.mesh,current.signature):'Open UV tools first.';launch.disabled=!!reason;note.textContent=reason||'Preview and apply PBR material maps to the whole UV.';if(session&&(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload))close();}};
 }

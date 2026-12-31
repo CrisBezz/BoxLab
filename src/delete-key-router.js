@@ -29,7 +29,9 @@ function handleDeleteKey(event){
   if(event.altKey||event.ctrlKey||event.metaKey)return;
   if(isEditableTarget(event.target))return;
 
-  const mode=currentMode(),button=deleteButtonFor(mode);
+  const mode=currentMode();
+  if(mode!=='object'&&globalThis.__boxlabObjectManager?.activeObject?.()?.vertexPaint){event.preventDefault();event.stopImmediatePropagation?.();const status=document.querySelector('#selectionStatus');if(status)status.textContent='Clear vertex paint before deleting components.';return;}
+  const button=deleteButtonFor(mode);
   if(!button||button.disabled)return;
 
   event.preventDefault();

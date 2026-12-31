@@ -52,5 +52,5 @@ test('343 Linked Duplicate transfers scene-before checkpoint to newly active obj
   assert.match(multi,/const beforeScene=globalThis\.__boxlabObjectHistory\?\.capture\?\.\(\)\|\|null/);
   assert.match(multi,/checkpointSnapshot\?\.\(beforeScene\)/);
   assert.match(management,/checkpointSnapshot=\(snapshot,mesh\)=>/);
-  assert.match(management,/__boxlabObjectHistory=\{checkpoint,checkpointSnapshot,capture:captureScene,restore:restoreScene\}/);
+  assert.match(management,/__boxlabObjectHistory=\{checkpoint,checkpointSnapshot,capture:captureScene,restore:restoreScene,settleVertexEdit\}/);
 });

@@ -34,3 +34,16 @@ test('material channels are independent and copy-on-write, exact byte range and 
  const g=m.triangulatedGeometry(),a=vertexMaterialFan(m,b,g);assert.equal(a.roughness[0],1);assert.equal(a.metalness[1],Math.fround(128/255));g.dispose();
  const saved=encodeBoxlabScene({objects:[{...o,vertexPaint:b}],activeId:1,selected:[],multi:false,groups:[]});assert.deepEqual(decodeBoxlabScene(saved,(...args)=>new EditableMesh(...args)).objects[0].vertexPaint,b);
 });
+test('paint topology signature permits position changes but rejects index identity changes',async()=>{
+ const {vertexPaintTopologyMatches}=await import('../src/vertex-paint-core.js');
+ const o=object(),p=o.vertexPaint,m=o.mesh;
+ assert(vertexPaintTopologyMatches(p,m));
+ m.vertices[0].x+=.12;
+ assert(vertexPaintTopologyMatches(p,m));
+ assert.equal(validateVertexPaint(o),p);
+ m.faces.reverse();
+ assert(!vertexPaintTopologyMatches(p,m));
+ m.faces.reverse();
+ m.vertices[0].x=Infinity;
+ assert(!vertexPaintTopologyMatches(p,m));
+});

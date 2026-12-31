@@ -37,6 +37,7 @@ function validPaint(o){
 // The new UV path is strictly position-only; topology-changing stacks are
 // a separate milestone. A user may bake or zero this preview before enabling them.
 export function nativeRefinementStackBlock(object,settings=object?.settings){
+  if(object?.vertexPaint)return 'Clear vertex paint before enabling Mirror or Subdivision.';
   return object?.glbPassthrough?.source==='boxlab'&&hasMeshRefinement(settings)
     ?'Bake or reset Relax / Smooth before enabling Mirror or Subdivision on this UV object.':'';
 }

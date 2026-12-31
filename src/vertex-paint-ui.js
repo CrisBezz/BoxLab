@@ -1,13 +1,13 @@
-import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1493';
+import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1494';
 import * as THREE from 'three';
-import {vertexPaintDraft,vertexPaintBlock,validateVertexPaint,vertexPaintFan,vertexPaintGraph,brushVertices,brushVertexChannel} from './vertex-paint-core.js?v=0.36.18.1493';
+import {vertexPaintDraft,vertexPaintBlock,validateVertexPaint,vertexPaintFan,vertexPaintGraph,brushVertices,brushVertexChannel} from './vertex-paint-core.js?v=0.36.18.1494';
 export function installVertexPaint(){
  const canvas=document.querySelector('#viewport'),bar=document.querySelector('#selectionModes');if(!canvas||!bar)return;
  const manager=()=>globalThis.__boxlabObjectManager,bridge=()=>globalThis.__boxlabBridgeState,tools=()=>globalThis.__boxlabToolSession,target=()=>manager()?.activeObject?.();
  const body=()=>bridge()?.root?.children.find(x=>x.userData?.kind==='body');
  const status=document.querySelector('#selectionStatus'),say=t=>{if(status)status.textContent=t;hint.textContent=t;};
  const panel=document.createElement('section');panel.id='boxlabVertexPaint';panel.hidden=true;panel.style.cssText='display:none;flex-direction:column;gap:8px;padding:8px;color:#eef1f7';
- panel.innerHTML='<strong>Vertex Paint · Material</strong><small id="vertexPaintHint">Paint the surface without UV textures. Resolution follows vertex density.</small><label>Channel <select id="vertexPaintChannel"><option value="rgb">Colour</option><option value="roughness">Roughness</option><option value="metalness">Metalness</option></select></label><label id="vertexPaintColourRow">Colour <input id="vertexPaintColour" type="color" value="#ef643f"></label><label id="vertexPaintScalarRow" hidden>Value <input id="vertexPaintScalar" type="range" min="0" max="100" value="65"><output id="vertexPaintScalarOut">65%</output></label><label>Brush radius <input id="vertexPaintRadius" type="range" min="16" max="180" value="75"></label><label>Strength <input id="vertexPaintStrength" type="range" min="5" max="100" value="100"></label><label><input id="vertexPaintPressure" type="checkbox" checked> Pencil pressure</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="vertexPaintFill" type="button">Fill</button><button id="vertexPaintClear" type="button">Clear paint</button><button id="vertexPaintDone" type="button">Done</button></div><small>Paint protects the mesh from topology changes. Clear paint to edit geometry again. Base NOM preserves all channels. GLB is colour-only.</small>';
+ panel.innerHTML='<strong>Vertex Paint · Material</strong><small id="vertexPaintHint">Paint the surface without UV textures. Resolution follows vertex density.</small><label>Channel <select id="vertexPaintChannel"><option value="rgb">Colour</option><option value="roughness">Roughness</option><option value="metalness">Metalness</option></select></label><label id="vertexPaintColourRow">Colour <input id="vertexPaintColour" type="color" value="#ef643f"></label><label id="vertexPaintScalarRow" hidden>Value <input id="vertexPaintScalar" type="range" min="0" max="100" value="65"><output id="vertexPaintScalarOut">65%</output></label><label>Brush radius <input id="vertexPaintRadius" type="range" min="16" max="180" value="75"></label><label>Strength <input id="vertexPaintStrength" type="range" min="5" max="100" value="100"></label><label><input id="vertexPaintPressure" type="checkbox" checked> Pencil pressure</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="vertexPaintFill" type="button">Fill</button><button id="vertexPaintClear" type="button">Clear paint</button><button id="vertexPaintDone" type="button">Done</button></div><small>Move, Scale and Rotate remain available after Done. Clear paint before adding or removing vertices/faces. Base NOM preserves all channels. GLB is colour-only.</small>';
  document.querySelector('#viewportWrap').append(panel);
  const q=id=>panel.querySelector('#'+id),hint=q('vertexPaintHint'),button=document.createElement('button');button.type='button';button.id='vertexPaintBtn';button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 4l16 16M4 20L20 4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span class="mode-label">V Paint</span>';button.setAttribute('aria-label','Vertex Paint');button.title='Paint native vertex colour without UV textures';button.setAttribute('aria-pressed','false');bar.append(button);
  let session=null,stroke=null,contact=null,raf=0;
@@ -42,7 +42,7 @@ export function installVertexPaint(){
   if(!before||!history?.checkpointSnapshot?.(before,session.mesh))throw Error('Scene history is unavailable.');
   if(candidate){object.vertexPaint=candidate;object.locked=true;}
   else{delete object.vertexPaint;object.locked=false;}
-  manager()?.refreshOutliner?.();refresh();say(candidate?'Vertex material committed · Undo works · topology protected.':'Vertex paint cleared · geometry editable.');
+  manager()?.refreshOutliner?.();refresh();say(candidate?'Vertex material committed · Move, Scale, Rotate available after Done · topology protected.':'Vertex paint cleared · geometry editable.');
   window.dispatchEvent(new CustomEvent('boxlab-core-mesh-published'));
  }
  function cursor(e){const r=canvas.getBoundingClientRect();return {x:e.clientX,y:e.clientY,r};}
@@ -82,7 +82,7 @@ export function installVertexPaint(){
   const s=stroke;release();if(s?.changed)try{commit(s.draft);}catch(error){refresh();say(error.message);}else refresh();
  }
  q('vertexPaintFill').addEventListener('click',()=>{if(!live()||stroke)return;const k=channel(),v=value(k),d=vertexPaintDraft(session.mesh,session.object.vertexPaint,k);if(k==='rgb'){for(let i=0;i<d.rgb.length;i+=3)for(let c=0;c<3;c++)d.rgb[i+c]=v[c];}else d[k].fill(v);try{commit(d);}catch(e){say(e.message);}});
- q('vertexPaintClear').addEventListener('click',()=>{if(!live()||stroke||!session.object.vertexPaint||!confirm('Clear all vertex material channels and unlock the original mesh? One Undo restores the paint.'))return;try{commit(null);}catch(e){say(e.message);}});
+ q('vertexPaintClear').addEventListener('click',()=>{if(!live()||stroke||!session.object.vertexPaint||!confirm('Clear all vertex material channels and allow topology edits? One Undo restores the paint.'))return;try{commit(null);}catch(e){say(e.message);}});
  q('vertexPaintDone').addEventListener('click',close);button.addEventListener('click',()=>session?close():open());
  for(const [name,fn] of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up]])window.addEventListener(name,fn,{capture:true,passive:false});
  canvas.addEventListener('lostpointercapture',e=>{if(contact===e.pointerId)cancel();});
