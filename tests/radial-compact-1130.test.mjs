@@ -28,3 +28,19 @@ test('1130 captions preserve full original tool names, titles, targets and exist
  const clickOwner=button.clickOwner;compactRadialLabels([button],{createElement:()=>({})});compactRadialLabels([button],{createElement:()=>{throw Error('duplicate caption');}});
  assert.equal(button.children.length,1);assert.equal(button.textContent,'Make Planar');assert.equal(button.dataset,original);assert.equal(button.clickOwner,clickOwner);assert.equal(attributes.get('aria-label'),'Make Planar');assert.equal(attributes.get('title'),'Make Planar');
 });
+
+test('1499 any shared modelling label or action target keeps its exact clock slot and tier across modes',()=>{
+ const source=read('src/total-gizmo.js'),byLabel=new Map(),byTarget=new Map();
+ const anchors={Extrude:'inner:0',Bevel:'inner:90',Slide:'inner:45',Bridge:'inner:225',Sweep:'inner:270',Delete:'inner:315',Duplicate:'inner:180',Join:'inner:225',Brushes:'shelf:180',Circle:'outer:0','Join Coplanar':'outer:22.5','Clean Vertices':'outer:270','Merge Dist':'outer:292.5','Tube Network':'outer:247.5'};
+ for(const [,mode,html] of source.matchAll(/<div class="tg-tool-ring" data-ring-mode="([^"]+)"[^>]*>([\s\S]*?)(?=<div class="tg-tool-ring"|<div class="tg-hud")/g)){
+  for(const [,classes,angle,target,label] of html.matchAll(/<button[^>]*class="([^"]*tg-tool-sector[^"]*)"[^>]*style="--a:([\d.]+)deg[^>]*data-tool-target="([^"]*)"[^>]*>([^<]+)<\/button>/g)){
+   const slot=(classes.includes('tg-brush-sector')?'shelf':classes.includes('tg-tool-outer')?'outer':'inner')+':'+Number(angle);
+   for(const [map,key] of [[byLabel,label],[byTarget,target]]){
+    if(map.has(key)){const prior=map.get(key);assert.equal(slot,prior.slot,`${key}: ${mode} must match ${prior.mode}`);prior.count++;}
+    else map.set(key,{mode,slot,count:1});
+   }
+   if(anchors[label])assert.equal(slot,anchors[label],`${mode}: protected ${label} clock position`);
+  }
+ }
+ assert.deepEqual([...byLabel].filter(([,v])=>v.count>1).map(([k])=>k).sort(),Object.keys(anchors).sort());
+});

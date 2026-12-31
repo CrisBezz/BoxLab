@@ -1,6 +1,9 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1499 iPad acceptance
+- [ ] Switch between Vertex/Edge/Face/Object radial menus: Circle at outer top, Clean Vertices outer left, Merge Dist above it, Tube Network outer lower-left in Edge/Object; all repeated labels and targets same tier/angle. Existing Extrude, Bevel, Brush shelf, Delete unchanged; all targets remain tappable. Compare Tube launch/cancel in both modes.
+
 ## .1498 iPad acceptance
 - [ ] Edge/Object radial → Tube Network: select edges/all/sharp/boundary/facegroup; diameter/facets/overlap preview, optional Hide source, Cancel/Apply/Undo/Redo and .boxlab reopen. File → NOMAD: genuine shared live Tube master and all linked nodes. Add+ → Live Nomad primitive Box/Cylinder/Torus, move/export and verify live controls. Incompatible edits report polygon fallback.
 - [ ] Object radial Surface/Solid Web (cube six holes, Solid closed); Face Active Tools selected square (one hole), adjust width/thickness, Cancel and native project reopen. Hide source optional. Surface Distribution select source/different target, switch face/edge/vertex, scale/random roll, linked or gallery copies, Apply/Undo. Source unchanged.

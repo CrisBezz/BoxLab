@@ -253,6 +253,8 @@ jobs:
         run: node scripts/dense-refine-pass-headless.mjs
       - name: MeshUtilz native procedural Tube Network and primitives
         run: node scripts/native-nomad-tools-headless.mjs
+      - name: Test shared modelling radial coordinates and Tube launch
+        run: node scripts/shared-radial-headless.mjs
       - name: Surface and Solid Web actual touch workflow
         run: node scripts/surface-web-headless.mjs
       - name: Surface Distribution linked instances and gallery

@@ -367,6 +367,7 @@ root.innerHTML=`
   <circle class="tg-handle tg-center" data-tool="move" data-constraint="free" data-kind="free" cx="${HALF}" cy="${HALF}" r="14"/>
   <circle class="tg-center-dot" cx="${HALF}" cy="${HALF}" r="3"/>
 </svg>
+<!-- Shared modelling tool labels and action owners must use identical angle AND tier in every mode. See shared-radial test. -->
 <div class="tg-tool-ring" data-ring-mode="face" aria-label="Face contextual tools">
   <button type="button" class="tg-tool-sector tg-brush-sector" style="--a:180deg" data-tool-target="#componentBrushesBtn">Brushes</button>
   <button type="button" class="tg-tool-sector" style="--a:0deg" data-tool-target="#extrudeBtn">Extrude</button>
@@ -430,18 +431,18 @@ root.innerHTML=`
   <button type="button" class="tg-tool-sector" style="--a:135deg" data-tool-target="#buildEdgeBtn">Build Edge</button>
   <button type="button" class="tg-tool-sector" style="--a:90deg" data-tool-target="#vertexBevelBtn">Bevel</button>
   <button type="button" class="tg-tool-sector" style="--a:45deg" data-tool-target="#vertexSlideBtn">Slide</button>
-  <button type="button" class="tg-tool-sector" style="--a:180deg" data-tool-target="#connectVertexBtn">Join</button>
-  <button type="button" class="tg-tool-sector" style="--a:225deg" data-tool-target="#weldVertexBtn">Weld</button>
+  <button type="button" class="tg-tool-sector" style="--a:225deg" data-tool-target="#connectVertexBtn">Join</button>
+  <button type="button" class="tg-tool-sector" style="--a:180deg" data-tool-target="#weldVertexBtn">Weld</button>
   <button type="button" class="tg-tool-sector" style="--a:270deg" data-tool-target="#createFaceFromVerticesBtn">Create Face</button>
   <button type="button" class="tg-tool-sector tg-tool-danger" style="--a:315deg" data-tool-target="#deleteVertexBtn">Delete</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#addVertexBtn">Add</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:45deg;--r:230px" data-tool-target="#addVertexBtn">Add</button>
   <button type="button" class="tg-tool-sector tg-brush-sector" style="--a:180deg" data-tool-target="#componentBrushesBtn">Brushes</button>
   <div class="tg-vertex-outer-guide" aria-hidden="true"></div>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:45deg;--r:230px" data-tool-target="#componentCircleBtn">Circle</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#componentCircleBtn">Circle</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:90deg;--r:230px" data-tool-target="#mergeVerticesCenterBtn">Merge Center</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:135deg;--r:230px" data-tool-target="#mergeVerticesFirstBtn">Merge First</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:270deg;--r:230px" data-tool-target="#mergeByDistanceBtn">Merge Dist</button>
-  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:225deg;--r:230px" data-tool-target="#cleanVerticesBtn">Clean Vertices</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:292.5deg;--r:230px" data-tool-target="#mergeByDistanceBtn">Merge Dist</button>
+  <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:270deg;--r:230px" data-tool-target="#cleanVerticesBtn">Clean Vertices</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:315deg;--r:230px" data-tool-target="#vertexRelaxBtn">Relax</button>
   <button type="button" class="tg-tool-center" aria-label="Close Vertex contextual tools" title="Close tools">×</button>
 </div>
@@ -460,7 +461,7 @@ root.innerHTML=`
 
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:0deg;--r:230px" data-tool-target="#revolveProfileLaunchBtn">Revolve Profile</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:225deg;--r:230px" data-tool-target="#quadCleanBtn">Clean for SubD</button>
-    <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:45deg;--r:230px" data-tool-target="#tubeNetworkBtn">Tube Network</button>
+    <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:247.5deg;--r:230px" data-tool-target="#tubeNetworkBtn">Tube Network</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:90deg;--r:230px" data-tool-target="#surfaceWebBtn">Surface Web</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:135deg;--r:230px" data-tool-target="#solidWebBtn">Solid Web</button>
   <button type="button" class="tg-tool-sector tg-tool-outer" style="--a:315deg;--r:230px" data-tool-target="#surfaceDistributionLaunchBtn">Surface Distribution</button>
