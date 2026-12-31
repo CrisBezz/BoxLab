@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 import * as lightingSetup from '../src/helios-lighting-setup.js';
+import {existingMaterialDraft,buildMaterialSlotsPayload,prepareMaterialSlot} from '../src/uv-material-slots.js';
+import {placed,bakeMaterialPlacement} from '../src/material-placement.js';
 import {assertAssetReference} from './helpers/release-contract.mjs';
 
 const read=(path)=>fs.readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
@@ -72,11 +74,13 @@ function harness(){
     document,window,globalThis,console:{warn(){},error(){}},CustomEvent:class{constructor(type,init={}){this.type=type;this.detail=init.detail;}},
     requestAnimationFrame(){return ++frame;},cancelAnimationFrame(){},setTimeout(){return 1;},clearTimeout(){},
     ResizeObserver:undefined,
-    Date,Map,Set,Promise,Math,Number,String,Boolean,Object,Array,ArrayBuffer,JSON,...lightingSetup,
+    Date,Map,Set,Promise,Math,Number,String,Boolean,Object,Array,ArrayBuffer,JSON,...lightingSetup,existingMaterialDraft,buildMaterialSlotsPayload,prepareMaterialSlot,placed,bakeMaterialPlacement,
   };
   const source=read('src/pathtrace-mode.js')
     .replace(/^import \* as THREE from 'three';\s*/,'')
     .replace(/^import \{LIGHTING_FILE_LIMIT[^;]+;\s*/m,'')
+    .replace(/^import \{existingMaterialDraft[^;]+;\s*/m,'')
+    .replace(/^import \{placed,bakeMaterialPlacement\}[^;]+;\s*/m,'')
     .replace(/^import \{installProjection\}[^;]+;\s*/m,'const installProjection=()=>({set(){}});')
     .replace('import(HELIOS_BUNDLE)','Promise.resolve(globalThis.__mockHeliosModule)');
   vm.runInNewContext(source,context,{filename:'src/pathtrace-mode.js'});

@@ -1,7 +1,7 @@
 // Native UV bake: the atlas itself never moves. Rebind the immutable paint
 // resources to exact evaluated face corners, with no raster resampling.
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1505';
-import {capturePaintResource,captureLayeredColourResource} from './paint-layer-resource.js?v=0.36.18.1505';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1506';
+import {capturePaintResource,captureLayeredColourResource} from './paint-layer-resource.js?v=0.36.18.1506';
 import {captureColourResource} from './paint-resource.js?v=898';
 import {captureRoughnessResource,copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1501';
 import {captureMetalnessResource,copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1501';

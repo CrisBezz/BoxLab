@@ -76,3 +76,6 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 
 ## .1504 checkpoint
 - [Exact active documents](2026-12-31-build-1504/README.md) before material placement and reusable materials. Earlier device checks and acceptance evidence remain protected.
+
+## .1505 checkpoint
+- [Exact active documents](2026-12-31-build-1505/README.md) before the placement-entry and Helios corrections. Prior contracts remain protected.

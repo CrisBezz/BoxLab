@@ -1,0 +1,2 @@
+# Exact .1505 checkpoint
+Active development documents from main commit f498443ae0e889404911b3b462b478151ca30803. Exact copies preserve earlier contracts and pending device checks. Exact independent hosted Topology run 52937248974 succeeded; 41 live changed assets and canonical online entry verified. Cris gave scoped iPad PASS 31 Dec 21:07 AEST except Helios Render; requested exact material-placement values.

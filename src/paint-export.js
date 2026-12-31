@@ -1,8 +1,8 @@
-import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,bakePBRPaintPayload} from './pbr-paint-layers.js?v=0.36.18.1505';
+import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,bakePBRPaintPayload} from './pbr-paint-layers.js?v=0.36.18.1506';
 import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1505';
 // Export-local adaptation only. Never add material/provenance fields to native UVs.
-import {captureFlattenedPaint,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1505';
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1505';
+import {captureFlattenedPaint,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1506';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1506';
 import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1501';
 import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1501';
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1501';

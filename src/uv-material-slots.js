@@ -123,7 +123,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  details.prepend(section);
  const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]');
  const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';dialog.setAttribute('aria-labelledby','pbrMaterialHeading');
- dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><button type="button" data-material-library>Browse Poly Haven materials</button><button type="button" data-my-materials>My Materials</button><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag sphere to inspect · model preview is live</small></div><details class="pbr-placement"><summary>Material placement</summary><div data-pbr-placement-controls></div><div class="pbr-placement-actions"><button type="button" data-placement-reset>Reset placement</button><button type="button" data-placement-bake>Bake placement</button></div><small>Repeat, rotate and offset all maps together. Live placement is editable in NOM; bake at current source resolution before layered Paint or GLB.</small></details><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
+ dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><button type="button" data-material-library>Browse Poly Haven materials</button><button type="button" data-my-materials>My Materials</button><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag sphere to inspect · model preview is live</small></div><details class="pbr-placement"><summary>Material placement</summary><div data-pbr-placement-controls></div><small data-placement-error role="status"></small><div class="pbr-placement-actions"><button type="button" data-placement-reset>Reset placement</button><button type="button" data-placement-bake>Bake placement</button></div><small>Tap a value to type precisely, or drag the slider. Repeat, rotate and offset all maps together. Live placement is editable in NOM; bake at current source resolution before layered Paint or GLB.</small></details><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
  const viewport=document.querySelector('#viewportWrap');document.body.append(dialog);
  // The existing modal is a body-level top-layer element, so it remains
  // cancellable even if BoxLab's opt-in compact/portrait gate hides #app.
@@ -170,8 +170,12 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  #boxlabMaterialSlots [data-my-materials]{width:100%;margin:2px 0 4px}
  #boxlabMaterialSlots .pbr-placement{padding:4px;background:#ffffff07;border-radius:8px;margin:4px 0}
  #boxlabMaterialSlots .pbr-placement summary{font-weight:650;padding:5px;cursor:pointer}
- #boxlabMaterialSlots .pbr-placement label{display:grid;grid-template-columns:60px minmax(0,1fr) 39px;align-items:center;gap:3px;min-height:32px}
- #boxlabMaterialSlots .pbr-placement input{width:100%;min-width:0;touch-action:none;accent-color:var(--object-dock-accent)}
+ #boxlabMaterialSlots .pbr-placement .pbr-placement-row{display:grid;grid-template-columns:54px minmax(0,1fr) 66px;align-items:center;gap:3px;min-height:36px}
+ #boxlabMaterialSlots .pbr-placement input[type=range]{width:100%;min-width:0;touch-action:none;accent-color:var(--object-dock-accent)}
+ #boxlabMaterialSlots .pbr-placement input[data-placement-exact]{width:100%;min-width:0;box-sizing:border-box;min-height:34px;padding:4px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;touch-action:manipulation}
+ #boxlabMaterialSlots [data-placement-exact][aria-invalid=true]{border-color:#f99}
+ #boxlabMaterialSlots [data-placement-error]{color:#ffb9ae;display:block;overflow-wrap:anywhere}
+ #boxlabMaterialSlots [data-placement-error]:empty{display:none}
  #boxlabMaterialSlots .pbr-placement-actions{display:flex;gap:4px}
  #boxlabMaterialSlots .pbr-placement-actions button{flex:1}
  #boxlabMaterialSlots [data-material-library]{width:100%;background:#265e83;margin:4px 0}
@@ -228,14 +232,49 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   const input=el.querySelector('input');input.setAttribute('aria-label',label);input.addEventListener('input',()=>{if(!session||!draft)return;const beforeOpaque=(draft.values.opacity??1)===1&&!draft.maps.opacity;draft={...draft,values:{...draft.values,[key]:Number(input.value)}};refreshSliders();syncApply();const afterOpaque=(draft.values.opacity??1)===1&&!draft.maps.opacity;if(key==='opacity'&&beforeOpaque!==afterOpaque&&!loading){schedule();return;}if(ready&&overlay){updatePreviewValues();markReady();}else if(!loading&&!frame&&!delay)schedule();});
   sliders[key]={input,output:el.querySelector('output')};controlRows[key==='displacementMid'?'displacement':key].append(el);
  }
- const placementInputs={};
- for(const [key,label,min,max,step] of [['repeat','Repeat',.25,16,.25],['rotation','Rotate',-180,180,1],['u','Offset U',-1,1,.01],['v','Offset V',-1,1,.01]]){
-  const el=document.createElement('label');el.innerHTML='<span></span><input type="range"><output></output>';el.firstElementChild.textContent=label;const input=el.querySelector('input');input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label','Material '+label);placementInputs[key]={input,output:el.querySelector('output')};select('[data-pbr-placement-controls]').append(el);
-  input.oninput=()=>{if(!draft||loading)return;const p=materialPlacement(draft.placement);p[key]=key==='rotation'?Number(input.value)*Math.PI/180:Number(input.value);draft={...draft,placement:p};refreshPlacement();if(ready&&overlay){updatePreviewValues();markReady();}else if(!frame&&!delay)schedule();};
+ const placementInputs={},placementErrors=new Map(),placementError=select('[data-placement-error]');
+ const shownPlacement=(p,key)=>key==='rotation'?p[key]*180/Math.PI:p[key];
+ const displayPlacement=n=>String(Number(n.toFixed(4)));
+ function placementErrorFor(key,message=''){
+  if(message)placementErrors.set(key,message);else placementErrors.delete(key);
+  placementInputs[key].exact.setAttribute('aria-invalid',String(!!message));
+  placementError.textContent=placementErrors.values().next().value??'';
  }
- const bake=select('[data-placement-bake]');select('[data-placement-reset]').onclick=()=>{if(!draft||loading)return;draft={...draft,placement:materialPlacement()};refreshPlacement();if(ready&&overlay){updatePreviewValues();markReady();}else schedule();};
- bake.onclick=async()=>{if(!draft||!session||loading||!placed(draft.placement))return;const prior=draft,identity=session,generation=++token;loading=true;stopPreview();refreshPlacement();syncApply();try{const next=await bakeMaterialPlacement(prior,prepareMaterialSlot,{current:()=>session===identity&&token===generation,uvCorners:identity.payload.uvCorners,progress:slot=>{status.textContent='Baking material placement · '+labels[slot]+'…';}});if(session!==identity||token!==generation)return;const check=buildMaterialSlotsPayload(session.payload,next);if(!check.payload)throw Error(check.reason);draft=next;notice='';refreshRows();}catch(e){if(session===identity&&token===generation)notice=e.message;}finally{if(session===identity&&token===generation){loading=false;refreshSliders();schedule();}}};
- function refreshPlacement(){if(!draft)return;const p=materialPlacement(draft.placement);for(const [k,{input,output}] of Object.entries(placementInputs)){const n=k==='rotation'?p[k]*180/Math.PI:p[k];input.value=n;input.disabled=loading;output.value=k==='rotation'?Math.round(n)+'°':n.toFixed(2);}bake.disabled=loading||!placed(p);}
+ function clearPlacementErrors(){for(const key of Object.keys(placementInputs))placementErrorFor(key);}
+ function changePlacement(key,value){
+  if(!session||!draft||loading)return;
+  const p=materialPlacement(draft.placement);p[key]=key==='rotation'?value*Math.PI/180:value;
+  materialPlacement(p);draft={...draft,placement:p};placementErrorFor(key);refreshPlacement();
+  if(ready&&overlay){updatePreviewValues();markReady();}else if(!frame&&!delay)schedule();
+  syncApply();
+ }
+ for(const [key,label,min,max,step] of [['repeat','Repeat',.25,16,.25],['rotation','Rotate °',-180,180,1],['u','Offset U',-1,1,.01],['v','Offset V',-1,1,.01]]){
+  const el=document.createElement('div');el.className='pbr-placement-row';el.innerHTML='<span></span><input type="range"><input type="text" data-placement-exact>';el.firstElementChild.textContent=label;
+  const input=el.querySelector('[type=range]'),exact=el.querySelector('[data-placement-exact]'),name=key==='rotation'?'Rotate':label;
+  input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label','Material '+name);
+  exact.dataset.placementExact=key;exact.inputMode=min<0?'text':'decimal';exact.enterKeyHint='done';exact.autocomplete='off';exact.spellcheck=false;exact.maxLength=12;exact.title='Tap to type an exact value';exact.setAttribute('aria-label','Material '+name+' exact value');
+  placementInputs[key]={input,exact,step};select('[data-pbr-placement-controls]').append(el);
+  function settle(){
+   if(!session||!draft||loading)return false;
+   const raw=exact.value.trim().replace(',','.'),value=Number(raw);
+   if(!/^[+-]?(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/.test(raw)||!Number.isFinite(value)||value<min||value>max){
+    placementErrorFor(key,name+': enter '+min+' to '+max+' (up to 4 decimal places).');refreshPlacement();syncApply();return false;
+   }
+   if(displayPlacement(shownPlacement(materialPlacement(draft.placement),key))!==displayPlacement(value)||placementErrors.has(key))changePlacement(key,value);
+   else{placementErrorFor(key);refreshPlacement();syncApply();}
+   return true;
+  }
+  exact.addEventListener('focus',()=>exact.select());
+  exact.addEventListener('blur',settle);
+  exact.addEventListener('keydown',event=>{
+   if(event.key==='Enter'){event.preventDefault();event.stopPropagation();if(settle())exact.blur();}
+   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();placementErrorFor(key);refreshPlacement();syncApply();exact.blur();}
+  });
+  input.oninput=()=>{if(!draft||loading)return;let value=Number(input.value);if(input.step==='any'){value=Number((min+Math.round((value-min)/step)*step).toFixed(8));input.step=String(step);}changePlacement(key,value);};
+ }
+ const bake=select('[data-placement-bake]');select('[data-placement-reset]').onclick=()=>{if(!draft||loading)return;clearPlacementErrors();draft={...draft,placement:materialPlacement()};refreshPlacement();if(ready&&overlay){updatePreviewValues();markReady();}else schedule();};
+ bake.onclick=async()=>{if(!draft||!session||loading||placementErrors.size||!placed(draft.placement))return;const prior=draft,identity=session,generation=++token;loading=true;stopPreview();refreshPlacement();syncApply();try{const next=await bakeMaterialPlacement(prior,prepareMaterialSlot,{current:()=>session===identity&&token===generation,uvCorners:identity.payload.uvCorners,progress:slot=>{status.textContent='Baking material placement · '+labels[slot]+'…';}});if(session!==identity||token!==generation)return;const check=buildMaterialSlotsPayload(session.payload,next);if(!check.payload)throw Error(check.reason);draft=next;notice='';refreshRows();}catch(e){if(session===identity&&token===generation)notice=e.message;}finally{if(session===identity&&token===generation){loading=false;refreshSliders();schedule();}}};
+ function refreshPlacement(){if(!draft)return;const p=materialPlacement(draft.placement);for(const [k,{input,exact,step}] of Object.entries(placementInputs)){const n=shownPlacement(p,k),lo=Number(input.min),aligned=Math.abs((n-lo)/step-Math.round((n-lo)/step))<1e-8;input.step=aligned?String(step):'any';input.value=n;input.disabled=exact.disabled=loading;if(!placementErrors.has(k))exact.value=displayPlacement(n);input.setAttribute('aria-valuetext',displayPlacement(n)+(k==='rotation'?' degrees':''));}bake.disabled=loading||!!placementErrors.size||!placed(p);}
  function refreshSliders(){refreshPlacement();for(const [key,el] of Object.entries(sliders)){el.input.value=draft.values[key];el.output.value=Number(draft.values[key]).toFixed(2);}}
  function refreshRows(){
   urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
@@ -276,7 +315,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  // optional lit sphere is still rendering on a slower device.
  function syncApply(){
   apply.disabled=true;
-  if(!session||!draft||loading)return null;
+  if(!session||!draft||loading||placementErrors.size)return null;
   const current=context();
   if(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload||current.signature(current.mesh)!==session.signatureValue){
    status.textContent='Object or UVs changed; reopen material setup.';return null;
@@ -331,7 +370,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   frame=setTimeout(loop,0);
  }
  function close(){
-  ++token;stopPreview();session=null;draft=null;library.close();myMaterials.close();restoreReview?.();restoreReview=null;loading=false;drag=null;urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
+  ++token;stopPreview();session=null;draft=null;clearPlacementErrors();library.close();myMaterials.close();restoreReview?.();restoreReview=null;loading=false;drag=null;urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
   if(renderer){body?.geometry.dispose();body?.material.dispose();hidden?.dispose();renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;body=null;hidden=null;const fresh=canvas.cloneNode();canvas.replaceWith(fresh);canvas=fresh;bindCanvas();}
   if(dialog.open)dialog.close();
  }
@@ -351,17 +390,17 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
    if(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload||current.signature(current.mesh)!==session.signatureValue)throw Error('Object or UVs changed; reopen material setup.');
    const check=buildMaterialSlotsPayload(session.payload,set);
    if(!check.payload)throw Error(check.reason);
-   draft=set;materialLabel=name;notice='';refreshRows();refreshSliders();
+   clearPlacementErrors();draft=set;materialLabel=name;notice='';refreshRows();refreshSliders();
   },
   onClose(){loading=false;if(session&&draft)schedule();}
  });
  const myMaterials=installMyMaterials({dialog,prepare:prepareMaterialSlot,getDraft:()=>draft&&session?{name:materialLabel,draft}:null,
   thumbnail:()=>{try{redraw();const thumb=document.createElement('canvas');thumb.width=thumb.height=96;thumb.getContext('2d').drawImage(canvas,0,0,96,96);return thumb.toDataURL('image/png');}catch{return '';}},
-  onLoad(record){if(!session||!draft)throw Error('Material setup closed.');const check=buildMaterialSlotsPayload(session.payload,record.draft);if(!check.payload)throw Error(check.reason);draft=record.draft;materialLabel=record.name;notice='';refreshRows();refreshSliders();},
+  onLoad(record){if(!session||!draft)throw Error('Material setup closed.');const check=buildMaterialSlotsPayload(session.payload,record.draft);if(!check.payload)throw Error(check.reason);clearPlacementErrors();draft=record.draft;materialLabel=record.name;notice='';refreshRows();refreshSliders();},
   onOpen(){++token;loading=true;stopPreview();},onClose(){loading=false;if(session&&draft)schedule();}
  });
- select('[data-my-materials]').onclick=()=>{if(session&&draft&&!loading)myMaterials.open();};
- select('[data-material-library]').onclick=()=>{if(session&&draft&&!loading)library.open();};
+ select('[data-my-materials]').onclick=()=>{if(session&&draft&&!loading&&!placementErrors.size)myMaterials.open();};
+ select('[data-material-library]').onclick=()=>{if(session&&draft&&!loading&&!placementErrors.size)library.open();};
  launch.onclick=open;select('[data-material-cancel]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  apply.addEventListener('click',()=>{
   if(!session||loading||!syncApply())return;

@@ -8,7 +8,7 @@ import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
-import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1505';
+import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1506';
 import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1505';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
@@ -613,7 +613,7 @@ function syncFacegroupStrokeControls(){
   }
 }
 document.addEventListener('boxlab-render-mode-change',event=>{if(event.detail?.mode!=='facegroups'){facegroupDock?.close();facegroupStroke.stop();syncFacegroupStrokeControls();}});
-document.addEventListener('boxlab-pathtrace-failed',()=>{if(mode==='pathtrace')setMode('studio');});
+document.addEventListener('boxlab-pathtrace-failed',event=>{if(mode==='pathtrace'){setMode('studio');const status=document.querySelector('#selectionStatus');if(status)status.textContent='Helios unavailable: '+(event.detail?.message||'render could not start');}});
 
 document.addEventListener('click',event=>{const modeButton=event.target?.closest?.('#selectionModes button');if(modeButton&&modeButton.dataset.mode!=='face')facegroupDock?.close();},true);
 window.addEventListener('boxlab-tool-session-change',event=>{if(event.detail?.active)facegroupDock?.close();});

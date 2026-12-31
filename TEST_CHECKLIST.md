@@ -1,13 +1,10 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1505 iPad acceptance
-- [ ] UV → Material slots: load Poly Haven/custom material; Placement Repeat, Rotate, Offset sliders preview on sphere and actual model, Cancel retains original UV/maps; Apply retains live NOM placement.
-- [ ] My Materials → Save to gallery / Files, Use, Backup library and Restore after removing entries; after reload gallery remains where site storage survives. Native project contains applied material independently.
-- [ ] Bake placement before layered Paint or GLB; original source preset remains in gallery/Files, 16-bit native height retained. UV corners unchanged, one Undo/Redo.
-- [ ] .1504: draw seams; wait for live preview; Done retains candidate; Edit islands cancels private global candidate, retains guides/current UVs, local Re-unwrap Cancel/Apply.
-
-.1503 and .1502 overall user PASS; individual steps in [1504 checkpoint](docs/archive/2026-12-31-build-1504/TEST_CHECKLIST.md).
+## .1506 iPad acceptance
+- [ ] UV → Material slots → Material placement: tap Repeat/Rotate/Offset U/V value and enter exact signed decimals (up to four places); invalid values do not change preview; drag slider still works. Apply stores exact native values; Cancel unchanged.
+- [ ] Apply a Poly Haven material with height and nonidentity placement. View → Helios Ray Trace; samples progress and texture placement is visible. HUD explains rendering samples placement privately and does not render NOM-only height. Return Studio, reopen placement, original values/maps remain. External GLB still requires appropriate Bake and height removal; NOM retains live state.
+- .1505 scoped PASS except Helios, exact type-in requested 31 Dec 21:07 AEST. Original full checks archived [here](docs/archive/2026-12-31-build-1505/TEST_CHECKLIST.md). .1504 private UV handoff and .1505 exact hosted PASS; original device scope preserved.
 
 ## .1501 iPad acceptance
 - [ ] Import supported ordinary painted NOM, inspect V Paint RGB/roughness/metalness, edit or bake UV material, Undo/Redo and Save/Open; exact Base NOM roundtrip with original fit. Unsupported paint/layers give explicit warning.

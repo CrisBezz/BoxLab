@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {LIGHTING_FILE_LIMIT,lightingSetupText,parseLightingSetup,lightingSetupPatch,RENDER_SETUP_FILE_LIMIT,renderSetupText,parseRenderSetup,renderSetupPatch} from './helios-lighting-setup.js?v=0.36.18.1493';
+import {existingMaterialDraft,buildMaterialSlotsPayload,prepareMaterialSlot} from './uv-material-slots.js?v=0.36.18.1506';
+import {placed,bakeMaterialPlacement} from './material-placement.js?v=0.36.18.1505';
 import {installProjection} from './logo-viewcube.js?v=0.36.18.1190';
 
 const wrap=document.querySelector('#viewportWrap');
@@ -23,7 +25,8 @@ let lastHudUpdate=0;
 let animationFrame=0;
 let resizeObserver=null;
 let savedControls=null, savedControlsScene='', traceFingerprint='', traceScene='';
-let output=null, outputFile=null, pendingEdits=0;
+let output=null, outputFile=null, pendingEdits=0,traceNotes=[];
+const traceDetail=()=>traceNotes.length?'\n'+traceNotes.join(' • '):'';
 
 function state(){return globalThis.__boxlabBridgeState||null;}
 function getCamera(){return state()?.camera||null;}
@@ -110,14 +113,36 @@ async function reapplyMaterialMaps(target,sceneKey){
   }
 }
 
-async function buildCurrentGLB(){
+async function buildCurrentGLB(current){
   const owner=globalThis.__boxlabExportAs;
   if(typeof owner?.buildGLB!=='function')throw new Error('BoxLab GLB exporter is not ready');
   const objects=visibleEditableObjects();
   if(!objects.length)throw new Error('There are no visible editable objects to trace');
-  const result=await owner.buildGLB(objects,false);
+  // Trace uses a private GLB only. Canonical authored PBR's NOM-only
+  // height is not supported by this tracer, and its shared live placement
+  // can be sampled using the existing material bake without changing the
+  // document, export payload, original images or UVs.
+  const prepared=[],notes=new Set();
+  for(const object of objects){
+    if(!current())throw Error('Helios preparation cancelled');
+    const p=object.glbPassthrough,d=existingMaterialDraft(p);
+    if(!d||(!d.maps.displacement&&!placed(d.placement))){prepared.push(object);continue;}
+    let draft={...d,maps:{...d.maps}};
+    if(draft.maps.displacement){delete draft.maps.displacement;notes.add('NOM height retained, not rendered');}
+    if(placed(draft.placement)){
+      message('sampling material placement…',object.name||'Visible object');
+      draft=await bakeMaterialPlacement(draft,prepareMaterialSlot,{uvCorners:p.uvCorners,current});
+      notes.add('Placement sampled for render only');
+    }
+    if(!current())throw Error('Helios preparation cancelled');
+    const {payload,reason}=buildMaterialSlotsPayload(p,draft);
+    if(!payload)throw Error(reason||'Could not prepare material for Helios');
+    prepared.push({...object,glbPassthrough:payload});
+  }
+  if(!current())throw Error('Helios preparation cancelled');
+  const result=await owner.buildGLB(prepared,false);
   if(!result?.verification?.pass||!(result.buffer instanceof ArrayBuffer))throw new Error('BoxLab GLB export did not pass verification');
-  return result.buffer;
+  return {buffer:result.buffer,notes:[...notes]};
 }
 
 function resize(interactingNow=interacting){
@@ -128,7 +153,7 @@ function resize(interactingNow=interacting){
 
 function releaseTracer(){
   if(output)finishOutput('Output cancelled: trace changed.',false);
-  const old=tracer;tracer=null;camera=null;lastCameraSignature='';
+  const old=tracer;tracer=null;camera=null;lastCameraSignature='';traceNotes=[];
   try{old?.dispose?.();}catch(error){console.warn('Helios trace cleanup failed',error);}
 }
 
@@ -141,33 +166,35 @@ async function rebuild(runId=generation){
     const renderer=getRenderer();
     const source=getCamera();
     if(!renderer||!source)throw new Error('BoxLab renderer or camera is unavailable');
-    const glb=await buildCurrentGLB();
+    const current=()=>active&&runId===generation&&!rebuildTimer;
+    const {buffer:glb,notes}=await buildCurrentGLB(current);
+    if(!current())return;
     const fingerprint=globalThis.crypto?.subtle?Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',glb)),b=>b.toString(16).padStart(2,'0')).join(''):'';
     const sceneKey=materialMapSceneKey()+'|'+fingerprint;
-    if(!active||runId!==generation)return;
+    if(!current())return;
     if(!modulePromise)modulePromise=import(HELIOS_BUNDLE);
     const helios=await modulePromise;
-    if(!active||runId!==generation)return;
+    if(!current())return;
     const next=await helios.createBoxLabHeliosTrace(renderer,glb);
-    if(!active||runId!==generation){next.dispose();return;}
+    if(!current()){next.dispose();return;}
     const defaults=next.getState?.()||{};
     defaultLights=(defaults.lights||[]).map(light=>({...light}));
     defaultMaterials=new Map((defaults.materials||[]).map(material=>[material.id,{...material}]));
     if(savedControls)next.applyPreferences({...savedControls,materials:savedControlsScene===sceneKey?savedControls.materials:[]});
     await reapplyMaterialMaps(next,sceneKey);
-    if(!active||runId!==generation){next.dispose();return;}
-    tracer=next;traceFingerprint=fingerprint;traceScene=sceneKey;
+    if(!current()){next.dispose();return;}
+    tracer=next;traceFingerprint=fingerprint;traceScene=sceneKey;traceNotes=notes;
     publishControlState();
     camera=source.clone();
     camera.matrixAutoUpdate=true;
     syncCamera();
     tracer.resize(wrap.clientWidth,wrap.clientHeight,false);
-    message('ready','Helios GPU path tracer • BoxLab materials and GLB textures');
+    message('ready','Helios GPU path tracer • BoxLab materials and GLB textures'+traceDetail());
   }catch(error){
-    if(runId!==generation)return;
+    if(!active||runId!==generation||rebuildTimer)return;
     message('failed',error?.message||String(error));
     console.error('[BoxLab Helios Trace]',error);
-    document.dispatchEvent(new CustomEvent('boxlab-pathtrace-failed'));
+    document.dispatchEvent(new CustomEvent('boxlab-pathtrace-failed',{detail:{message:error?.message||String(error)}}));
   }
 }
 
@@ -445,7 +472,7 @@ function animate(time){
       }else if(time-lastHudUpdate>250){
         lastHudUpdate=time;
         outputNotice(`Tracing ${job.width} × ${job.height} • ${job.samples}/${job.target} spp.`);
-        message('rendering output',`${job.width} × ${job.height} • ${job.samples}/${job.target} spp`);
+        message('rendering output',`${job.width} × ${job.height} • ${job.samples}/${job.target} spp`+traceDetail());
       }
     }catch(error){finishOutput('Render output failed: '+(error?.message||String(error)));}
     return;
@@ -453,11 +480,11 @@ function animate(time){
   const changed=syncCamera();
   try{
     const samples=tracer.render(camera,interacting);
-    if(time-lastHudUpdate>250){lastHudUpdate=time;const sampleLimit=tracer.getState?.().settings?.maxSamples||128;publishControlState();if(hud)hud.textContent=`Helios Ray Trace • ${samples}/${sampleLimit} spp\n${interacting?'Interactive preview':'PBR materials • studio lighting'}`;}
+    if(time-lastHudUpdate>250){lastHudUpdate=time;const sampleLimit=tracer.getState?.().settings?.maxSamples||128;publishControlState();if(hud)hud.textContent=`Helios Ray Trace • ${samples}/${sampleLimit} spp\n${interacting?'Interactive preview':'PBR materials • studio lighting'}${traceDetail()}`;}
   }catch(error){
     message('render failed',error?.message||String(error));
     console.error('[BoxLab Helios Trace render]',error);
-    document.dispatchEvent(new CustomEvent('boxlab-pathtrace-failed'));
+    document.dispatchEvent(new CustomEvent('boxlab-pathtrace-failed',{detail:{message:error?.message||String(error)}}));
   }
 }
 
