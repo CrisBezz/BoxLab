@@ -1,0 +1,86 @@
+// Author material channels on the existing UV paint stack. Original PBR source
+// images are never replaced by painting; flatten only private export snapshots.
+import {existingMaterialDraft,buildMaterialSlotsPayload} from './uv-material-slots.js?v=0.36.18.1494';
+import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1450';
+import {captureColourResource} from './paint-resource.js?v=898';
+import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1091';
+export const PBR_PAINT_SIZE=512;
+export const PBR_PAINT_CHANNELS=['roughness','metalness','opacity'];
+export function pbrPaintDraft(payload){
+ const draft=existingMaterialDraft(payload);
+ if(!draft)return null;
+ // No hidden reduction of texture resolution. Smaller square source maps
+ // expand on an exact integer lattice; larger/non-square editable maps stay protected.
+ for(const slot of ['color',...PBR_PAINT_CHANNELS]){const m=draft.maps[slot];if(m&&(m.width!==m.height||m.width<16||PBR_PAINT_SIZE%m.width!==0))return null;}
+ return draft;
+}
+export function isPBRPaintObject(o){return !!pbrPaintDraft(o?.glbPassthrough)&&!o.roughnessPaint&&!o.metalnessPaint&&!o.opacityPaint&&(!o.colourPaint||o.colourPaint.layers?.pbr===true);}
+export function materialLayerSettings(value){
+ if(!value||Object.keys(value).length!==4||Object.keys(value).some(k=>!['colour',...PBR_PAINT_CHANNELS].includes(k))||typeof value.colour!=='boolean'||PBR_PAINT_CHANNELS.some(k=>value[k]!==null&&(!Number.isInteger(value[k])||value[k]<0||value[k]>255)))throw Error('Invalid PBR layer settings');
+ return Object.freeze({...value});
+}
+export const defaultMaterialLayer=()=>materialLayerSettings({colour:true,roughness:null,metalness:null,opacity:null});
+function expand(pixels,size,channels){if(size===512)return pixels.slice();const result=new Uint8Array(512*512*channels),step=512/size;for(let y=0;y<512;y++)for(let x=0;x<512;x++){const at=(Math.floor(y/step)*size+Math.floor(x/step))*channels;result.set(pixels.subarray(at,at+channels),(y*512+x)*channels);}return result;}
+export async function decodePBRPaintBase(payload,{auxiliary=true}={}){
+ const draft=pbrPaintDraft(payload);if(!draft)throw Error('Layered PBR paint needs square editable maps up to 512 px. Original material retained.');
+ const {maps,values}=draft,colour=await decodeNomadColourPixels(maps.color.data);
+ if(colour.rgba.some((n,i)=>i%4===3&&n!==255))throw Error('PBR colour must be opaque; use the separate opacity map.');
+ const result={draft,colour:expand(colour.rgba,colour.width,4),scalars:{},aux:{}};
+ for(const channel of PBR_PAINT_CHANNELS){const map=maps[channel],factor=values[channel]??1;let pixels;
+  if(map){const decoded=await decodeNomadHeightPNG(map.data);if(decoded.bitDepth!==8)throw Error('Scalar maps must be 8-bit grayscale');pixels=expand(decoded.samples,decoded.width,1);for(let i=0;i<pixels.length;i++)pixels[i]=Math.round(pixels[i]*factor);}
+  else pixels=new Uint8Array(512*512).fill(Math.round(factor*255));
+  result.scalars[channel]=pixels;
+ }
+ if(auxiliary)for(const slot of ['normal','emissive'])if(maps[slot]){const image=await decodeNomadColourPixels(maps[slot].data);result.aux[slot]={width:image.width,height:image.height,pixels:image.rgba,factor:values[slot]};}
+ return result;
+}
+// The actual layer's stroke alpha and editable mask form one shared coverage.
+// Material fields use linear scalar interpolation, never the sRGB colour blend mode.
+export function compositePBRScalars(base,stack){
+ const out={};for(const channel of PBR_PAINT_CHANNELS)out[channel]=base.scalars[channel].slice();
+ for(const layer of stack?.layers||[]){if(!layer.material||!layer.visible||!layer.opacity)continue;
+  const active=PBR_PAINT_CHANNELS.filter(channel=>layer.material[channel]!==null);if(!active.length)continue;
+  for(let i=0;i<512*512;i++){const alpha=layer.pixels[i*4+3];if(!alpha)continue;let a=alpha/255*layer.opacity;const mask=layer.mask;if(mask?.enabled)a*= (mask.inverted?255-mask.pixels[i]:mask.pixels[i])/255;
+   for(const channel of active){const pixels=out[channel];pixels[i]=Math.round(pixels[i]*(1-a)+layer.material[channel]*a);}
+  }
+ }
+ return out;
+}
+export function verifyPBRPaintBase(resource,base,binding){
+ if(resource&&(resource.width!==512||resource.height!==512||resource.binding!==binding||!resource.layers||resource.layers.base.pixels.some((n,i)=>n!==base.colour[i])))throw Error('PBR paint Base no longer matches its original material; restore the matching project.');
+}
+export function initialPBRColour(base,binding){return captureColourResource({width:512,height:512,pixels:base.colour,binding});}
+export async function bakePBRPaintPayload(payload,resource,base,{geometry=null,forceScalarMaps=false}={}){
+ const {draft}=base,values={...draft.values},maps={...draft.maps},colour=resource.pixels.slice(),scalar=compositePBRScalars(base,resource.layers);
+ if(geometry)padPaintPixels(colour,512,geometry,4,colour,resource.pixels);
+ maps.color={name:'Baked base colour.png',width:512,height:512,data:await encodeNomadColourPNG(colour,512,512)};
+ for(const channel of PBR_PAINT_CHANNELS){
+  // Keep unused constant factors as factors; if a source texture or varying
+  // overlay exists, bake the effective linear value into a normalized PNG.
+  const pixels=scalar[channel];if(!forceScalarMaps&&!maps[channel]&&pixels.every(n=>n===pixels[0])){values[channel]=pixels[0]/255;continue;}
+  if(!forceScalarMaps&&channel==='opacity'&&pixels.every(n=>n===255)){delete maps.opacity;values.opacity=1;continue;}
+  const rgba=new Uint8Array(512*512*4);for(let i=0;i<pixels.length;i++){rgba[i*4+1]=pixels[i];rgba[i*4+3]=255;}if(geometry)padPaintPixels(rgba,512,geometry,4,rgba);
+  maps[channel]={name:'Baked '+channel+'.png',width:512,height:512,data:await encodeNomadScalarPNG(rgba,512,512,1)};values[channel]=1;
+ }
+ const result=buildMaterialSlotsPayload(payload,{maps,values});if(!result.payload)throw Error('PBR layer bake: '+result.reason);
+ return result.payload;
+}
+
+// PNGs already carry compressed data. A small standard STORE ZIP avoids
+// another large compression buffer on iPad; file names are fixed ASCII slots.
+const crcTable=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=i&1?0xedb88320^(i>>>1):i>>>1;return i>>>0;});
+function crc32(bytes){let value=0xffffffff;for(const n of bytes)value=crcTable[(value^n)&255]^(value>>>8);return (value^0xffffffff)>>>0;}
+export function packPBRMapSet(payload){
+ const draft=existingMaterialDraft(payload);if(!draft)throw Error('Invalid baked PBR material');
+ const encoder=new TextEncoder(),names={color:'Base-colour.png',normal:'Normal-OpenGL.png',roughness:'Roughness.png',metalness:'Metalness.png',emissive:'Emissive.png',opacity:'Opacity.png',displacement:'Height.png'};
+ const metadata={version:1,description:'BoxLab baked UV material. RGB colour/emissive are sRGB; other maps are linear. Normal is OpenGL +Y. Height is displacement data, not baked geometry.',factors:draft.values,maps:Object.fromEntries(Object.keys(draft.maps).map(slot=>[slot,names[slot]]))};
+ const files=[...Object.entries(draft.maps).map(([slot,m])=>[names[slot],m.data]),['Material.json',encoder.encode(JSON.stringify(metadata,null,2))]];
+ const locals=[],central=[];let offset=0,centralLength=0;
+ for(const [name,data] of files){const nameBytes=encoder.encode(name),crc=crc32(data),local=new Uint8Array(30+nameBytes.length),c=new Uint8Array(46+nameBytes.length),lv=new DataView(local.buffer),cv=new DataView(c.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(12,0x21,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,nameBytes.length,true);local.set(nameBytes,30);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(14,0x21,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,nameBytes.length,true);cv.setUint32(42,offset,true);c.set(nameBytes,46);
+  locals.push(local,data);central.push(c);offset+=local.length+data.length;centralLength+=c.length;
+ }
+ const e=new Uint8Array(22),ev=new DataView(e.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralLength,true);ev.setUint32(16,offset,true);
+ return new Blob([...locals,...central,e],{type:'application/zip'});
+}

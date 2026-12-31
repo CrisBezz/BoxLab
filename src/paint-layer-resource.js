@@ -1,7 +1,7 @@
 import {paintBudget,highResolutionPaint} from './paint-budget.js?v=0.36.18.936';
 // One colourPaint resource: opaque v1, raster layers v2, retained images v3.
 import {captureColourResource} from './paint-resource.js?v=898';
-import {upgradePaintLayerStack,flattenPaintLayerStack,paintLayerStackBytes} from './paint-layer-stack.js?v=0.36.18.938';
+import {upgradePaintLayerStack,flattenPaintLayerStack,paintLayerStackBytes} from './paint-layer-stack.js?v=0.36.18.1495';
 import {encodeProjectBytes,decodeProjectBytes} from './project-glb-resources.js?v=0.36.18.1033';
 const fields=['version','channel','width','height','colorSpace','rowOrder','binding','pixels'];
 const sourceFields=['version','mime','width','height','rowOrder','colourSpace','alpha','encoded','data'];
@@ -27,17 +27,17 @@ function decodeImage(image){if(image===null)return null;const {data,encoded,...m
 export function encodePaintResourceEntry(value){
  const copy=capturePaintResource(value),{pixels,layers,...descriptor}=copy;
  if(!layers)return {version:1,descriptor,data:encodeProjectBytes(pixels)};
- return {version:copy.version,descriptor,data:encodeProjectBytes(pixels),layers:{version:layers.version,base:baseEntry(layers.base),layers:layers.layers.map(({pixels,mask,image,...meta})=>({...meta,data:encodeProjectBytes(pixels),mask:mask?{enabled:mask.enabled,inverted:mask.inverted,data:encodeProjectBytes(mask.pixels)}:null,...(layers.version===3?{image:encodeImage(image)}:{})}))}};
+ return {version:copy.version,descriptor,data:encodeProjectBytes(pixels),layers:{version:layers.version,...(layers.pbr?{pbr:true}:{}),base:baseEntry(layers.base),layers:layers.layers.map(({pixels,mask,image,...meta})=>({...meta,data:encodeProjectBytes(pixels),mask:mask?{enabled:mask.enabled,inverted:mask.inverted,data:encodeProjectBytes(mask.pixels)}:null,...(layers.version===3?{image:encodeImage(image)}:{})}))}};
 }
 // Same strict envelope walker for inline bytes and shared project byte references.
 export function mapPaintResourceEntryBuffers(entry,visit){
  exact(entry,entry?.version===1?['version','descriptor','data']:['version','descriptor','data','layers']);
  if(![1,2,3].includes(entry.version))throw Error('Unsupported project colour envelope');
  const data=visit(entry.data);if(entry.version===1)return {...entry,data};
- exact(entry.layers,['version','base','layers']);exact(entry.layers.base,['descriptor','data']);
+ exact(entry.layers,['version','base','layers',...(Object.hasOwn(entry.layers,'pbr')?['pbr']:[])]);if(Object.hasOwn(entry.layers,'pbr')&&entry.layers.pbr!==true)throw Error('Invalid PBR stack marker');exact(entry.layers.base,['descriptor','data']);
  if(entry.layers.version!==entry.version||!Array.isArray(entry.layers.layers)||entry.layers.layers.length>3)throw Error('Invalid layered colour envelope');
  const base={...entry.layers.base,data:visit(entry.layers.base.data)},layers=Array.from(entry.layers.layers,l=>{
-  exact(l,['id','name','visible','opacity','blendMode','data','mask',...(entry.version===3?['image']:[])]);
+  exact(l,['id','name','visible','opacity','blendMode','data','mask',...(entry.version===3?['image']:[]),...(Object.hasOwn(l,'material')?['material']:[])]);
   const data=visit(l.data);let mask=null,image=null;
   if(l.mask!==null){exact(l.mask,['enabled','inverted','data']);mask={...l.mask,data:visit(l.mask.data)};}
   if(entry.version===3&&l.image!==null){exact(l.image,['version','source','placement','objectToWorld']);exact(l.image.source,sourceFields);image={...l.image,source:{...l.image.source,encoded:visit(l.image.source.encoded),data:visit(l.image.source.data)}};}
@@ -53,6 +53,6 @@ export function decodePaintResourceEntry(entry){
  if(entry.version===1){exact(entry.descriptor,fields.filter(k=>k!=='pixels'));return opaque({...entry.descriptor,pixels:decodeProjectBytes(entry.data)});}
  exact(entry.descriptor,fields.filter(k=>k!=='pixels'));
  const serialized=entry.layers;exact(serialized.base.descriptor,fields.filter(k=>k!=='pixels'));
- const stack={version:serialized.version,base:opaque({...serialized.base.descriptor,pixels:decodeProjectBytes(serialized.base.data)}),layers:serialized.layers.map(({data,mask,image,...meta})=>({...meta,pixels:decodeProjectBytes(data),mask:mask?{enabled:mask.enabled,inverted:mask.inverted,pixels:decodeProjectBytes(mask.data)}:null,...(serialized.version===3?{image:decodeImage(image)}:{})}))};
+ const stack={version:serialized.version,...(serialized.pbr?{pbr:true}:{}),base:opaque({...serialized.base.descriptor,pixels:decodeProjectBytes(serialized.base.data)}),layers:serialized.layers.map(({data,mask,image,...meta})=>({...meta,pixels:decodeProjectBytes(data),mask:mask?{enabled:mask.enabled,inverted:mask.inverted,pixels:decodeProjectBytes(mask.data)}:null,...(serialized.version===3?{image:decodeImage(image)}:{})}))};
  return capturePaintResource({...entry.descriptor,pixels:decodeProjectBytes(entry.data),layers:stack});
 }

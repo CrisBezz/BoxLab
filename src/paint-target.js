@@ -1,12 +1,13 @@
+import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,compositePBRScalars} from './pbr-paint-layers.js?v=0.36.18.1495';
 import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1095';
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
 import * as THREE from 'three';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
-import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1494';
+import {encodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1495';
 import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
 import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {paintDigest} from './paint-resource.js?v=898';
-import {importedPaintEligible} from './project-paint-resources.js?v=0.36.18.1095';
+import {importedPaintEligible} from './project-paint-resources.js?v=0.36.18.1495';
 import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1091';
 const encoder=new TextEncoder(),hidden=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 const PAINT_EDGE_PADDING=4;
@@ -16,15 +17,15 @@ const COMBINED_PAINT_ENV_INTENSITY=.35;
 export function paintTargetKey(object,mesh=object?.mesh,owner=globalThis.__boxlabExportAs){
  const s=object?.settings||{},p=object?.glbPassthrough;
  const imported=p?.source==='glb'||p?.source==='nomad';
- if(!object||object.vertexPaint||object.kind==='reference'||object.sourceId||object.arrayRecipe||object.booleanRecipe||object.curveProfile||s.subd||Object.values(s.mirror||{}).some(Boolean)||(!imported&&p?.source!=='boxlab')||p.version!==1||p.uvTopologySignature!==owner?.topologySignature(mesh)||imported&&!importedPaintEligible({...object,mesh})||!mesh?.faces?.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)throw Error('Paint requires an independent native UV object or an imported single-material UV mesh with no embedded images or one opaque 512/1024 square colour texture (PNG/JPEG, at most 2 MiB); imported UVs must fit the 0–1 tile (20,000 corners maximum)');
+ if(!object||object.vertexPaint||object.kind==='reference'||object.sourceId||object.arrayRecipe||object.booleanRecipe||object.curveProfile||s.subd||Object.values(s.mirror||{}).some(Boolean)||(!imported&&p?.source!=='boxlab')||p.version!==1||p.uvTopologySignature!==owner?.topologySignature(mesh)||imported&&!importedPaintEligible({...object,mesh})||!mesh?.faces?.length||mesh.faces.reduce((n,f)=>n+f.length,0)>20000)throw Error('Paint requires an independent native UV object or an imported single-material UV mesh with no embedded images or one opaque 512/1024 square colour texture (PNG/JPEG, at most 2 MiB); authored PBR slots support square editable maps up to 512px; imported UVs must fit the 0–1 tile (20,000 corners maximum)');
  const encoded=encodeBoxlabScene({objects:[{mesh,glbPassthrough:p,kind:'editable',settings:{}}]}).objects[0];
  return JSON.stringify({uv:encoded.glbResource});
 }
 export const paintTargetDigest=key=>paintDigest(encoder.encode(key));
 export function paintTexture(pixels,size){const t=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;}
 // One surface/lifetime owner for committed display and temporary stroke preview.
-export function createPaintSurface(body,geometry,texture,{renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments,padding=PAINT_EDGE_PADDING,materialFactors=null}={}){
- const fallback=body.material,source=body.geometry,material=new THREE.MeshBasicMaterial({map:texture,toneMapped:false,side:materialFactors?.doubleSided===true?THREE.DoubleSide:THREE.FrontSide}),surface=new THREE.Mesh(geometry,material);let disposed=false,lit=null,colourMap=null,colourSource=null,roughnessMap=null,metalnessMap=null,opacityMap=null,environment=null;
+export function createPaintSurface(body,geometry,texture,{renderer=globalThis.__boxlabBridgeState?.renderer,environmentPool=paintMaterialEnvironments,padding=PAINT_EDGE_PADDING,materialFactors=null,pbr=null}={}){
+ const fallback=body.material,source=body.geometry,material=new THREE.MeshBasicMaterial({map:texture,toneMapped:false,side:materialFactors?.doubleSided===true?THREE.DoubleSide:THREE.FrontSide}),surface=new THREE.Mesh(geometry,material);let disposed=false,lit=null,colourMap=null,colourSource=null,roughnessMap=null,metalnessMap=null,opacityMap=null,environment=null;const auxTextures=[];
  surface.userData.boxlabRenderOverlay=true;surface.raycast=()=>{};
  // Textures belong to this surface, never the shared committed resources.
  // Roughness G and metalness B are linear data; colour keeps the accepted sRGB map.
@@ -41,7 +42,9 @@ export function createPaintSurface(body,geometry,texture,{renderer=globalThis.__
   if(colour&&(!(colour instanceof Uint8Array)||![512,1024].includes(colourSize)))throw Error('Invalid material colour preview');
   validateScalar(opacity?.resource,opacity?.rgba,'opacity');
   validateScalar(roughness,rgba,'roughness');validateScalar(metalness,metalnessRGBA,'metalness');
-  if(!lit)lit=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.FrontSide});
+  if(!lit){lit=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.FrontSide});
+   if(pbr)for(const [slot,aux] of Object.entries(pbr.aux)){const t=new THREE.DataTexture(aux.pixels,aux.width,aux.height,THREE.RGBAFormat);t.colorSpace=slot==='emissive'?THREE.SRGBColorSpace:THREE.NoColorSpace;t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;auxTextures.push(t);lit[slot+'Map']=t;if(slot==='normal')lit.normalScale.set(aux.factor,aux.factor);}
+  }
   if(colour){if(!colourMap||colourMap.image.width!==colourSize){colourMap?.dispose();const mapPixels=colour.slice();padded(colour,colourSize,mapPixels);colourMap=paintTexture(mapPixels,colourSize);colourSource=colour;}else if(!padding){colourMap.image.data.set(colour);colourMap.needsUpdate=true;colourSource=colour;}else if(colourSource!==colour){padded(colour,colourSize,colourMap.image.data);colourMap.needsUpdate=true;colourSource=colour;}}
   if(opacity?.resource)opacityMap=scalarTexture(opacityMap,opacity.resource,opacity.rgba,1);
   if(roughness)roughnessMap=scalarTexture(roughnessMap,roughness,rgba,1);
@@ -59,20 +62,21 @@ export function createPaintSurface(body,geometry,texture,{renderer=globalThis.__
   if(nextColour)lit.color.set(0xffffff);else if(fallback?.color?.isColor)lit.color.copy(fallback.color);
   lit.roughness=nextRoughness?1:(Number.isFinite(materialFactors?.roughness)?materialFactors.roughness:Number.isFinite(fallback?.roughness)?fallback.roughness:1);
   lit.metalness=nextMetalness?1:(Number.isFinite(materialFactors?.metalness)?materialFactors.metalness:Number.isFinite(fallback?.metalness)?fallback.metalness:0);
-  if(fallback?.emissive?.isColor)lit.emissive.copy(fallback.emissive);
-  if(Number.isFinite(fallback?.emissiveIntensity))lit.emissiveIntensity=fallback.emissiveIntensity;
+  if(pbr?.aux.emissive)lit.emissive.setRGB(pbr.aux.emissive.factor,pbr.aux.emissive.factor,pbr.aux.emissive.factor);else if(fallback?.emissive?.isColor)lit.emissive.copy(fallback.emissive);
+  if(pbr?.aux.emissive)lit.emissiveIntensity=1;else if(Number.isFinite(fallback?.emissiveIntensity))lit.emissiveIntensity=fallback.emissiveIntensity;
   if(Number.isFinite(fallback?.envMapIntensity)){
    const cap=nextColour?COMBINED_PAINT_ENV_INTENSITY:METAL_ONLY_PAINT_ENV_INTENSITY;
-   lit.envMapIntensity=nextMetalness?Math.min(fallback.envMapIntensity,cap):fallback.envMapIntensity;
+   lit.envMapIntensity=pbr?1:nextMetalness?Math.min(fallback.envMapIntensity,cap):fallback.envMapIntensity;
   }
   if(lit.map!==nextColour||lit.roughnessMap!==nextRoughness||lit.metalnessMap!==nextMetalness)lit.needsUpdate=true;
   const alphaMap=opacity?.resource?opacityMap:null;
   if(lit.alphaMap!==alphaMap){lit.alphaMap=alphaMap;lit.transparent=!!alphaMap;lit.depthWrite=!alphaMap;lit.needsUpdate=true;}
   const materialSide=alphaMap||materialFactors?.doubleSided===true?THREE.DoubleSide:THREE.FrontSide;
   if(lit.side!==materialSide){lit.side=materialSide;lit.needsUpdate=true;}
+  if(pbr)for(const t of [nextColour,nextRoughness,nextMetalness,alphaMap])if(t){if(t.wrapS!==THREE.RepeatWrapping){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;}}
   lit.map=nextColour;lit.roughnessMap=nextRoughness;lit.metalnessMap=nextMetalness;surface.material=lit;surface.castShadow=body.castShadow;surface.receiveShadow=body.receiveShadow;
  }
- function dispose(){if(disposed)return;disposed=true;source.removeEventListener('dispose',dispose);body.remove(surface);if(body.material===hidden)body.material=fallback;geometry.dispose();material.dispose();texture.dispose();lit?.dispose();colourMap?.dispose();roughnessMap?.dispose();metalnessMap?.dispose();opacityMap?.dispose();environment?.release();environment=null;}
+ function dispose(){if(disposed)return;disposed=true;source.removeEventListener('dispose',dispose);body.remove(surface);if(body.material===hidden)body.material=fallback;geometry.dispose();material.dispose();texture.dispose();lit?.dispose();colourMap?.dispose();roughnessMap?.dispose();metalnessMap?.dispose();opacityMap?.dispose();for(const t of auxTextures)t.dispose();environment?.release();environment=null;}
  surface.userData.boxlabColourPaintDispose=dispose;source.addEventListener('dispose',dispose);body.add(surface);
  return {surface,showMaterial,replaceChannelTexture(next){texture.dispose();texture=next;material.map=next;material.needsUpdate=true;},showChannel(){if(!disposed)surface.material=material;},show(){if(!disposed){surface.visible=true;for(const child of [...body.children])child.userData?.boxlabUVImageDispose?.();body.material=hidden;for(const child of [...body.children])if(child.userData?.boxlabBackfaceCue){body.remove(child);child.material?.dispose?.();}}},dispose,get disposed(){return disposed;}};
 }
@@ -81,6 +85,17 @@ export function createCommittedPaintSurface(body,object,mesh,owner=globalThis.__
  if(resource&&(![512,1024].includes(resource.width)||resource.height!==resource.width))return null;
  const bindingObject=()=>evaluated?{...object,settings:{...object.settings,subd:false,mirror:{}}}:object;
  const sourcePayload=object.glbPassthrough;
+ if(isPBRPaintObject(object)&&resource?.layers?.pbr){
+  let key,geometry;try{key=paintTargetKey(object,mesh,owner);geometry=owner.buildUVPreviewGeometry(mesh,sourcePayload,{faceIndices:true});if(!geometry)return null;}catch{return null;}
+  const pbr={aux:{}};const display=createPaintSurface(body,geometry,paintTexture(resource.pixels,512),{pbr});display.surface.visible=false;
+  display.ready=Promise.all([paintTargetDigest(key),decodePBRPaintBase(sourcePayload)]).then(([binding,decoded])=>{
+   if(display.disposed)return;
+   if(object.colourPaint!==resource||object.glbPassthrough!==sourcePayload||paintTargetKey(object,mesh,owner)!==key){display.dispose();return;}
+   verifyPBRPaintBase(resource,decoded,binding);Object.assign(pbr,decoded);
+   const pixels=compositePBRScalars(pbr,resource.layers),wrap=c=>({width:512,height:512,pixels:pixels[c]});
+   display.showMaterial(resource.pixels,wrap('roughness'),false,wrap('metalness'),false,pixels.opacity.some(v=>v!==255)?{resource:wrap('opacity'),rgba:false}:null);display.show();
+  }).catch(()=>display.dispose());return display;
+ }
  let key,geometry,scalar,metal,alpha;try{key=paintTargetKey(bindingObject(),mesh,owner);if(roughness)scalar=copyRoughnessResource(roughness);if(metalness)metal=copyMetalnessResource(metalness);if(opacity)alpha=copyOpacityResource(opacity);geometry=owner.buildUVPreviewGeometry(evaluated?.mesh||mesh,evaluated?.payload||object.glbPassthrough,{faceIndices:true});if(!geometry)return null;}catch{return null;}
  const display=createPaintSurface(body,geometry,paintTexture(resource?.pixels||new Uint8Array([255,255,255,255]),resource?resource.width:1),{materialFactors:importedPaintColourSource(object.glbPassthrough)});display.surface.visible=false;
  display.ready=paintTargetDigest(key).then(binding=>{

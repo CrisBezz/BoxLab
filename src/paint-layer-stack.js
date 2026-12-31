@@ -4,6 +4,7 @@ import {paintBudget} from './paint-budget.js?v=0.36.18.936';
 import {captureColourResource} from './paint-resource.js?v=898';
 import {blendPaintRGB,isPaintBlendMode} from './paint-blend-modes.js?v=0.36.18.903';
 import {capturePaintImageLayer,paintImageLayerBytes} from './paint-image-layer.js?v=0.36.18.908';
+import {materialLayerSettings} from './pbr-paint-layers.js?v=0.36.18.1495';
 const MAX_LAYERS=4,MAX_SIZE=1024;
 const baseFields=['version','channel','width','height','colorSpace','rowOrder','binding','pixels'];
 function exact(value,fields){if(!value||typeof value!=='object'||Object.keys(value).some(k=>!fields.includes(k))||fields.some(k=>!Object.hasOwn(value,k)))throw Error('Unsupported paint layer fields');}
@@ -18,30 +19,30 @@ function copyMask(value,length){
  return Object.freeze({...value,pixels:value.pixels.slice()});
 }
 function copyLayer(value,length,version){
- exact(value,version===1?['id','name','visible','opacity','pixels']:['id','name','visible','opacity','pixels','blendMode','mask',...(version===3?['image']:[])]);
+ exact(value,version===1?['id','name','visible','opacity','pixels']:['id','name','visible','opacity','pixels','blendMode','mask',...(version===3?['image']:[]),...(Object.hasOwn(value,'material')?['material']:[])]);
  if(typeof value.id!=='string'||!/^[a-zA-Z0-9_-]{1,32}$/.test(value.id)||typeof value.name!=='string'||!value.name.trim()||value.name.length>64||typeof value.visible!=='boolean'||!Number.isFinite(value.opacity)||value.opacity<0||value.opacity>1||!(value.pixels instanceof Uint8Array)||value.pixels.length!==length)throw Error('Invalid paint layer');
  if(version>=2&&!isPaintBlendMode(value.blendMode))throw Error('Unsupported paint blend mode');
- return Object.freeze({...value,pixels:value.pixels.slice(),...(version>=2?{mask:copyMask(value.mask,length)}:{}),...(version===3?{image:value.image===null?null:capturePaintImageLayer(value.image)}:{})});
+ return Object.freeze({...value,pixels:value.pixels.slice(),...(Object.hasOwn(value,'material')?{material:materialLayerSettings(value.material)}:{}),...(version>=2?{mask:copyMask(value.mask,length)}:{}),...(version===3?{image:value.image===null?null:capturePaintImageLayer(value.image)}:{})});
 }
 // No flattened cache is trusted or stored; every capture owns all input bytes.
 export function capturePaintLayerStack(value){
- exact(value,['version','base','layers']);if(![1,2,3].includes(value.version)||!Array.isArray(value.layers)||value.layers.length>=MAX_LAYERS)throw Error('Paint stack supports one base and up to three overlays');
+ exact(value,['version','base','layers',...(Object.hasOwn(value,'pbr')?['pbr']:[])]);if(Object.hasOwn(value,'pbr')&&(value.pbr!==true||value.version<2||value.base?.width!==512||value.base?.height!==512))throw Error('Invalid PBR paint stack');if(![1,2,3].includes(value.version)||!Array.isArray(value.layers)||value.layers.length>=MAX_LAYERS)throw Error('Paint stack supports one base and up to three overlays');
  const budget=paintBudget(value.version===3,value.base?.width===1024&&value.base?.height===1024);if(paintLayerStackBytes(value)>budget.unique)throw Error('Colour paint pool exceeds '+budget.uniqueMiB+' MiB');
- const base=copyBase(value.base),ids=new Set(),layers=Array.from(value.layers,v=>{const l=copyLayer(v,base.pixels.length,value.version);if(ids.has(l.id))throw Error('Duplicate paint layer ID');ids.add(l.id);return l;});
- return Object.freeze({version:value.version,base,layers:Object.freeze(layers)});
+ const base=copyBase(value.base),ids=new Set(),layers=Array.from(value.layers,v=>{const l=copyLayer(v,base.pixels.length,value.version);if(l.material&&!value.pbr)throw Error('Material settings require a PBR paint stack');if(ids.has(l.id))throw Error('Duplicate paint layer ID');ids.add(l.id);return l;});
+ return Object.freeze({version:value.version,base,layers:Object.freeze(layers),...(value.pbr?{pbr:true}:{})});
 }
-export function createPaintLayerStack(base){return capturePaintLayerStack({version:2,base,layers:[]});}
+export function createPaintLayerStack(base,{pbr=false}={}){return capturePaintLayerStack({version:2,base,layers:[],...(pbr?{pbr:true}:{})});}
 export function upgradePaintLayerStack(stack){const s=capturePaintLayerStack(stack);return s.version>=2?s:capturePaintLayerStack({...s,version:2,layers:s.layers.map(l=>({...l,blendMode:'normal',mask:null}))});}
-export function appendPaintLayer(stack,{id,name='Paint layer',visible=true,opacity=1,pixels,blendMode='normal',mask=null}={}){
+export function appendPaintLayer(stack,{id,name='Paint layer',visible=true,opacity=1,pixels,blendMode='normal',mask=null,material}={}){
  const snapshot=upgradePaintLayerStack(stack);
- return capturePaintLayerStack({...snapshot,layers:[...snapshot.layers,{id,name,visible,opacity,blendMode,mask,...(snapshot.version===3?{image:null}:{}),pixels:pixels??new Uint8Array(snapshot.base.pixels.length)}]});
+ return capturePaintLayerStack({...snapshot,layers:[...snapshot.layers,{id,name,visible,opacity,blendMode,mask,...(snapshot.version===3?{image:null}:{}),...(material?{material}:{}),pixels:pixels??new Uint8Array(snapshot.base.pixels.length)}]});
 }
 // Replacement of an overlay is explicit. Callers checkpoint their existing history
 // before assigning the result; failed edits never mutate committed stack buffers.
 export function replacePaintLayer(stack,id,patch){
  const snapshot=upgradePaintLayerStack(stack),index=snapshot.layers.findIndex(l=>l.id===id);
  if(index<0)throw Error('Unknown paint layer');
- if(!patch||Object.keys(patch).some(k=>!['name','visible','opacity','pixels','blendMode','mask'].includes(k)))throw Error('Unsupported paint layer edit');
+ if(!patch||Object.keys(patch).some(k=>!['name','visible','opacity','pixels','blendMode','mask','material'].includes(k)))throw Error('Unsupported paint layer edit');
  if(snapshot.layers[index].image&&Object.hasOwn(patch,'pixels'))throw Error('Replace image recipe and surface preview together');
  const layers=[...snapshot.layers];layers[index]={...layers[index],...patch};return capturePaintLayerStack({...snapshot,layers});
 }
@@ -49,7 +50,7 @@ export function flattenPaintLayerStack(stack){
  const snapshot=capturePaintLayerStack(stack),pixels=snapshot.base.pixels;
  // Bottom to top; round once per composited channel/layer, matching raster bytes.
  for(const layer of snapshot.layers){
-  if(!layer.visible||!layer.opacity)continue;
+  if(!layer.visible||!layer.opacity||layer.material?.colour===false)continue;
   for(let i=0;i<pixels.length;i+=4){
    const mask=layer.mask,coverage=mask?.enabled?(mask.inverted?255-mask.pixels[i/4]:mask.pixels[i/4])/255:1;
    const a=layer.pixels[i+3]/255*layer.opacity*coverage;if(!a)continue;

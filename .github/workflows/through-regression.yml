@@ -256,6 +256,8 @@ jobs:
         run: node scripts/uv-material-slots-headless.mjs
       - name: Test authored PBR transparent and native height slots
         run: node scripts/pbr-extra-slots-headless.mjs
+      - name: Layered PBR material paint and bake
+        run: node scripts/pbr-paint-layers-headless.mjs
       - name: Test direct connected Soft UV Tweak
         run: node scripts/uv-surface-tweak-headless.mjs
       - name: Test session UV chart locks and clone protection

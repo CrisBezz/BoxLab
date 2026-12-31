@@ -1,7 +1,8 @@
+import {isPBRPaintObject,decodePBRPaintBase,verifyPBRPaintBase,bakePBRPaintPayload} from './pbr-paint-layers.js?v=0.36.18.1495';
 import {importedPaintColourSource} from './imported-paint-colour.js?v=0.36.18.1095';
 // Export-local adaptation only. Never add material/provenance fields to native UVs.
-import {captureFlattenedPaint} from './paint-layer-resource.js?v=0.36.18.1033';
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1494';
+import {captureFlattenedPaint,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1495';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1495';
 import {copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
 import {copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
@@ -11,7 +12,7 @@ const prepared=new WeakMap(),roughnessPrepared=new WeakMap(),metalnessPrepared=n
 export function capturePaintExportObjects(objects){
  const copies=new WeakMap(),roughnessCopies=new WeakMap(),metalnessCopies=new WeakMap(),opacityCopies=new WeakMap();return (objects||[]).map(o=>{
   if(!o)return o;let colourPaint=o.colourPaint,roughnessPaint=o.roughnessPaint,metalnessPaint=o.metalnessPaint,opacityPaint=o.opacityPaint;
-  if(colourPaint){let copy=copies.get(colourPaint);if(!copy){copy=captureFlattenedPaint(colourPaint);copies.set(colourPaint,copy);}colourPaint=copy;}
+  if(colourPaint){let copy=copies.get(colourPaint);if(!copy){copy=colourPaint.layers?.pbr?capturePaintResource(colourPaint):captureFlattenedPaint(colourPaint);copies.set(colourPaint,copy);}colourPaint=copy;}
   if(roughnessPaint){let copy=roughnessCopies.get(roughnessPaint);if(!copy){copy=copyRoughnessResource(roughnessPaint);roughnessCopies.set(roughnessPaint,copy);}roughnessPaint=copy;}
   if(metalnessPaint){let copy=metalnessCopies.get(metalnessPaint);if(!copy){copy=copyMetalnessResource(metalnessPaint);metalnessCopies.set(metalnessPaint,copy);}metalnessPaint=copy;}
   if(opacityPaint){let copy=opacityCopies.get(opacityPaint);if(!copy){copy=copyOpacityResource(opacityPaint);opacityCopies.set(opacityPaint,copy);}opacityPaint=copy;}
@@ -20,6 +21,19 @@ export function capturePaintExportObjects(objects){
 }
 export async function preparePaintExportObjects(objects,{subd=false,owner=globalThis.__boxlabExportAs,packedScalars=false,includeOpacity=false,nomadOpacity=false}={}){
  if(includeOpacity&&nomadOpacity)throw Error('Choose one opacity export format');
+ // The callers already snapshot mutable scene data before the first await.
+ // Bake the authored material stack into a complete native material on that
+ // snapshot so normal/emissive/height and original UV provenance survive.
+ for(const object of objects){
+  if(!object?.colourPaint?.layers?.pbr)continue;
+  if(!isPBRPaintObject(object)||subd)throw Error('PBR layer export requires matching unevaluated native UVs.');
+  const key=paintTargetKey(object,object.mesh,owner),binding=await paintTargetDigest(key),base=await decodePBRPaintBase(object.glbPassthrough,{auxiliary:false});
+  verifyPBRPaintBase(object.colourPaint,base,binding);
+  let geometry;try{if(owner?.padPaintEdges&&owner.buildUVPreviewGeometry)geometry=owner.buildUVPreviewGeometry(object.mesh,object.glbPassthrough,{faceIndices:true});
+   object.glbPassthrough=await bakePBRPaintPayload(object.glbPassthrough,object.colourPaint,base,{geometry});object.colourPaint=null;
+  }finally{geometry?.dispose?.();}
+ }
+
  const items=objects.filter(o=>o?.colourPaint||o?.roughnessPaint||o?.metalnessPaint||((includeOpacity||nomadOpacity)&&o?.opacityPaint)).map(object=>{
   if(nomadOpacity&&object.opacityPaint&&object.glbPassthrough?.source!=='boxlab')throw Error('NOMAD opacity paint currently requires native BoxLab UVs; use GLB or save .boxlab to keep the paint editable');
   if(subd)throw Error('Paint export requires Base geometry; turn evaluated modifiers off');

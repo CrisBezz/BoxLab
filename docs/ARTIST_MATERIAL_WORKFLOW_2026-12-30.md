@@ -1,5 +1,7 @@
 # BoxLab final artist workflow
 
+**Later update:** [Layered PBR paint in .1495](PBR_PAINT_LAYERS_1495.md) integrates the authored-slot base with editable paint overlays. The following is the original .1493 workflow and scope.
+
 Cris requested a Nomad-style PBR slot setup with preview before applying to the whole UV, and a native vertex-paint workflow, on 30 December 2026. These are separate representation choices, not interchangeable layers.
 
 ## Texture material slots

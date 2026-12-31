@@ -1,3 +1,4 @@
+import {isPBRPaintObject,decodePBRPaintBase,initialPBRColour,verifyPBRPaintBase,defaultMaterialLayer,materialLayerSettings,compositePBRScalars,bakePBRPaintPayload,packPBRMapSet} from './pbr-paint-layers.js?v=0.36.18.1495';
 import {importedPaintColourSource,decodeImportedPaintColour} from './imported-paint-colour.js?v=0.36.18.1095';
 import {captureOpacityResource,copyOpacityResource} from './opacity-resource.js?v=0.36.18.1075';
 import {createProjectOpacityPool} from './project-opacity-resources.js?v=0.36.18.1075';
@@ -9,13 +10,13 @@ import * as THREE from 'three';
 import {createPaintLayer} from '../evaluations/uv-paint/paint-core.js?v=0.36.18.1074';
 import {createStroke} from '../evaluations/uv-paint/stroke.js?v=896';
 import {captureColourResource} from './paint-resource.js?v=898';
-import {createPaintLayerStack,appendPaintLayer,replacePaintLayer,flattenPaintLayerStack,appendImagePaintLayer,replaceImagePaintLayer,rasterizeImagePaintLayer,enlargePaintLayerStack,mergePaintLayersToBase} from './paint-layer-stack.js?v=0.36.18.938';
+import {createPaintLayerStack,appendPaintLayer,replacePaintLayer,flattenPaintLayerStack,appendImagePaintLayer,replaceImagePaintLayer,rasterizeImagePaintLayer,enlargePaintLayerStack,mergePaintLayersToBase} from './paint-layer-stack.js?v=0.36.18.1495';
 import {projectPaintImage} from './paint-image-project.js?v=0.36.18.951';
 import {surfaceImageFrameFromHit} from './paint-image-surface.js?v=0.36.18.933';
 import {capturePaintImagePlacement,paintImagePlacementFromCamera} from './paint-image-placement.js?v=0.36.18.907';
-import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1033';
-import {createProjectPaintPool} from './project-paint-resources.js?v=0.36.18.1095';
-import {paintTargetKey,paintTargetDigest,paintTexture,createPaintSurface} from './paint-target.js?v=0.36.18.1494';
+import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1495';
+import {createProjectPaintPool} from './project-paint-resources.js?v=0.36.18.1495';
+import {paintTargetKey,paintTargetDigest,paintTexture,createPaintSurface} from './paint-target.js?v=0.36.18.1495';
 import {captureRoughnessResource,copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1075';
 import {createProjectRoughnessPool} from './project-roughness-resources.js?v=0.36.18.1075';
 import {captureMetalnessResource,copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1075';
@@ -37,18 +38,20 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
  function close(redraw=true){generation++;session?.aoJob?.abort();if(!session)return;cancel();const old=session;session=null;old.body.geometry.removeEventListener('dispose',old.lost);old.boundaries?.dispose();old.display.dispose();old.layer.dispose();onClose();if(redraw)refresh(old.body);}
  async function open(){close();const token=++generation,o=target();if(o?.locked||o?.visible===false)throw Error('Unlock and show the selected object first');if(liveRefinement(o))throw Error('Bake or reset Relax / Smooth before painting');const key=paintTargetKey(o,o?.mesh,owner),resource=o.colourPaint,roughness=o.roughnessPaint,metalness=o.metalnessPaint,opacity=o.opacityPaint,binding=await paintTargetDigest(key);
   if(token!==generation||!allowed()||target()!==o||liveRefinement(o)||target()?.colourPaint!==resource||target()?.roughnessPaint!==roughness||target()?.metalnessPaint!==metalness||target()?.opacityPaint!==opacity||paintTargetKey(target(),target()?.mesh,owner)!==key)throw Error('Object changed while opening paint');
-  const importedColour=!resource?importedPaintColourSource(o.glbPassthrough):null,importedPixels=importedColour?await decodeImportedColour(importedColour):null;
+  const pbr=isPBRPaintObject(o)?await decodePBRPaintBase(o.glbPassthrough):null;
+  const importedColour=!pbr&&!resource?importedPaintColourSource(o.glbPassthrough):null,importedPixels=pbr?.colour||(importedColour?await decodeImportedColour(importedColour):null);
+  if(pbr)verifyPBRPaintBase(resource,pbr,binding);
   if(token!==generation||!allowed()||target()!==o||liveRefinement(o)||o.colourPaint!==resource||o.roughnessPaint!==roughness||o.metalnessPaint!==metalness||o.opacityPaint!==opacity||paintTargetKey(o,o.mesh,owner)!==key)throw Error('Object changed while decoding imported colour');
-  const size=resource?.width||importedColour?.size||newColourSize,b=body();if(!b?.geometry)throw Error('Selected viewport body unavailable');
+  const size=resource?.width||(pbr?512:importedColour?.size||newColourSize),b=body();if(!b?.geometry)throw Error('Selected viewport body unavailable');
   if(resource&&(resource.binding!==binding||![512,1024].includes(size)||resource.height!==size))throw Error('Stored paint no longer matches this geometry/UVs; Undo the change, or use Object → UV → Clear paint to start again');
   for(const [channel,cfg] of Object.entries(scalarOwners)){const resource=o[cfg.field];if(resource){const r=cfg.copy(resource);if(r.binding!==binding)throw Error('Stored '+channel+' no longer matches this geometry/UVs; Undo the change, or use Object → UV → Clear paint to start again');}}
   const geometry=owner.buildUVPreviewGeometry(o.mesh,o.glbPassthrough,{faceIndices:true});if(!geometry)throw Error('UV geometry unavailable');
   const preview=new Uint8Array(size*size*4).fill(255);if(resource)preview.set(resource.pixels);else if(importedPixels)preview.set(importedPixels);else if(['glb','nomad'].includes(o.glbPassthrough?.source)){const material=Array.isArray(b.material)?b.material[0]:b.material;if(material?.color){const colour=material.color.clone().convertLinearToSRGB(),rgb=[colour.r,colour.g,colour.b].map(v=>Math.max(0,Math.min(255,Math.round(v*255))));for(let i=0;i<preview.length;i+=4)preview.set([...rgb,255],i);}}
   // Opening a new 1024 document stays transient: first edit uses the accepted
   // layered profile; no blank resource or history entry is published on open.
-  const stack=resource?.version>=2?capturePaintResource(resource).layers:!resource&&size===1024?createPaintLayerStack(captureColourResource({width:size,height:size,pixels:preview,binding})):null,selected=stack?.layers.at(-1)?.id||'$base';
-  let layer,display;try{layer=createPaintLayer(size,{transparent:!!stack&&selected!=='$base'});if(stack)layer.restore(selected==='$base'?stack.base.pixels:stack.layers.find(l=>l.id===selected).pixels);else if(resource||importedPixels)layer.restore(preview);for(const child of [...b.children])child.userData?.boxlabColourPaintDispose?.();display=createPaintSurface(b,geometry,paintTexture(preview,size),{padding:0,materialFactors:importedPaintColourSource(o.glbPassthrough)});display.show();}catch(e){geometry.dispose();display?.dispose();layer?.dispose();throw e;}
-  const lost=()=>close(false);session={size,object:o,id:o.id,key,binding,resource,roughness,metalness,opacity,uv:o.glbPassthrough,body:b,layer,display,lost,stack,selected,preview,dirty:true,paintTarget:'colour',previewMode:'material',multiPaintChannels:[]};b.geometry.addEventListener('dispose',lost);return true;
+  const stack=resource?.version>=2?capturePaintResource(resource).layers:!resource&&(pbr||size===1024)?createPaintLayerStack(pbr?initialPBRColour(pbr,binding):captureColourResource({width:size,height:size,pixels:preview,binding}),{pbr:!!pbr}):null,selected=stack?.layers.at(-1)?.id||'$base';
+  let layer,display;try{layer=createPaintLayer(size,{transparent:!!stack&&selected!=='$base'});if(stack)layer.restore(selected==='$base'?stack.base.pixels:stack.layers.find(l=>l.id===selected).pixels);else if(resource||importedPixels)layer.restore(preview);for(const child of [...b.children])child.userData?.boxlabColourPaintDispose?.();display=createPaintSurface(b,geometry,paintTexture(preview,size),{padding:0,pbr,materialFactors:importedPaintColourSource(o.glbPassthrough)});display.show();}catch(e){geometry.dispose();display?.dispose();layer?.dispose();throw e;}
+  const lost=()=>close(false);session={size,object:o,id:o.id,key,binding,resource,roughness,metalness,opacity,uv:o.glbPassthrough,body:b,layer,display,lost,stack,selected,preview,dirty:true,pbr,materialPreview:null,paintTarget:'colour',previewMode:'material',multiPaintChannels:[]};b.geometry.addEventListener('dispose',lost);return true;
  }
  function hit(p){if(!current())return null;scene.updateMatrixWorld(true);ray.setFromCamera(new THREE.Vector2(p.x/p.width*2-1,1-p.y/p.height*2),camera);
   const proxy=new THREE.Mesh(session.display.surface.geometry,session.display.surface.material);proxy.matrixWorld.copy(session.body.matrixWorld);const h=ray.intersectObject(proxy,false)[0];if(!h?.uv)return null;
@@ -98,7 +101,8 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   if(session?.aoPreview||session?.aoJob)throw Error('Apply or cancel AO preview first');
   if(!['paint','fill','fill-face','fill-facegroup','erase','blur','smudge','sharpen'].includes(action))throw Error('Unknown paint action');
   if(!session||stroke)return false;clearImagePreview();
-  const selected=session.stack?.layers.find(l=>l.id===session.selected),multiChannels=session.paintTarget==='colour'?session.multiPaintChannels:[];
+  const selected=session.stack?.layers.find(l=>l.id===session.selected);if(session.pbr&&!selected)throw Error('PBR Base is protected. Add or select a material layer first.');
+  const multiChannels=session.paintTarget==='colour'?session.multiPaintChannels:[];
   if(!scalar()&&selected&&(!selected.visible||!selected.opacity))throw Error('Show the selected layer and increase its opacity before painting');
   if(scalar()){const value=session.paintTarget==='opacity'?opacityValue:session.paintTarget==='roughness'?roughnessValue:metalnessValue;if(!Number.isInteger(value)||value<0||value>255)throw Error(scalarOwners[session.paintTarget].label+' value must be 0 to 255');const hex=value.toString(16).padStart(2,'0');settings={...settings,colour:'#'+hex.repeat(3)};}
   if(session.paintTarget==='mask'){if(!selected?.mask?.enabled)throw Error('Enable the selected layer mask before painting it');if(!Number.isInteger(maskValue)||maskValue<0||maskValue>255)throw Error('Mask value must be 0 to 255');const hex=maskValue.toString(16).padStart(2,'0');settings={...settings,colour:'#'+hex.repeat(3)};}
@@ -181,9 +185,10 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   return {...s.stack,layers:s.stack.layers.map(l=>l.id===s.selected?(maskPixels?{...l,mask:{...l.mask,pixels:maskPixels}}:{...l,pixels:s.layer.pixels}):l)};
  }
  function scalarPreview(){const s=session,masked=s.stack?.layers.find(l=>l.id===s.selected)?.mask?.enabled;if(s.size===512&&!masked)return s.layer.pixels;const values=masked?scalarStrokePixels(s.paintTarget,s.layer).pixels:null,out=s.preview,step=s.size/512;for(let y=0;y<s.size;y++)for(let x=0;x<s.size;x++){const at=(y*s.size+x)*4,from=Math.floor(y/step)*512+Math.floor(x/step);if(values){out[at]=out[at+1]=out[at+2]=values[from];out[at+3]=255;}else out.set(s.layer.pixels.subarray(from*4,from*4+4),at);}return out;}
- function updatePreview(){if(!session)return;session.preview.set(scalar()?scalarPreview():session.aoPreview?.resource.pixels||session.imagePreview?.resource.pixels||(session.stack?flattenPaintLayerStack(workingStack()).pixels:session.layer.pixels));session.dirty=true;}
+ function updatePreview(){if(!session)return;if(session.pbr)session.materialPreview=compositePBRScalars(session.pbr,session.aoPreview?.resource.layers||session.imagePreview?.resource.layers||workingStack());session.preview.set(scalar()?scalarPreview():session.aoPreview?.resource.pixels||session.imagePreview?.resource.pixels||(session.stack?flattenPaintLayerStack(workingStack()).pixels:session.layer.pixels));session.dirty=true;}
  function updateMaterialPreview(){const s=session;if(!s)return;
   if(s.previewMode!=='material'){s.display.showChannel();return;}
+  if(s.pbr){const p=s.materialPreview??=compositePBRScalars(s.pbr,workingStack()),wrap=channel=>({width:512,height:512,pixels:p[channel]});s.display.showMaterial(s.preview,wrap('roughness'),false,wrap('metalness'),false,p.opacity.some(v=>v!==255)?{resource:wrap('opacity'),rgba:false}:null);return;}
   const colour=scalar()?(s.resource?.pixels||null):s.preview,roughScratch=stroke?.scalarLayers?.roughness,metalScratch=stroke?.scalarLayers?.metalness,opacityScratch=stroke?.scalarLayers?.opacity;
   const roughness=scalarMaterialPreview('roughness',roughScratch||(s.paintTarget==='roughness'?s.layer:null)),metalness=scalarMaterialPreview('metalness',metalScratch||(s.paintTarget==='metalness'?s.layer:null));
   s.display.showMaterial(colour,roughness.resource,roughness.rgba,metalness.resource,metalness.rgba,scalarMaterialPreview('opacity',opacityScratch||(s.paintTarget==='opacity'?s.layer:null)));
@@ -219,11 +224,12 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   for(const [channel,resource] of Object.entries(resources)){const cfg=scalarOwners[channel];target()[cfg.field]=resource;session[channel]=resource;}
   session.imagePreview=null;session.aoPreview=null;loadLayer();updatePreview();return true;
  }
- function setMultiPaintChannels(channels){if(!ready())return false;if(!Array.isArray(channels)||channels.some(c=>!['roughness','metalness','opacity'].includes(c))||new Set(channels).size!==channels.length)throw Error('Choose Roughness, Metalness and/or Opacity for combined Colour strokes');if(!['colour','mask'].includes(session.paintTarget)&&channels.length)throw Error('Choose Colour as the primary paint channel before combining material values');for(const channel of channels){const r=session[channel];if(r&&(r.width!==512||r.height!==512))throw Error(scalarOwners[channel].label+' painting requires a 512 × 512 map; existing map kept unchanged');}session.multiPaintChannels=channels.slice();session.previewMode='material';session.dirty=true;return true;}
+ function setMultiPaintChannels(channels){if(session?.pbr&&channels.length)throw Error('Use selected material layer channel controls.');if(!ready())return false;if(!Array.isArray(channels)||channels.some(c=>!['roughness','metalness','opacity'].includes(c))||new Set(channels).size!==channels.length)throw Error('Choose Roughness, Metalness and/or Opacity for combined Colour strokes');if(!['colour','mask'].includes(session.paintTarget)&&channels.length)throw Error('Choose Colour as the primary paint channel before combining material values');for(const channel of channels){const r=session[channel];if(r&&(r.width!==512||r.height!==512))throw Error(scalarOwners[channel].label+' painting requires a 512 × 512 map; existing map kept unchanged');}session.multiPaintChannels=channels.slice();session.previewMode='material';session.dirty=true;return true;}
  function colourOnly(){if(scalar())throw Error('Switch to Colour to edit layers, masks or images');}
  function preflight(resource){const pool=createProjectPaintPool();for(const o of objects()){const r=o===target()?resource:o?.colourPaint;if(r)pool.add(r);}}
  function clearImagePreview(){if(session?.imagePreview){session.imagePreview=null;updatePreview();}}
  function commit(resource){
+  if(session.pbr)verifyPBRPaintBase(resource,session.pbr,session.binding);
   if(!current()||paintTargetKey(target(),target()?.mesh,owner)!==session.key){close();throw Error('Object changed during paint');}
   preflight(resource);
   if(!checkpoint())throw Error('Scene history checkpoint unavailable');
@@ -231,7 +237,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
  }
  function ready(){if(!session)return false;if(session.aoPreview||session.aoJob)throw Error('Apply or cancel AO preview first');cancel();clearImagePreview();if(!current()||paintTargetKey(target(),target()?.mesh,owner)!==session.key){close();return false;}return true;}
  function selectLayer(id){if(!ready())return false;colourOnly();if(id!=='$base'&&!session.stack?.layers.some(l=>l.id===id))throw Error('Unknown paint layer');session.selected=id;session.paintTarget='colour';loadLayer();return true;}
- function addLayer(){colourOnly();if(!ready())return false;const s=session,stack=s.stack||createPaintLayerStack(s.resource||captureColourResource({width:s.size,height:s.size,pixels:s.preview,binding:s.binding}));let n=1;while(stack.layers.some(l=>l.id==='layer'+n))n++;const id='layer'+n,resource=captureLayeredColourResource(appendPaintLayer(stack,{id,name:'Layer '+n}));if(commit(resource)){session.selected=id;session.paintTarget='colour';loadLayer();return true;}return false;}
+ function addLayer(){colourOnly();if(!ready())return false;const s=session,stack=s.stack||createPaintLayerStack(s.resource||captureColourResource({width:s.size,height:s.size,pixels:s.preview,binding:s.binding}));let n=1;while(stack.layers.some(l=>l.id==='layer'+n))n++;const id='layer'+n,resource=captureLayeredColourResource(appendPaintLayer(stack,{id,name:(s.pbr?'Material layer ':'Layer ')+n,...(s.pbr?{material:defaultMaterialLayer()}: {})}));if(commit(resource)){session.selected=id;session.paintTarget='colour';loadLayer();return true;}return false;}
  function prepareImage(source,placement,{replace=false,name='Image layer',surface=null}={}){colourOnly();
  const s=session,selected=s.stack?.layers.find(l=>l.id===s.selected);
   if(replace&&!selected?.image)throw Error('Select an image layer to edit');
@@ -290,7 +296,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   const s=session;if(!s.stack?.layers.find(l=>l.id===s.selected)?.image)throw Error('Select an image layer to convert');
   if(commit(captureLayeredColourResource(rasterizeImagePaintLayer(s.stack,s.selected)))){session.paintTarget='colour';loadLayer();updatePreview();return true;}return false;
  }
- function increaseResolution(){colourOnly();if(session?.imagePreview)throw Error('Apply or cancel image placement before increasing resolution');if(!ready())return false;
+ function increaseResolution(){if(session?.pbr)throw Error('Material layers currently work on a 512px atlas.');colourOnly();if(session?.imagePreview)throw Error('Apply or cancel image placement before increasing resolution');if(!ready())return false;
   const s=session;if(s.size!==512)throw Error('Colour texture is already 1024 × 1024');
   const stack=s.stack||createPaintLayerStack(s.resource||captureColourResource({width:s.size,height:s.size,pixels:s.preview,binding:s.binding}));
   const enlarged=enlargePaintLayerStack(stack),resource=captureLayeredColourResource(enlarged);
@@ -304,6 +310,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   }catch(error){layer?.dispose();texture?.dispose();throw error;}
  }
  function baseToLayer(){
+  if(session?.pbr)throw Error('The original PBR Base is protected. Add a material layer.');
   colourOnly();if(session?.imagePreview)throw Error('Apply or cancel image placement before lifting Base');
   if(!ready()||session.selected!=='$base')return false;
   const s=session,stack=s.stack||createPaintLayerStack(captureColourResource({width:s.size,height:s.size,pixels:s.preview,binding:s.binding}));
@@ -315,13 +322,14 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   const resource=captureLayeredColourResource({...appended,base,layers:[lifted,...appended.layers.slice(0,-1)]});
   if(commit(resource)){session.selected=id;session.paintTarget='colour';loadLayer();updatePreview();return true;}return false;
  }
- function mergeLayers(all=false){colourOnly();if(session?.imagePreview)throw Error('Apply or cancel image placement before merging');if(!ready())return false;
+ function mergeLayers(all=false){if(session?.pbr)throw Error('Export NOM or GLB to bake material layers without deleting them.');colourOnly();if(session?.imagePreview)throw Error('Apply or cancel image placement before merging');if(!ready())return false;
   const s=session;if(!s.stack?.layers.length||!all&&s.selected==='$base')return false;
   const resource=captureLayeredColourResource(mergePaintLayersToBase(s.stack,all?null:s.selected));
   if(commit(resource)){session.selected='$base';session.paintTarget='colour';loadLayer();updatePreview();return true;}return false;
  }
  function imageForEdit(){if(!ready())return null;const image=session.stack?.layers.find(l=>l.id===session.selected)?.image;return image?{source:image.source,placement:{centre:[...image.placement.centre],size:[...image.placement.size],rotation:image.placement.rotation}}:null;}
  function beginAdjustment(){
+  if(session?.pbr&&session.selected==='$base')throw Error('PBR Base is protected. Adjust an overlay.');
   if(!ready())return null;const s=session;if(s.paintTarget!=='colour')throw Error('Choose Colour for layer adjustments');
   const selected=s.stack?.layers.find(l=>l.id===s.selected),original=(selected?.pixels||s.stack?.base.pixels||s.layer.pixels).slice(),resource=s.resource,id=s.selected;let candidate=null;
   const valid=()=>session===s&&current()&&s.resource===resource&&s.selected===id&&s.paintTarget==='colour'&&paintTargetKey(target(),target()?.mesh,owner)===s.key;
@@ -336,10 +344,10 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
    },
    apply(){if(!valid())throw Error('Layer changed during adjustments');if(!candidate)return false;const next=candidate.resource;const result=commit(next);candidate=null;return result;},cancel:cancelPreview};
  }
- function editLayer(patch){colourOnly();if(!ready()||session.selected==='$base')return false;const layer=session.stack.layers.find(l=>l.id===session.selected);if(Object.keys(patch).every(k=>layer[k]===patch[k]))return false;return commit(captureLayeredColourResource(replacePaintLayer(session.stack,session.selected,patch)));}
+ function editLayer(patch){if(patch?.material){if(!session?.pbr)throw Error('Material effects require a PBR Base');patch={...patch,material:materialLayerSettings(patch.material)};}colourOnly();if(!ready()||session.selected==='$base')return false;const layer=session.stack.layers.find(l=>l.id===session.selected);if(Object.keys(patch).every(k=>layer[k]===patch[k]))return false;return commit(captureLayeredColourResource(replacePaintLayer(session.stack,session.selected,patch)));}
  function removeLayer(){colourOnly();if(!ready()||session.selected==='$base')return false;const s=session,layers=s.stack.layers.filter(l=>l.id!==s.selected);if(commit(captureLayeredColourResource({...s.stack,layers}))){session.selected=layers.at(-1)?.id||'$base';loadLayer();return true;}return false;}
  function moveLayer(direction){colourOnly();if(!ready()||session.selected==='$base'||![-1,1].includes(direction))return false;const layers=[...session.stack.layers],i=layers.findIndex(l=>l.id===session.selected),j=i+direction;if(j<0||j>=layers.length)return false;[layers[i],layers[j]]=[layers[j],layers[i]];return commit(captureLayeredColourResource({...session.stack,layers}));}
- function selectPaintTarget(value){if(!ready())return false;if(!['colour','mask','roughness','metalness','opacity'].includes(value))throw Error('Unknown paint target');if(value==='mask'&&!session.stack?.layers.find(l=>l.id===session.selected)?.mask)throw Error('Add a mask to the selected paint layer first');if(session.paintTarget===value){session.previewMode='material';session.dirty=true;return false;}if(Object.hasOwn(scalarOwners,value)&&session[value]&&(session[value].width!==512||session[value].height!==512))throw Error(scalarOwners[value].label+' painting requires a 512 × 512 map; existing map kept unchanged');session.paintTarget=value;if(Object.hasOwn(scalarOwners,value))session.multiPaintChannels=[];session.previewMode='material';loadLayer();updatePreview();return true;}
+ function selectPaintTarget(value){if(!ready())return false;if(session.pbr&&Object.hasOwn(scalarOwners,value))throw Error('Use the selected material layer channel controls instead.');if(!['colour','mask','roughness','metalness','opacity'].includes(value))throw Error('Unknown paint target');if(value==='mask'&&!session.stack?.layers.find(l=>l.id===session.selected)?.mask)throw Error('Add a mask to the selected paint layer first');if(session.paintTarget===value){session.previewMode='material';session.dirty=true;return false;}if(Object.hasOwn(scalarOwners,value)&&session[value]&&(session[value].width!==512||session[value].height!==512))throw Error(scalarOwners[value].label+' painting requires a 512 × 512 map; existing map kept unchanged');session.paintTarget=value;if(Object.hasOwn(scalarOwners,value))session.multiPaintChannels=[];session.previewMode='material';loadLayer();updatePreview();return true;}
  function addMask(){if(!ready())return false;const layer=session.stack?.layers.find(l=>l.id===session.selected);if(!layer)throw Error('Select a paint layer above Base colour for a mask');if(layer.mask)return false;
   if(commit(captureLayeredColourResource(replacePaintLayer(session.stack,session.selected,{mask:{enabled:true,inverted:false,pixels:new Uint8Array(session.size*session.size).fill(255)}})))){session.paintTarget='mask';loadLayer();return true;}return false;
  }
@@ -370,7 +378,7 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
  // layer stack. Return small read-only grayscale previews for the Layers page.
  function materialMapThumbnail(channel){
   if(!Object.hasOwn(scalarOwners,channel))throw Error('Unknown material map preview');
-  const s=session,resource=s?.[channel];if(!resource)return null;
+  const s=session,resource=s?.pbr?{width:512,height:512,pixels:(s.materialPreview??=compositePBRScalars(s.pbr,workingStack()))[channel]}:s?.[channel];if(!resource)return null;
   const source=resource.pixels,{width,height}=resource;
   s.scalarThumbnails??=new WeakMap();let pixels=s.scalarThumbnails.get(source);
   if(!pixels){
@@ -386,8 +394,12 @@ export function createViewportPainter({target,activeId=()=>target()?.id,body,own
   }
   return {width:64,height:64,pixels:pixels.slice()};
  }
- function state(){const s=session;return s?{multiPaintChannels:s.multiPaintChannels.slice(),fillPreview:stroke?.facePlan?{held:stroke.held,count:stroke.count}:null,resolution:s.size,strokeLimited:!!s.layer.limited,selected:s.selected,paintTarget:s.paintTarget,previewMode:s.previewMode,aoPreview:!!s.aoPreview,aoBusy:!!s.aoJob,aoProgress:s.aoProgress||0,layered:!!s.stack,layers:[{id:'$base',name:'Base colour',visible:true,opacity:1,blendMode:'normal',mask:null},...(s.stack?.layers||[]).map(({id,name,visible,opacity,blendMode,mask,image})=>({id,name,visible,opacity,blendMode,image:!!image,mask:mask?{enabled:mask.enabled,inverted:mask.inverted}:null}))]}:null;}
- return {beginAdjustment,open,close,cancel,begin,move,finish,hit,setFillScope,layerThumbnail,materialMapThumbnail,selectPreviewMode,selectLayer,addLayer,editLayer,removeLayer,moveLayer,selectPaintTarget,setMultiPaintChannels,addMask,editMask,removeMask,projectImage,imageForEdit,rasterizeImage,increaseResolution,baseToLayer,mergeToBase:()=>mergeLayers(false),flattenLayers:()=>mergeLayers(true),previewImage,applyImagePreview,clearImagePreview,surfaceFrame,previewAO,previewAOHigh,applyAO,cancelAO,
+ async function bakeMapSet(){if(!session?.pbr||!ready())throw Error('Open a layered PBR material first.');const s=session,resource=s.resource||captureLayeredColourResource(s.stack),geometry=s.display.surface.geometry.clone();
+  try{const baked=await bakePBRPaintPayload(s.uv,resource,s.pbr,{geometry,forceScalarMaps:true});if(session!==s||!current()||s.resource&&s.resource!==resource)throw Error('Material changed during baking; try again.');return packPBRMapSet(baked);}
+  finally{geometry.dispose();}
+ }
+ function state(){const s=session;return s?{pbr:!!s.pbr,multiPaintChannels:s.multiPaintChannels.slice(),fillPreview:stroke?.facePlan?{held:stroke.held,count:stroke.count}:null,resolution:s.size,strokeLimited:!!s.layer.limited,selected:s.selected,paintTarget:s.paintTarget,previewMode:s.previewMode,aoPreview:!!s.aoPreview,aoBusy:!!s.aoJob,aoProgress:s.aoProgress||0,layered:!!s.stack,layers:[{id:'$base',name:s.pbr?'PBR Base · protected':'Base colour',visible:true,opacity:1,blendMode:'normal',mask:null},...(s.stack?.layers||[]).map(({id,name,visible,opacity,blendMode,mask,image,material})=>({id,name,visible,opacity,blendMode,material,image:!!image,mask:mask?{enabled:mask.enabled,inverted:mask.inverted}:null}))]}:null;}
+ return {bakeMapSet,beginAdjustment,open,close,cancel,begin,move,finish,hit,setFillScope,layerThumbnail,materialMapThumbnail,selectPreviewMode,selectLayer,addLayer,editLayer,removeLayer,moveLayer,selectPaintTarget,setMultiPaintChannels,addMask,editMask,removeMask,projectImage,imageForEdit,rasterizeImage,increaseResolution,baseToLayer,mergeToBase:()=>mergeLayers(false),flattenLayers:()=>mergeLayers(true),previewImage,applyImagePreview,clearImagePreview,surfaceFrame,previewAO,previewAOHigh,applyAO,cancelAO,
   tick(){if(session&&!current()){close();return;}session?.boundaries?.update();if(session?.layer.consumeDirty()||Object.values(stroke?.scalarLayers||{}).some(layer=>layer.consumeDirty()))updatePreview();if(session?.dirty){updateMaterialPreview();const map=session.display.surface.material.map;if(session.previewMode==='channel'&&map)map.needsUpdate=true;session.dirty=false;}},
   get state(){return state();},get active(){return !!session;},get drawing(){return !!stroke;},get pixels(){return session?.preview;}};
 }

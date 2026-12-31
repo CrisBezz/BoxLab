@@ -1,6 +1,9 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1495 iPad acceptance
+- [ ] UV → Material slots: load square 512px colour/PBR PNGs, Apply. Paint → + Layer, enable Roughness/Metalness/Opacity, Pencil strokes, toggle layer/mask, reorder and Undo/Redo. Save/Open, Bake map set ZIP, export NOM/GLB (height NOM-only); original base stays unchanged. Exact old device gates [archived](docs/archive/2026-12-31-build-1494/TEST_CHECKLIST.md).
+
 ## Every runtime build
 - [ ] Actual requested tool owner, valid preview/apply/cancel, invalid/refusal unchanged; one Undo step, exact Undo/Redo; selection/state survives as appropriate.
 - [ ] Adjacent geometry, selection, scene/history, linked/evaluated object, UV/material/paint and Save/Open/export regressions as relevant.
