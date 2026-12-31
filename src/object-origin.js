@@ -512,6 +512,7 @@ function wrapLegacyMultiSelection(){
     },
     get wholeGroupId(){ return base.wholeGroupId ?? null; },
     select(ids=[]){ return base.select?.(ids); },
+    single(id){ return base.single?.(id); },
     clear(){ return base.clear?.(); },
     refresh(){ return base.refresh?.(); }
   };

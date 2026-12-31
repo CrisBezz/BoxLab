@@ -207,6 +207,14 @@ function shapeButton(grid,type,title,action,mesh=null){
 }
 function buildMenu({scrollTop=0}={}){
  const p=panel('Add'),grid=node('div');
+ const components=button(p,'My Components…',()=>{
+  const gallery=globalThis.__boxlabComponentLibrary;
+  if(gallery?.openGallery){closeMenu();gallery.openGallery();}
+  else if(status)status.textContent='My Components is not ready yet; open File → My Components.';
+ });
+ components.dataset.specialObject='my-components';
+ components.title='Open your local reusable assets (also in File)';
+ Object.assign(components.style,{marginTop:'8px',minHeight:'44px'});
  Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'6px',margin:'8px 0'});
  for(const type of ['cube','plane','cylinder','sphere','cone','torus','tube','frustum','capsule','wedge','stairs','arch','frame','text']){
   const mesh=type==='text'?null:makePrimitive(type,primitiveDensity[type]);

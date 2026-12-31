@@ -27,7 +27,7 @@ test('user-authored component canonical roundtrip preserves Base positions, labe
  assert.deepEqual(encodeUserComponent('Assembly',out.objects),data);
 });
 test('component refuses incompatible recipes, paint, linked, stale UVs and malformed files',()=>{
- for(const patch of [{sourceId:1},{colourPaint:{}},{settings:{subd:true}},{locked:true},{kind:'reference'},{arrayRecipe:{}},{glbPassthrough:{source:'glb',version:1}}]){
+ for(const patch of [{sourceId:1},{vertexPaint:{}},{colourPaint:{}},{settings:{subd:true}},{locked:true},{kind:'reference'},{arrayRecipe:{}},{glbPassthrough:{source:'glb',version:1}}]){
   const o=Object.assign(make(1),patch);assert.throws(()=>encodeUserComponent('Assembly',[o]));
  }
  let data=encodeUserComponent('Assembly',[make(1)]);

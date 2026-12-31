@@ -227,7 +227,9 @@ function setArmed(next){
   }
   button.classList.toggle('active',armed);
   syncPlaneButton();
-  if(status)status.textContent=armed?'Edge Extrude • Move armed • Plane constraint • drag selected boundary edge(s)':'Edge mode';
+  // A deferred mode switch also calls setArmed(false) on an already
+  // inactive tool. Do not overwrite the new tool's completion/status.
+  if(status&&(armed||(wasArmed&&bridge()?.mode?.()==='edge')))status.textContent=armed?'Edge Extrude • Move armed • Plane constraint • drag selected boundary edge(s)':'Edge mode';
   notify();
 }
 precision?.querySelectorAll('[data-constraint]').forEach(control=>control.addEventListener('click',()=>queueMicrotask(syncPlaneButton),true));

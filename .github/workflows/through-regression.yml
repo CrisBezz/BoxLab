@@ -217,6 +217,8 @@ jobs:
         run: node scripts/component-library-headless.mjs
       - name: Test local component gallery and independent right drawer
         run: node scripts/component-gallery-headless.mjs
+      - name: Test Artist workflow guide and gallery navigation
+        run: node scripts/workflow-guide-headless.mjs
       - name: Test untouched architectural recipe reopening and persistence
         run: node scripts/architecture-reopen-headless.mjs
       - name: Test actual Helios render lighting File save and restore
@@ -253,8 +255,12 @@ jobs:
         run: node scripts/dense-refine-pass-headless.mjs
       - name: MeshUtilz native procedural Tube Network and primitives
         run: node scripts/native-nomad-tools-headless.mjs
+      - name: Test continuous procedural Tube File round trip
+        run: node scripts/native-nomad-curve-headless.mjs
       - name: Test shared modelling radial coordinates and Tube launch
         run: node scripts/shared-radial-headless.mjs
+      - name: Test dense selected-edge gizmo orbit and exact transform
+        run: node scripts/gizmo-edge-frame-headless.mjs
       - name: Surface and Solid Web actual touch workflow
         run: node scripts/surface-web-headless.mjs
       - name: Surface Distribution linked instances and gallery
@@ -284,6 +290,8 @@ jobs:
         run: node scripts/vertex-material-headless.mjs
       - name: Test vertex painted geometry-preserving edits
         run: node scripts/vertex-paint-edit-headless.mjs
+      - name: Test vertex material UV bake and texture export
+        run: node scripts/vertex-uv-bake-headless.mjs
       - name: Test vertex painted component exact gizmo edits
         run: node scripts/vertex-paint-component-gizmo-headless.mjs
       - name: Run subdivision comparison in headless browser

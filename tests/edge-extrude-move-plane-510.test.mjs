@@ -69,3 +69,15 @@ test('510 cache-hops only Edge Extrude and preserves protected pins',()=>{
   assertAssetReference(index,'rotate-transform.js');
   assert.match(index,/src\/multi-object-transform\.js\?v=0\.36\.1\.0/);
 });
+
+
+test('Inactive Edge Extrude does not overwrite subsequent mode or completion status',()=>{
+ const f=edgeRuntime(),status=f.fields.get('#selectionStatus');
+ f.edge.setArmed(true);f.flush();assert.match(status.textContent,/Edge Extrude/);
+ f.edge.setArmed(false);assert.equal(status.textContent,'Edge mode');
+ status.textContent='Surface Distribution · one copy';
+ f.edge.setArmed(false);assert.equal(status.textContent,'Surface Distribution · one copy');
+ f.edge.setArmed(true);f.setMode('object');
+ status.textContent='Object mode';
+ f.edge.setArmed(false);assert.equal(status.textContent,'Object mode');
+});

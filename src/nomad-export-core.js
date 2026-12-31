@@ -1,8 +1,8 @@
-import {nativePlacement} from './native-nomad-primitive.js?v=0.36.18.1498';
+import {nativePlacement,nativeRecipeDonor} from './native-nomad-primitive.js?v=0.36.18.1500';
 import {validateVertexPaint,vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
 import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1497';
 import {faceGroupPalette} from './facegroup-colours-core.js?v=0.36.18.992';
-import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1498';
+import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1500';
 import {nomadDisplacementMap} from './nomad-displacement-map.js?v=0.36.18.1032';
 import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1497';
 import {embeddedUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';
@@ -266,12 +266,12 @@ export function buildNomadProject(objects,templateBytes,{subd=false,name='BoxLab
   if(object.nativeNomadRecipe){
    const cached=nativePresets.get(object.nativeNomadRecipe.preset);
    if(!cached)throw Error('Native Nomad cache is missing for '+object.name);
-   const matrices=nativePlacement(object,cached,{subd});
+   let matrices=null,effective=null;try{matrices=nativePlacement(object,cached,{subd});if(matrices)effective=nativeRecipeDonor(object.nativeNomadRecipe,cached);}catch{/* incompatible recipe: preserve current polygons */}
    if(matrices){
-    const mesh=clone(cached.mesh),meshIndex=project.meshes.length;
+    const mesh=clone(effective.mesh),meshIndex=project.meshes.length;
     const aligned=Math.ceil(offset/4)*4;if(aligned>offset){parts.push(new Uint8Array(aligned-offset));offset=aligned;}
     mesh.name=safeOBJName(object.name,index);mesh.material=0;
-    offsetFields(mesh,offset);offset+=cached.bin.length;parts.push(cached.bin);project.meshes.push(mesh);
+    offsetFields(mesh,offset);offset+=effective.bin.length;parts.push(effective.bin);project.meshes.push(mesh);
     for(const [i,local] of matrices.entries()){
      const m=local.clone();if(fit){const inv=new THREE.Matrix4().makeScale(1/fit.scale,1/fit.scale,1/fit.scale).setPosition(centre);m.premultiply(inv);}
      const node=makeNode(proto,matrices.length===1?mesh.name:mesh.name+' '+(i+1),meshIndex);node.matrix=m.toArray();group.children.push(node);

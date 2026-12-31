@@ -7,7 +7,8 @@ import {snapshot} from './helpers/negative-extrude-runtime.mjs';
 const source=fs.readFileSync(new URL('../src/total-gizmo.js',import.meta.url),'utf8');
 function fixture(){
  const f=vertexRuntime(),c=f.context,root=f.fields.get('#viewportWrap');
- Object.assign(c,{root,canvas:f.canvas,viewportWrap:root,state:()=>f.state,currentMode:()=>c.__boxlabSelectionBridge.mode(),expanded:true,hubState:'transform',edgeExtrudeConstraintSession:false,selectionAvailable:()=>f.ids().length>0,hideFloatInput(){},gestureDebug(){},handleSpec:el=>el.dataset,syncEdgeExtrudeConstraintVisuals(){},arm(){throw Error('Axis chooser armed a transform');}});
+ Object.assign(c,{root,canvas:f.canvas,viewportWrap:root,state:()=>f.state,currentMode:()=>c.__boxlabSelectionBridge.mode(),expanded:true,hubState:'transform',edgeExtrudeConstraintSession:false,hideFloatInput(){},gestureDebug(){},handleSpec:el=>el.dataset,syncEdgeExtrudeConstraintVisuals(){},arm(){throw Error('Axis chooser armed a transform');}});
+ vm.runInContext(source.slice(source.indexOf('function objectSelected(){'),source.indexOf('function selectionKey(')),c);
  vm.runInContext(source.slice(source.indexOf('function vertexExtrudeConstraintSession(){'),source.indexOf('function setHubState(')),c);
  vm.runInContext(source.slice(source.indexOf('function onHandleDown('),source.indexOf('\nfunction ',source.indexOf('function onHandleDown(')+10)),c);
  f.choose=(constraint,tool='move')=>{const e={currentTarget:{dataset:{tool,constraint}},preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;},stopPropagation(){}};c.onHandleDown(e);return e;};

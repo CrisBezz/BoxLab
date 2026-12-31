@@ -51,3 +51,37 @@ test('facegroup boundaries and loose edges use authored edge graph; open region 
  assert.equal(collectTubeEdges(m,{scope:'facegroup'}).length,1);assert.equal(collectTubeEdges(m,{scope:'boundary'}).length,6);
  const before=m.vertices.map(v=>v.toArray());tubeNetworkRecipe(collectTubeEdges(m));assert.deepEqual(m.vertices.map(v=>v.toArray()),before);
 });
+
+test('continuous open Tube derives real cached curved quads and independent cap choice; native config and UVs round-trip',async()=>{
+ const {collectTubePath,continuousTubeRecipe,nativeRecipeDonor,recogniseNativeImport}=await import('../src/native-nomad-primitive.js');
+ const input=new EditableMesh([[0,0,0],[0,1,0],[1,2,.4],[1,0,0]].map(p=>new THREE.Vector3(...p)),[[0,1,2,3]]);
+ const ids=input.edges().map((e,i)=>[e,i]).filter(([e])=>[0,1].includes(Math.min(e.a,e.b))&&Math.abs(e.a-e.b)===1).map(([,i])=>i);
+ const points=collectTubePath(input,{scope:'selected',selected:ids}),d=donor('tube-6x12'),r=continuousTubeRecipe(points,{diameter:.12,capStart:false,capEnd:true});
+ const m=recipeMesh(r,d),cache=nativeRecipeDonor(r,d);
+ assert.equal(cache.mesh.config_tube.curve.points.length,3);assert.deepEqual(cache.mesh.config_tube.curve.points,r.path);
+ assert.equal(cache.mesh.config_tube.cap_start,false);assert.equal(cache.mesh.config_tube.cap_end,true);assert.ok(!m.faceGroups.includes('Bottom'));assert.ok(m.faceGroups.includes('Top'));
+ assert.equal(m.faces.length,81);assert.equal(m.vertices.length,85);assert.equal(m.faces.filter(f=>f.length===4).length,81);
+ assert.equal(cache.cornerUVs.length,m.faces.length);
+ const edgeCount=new Map();m.faces.forEach(f=>f.forEach((a,i)=>{const k=m.edgeKey(a,f[(i+1)%f.length]);edgeCount.set(k,(edgeCount.get(k)||0)+1);}));
+ assert.equal([...edgeCount.values()].filter(n=>n===1).length,6,'one open six-sided rim');assert([...edgeCount.values()].every(n=>n<=2));
+ const mat=new THREE.Matrix4().fromArray(r.matrices[0]);assert(m.vertices.some(v=>v.distanceTo(points.at(-1))<.07));
+ const built=buildNomadProject([object(m,r)],template,{nativePresets:new Map([[r.preset,d]])});assert.equal(built.livePrimitiveNodes,1);
+ const parsed=readNomadProject(built.bytes);assert.equal(parsed.json.meshes[0].mesh_type,'tube');assert.deepEqual(parsed.json.meshes[0].config_tube,cache.mesh.config_tube);
+ const imported=parseNomadMeshes(built.bytes,{nativeCandidates:true}).meshes[0];assert.deepEqual(imported.cornerUVs,cache.cornerUVs);
+ const recovered=await recogniseNativeImport(imported,async()=>d);assert.equal(recovered.version,2);assert.deepEqual(recovered.path,r.path);assert(recovered.matrices[0].every((v,i)=>Math.abs(v-r.matrices[0][i])<1e-12));
+ imported.nativeNomadRecipe=recovered;assert.equal(nativePlacement(imported,d).length,1);
+ const save=encodeBoxlabScene({objects:[{...imported,id:1,settings:{mirror:{x:false,y:false,z:false}}}],activeId:1,selected:[1],groups:{names:[],collapsed:[]}});assert.deepEqual(decodeBoxlabScene(save,(vs,fs,cs,gs)=>new EditableMesh(vs.map(v=>new THREE.Vector3(...v)),fs,cs,gs)).objects[0].nativeNomadRecipe,recovered);
+ imported.glbPassthrough.uvCorners[0][0][0]+=.025;assert.equal(nativePlacement(imported,d),null,'edited UVs force polygon fallback');
+ assert.throws(()=>recipeMesh(continuousTubeRecipe(points,{diameter:2}),d),/radius/);
+ assert.throws(()=>collectTubePath(input),/open/);
+ if(process.env.NATIVE_CURVE_NOM)fs.writeFileSync(process.env.NATIVE_CURVE_NOM,built.bytes);
+});
+test('exact default-material native Box/Cylinder/Torus import reconstitutes recipe; arbitrary material, geometry and config retain polygons',async()=>{
+ const {recogniseNativeImport}=await import('../src/native-nomad-primitive.js');
+ for(const preset of PRIMITIVE_PRESETS){
+  const d=donor(preset),r=nativePrimitiveRecipe(preset,.5,[2,3,4]),o=object(recipeMesh(r,d),r),built=buildNomadProject([o],template,{nativePresets:new Map([[preset,d]])});
+  const entry=parseNomadMeshes(built.bytes,{nativeCandidates:true}).meshes[0];const decoded=await recogniseNativeImport(entry,async()=>d);assert.equal(decoded.preset,r.preset);assert(decoded.matrices[0].every((v,i)=>Math.abs(v-r.matrices[0][i])<1e-12));entry.nativeNomadRecipe=decoded;assert(nativePlacement(entry,d));
+  entry.mesh.vertices[0].x+=.01;assert.equal(await recogniseNativeImport(entry,async()=>d),null);assert.equal(nativePlacement(entry,d),null);
+  entry.mesh.vertices[0].x-=.01;entry.glbPassthrough.nomadMaterial.roughness=.9;assert.equal(await recogniseNativeImport(entry,async()=>d),null);assert.equal(nativePlacement(entry,d),null);
+ }
+});

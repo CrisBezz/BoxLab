@@ -543,6 +543,13 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepS
   // shared source-space translation as geometry, with identical fit metadata
   // (identity) for every part, including parts without material passthrough.
   const importFit=keep?{scale:1,center:new THREE.Vector3()}:fit;
+  if(format==='NOM'&&!isReference){
+    const transform=new THREE.Matrix4().makeScale(fit.scale,fit.scale,fit.scale).setPosition(fit.center.clone().multiplyScalar(-fit.scale));
+    for(const entry of meshes)if(entry.nativeNomadRecipe){
+      const r=entry.nativeNomadRecipe,matrices=r.matrices.map(a=>transform.clone().multiply(new THREE.Matrix4().fromArray(a)).toArray());
+      if(matrices.every(a=>a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e6)&&Math.min(Math.hypot(...a.slice(0,3)),Math.hypot(...a.slice(4,7)),Math.hypot(...a.slice(8,11)))>=1e-6))entry.nativeNomadRecipe={...r,matrices};else delete entry.nativeNomadRecipe;
+    }
+  }
   function restoreSourceFrame(entry){
     scaleImportedEntry(entry,1/fit.scale);
     if(keepPosition){
@@ -598,7 +605,7 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepS
     return{...entry,mesh:next,cornerUVs:nextUVs,cornerTangents:nextTangents,cornerColors:nextColors,morphTargets:nextMorphTargets,morphWeights:entry.morphWeights||[],glbPassthrough:passthrough};
   });
   const options={kind:isReference?'reference':'editable',locked:isReference,enterObjectMode:!isReference,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}};
-  const additions=meshes.map((entry,index)=>({mesh:entry.mesh,name:format==='NOM'?(entry.name||baseName):meshes.length===1?baseName:`${baseName} • ${entry.name||index+1}`,options:{...options,...(entry.visible!=null?{visible:entry.visible}:{}),glbPassthrough:entry.glbPassthrough||null}}));
+  const additions=meshes.map((entry,index)=>({mesh:entry.mesh,name:format==='NOM'?(entry.name||baseName):meshes.length===1?baseName:`${baseName} • ${entry.name||index+1}`,options:{...options,...(entry.visible!=null?{visible:entry.visible}:{}),glbPassthrough:entry.glbPassthrough||null,...(!isReference&&entry.nativeNomadRecipe?{nativeNomadRecipe:entry.nativeNomadRecipe}:{})}}));
   if(manager.addImportedMeshes)manager.addImportedMeshes(additions);
   else additions.forEach(({mesh,name,options})=>manager.addMesh(mesh,name,options));
   const preserved=!isReference&&meshes.some(entry=>entry.polygonPreserved);
@@ -713,11 +720,18 @@ async function loadNOM(request){
   try{
     const file=request.file;
     if(file.size>128*1024*1024)throw Error('NOM file exceeds 128 MiB; decimate in Nomad first');
-    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1497');
+    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1500');
     if(!importCurrent(request))return;
     const bytes=await file.arrayBuffer();
     if(!importCurrent(request))return;
-    const result=parseNomadMeshes(bytes);
+    const result=parseNomadMeshes(bytes,{nativeCandidates:request.kind!=='reference'});
+    if(request.kind!=='reference'&&result.meshes.some(e=>e.nativeCandidate)){
+      const {recogniseNativeImport}=await import('./native-nomad-primitive.js?v=0.36.18.1500');
+      if(!importCurrent(request))return;
+      let retained=0;
+      for(const entry of result.meshes){if(!entry.nativeCandidate)continue;const recipe=await recogniseNativeImport(entry);if(!importCurrent(request))return;if(recipe){entry.nativeNomadRecipe=recipe;retained++;}delete entry.nativeCandidate;}
+      if(retained)result.warnings.push(retained+' verified live Nomad primitive'+(retained===1?'':'s')+' retained for editable NOM re-export');
+    }
     const detail=result.warnings.length?' • '+result.warnings.join(' • '):'';
     importSuccess(request,result.meshes,{format:'NOM'},detail);
     if(detail&&status)status.textContent+=detail;

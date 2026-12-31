@@ -1,4 +1,4 @@
-import {validateNativeNomadRecipe} from './native-nomad-primitive.js?v=0.36.18.1498';
+import {validateNativeNomadRecipe} from './native-nomad-primitive.js?v=0.36.18.1500';
 import {validateVertexPaint} from './vertex-paint-core.js?v=0.36.18.1494';
 import {validateArchitectureRecipe} from './architectural-recipe.js?v=0.36.18.1482';
 import {validateProjectUnit,validateProjectGrid} from './project-units.js?v=0.36.18.1478';

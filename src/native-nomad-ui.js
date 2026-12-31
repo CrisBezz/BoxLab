@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {TUBE_PRESETS,PRIMITIVE_PRESETS,loadNativePreset,collectTubeEdges,tubeNetworkRecipe,nativePrimitiveRecipe,recipeMesh} from './native-nomad-primitive.js?v=0.36.18.1498';
+import {TUBE_PRESETS,PRIMITIVE_PRESETS,loadNativePreset,collectTubeEdges,collectTubePath,tubeNetworkRecipe,continuousTubeRecipe,nativePrimitiveRecipe,recipeMesh} from './native-nomad-primitive.js?v=0.36.18.1500';
+import {editableCurveProfile,spatialCurveProfile} from './curve-profile-core.js?v=0.36.18.1387';
 const state=()=>globalThis.__boxlabBridgeState,manager=()=>globalThis.__boxlabObjectManager,history=()=>globalThis.__boxlabObjectHistory,tool=()=>globalThis.__boxlabToolSession;
 const mode=()=>globalThis.__boxlabSelectionBridge?.mode?.()||document.querySelector('#selectionModes button.active')?.dataset.mode;
 const status=t=>{const s=document.querySelector('#selectionStatus');if(s)s.textContent=t;};
@@ -24,33 +25,43 @@ async function rebuild(){
   const preset=q('nativePreset').value,donor=await loadNativePreset(preset);if(ticket!==now||session!==active)return;
   let recipe;
   if(active.type==='tube'){
-   const edges=collectTubeEdges(active.mesh,{scope:q('nativeScope').value,selected:active.selected,sharp:val('nativeSharp'),minLength:val('nativeMin')});
-   recipe=tubeNetworkRecipe(edges,{preset,diameter:val('nativeDiameter'),overlap:val('nativeOverlap')});
+   const opts={scope:q('nativeScope').value,selected:active.selected,sharp:val('nativeSharp'),minLength:val('nativeMin')};
+   const continuous=q('nativeTubeType').value==='path';q('nativePathOptions').hidden=!continuous;q('nativeOverlap').disabled=continuous;
+   if(continuous){
+    let path=active.curvePoints?active.curvePoints.map(v=>v.clone()):collectTubePath(active.mesh,opts);
+    if(q('nativeReversePath').checked)path=path.slice().reverse();
+    recipe=continuousTubeRecipe(path,{preset,diameter:val('nativeDiameter'),capStart:q('nativeCapStart').checked,capEnd:q('nativeCapEnd').checked});
+   }else recipe=tubeNetworkRecipe(collectTubeEdges(active.mesh,opts),{preset,diameter:val('nativeDiameter'),overlap:val('nativeOverlap')});
   }else recipe=nativePrimitiveRecipe(preset,val('nativeSize'));
   const mesh=recipeMesh(recipe,donor);
   preview=new THREE.Mesh(mesh.triangulatedGeometry(),new THREE.MeshBasicMaterial({color:0x62d8ff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));
   preview.name='Native Nomad preview';preview.userData.boxlabNativeNomadPreview=true;preview.raycast=()=>{};state().scene.add(preview);
-  candidate={mesh,recipe};hint.textContent=recipe.matrices.length+' live '+(active.type==='tube'?(recipe.matrices.length===1?'tube':'tubes')+' · capped · overlaps at junctions':label(preset)+' primitive')+' · '+mesh.faces.length+' cached faces';apply.disabled=false;
+  candidate={mesh,recipe};hint.textContent=recipe.matrices.length+' live '+(active.type==='tube'?(recipe.matrices.length===1?'tube':'tubes')+(recipe.version===2?' · continuous path · '+recipe.path.length+' controls · '+(recipe.capStart&&recipe.capEnd?'both caps':recipe.capStart||recipe.capEnd?'one cap':'open ends'):' · capped · overlaps at junctions'):label(preset)+' primitive')+' · '+mesh.faces.length+' cached faces';apply.disabled=false;
  }catch(e){if(ticket===now&&session===active)hint.textContent=e.message;}
 }
 function open(type='tube'){
  const m=manager(),h=history(),source=type==='tube'?activeObject():null,sourceMode=mode(),live=state()?.mesh;
- if(!m||!h||!live||type==='tube'&&(!source||source.locked||source.kind==='reference'||source.visible===false||source.arrayRecipe||source.booleanRecipe||source.curveProfile||source.retopoReferenceId||!['object','edge','face'].includes(sourceMode)||source.sourceId||source.settings?.subd||source.settings?.meshRelax||source.settings?.meshSmooth||Object.values(source.settings?.mirror||{}).some(Boolean))){status('Tube Network requires one editable Base mesh; bake live modifiers first');return false;}
+ if(!m||!h||!live||type==='tube'&&(!source||source.locked||source.kind==='reference'||source.visible===false||source.arrayRecipe||source.booleanRecipe||source.curveProfile?.output==='balloon'||source.retopoReferenceId||!['object','edge','face'].includes(sourceMode)||source.sourceId||source.settings?.subd||source.settings?.meshRelax||source.settings?.meshSmooth||Object.values(source.settings?.mirror||{}).some(Boolean))){status('Tube Network requires one editable Base mesh; bake live modifiers first');return false;}
  if(type==='tube'&&globalThis.__boxlabObjectSelection?.ids?.size>1){status('Select one object');return false;}
  const current=tool()?.current?.()?.id;if(current&&current!==ID){status('Finish the current tool first');return false;}if(session)close({silent:true});
  m.saveActive?.();
  const mesh=live.clone(),selected=[...(sourceMode==='edge'?globalThis.__boxlabSelectionBridge?.indices?.()||state().selectedEdges||[]:[])],size=mesh.vertices.length?new THREE.Box3().setFromPoints(mesh.vertices).getSize(new THREE.Vector3()).length():1;
  const base=Math.max(.001,Math.min(10,size*.035)),max=Math.max(base*8,.02),step=Math.max(.0001,base*.025);
- session={type,source,mode:sourceMode,mesh,signature:signature(mesh),selected,identity:m.projectIdentity,settings:JSON.stringify(source?.settings)};
+ let curvePoints=null;
+ if(type==='tube'&&source.curveProfile){
+  try{const original=editableCurveProfile(source);if(!original||original.closed)throw Error('Choose one open editable Curve');const p=spatialCurveProfile(original),matrix=new THREE.Matrix4().fromArray(p.placement||new THREE.Matrix4().elements);curvePoints=p.points.map(v=>new THREE.Vector3(v.x,v.y,v.z||0).applyMatrix4(matrix));}
+  catch(error){status(error.message);return false;}
+ }
+ session={type,source,mode:sourceMode,mesh,signature:signature(mesh),selected,curvePoints,identity:m.projectIdentity,settings:JSON.stringify(source?.settings)};
  panel.innerHTML='<div class="boxlab-tool-session-title">'+(type==='tube'?'Tube Network':'Live Nomad primitive')+'</div>'+
-  (type==='tube'?'<label>Edges <select id="nativeScope"><option value="selected">Selected edges</option><option value="all">All edges</option><option value="sharp">Sharp edges</option><option value="boundary">Boundary edges</option><option value="facegroup">Facegroup boundaries</option></select></label>':'')+
+  (type==='tube'?'<label>Construction <select id="nativeTubeType"><option value="segments">Straight linked segments</option><option value="path">Continuous curved Tube</option></select></label><label>Edges <select id="nativeScope"><option value="selected">Selected edges</option><option value="all">All edges</option><option value="sharp">Sharp edges</option><option value="boundary">Boundary edges</option><option value="facegroup">Facegroup boundaries</option></select></label>':'')+
   '<label>'+ (type==='tube'?'Facets / sections':'Shape')+' <select id="nativePreset">'+choices(type==='tube'?TUBE_PRESETS:PRIMITIVE_PRESETS)+'</select></label>'+
-  (type==='tube'?setting('nativeDiameter','Diameter',step,max,base,step)+setting('nativeSharp','Sharp angle',0,180,30,1)+setting('nativeMin','Min edge length',0,max,0,step)+setting('nativeOverlap','End overlap',0,1,0,.05)+'<label><input id="nativeHideSource" type="checkbox"> Hide source on create</label>':setting('nativeSize','Size multiplier',.05,5,1,.05))+
+  (type==='tube'?setting('nativeDiameter','Diameter',step,max,base,step)+setting('nativeSharp','Sharp angle',0,180,30,1)+setting('nativeMin','Min edge length',0,max,0,step)+setting('nativeOverlap','End overlap',0,1,0,.05)+'<div id="nativePathOptions" hidden><small>One open unbranched path. Choose 12 axial sections for longer paths.</small><label><input id="nativeCapStart" type="checkbox" checked> Start cap</label><label><input id="nativeCapEnd" type="checkbox" checked> End cap</label><label><input id="nativeReversePath" type="checkbox"> Reverse path</label></div><label><input id="nativeHideSource" type="checkbox"> Hide source on create</label>':setting('nativeSize','Size multiplier',.05,5,1,.05))+
   '<div id="nativeNomadHint" role="status" class="boxlab-tool-session-subtitle"></div><div class="outliner-actions"><button id="nativeNomadCancel" type="button">Cancel</button><button id="nativeNomadApply" type="button" disabled>Apply</button></div>';
- if(type==='tube'){q('nativeScope').value=sourceMode==='edge'&&selected.length?'selected':'all';q('nativePreset').value='tube';}
+ if(type==='tube'){q('nativeScope').value=sourceMode==='edge'&&selected.length?'selected':'all';q('nativePreset').value=curvePoints?'tube-6x12':'tube';if(curvePoints){q('nativeTubeType').value='path';q('nativeTubeType').disabled=true;q('nativeScope').disabled=true;q('nativeSharp').disabled=true;q('nativeMin').disabled=true;}}
  panel.hidden=false;globalThis.__boxlabTransformArming?.disarm?.();
  if(!tool()?.begin?.({id:ID,title:type==='tube'?'Tube Network':'Nomad primitive',node:panel,modifierDock:true})){close({silent:true});return false;}
- panel.querySelectorAll('input[type=range],select').forEach(el=>el.addEventListener('input',rebuild));
+ panel.querySelectorAll('input[type=range],select,#nativeCapStart,#nativeCapEnd,#nativeReversePath').forEach(el=>el.addEventListener('input',rebuild));
  for(const el of panel.querySelectorAll('input[type=range]')){
   let pointer=null;const update=e=>{const r=el.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));el.value=String(+el.min+(+el.max-+el.min)*f);void rebuild();};
   el.addEventListener('pointerdown',e=>{if(e.pointerType!=='pen')return;pointer=e.pointerId;el.setPointerCapture?.(pointer);e.preventDefault();e.stopPropagation();update(e);},{capture:true,passive:false});

@@ -1,6 +1,6 @@
 // User-authored portable component files; sharing/reusing geometry never opens
 // or replaces a project. Reuse native project validation and the batch add owner.
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1498';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1500';
 import {EditableMesh} from './mesh.js';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {nativeModifierUVError} from './uv-native-modifier-payload.js?v=0.36.18.1469';
@@ -18,7 +18,7 @@ function checkedParts(objects){
   const m=o.mesh,s=o.settings||{};
   if(!validName(o.name)||!m?.vertices?.length||!m?.faces?.length||o.kind!=='editable'||o.locked||o.visible===false||o.sourceId||o.instanceMatrix||o.booleanRecipe||o.arrayRecipe||o.curveProfile||o.retopoReferenceId)throw Error('Components require visible, unlocked independent meshes. Bake live recipes and detach references/instances first.');
   if(s.subd||s.meshRelax>0||s.meshSmooth>0||Object.values(s.mirror||{}).some(Boolean))throw Error('Bake or turn off live modifiers before saving components.');
-  if(o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint||o.normalPaint||o.paint||o.materials||o.textures||m.materialSlots||m.uvs||m.faceUVs||m.uvLayers)throw Error('Painted/imported material resources are not supported in components yet.');
+  if(o.vertexPaint||o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint||o.normalPaint||o.paint||o.materials||o.textures||m.materialSlots||m.uvs||m.faceUVs||m.uvLayers)throw Error('Painted/imported material resources are not supported in components yet.');
   if(o.glbPassthrough){
    const error=nativeModifierUVError(o,m,meshTopologySignature,{retainNativeUVs:true});
    if(error)throw Error('Component UVs: '+error);
@@ -115,11 +115,11 @@ function thumbnailFor(component){
  }catch{return null;}
 }
 function install(){
- const menu=document.querySelector('#fileMenu .top-file-content');
+ const fileMenu=document.querySelector('#fileMenu'),menu=fileMenu?.querySelector('.top-file-content');
  if(!menu||document.querySelector('#componentLibraryTools'))return;
  const box=document.createElement('section');box.id='componentLibraryTools';box.className='file-menu-section';
- box.innerHTML='<h3 style="margin:4px 0;font-size:12px">My components</h3><label style="display:block"><span style="font-size:11px">Component name</span><input id="componentLibraryName" maxlength="100" type="text" value="My Component" style="width:100%;min-width:0" /></label><button type="button" id="componentLibrarySave">Save selected component</button><button type="button" id="componentLibraryAdd">Add component from Files</button><input type="file" id="componentLibraryInput" hidden><small>Portable files retain mesh parts and placements. Added copies are independently editable and selected together. Native unpainted UVs supported; group names, quick sets and seam plans are not included.</small><output id="componentLibraryStatus" class="export-destination-note" role="status" style="display:block"></output><details id="componentGallery"><summary style="padding:8px 0;cursor:pointer;font-weight:650">Local component gallery</summary><button type="button" id="componentGallerySave">Save selected to gallery</button><button type="button" id="componentGalleryImport">Import to gallery from Files</button><input type="file" id="componentGalleryFile" hidden><div id="componentGalleryRows" style="display:grid;gap:6px;margin-top:6px"></div><output id="componentGalleryStatus" class="panel-note" role="status"></output><small style="display:block">Only on this device · up to 24 components / 48 MB. Browsers may clear them. Back up each component to Files.</small></details>';
- const after=menu.querySelector('#fileProjectActions');
+ box.innerHTML='<h3 style="margin:4px 0;font-size:12px">My Components</h3><small>Your reusable mesh assets. Select meshes in Object mode, name them, then save to the local gallery. Single-part assets appear in Surface Distribution.</small><label style="display:block"><span style="font-size:11px">Component name</span><input id="componentLibraryName" maxlength="100" type="text" value="My Component" style="width:100%;min-width:0" /></label><button type="button" id="componentLibrarySave">Save selected component</button><button type="button" id="componentLibraryAdd">Add component from Files</button><input type="file" id="componentLibraryInput" hidden><small>Portable files retain mesh parts and placements. Added copies are independently editable and selected together. Native unpainted UVs supported. This is a mesh snapshot, not live Nomad or architectural parameters, group names, quick sets or seam plans. To keep the full model, save a .boxlab project.</small><output id="componentLibraryStatus" class="export-destination-note" role="status" style="display:block"></output><details id="componentGallery"><summary style="padding:8px 0;cursor:pointer;font-weight:650">Local component gallery</summary><button type="button" id="componentGallerySave">Save selected to gallery</button><button type="button" id="componentGalleryImport">Import to gallery from Files</button><input type="file" id="componentGalleryFile" hidden><div id="componentGalleryRows" style="display:grid;gap:6px;margin-top:6px"></div><output id="componentGalleryStatus" class="panel-note" role="status"></output><small style="display:block">Only on this device · up to 24 components / 48 MB. Browsers may clear them. Back up each component to Files.</small></details>';
+ const after=menu.querySelector('#workflowGuide')||menu.querySelector('#fileProjectActions');
  if(after)after.after(box);else menu.append(box);
  const name=box.querySelector('#componentLibraryName'),save=box.querySelector('#componentLibrarySave'),add=box.querySelector('#componentLibraryAdd'),input=box.querySelector('#componentLibraryInput'),status=box.querySelector('#componentLibraryStatus');
  const gallery=box.querySelector('#componentGallery'),rows=box.querySelector('#componentGalleryRows'),notice=box.querySelector('#componentGalleryStatus'),gallerySave=box.querySelector('#componentGallerySave'),galleryImport=box.querySelector('#componentGalleryImport'),galleryFile=box.querySelector('#componentGalleryFile');
@@ -170,7 +170,7 @@ function install(){
   try{
    const list=await storage.list();if(token!==revision)return;
    rows.replaceChildren();
-   if(!list.length){const label=document.createElement('small');label.textContent='No local components yet.';rows.append(label);}
+   if(!list.length){const label=document.createElement('small');label.textContent='No local components yet.';const hint=document.createElement('small');hint.textContent='Select an editable mesh in Object mode, enter a name above and tap Save selected to gallery.';rows.append(label,hint);}
    for(const row of list){
     const card=document.createElement('div');card.dataset.componentId=row.id;card.style.cssText='border:1px solid #424852;border-radius:8px;padding:5px;display:grid;gap:4px';
     const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;gap:6px;min-width:0';
@@ -188,6 +188,19 @@ function install(){
    if(busy)for(const b of rows.querySelectorAll('button'))b.disabled=true;
   }catch(e){if(token===revision){rows.replaceChildren();notice.textContent='Gallery unavailable · '+e.message+' Save to Files instead.';}}
  }
+ // Shortcuts open the existing File section instead of duplicating storage,
+ // scene actions or a second gallery. Read-only navigation leaves selection
+ // untouched; the original action guards still enforce mode/session safety.
+ globalThis.__boxlabComponentLibrary={
+  openGallery(){
+   fileMenu.open=true;gallery.open=true;
+   const offset=box.getBoundingClientRect().top-menu.getBoundingClientRect().top;
+   menu.scrollTop+=offset;
+   if(!busy)void refresh();
+   message(blocked()||'');
+   return true;
+  }
+ };
  gallery.addEventListener('toggle',()=>{if(gallery.open&&!busy)void refresh();});
  gallerySave.addEventListener('click',()=>{if(!busy)void operate(async()=>{const {blob,component}=selectedComponent(name.value.trim());return saveLocal(component,blob);});});
  galleryImport.addEventListener('click',()=>{if(!busy)galleryFile.click();});

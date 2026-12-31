@@ -116,7 +116,7 @@ export function readNomadImport(input){
   return{json,version,array,image};
 }
 
-export function parseNomadMeshes(input){
+export function parseNomadMeshes(input,{nativeCandidates=false}={}){
   const file=readNomadImport(input),{json,array}=file,warnings=new Set(),meshes=[];
   if(!Array.isArray(json.scene)||!Array.isArray(json.meshes))fail('scene/meshes collections are missing');
   let verticesTotal=0,facesTotal=0,nodes=0;
@@ -190,7 +190,8 @@ export function parseNomadMeshes(input){
         const uvPayload=g.uvs?{version:1,source:'boxlab',uvTopologySignature:meshTopologySignature(mesh),uvCorners:cornerUVs}:null;
         const payload=g.material?{version:1,source:'nomad',uvTopologySignature:meshTopologySignature(mesh),uvCorners:cornerUVs,...g.material}:uvPayload;
         if(g.material)warnings.add('NOM maps retained; supported UV colour/normal/emissive/grayscale roughness/metalness/opacity preview up to 4 objects / 20,000 corners each; other maps/projections retained for NOM export');
-        meshes.push({mesh,name,visible:shown,polygonPreserved:true,cornerUVs,glbPassthrough:payload});
+        const proceduralType=g.source.mesh_type,eligibleNative=nativeCandidates&&!mirrored&&['tube','box','cylinder','torus'].includes(proceduralType)&&g.source['config_'+proceduralType]&&g.source.config_primitive_post&&!g.source.multires_levels?.length&&!g.source.layers?.length&&!['colors','roughness','metalness','opacity','masks'].some(k=>g.source[k])&&(!g.groups||Array.from({length:g.groups.count},(_,i)=>g.groups.get(i)).every(x=>!(x&0x8000)));
+        meshes.push({mesh,name,visible:shown,polygonPreserved:true,cornerUVs,glbPassthrough:payload,...(eligibleNative?{nativeCandidate:{type:proceduralType,config:g.source['config_'+proceduralType],post:g.source.config_primitive_post,metadata:Object.fromEntries(Object.entries(g.source).filter(([k])=>!['vertices','faces','uvs','faces_uv','faces_group','count_vertex','count_face','count_uv','material','name'].includes(k))),matrix:matrix.toArray()}}:{})});
       }else if(node.light!=null||node.camera!=null)warnings.add('scene lights/cameras omitted');
       if(node.children!=null)walk(node.children,matrix,shown,depth+1);
     }

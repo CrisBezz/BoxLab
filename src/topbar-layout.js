@@ -30,6 +30,23 @@ function installSecondRow(){
   if(viewportWrap)viewportWrap.append(selectionModes);
 }
 
+// A compact, opt-in guide uses the existing scrollable File menu, not a
+// new overlay or a gesture/selection owner. Keep high-use Save/Open first.
+function installWorkflowGuide(){
+  const content=document.querySelector('#fileMenu .top-file-content');
+  if(!content||document.querySelector('#workflowGuide'))return;
+  const guide=document.createElement('details');guide.id='workflowGuide';guide.className='file-menu-section';
+  guide.innerHTML=`<summary style="min-height:40px;line-height:40px;cursor:pointer;font-weight:650">Workflow guide</summary>
+  <div style="display:grid;gap:8px;line-height:1.4">
+   <div><strong>Navigate &amp; model</strong><br>One finger orbits; two fingers pan and pinch. Two-finger tap Undo, three-finger tap Redo. Pick Vertex, Edge, Face or Object, select the geometry and tap the gizmo puck → Tools. Shared tools stay in the same radial place.</div>
+   <div><strong>Reuse &amp; distribute</strong><br>Objects → + Add → My Components opens your local gallery. Save a named mesh in Object mode; use single-part assets in Object → Surface Distribution. Back up selected components to Files.</div>
+   <div><strong>Retopo &amp; UV</strong><br>Import a Reference for retopology and use Retopo tools to create an editable patch. In UV mode, draw Surface seams on the visible model, unwrap and inspect checker or Surface islands · 3D. Apply a valid preview before painting.</div>
+   <div><strong>Materials &amp; paint</strong><br>UV → PBR slots previews and applies material maps. Paint uses UVs; V Paint colours a mesh without UVs and Bake UV material converts colour, roughness and metalness to texture maps. Save the native .boxlab before editing or exporting.</div>
+   <div><strong>Nomad &amp; Files</strong><br>Object or Edge → Tube Network creates linked straight tubes or a continuous open curve. File → NOMAD / Open in Nomad, or export to GLB/OBJ. .boxlab is your editable project; export is a separate snapshot. File → Offline workspace lets you prepare a downloaded copy.</div>
+  </div>`;
+  const project=content.querySelector('#fileProjectActions');
+  if(project)project.after(guide);else content.prepend(guide);
+}
 function closeFileMenu(event){
   if(!fileMenu?.open)return;
   if(event?.target?.closest?.('#fileMenu'))return;
@@ -49,6 +66,7 @@ document.addEventListener('click',event=>{
 
 installModeIcons();
 installSecondRow();
+installWorkflowGuide();
 
 const style=document.createElement('style');
 style.textContent=`

@@ -24,4 +24,5 @@ test('walls and size mode; rejects invalid parameters, unsafe linked UV source a
  assert.throws(()=>distributionPlan(source,surface,{roll:181}));
  assert.match(distributionSourceError({kind:'editable',mesh:source,glbPassthrough:{}},true),/UV/);
  assert.match(distributionSourceError({kind:'editable',mesh:source,vertexPaint:{}},false),/Painted/);
+ assert.match(distributionSourceError({kind:'editable',mesh:source,normalPaint:{}},false),/Painted/);
 });

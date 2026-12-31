@@ -51,21 +51,81 @@ function objectSelected(){
   }
   return !!state()?.mesh;
 }
+// One presentation-only record. Never memoize loose/virtual topology: the
+// authoritative edges() owner reconciles it. Exact ordered face comparisons
+// detect even in-place edits and same-size face replacement; positions are
+// deliberately not cached. Never share this record with modelling/pick owners.
+const GIZMO_TOPOLOGY_WORDS=524288,GIZMO_EDGE_IDS=16384;
+let gizmoEdgeSelectionMemo=null;
+function gizmoPlainTopology(mesh,ids){
+  return Array.isArray(mesh.faces)&&mesh.faces.length<=GIZMO_TOPOLOGY_WORDS&&
+    ids.length<=GIZMO_EDGE_IDS&&
+    (mesh.looseEdges==null||mesh.looseEdges.size===0)&&
+    (mesh.looseVertices==null||mesh.looseVertices.size===0)&&
+    !(mesh.__looseVirtualFaceKeys?.length);
+}
+function gizmoTopologyMatches(mesh,record){
+  if(mesh!==record.mesh||mesh.edges!==record.edgeOwner||mesh.edgeKey!==record.keyOwner||
+      mesh.faces.length!==record.faces||mesh.vertices.length!==record.vertices)return false;
+  const words=record.words;
+  let cursor=0;
+  for(const face of mesh.faces){
+    if(!Array.isArray(face)||cursor>=words.length||face.length!==words[cursor++])return false;
+    for(let j=0;j<face.length;j++)if(cursor>=words.length||face[j]!==words[cursor++])return false;
+  }
+  return cursor===words.length;
+}
+function gizmoTopologyWords(mesh){
+  let count=mesh.faces.length;
+  for(const face of mesh.faces){
+    if(!Array.isArray(face))return null;
+    count+=face.length;
+    if(count>GIZMO_TOPOLOGY_WORDS)return null;
+  }
+  const words=new Uint32Array(count);
+  let cursor=0;
+  for(const face of mesh.faces){
+    words[cursor++]=face.length;
+    for(const index of face){
+      if(!Number.isInteger(index)||index<0||index>=mesh.vertices.length||index>0xffffffff)return null;
+      words[cursor++]=index;
+    }
+  }
+  return words;
+}
+function gizmoEdgeVertexIndices(mesh,ids){
+  if(!ids.length){gizmoEdgeSelectionMemo=null;if(!gizmoPlainTopology(mesh,ids))mesh.edges();return[];}
+  const eligible=gizmoPlainTopology(mesh,ids);
+  const memo=gizmoEdgeSelectionMemo;
+  if(eligible&&memo&&ids.length===memo.ids.length&&ids.every((id,i)=>id===memo.ids[i])&&
+      gizmoTopologyMatches(mesh,memo))return memo.indices.slice();
+  gizmoEdgeSelectionMemo=null;
+  const edges=mesh.edges(),out=new Set();
+  ids.forEach(i=>{const e=edges[i];if(e){out.add(e.a);out.add(e.b);}});
+  const indices=[...out];
+  // edges() can reconcile loose topology; only consider the final real faces
+  // after an eligible canonical call. Invalid geometry retains the old path.
+  if(eligible&&gizmoPlainTopology(mesh,ids)){
+    const words=gizmoTopologyWords(mesh);
+    if(words)gizmoEdgeSelectionMemo={mesh,edgeOwner:mesh.edges,keyOwner:mesh.edgeKey,faces:mesh.faces.length,
+      vertices:mesh.vertices.length,words,ids:ids.slice(),indices:indices.slice()};
+  }
+  return indices;
+}
 function componentVertexIndices(mesh,mode=currentMode()){
+  if(!mesh||mode!=='edge')gizmoEdgeSelectionMemo=null;
   if(!mesh)return[];
   if(mode==='object')return mesh.vertices.map((_,i)=>i);
   const ids=[...new Set(globalThis.__boxlabSelectionBridge?.indices?.()||[])],out=new Set();
   if(mode==='vertex')ids.forEach(i=>{if(mesh.vertices[i])out.add(i);});
-  else if(mode==='edge'){
-    const edges=mesh.edges();
-    ids.forEach(i=>{const e=edges[i];if(e){out.add(e.a);out.add(e.b);}});
-  }else if(mode==='face'){
+  else if(mode==='edge')return gizmoEdgeVertexIndices(mesh,ids);
+  else if(mode==='face'){
     ids.forEach(i=>(mesh.faces[i]||[]).forEach(v=>out.add(v)));
   }
   return [...out];
 }
-function selectionAvailable(mesh,mode=currentMode()){
-  return mode==='object'?objectSelected():componentVertexIndices(mesh,mode).length>0;
+function selectionAvailable(mesh,mode=currentMode(),indices=null){
+  return mode==='object'?objectSelected():(indices??componentVertexIndices(mesh,mode)).length>0;
 }
 function selectionKey(mesh,mode=currentMode()){
   if(mode==='object'){
@@ -142,7 +202,7 @@ function setExpanded(next,options={}){
   setHubState(next?'transform':'closed',options);
   return expanded;
 }
-function centerOf(mesh,mode=currentMode()){
+function centerOf(mesh,mode=currentMode(),resolvedIndices=null){
   const local=globalThis.__boxlabLocalPivot?.frame?.();if(local)return local.center.clone();
   // Presentation anchor only: Multi's protected transform/pivot owner is unchanged.
   const selected=globalThis.__boxlabObjectSelection,mgr=globalThis.__boxlabObjectManager;
@@ -154,7 +214,7 @@ function centerOf(mesh,mode=currentMode()){
       if(object&&anchorMesh?.vertices?.length){mesh=anchorMesh;break;}
     }
   }
-  const indices=componentVertexIndices(mesh,mode),c=new THREE.Vector3();
+  const indices=resolvedIndices??componentVertexIndices(mesh,mode),c=new THREE.Vector3();
   if(!indices.length)return c;
   indices.forEach(i=>c.add(mesh.vertices[i]));
   return c.multiplyScalar(1/indices.length);
@@ -1295,14 +1355,16 @@ window.addEventListener('boxlab-selection-input-change',()=>{cancelAnimationFram
 function sync(){
   const perf=globalThis.__boxlabPerformance,start=perf?.start();try{
   raf=requestAnimationFrame(sync);
-  if(globalThis.__boxlabVertexPaint?.active){root.hidden=true;hideFloatInput();return;}
+  if(globalThis.__boxlabVertexPaint?.active){gizmoEdgeSelectionMemo=null;root.hidden=true;hideFloatInput();return;}
   const s=state(),mesh=s?.mesh,camera=s?.camera,mode=currentMode();
   const dragSelecting=mode==='face'&&!!globalThis.__boxlabSelectionInput?.dragFaces?.();
   const dragPuck=dragSelecting?globalThis.__boxlabSelectionInput?.dragPuck?.():null;
   root.dataset.dragSelection=String(dragSelecting);
   if(dragSelecting&&!dragPuck){root.hidden=true;hideFloatInput();return;}
   if(dragSelecting){hubState='closed';expanded=false;hideFloatInput();}
-  const hasSelection=mesh&&selectionAvailable(mesh,mode);
+  let frameComponentIndices=mesh&&mode!=='object'?componentVertexIndices(mesh,mode):null;
+  if(!frameComponentIndices)gizmoEdgeSelectionMemo=null;
+  const hasSelection=mesh&&selectionAvailable(mesh,mode,frameComponentIndices);
   const anchor=root.__dragToolAnchor,anchorValid=anchor?.mesh===mesh&&anchor?.objectId===(globalThis.__boxlabObjectManager?.activeId??null);
   const fallback=dragPuck||(mode==='face'&&hubState==='tools'&&anchorValid?anchor:null);
   if(mode!=='face'||hasSelection||!anchorValid)root.__dragToolAnchor=null;
@@ -1321,16 +1383,19 @@ function sync(){
     lastSelectionKey=key;
     hubSuppressedKey='';
     if(mode==='object')objectTransformDismissed=false;
-    if(!fallback)setHubState((edgeExtrudeConstraintSession&&mode==='edge')||vertexExtrudeConstraintSession()?'transform':(mode==='object'?'transform':'closed'),{reason:'selection-change'});
+    if(!fallback){
+      setHubState((edgeExtrudeConstraintSession&&mode==='edge')||vertexExtrudeConstraintSession()?'transform':(mode==='object'?'transform':'closed'),{reason:'selection-change'});
+      frameComponentIndices=null; // a session transition may synchronously change selection
+    }
   }else if(mode==='object'&&!objectTransformDismissed&&hubState!=='transform'&&hubState!=='tools'){
     setHubState('transform',{reason:'object-mode'});
   }
-  if(vertexExtrudeConstraintSession()&&hubState!=='transform')setHubState('transform',{reason:'vertex-extrude-constraint',resumeSuspended:false});
+  if(vertexExtrudeConstraintSession()&&hubState!=='transform'){setHubState('transform',{reason:'vertex-extrude-constraint',resumeSuspended:false});frameComponentIndices=null;}
   // Pencil orbit is owned by OrbitControls, while this overlay has its own
   // animation-frame owner. Refresh the camera matrices before projecting the
   // gizmo anchor so an orbit frame cannot use the previous view transform.
   camera.updateMatrixWorld?.(true);
-  const c=hasSelection?centerOf(mesh,mode):null,p=hasSelection?screenPoint(c,camera):{x:fallback.clientX-canvas.getBoundingClientRect().left,y:fallback.clientY-canvas.getBoundingClientRect().top},cr=canvas.getBoundingClientRect(),vr=viewportWrap.getBoundingClientRect();
+  const c=hasSelection?centerOf(mesh,mode,frameComponentIndices):null,p=hasSelection?screenPoint(c,camera):{x:fallback.clientX-canvas.getBoundingClientRect().left,y:fallback.clientY-canvas.getBoundingClientRect().top},cr=canvas.getBoundingClientRect(),vr=viewportWrap.getBoundingClientRect();
   const selectionLeft=cr.left-vr.left+p.x,selectionTop=cr.top-vr.top+p.y;
   let left=selectionLeft,top=selectionTop;
   if((edgeExtrudeConstraintSession&&mode==='edge')||vertexExtrudeConstraintSession()){
