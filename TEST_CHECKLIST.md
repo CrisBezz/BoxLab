@@ -1,7 +1,10 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1502 iPad acceptance
+## .1503 iPad acceptance
+- [ ] UV → Material slots → Browse Poly Haven: search/filter, inspect preview, choose 1K or 2K, Download full material; all supported maps populate together. Cancel keeps original; Apply, Undo/Redo, Save/Open, layered Paint and NOM. AO is separate; height NOM-only, budget refusals atomic.
+
+## .1502 iPad acceptance (overall user PASS 31 Dec 17:44 AEST; individual steps not separately reported)
 - [ ] Select cube, UV → Auto Unwrap; confirm matching coloured islands/atlas, honest quality and persistent preview after Apply. Checker/Stretch/Model, Cancel and Undo.
 - [ ] Use Facegroups and Draw UV seams (Pencil; finger orbit), mark/erase, live preview after release, review and Apply only when ready. Edit islands on model → Done returns visual review. Advanced projections and optional 2D editor still reachable. Paint/material migration, NOM export.
 

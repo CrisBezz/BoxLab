@@ -1,6 +1,7 @@
 // Author a private native material draft on an existing UV layout; never
 // mutate texture-paint layers or reinterpret imported materials.
 import * as THREE from 'three';
+import {installPolyHavenMaterialLibrary} from './polyhaven-material-library.js?v=0.36.18.1503';
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
 import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 import {validateNomadResource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1501';
@@ -119,7 +120,7 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
  details.prepend(section);
  const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]');
  const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';dialog.setAttribute('aria-labelledby','pbrMaterialHeading');
- dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag the sphere to inspect</small></div><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
+ dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><button type="button" data-material-library>Browse Poly Haven materials</button><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag the sphere to inspect</small></div><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
  const viewport=document.querySelector('#viewportWrap');document.body.append(dialog);
  // The existing modal is a body-level top-layer element, so it remains
  // cancellable even if BoxLab's opt-in compact/portrait gate hides #app.
@@ -163,6 +164,22 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
  #boxlabMaterialSlots .pbr-row output{text-align:right;font-size:11px;color:#bac4d4;font-variant-numeric:tabular-nums}
  #boxlabMaterialSlots .pbr-status{color:#c7dffa;font-size:11px;line-height:1.3;min-height:15px;overflow-wrap:anywhere;margin:2px 0 4px}
  #boxlabMaterialSlots .pbr-actions{position:sticky;bottom:-8px;padding:4px 0;background:var(--object-dock-bg);border-top:1px solid #ffffff20;z-index:1}
+ #boxlabMaterialSlots [data-material-library]{width:100%;background:#265e83;margin:4px 0}
+ #boxlabMaterialSlots.pbr-library-open :is([data-material-library],.pbr-preview,.pbr-maps,.pbr-caption,.pbr-actions){display:none}
+ #boxlabMaterialSlots .ph-credit{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:4px 0}
+ #boxlabMaterialSlots .ph-credit a{color:#b9d8fa;font-size:11px}
+ #boxlabMaterialSlots .ph-panel input,#boxlabMaterialSlots .ph-panel select{box-sizing:border-box;width:100%;min-height:36px;color:#eef1f7;background:#222b38;border:1px solid #ffffff30;border-radius:6px;margin:3px 0;padding:5px;font:inherit}
+ #boxlabMaterialSlots [data-ph-height-label]{display:flex;align-items:center;gap:5px;font-size:11px}
+ #boxlabMaterialSlots input[data-ph-height]{width:20px;min-height:20px;flex:none;accent-color:var(--object-dock-accent)}
+ #boxlabMaterialSlots .ph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:4px 0}
+ #boxlabMaterialSlots .ph-grid button{display:grid;align-content:start;gap:3px;padding:3px;overflow:hidden;text-align:left}
+ #boxlabMaterialSlots .ph-grid img{width:100%;aspect-ratio:1;object-fit:cover;background:#26313e;border-radius:4px}
+ #boxlabMaterialSlots .ph-grid span{display:block;overflow-wrap:anywhere;font-size:11px}
+ #boxlabMaterialSlots .ph-pages{display:flex;justify-content:space-between;align-items:center;gap:3px}
+ #boxlabMaterialSlots [data-ph-detail]{display:grid;gap:6px}
+ #boxlabMaterialSlots [data-ph-large]{width:100%;aspect-ratio:1;object-fit:contain;background:#222b38;border-radius:6px}
+ #boxlabMaterialSlots [data-ph-download]{background:#265e83;width:100%}
+ #boxlabMaterialSlots [data-ph-status]{color:#c7dffa;overflow-wrap:anywhere;margin-top:4px}
  #boxlabMaterialSlots [data-material-apply]{width:100%;background:#265e83}
  @media(max-width:740px){#boxlabMaterialSlots .pbr-row{grid-template-columns:30px minmax(0,1fr) auto auto;gap:2px 3px}#boxlabMaterialSlots .pbr-row img,#boxlabMaterialSlots .pbr-empty{width:30px;height:30px}#boxlabMaterialSlots .pbr-row button{padding-inline:4px}}
  `;
@@ -243,7 +260,7 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
  }
  function markReady(){
   ready=true;retry.hidden=true;
-  if(syncApply())status.textContent=(notice?notice+' Previous map retained. ':'')+'Preview ready · Apply places these maps on the entire UV layout.'+(draft.maps.displacement?' Height is retained for NOM only.':'');
+  if(syncApply())status.textContent=(notice?notice+' Previous map retained. ':'')+'Preview ready · Apply places these maps on the entire UV layout.'+(draft.maps.displacement?' Height is retained for NOM only; clear Height for GLB.':'');
  }
  function previewFailure(reason){
   ready=false;retry.hidden=false;
@@ -287,7 +304,7 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
   frame=setTimeout(loop,0);
  }
  function close(){
-  ++token;stopPreview();session=null;draft=null;loading=false;drag=null;urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
+  ++token;stopPreview();session=null;draft=null;library.close();loading=false;drag=null;urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
   if(renderer){body?.geometry.dispose();body?.material.dispose();hidden?.dispose();renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;body=null;hidden=null;const fresh=canvas.cloneNode();canvas.replaceWith(fresh);canvas=fresh;bindCanvas();}
   if(dialog.open)dialog.close();
  }
@@ -299,6 +316,19 @@ export function installUVMaterialSlots({details,context,history,onApplied}) {
   const existing=existingMaterialDraft(session.payload);draft=existing||await defaultMaterialDraft();
   if(session!==identity)return;refreshRows();refreshSliders();schedule();
  }
+ const library=installPolyHavenMaterialLibrary({dialog,prepare:prepareMaterialSlot,
+  onOpen(){++token;loading=true;stopPreview();},
+  onSet(set,name){
+   if(!session||!draft)throw Error('Object changed; reopen material setup.');
+   const current=context();
+   if(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload||current.signature(current.mesh)!==session.signatureValue)throw Error('Object or UVs changed; reopen material setup.');
+   const check=buildMaterialSlotsPayload(session.payload,set);
+   if(!check.payload)throw Error(check.reason);
+   draft=set;notice='';refreshRows();refreshSliders();
+  },
+  onClose(){loading=false;if(session&&draft)schedule();}
+ });
+ select('[data-material-library]').onclick=()=>{if(session&&draft&&!loading)library.open();};
  launch.onclick=open;select('[data-material-cancel]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  apply.addEventListener('click',()=>{
   if(!session||loading||!syncApply())return;

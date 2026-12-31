@@ -4,7 +4,7 @@ import {paintBudget} from './paint-budget.js?v=0.36.18.936';
 import {captureColourResource} from './paint-resource.js?v=898';
 import {compositePaintRaster,isPaintBlendMode} from './paint-blend-modes.js?v=0.36.18.1497';
 import {capturePaintImageLayer,paintImageLayerBytes} from './paint-image-layer.js?v=0.36.18.908';
-import {materialLayerSettings} from './pbr-paint-layers.js?v=0.36.18.1502';
+import {materialLayerSettings} from './pbr-paint-layers.js?v=0.36.18.1503';
 const MAX_LAYERS=4,MAX_SIZE=1024;
 const baseFields=['version','channel','width','height','colorSpace','rowOrder','binding','pixels'];
 function exact(value,fields){if(!value||typeof value!=='object'||Object.keys(value).some(k=>!fields.includes(k))||fields.some(k=>!Object.hasOwn(value,k)))throw Error('Unsupported paint layer fields');}
