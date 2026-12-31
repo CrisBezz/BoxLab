@@ -1,8 +1,8 @@
-import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1494';
+import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1501';
 import * as THREE from 'three';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
-import {vertexUVBakeStage,vertexUVBakeCurrent,buildVertexUVMaterial,commitVertexUVMaterial} from './vertex-uv-bake.js?v=0.36.18.1500';
-import {vertexPaintDraft,vertexPaintBlock,validateVertexPaint,vertexPaintFan,vertexPaintGraph,brushVertices,brushVertexChannel} from './vertex-paint-core.js?v=0.36.18.1494';
+import {vertexUVBakeStage,vertexUVBakeCurrent,buildVertexUVMaterial,commitVertexUVMaterial} from './vertex-uv-bake.js?v=0.36.18.1501';
+import {vertexPaintDraft,vertexPaintBlock,validateVertexPaint,vertexPaintFan,vertexPaintGraph,brushVertices,brushVertexChannel} from './vertex-paint-core.js?v=0.36.18.1501';
 export function installVertexPaint(){
  const canvas=document.querySelector('#viewport'),bar=document.querySelector('#selectionModes');if(!canvas||!bar)return;
  const manager=()=>globalThis.__boxlabObjectManager,bridge=()=>globalThis.__boxlabBridgeState,tools=()=>globalThis.__boxlabToolSession,target=()=>manager()?.activeObject?.();
@@ -70,9 +70,9 @@ export function installVertexPaint(){
   }catch(error){say(error.message);return;}
   const work={stage,job:null,candidate:null,urls:[]};bake=work;syncBakeButtons();
   q('vertexBakeReview').hidden=false;
-  bakeStatus(stage.source?'Preparing maps · existing UVs retained.':'Creating a private native UV atlas…');
+  bakeStatus(stage.uvCorners?'Preparing maps · existing UVs retained.':'Creating a private native UV atlas…');
   try{
-   let uv=stage.source?.uvCorners;
+   let uv=stage.uvCorners;
    if(!uv){work.job=startAutoUnwrapJob(stage.input,{onStage:t=>{if(bake===work)bakeStatus(t+' · vertex paint unchanged');}});uv=(await work.job.promise).uvCorners;work.job=null;}
    if(bake!==work||!live()||!vertexUVBakeCurrent(stage))throw Error('Object changed; bake not applied.');
    bakeStatus('Baking linear vertex material to '+stage.size+'px maps…');
@@ -115,7 +115,7 @@ export function installVertexPaint(){
   });
   const strength=Number(q('vertexPaintStrength').value)/100*(q('vertexPaintPressure').checked?p:1);
   if(!brushVertexChannel(stroke.draft,stroke.channel,weighted,stroke.value,strength))return;
-  if(!applyVertexPaintMaterial(b,session.mesh,stroke.draft)){cancel();return;}stroke.changed=true;
+  if(!applyVertexPaintMaterial(b,session.mesh,stroke.draft,session.object)){cancel();return;}stroke.changed=true;
  }
  const swallow=e=>{e.preventDefault();e.stopImmediatePropagation();};
  function down(e){
@@ -124,7 +124,7 @@ export function installVertexPaint(){
   if(!live()||e.button!==0||touches.size||contact!==null)return;
   if(bake){swallow(e);return;}
   const b=body(),p=cursor(e),h=b&&hitAt(p.x,p.y,p.r,b);if(!h)return;
-  const old=session.object.vertexPaint,k=channel(),draft=vertexPaintDraft(session.mesh,old,k);
+  const old=session.object.vertexPaint,k=channel(),draft=vertexPaintDraft(session.mesh,old,k,session.object);
   const colors=vertexPaintFan(session.mesh,draft.rgb,b.geometry);if(!colors)return;
   swallow(e);stroke={body:b,draft,channel:k,value:value(k),enabled:bridge().controls.enabled,changed:false,last:p};contact=e.pointerId;bridge().controls.enabled=false;
   try{canvas.setPointerCapture(contact);}catch{}
@@ -138,7 +138,7 @@ export function installVertexPaint(){
  function up(e){touches.delete(e.pointerId);if(cancelled.delete(e.pointerId)){swallow(e);return;}if(palms.delete(e.pointerId)){swallow(e);return;}if(contact!==e.pointerId)return;swallow(e);if(e.type==='pointercancel')return cancel();
   const s=stroke;release();if(s?.changed)try{commit(s.draft);}catch(error){refresh();say(error.message);}else refresh();
  }
- q('vertexPaintFill').addEventListener('click',()=>{if(!live()||stroke||bake)return;const k=channel(),v=value(k),d=vertexPaintDraft(session.mesh,session.object.vertexPaint,k);if(k==='rgb'){for(let i=0;i<d.rgb.length;i+=3)for(let c=0;c<3;c++)d.rgb[i+c]=v[c];}else d[k].fill(v);try{commit(d);}catch(e){say(e.message);}});
+ q('vertexPaintFill').addEventListener('click',()=>{if(!live()||stroke||bake)return;const k=channel(),v=value(k),d=vertexPaintDraft(session.mesh,session.object.vertexPaint,k,session.object);if(k==='rgb'){for(let i=0;i<d.rgb.length;i+=3)for(let c=0;c<3;c++)d.rgb[i+c]=v[c];}else d[k].fill(v);try{commit(d);}catch(e){say(e.message);}});
  q('vertexPaintClear').addEventListener('click',()=>{if(!live()||stroke||bake||!session.object.vertexPaint||!confirm('Clear all vertex material channels and allow topology edits? One Undo restores the paint.'))return;try{commit(null);}catch(e){say(e.message);}});
  q('vertexPaintDone').addEventListener('click',close);button.addEventListener('click',()=>session?close():open());
  for(const [name,fn] of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up]])window.addEventListener(name,fn,{capture:true,passive:false});

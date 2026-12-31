@@ -107,3 +107,14 @@ export function nomadPBRSurfaceSources(payload,colour=nomadColourSurfaceSource(p
  }
  return maps;
 }
+
+// Exact untextured default from the checked-in Nomad donor. Do not infer
+// compatibility by name or absence of textures: transparent/custom finishes,
+// source image resources and unknown fields must retain their original owner.
+const DEFAULT_VERTEX_BASE={"absorption_enable":false,"flip_culling":false,"translucency_factor":1,"translucency":true,"color":[1,1,1],"shadow_color":[0,0,0],"metalness":0,"subsurface_depth":-1,"subsurface_color":[1,0.20000000298023224,0.10000000149011612],"factorEmissiveStrength":1,"material_type":"opaque","refraction_ior":1.3300000429153442,"factorOcclusion":1,"opacity":1,"factorDisplacement":1,"factorNormal":1,"smooth_shading":-1,"factorColor":[1,1,1],"refraction_interior_roughness":0,"factorMetalness":1,"refraction_surface_roughness":0,"version":1,"cast_shadow":-1,"absorption_color":[0.3799999952316284,0.16300000250339508,0.08399999886751175],"normal_neg_y":false,"reflectance":0.5,"absorption_factor":0.5,"backface_colored":-1,"always_unlit":false,"absorption_albedo":false,"use_color_opacity":1,"factorOpacity":1,"pre_refract":-1,"two_sided":-1,"roughness":0.25,"receive_shadow":-1,"wireframe_visible":-1,"factorEmissive":[1,1,1],"factorRoughness":1};
+const canonicalVertexBase=x=>Array.isArray(x)?x.map(canonicalVertexBase):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonicalVertexBase(x[k])])):x;
+const DEFAULT_VERTEX_KEY=JSON.stringify(canonicalVertexBase(DEFAULT_VERTEX_BASE));
+export function isNomadVertexBase(payload){
+ if(payload?.source!=='nomad'||payload.images?.length||!payload.nomadMaterial)return false;
+ try{validateNomadResource(payload);return JSON.stringify(canonicalVertexBase(payload.nomadMaterial))===DEFAULT_VERTEX_KEY;}catch{return false;}
+}

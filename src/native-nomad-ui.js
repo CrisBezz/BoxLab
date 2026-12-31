@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {TUBE_PRESETS,PRIMITIVE_PRESETS,loadNativePreset,collectTubeEdges,collectTubePath,tubeNetworkRecipe,continuousTubeRecipe,nativePrimitiveRecipe,recipeMesh} from './native-nomad-primitive.js?v=0.36.18.1500';
+import {TUBE_PRESETS,PRIMITIVE_PRESETS,loadNativePreset,collectTubeEdges,collectTubePath,tubeNetworkRecipe,continuousTubeRecipe,nativePrimitiveRecipe,recipeMesh} from './native-nomad-primitive.js?v=0.36.18.1501';
 import {editableCurveProfile,spatialCurveProfile} from './curve-profile-core.js?v=0.36.18.1387';
 const state=()=>globalThis.__boxlabBridgeState,manager=()=>globalThis.__boxlabObjectManager,history=()=>globalThis.__boxlabObjectHistory,tool=()=>globalThis.__boxlabToolSession;
 const mode=()=>globalThis.__boxlabSelectionBridge?.mode?.()||document.querySelector('#selectionModes button.active')?.dataset.mode;

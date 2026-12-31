@@ -30,7 +30,7 @@ function camera(){
 }
 
 function harness(){
-  const listeners=new Map(),tracers=[];
+  const listeners=new Map(),tracers=[];let traceReady=false;
   const validBuffer=new ArrayBuffer(8);
   const wrap={clientWidth:900,clientHeight:600,append(){}};
   const status={textContent:''};
@@ -38,7 +38,7 @@ function harness(){
     querySelector(selector){return selector==='#viewportWrap'?wrap:selector==='#selectionStatus'?status:null;},
     createElement(){return{style:{},click(){}};},
     addEventListener(type,callback){const rows=listeners.get(type)||[];rows.push(callback);listeners.set(type,rows);},
-    dispatchEvent(event){for(const callback of listeners.get(event.type)||[])callback(event);},
+    dispatchEvent(event){if(event.type==='boxlab-helios-trace-state')traceReady=event.detail?.active===true&&event.detail?.ready===true;for(const callback of listeners.get(event.type)||[])callback(event);},
   };
   const renderer={domElement:{toDataURL(){return'data:image/png;base64,';}}};
   const controls={addEventListener(){},removeEventListener(){}};
@@ -85,7 +85,9 @@ function harness(){
     for(const callback of listeners.get(type)||[])values.push(callback({type,detail}));
     await Promise.all(values.map(value=>Promise.resolve(value)));
   };
-  const settle=async()=>{for(let i=0;i<8;i++)await new Promise(resolve=>setTimeout(resolve,0));};
+  // Await the real ready state after async SHA-256, trace creation and map replay,
+  // rather than assuming eight timer ticks are sufficient on a loaded CI host.
+  const settle=async()=>{const until=Date.now()+10000;while(!traceReady&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,5));assert.equal(traceReady,true,'Helios did not publish ready state');};
   return{tracers,globalThis,fire,settle};
 }
 

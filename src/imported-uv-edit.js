@@ -3,7 +3,7 @@ import {planUVRelax} from './uv-relax.js?v=0.36.18.1493';
 import {planFacegroupSeams,unwrapFacegroupCharts} from './facegroup-uv-core.js?v=0.36.18.1000';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 import {inspectImportedUV,importedUVIslandCentre,importedUVIslandBounds,rotateImportedUVPoint} from './imported-uv-inspection.js?v=0.36.18.951';
-import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1497';
+import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1501';
 // UV transforms keep the existing stored face-corner channel
 // and native scene history. All untouched resource buffers remain read-only.
 export function rotateImportedUV(object,mesh,topologySignature,history,scope){

@@ -3,7 +3,7 @@
 // are retained, with thumbnail/settings removed. No speculative config fields.
 import * as THREE from 'three';
 import {EditableMesh} from './mesh.js';
-import {readNomadImport,parseNomadMeshes} from './nomad-import-core.js?v=0.36.18.1500';
+import {readNomadImport,parseNomadMeshes} from './nomad-import-core.js?v=0.36.18.1501';
 export const TUBE_PRESETS=['tube-4x6','tube','tube-8x8','tube-10x6','tube-12x6','tube-14x6','tube-6x12'];
 export const PRIMITIVE_PRESETS=['box','cylinder','torus'];
 const PRESETS=new Set([...TUBE_PRESETS,...PRIMITIVE_PRESETS]),MAX=384;

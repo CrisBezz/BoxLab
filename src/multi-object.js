@@ -1,20 +1,20 @@
-import {vertexPaintTopologyMatches} from './vertex-paint-core.js?v=0.36.18.1494';
-import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1500';
+import {vertexPaintTopologyMatches} from './vertex-paint-core.js?v=0.36.18.1501';
+import {hasNativeModifierPaint,stageNativeModifierPaint,paintFields} from './paint-modifier-bake.js?v=0.36.18.1501';
 import {setProjectUnit} from './project-units.js?v=0.36.18.1478';
-import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1497';
+import {validateNomadResource} from './nomad-material-resource.js?v=0.36.18.1501';
 import {createRefinementCache,refineMeshForModifiers,refinementSettings,meshRefinementBlock,hasMeshRefinement,writeRefinementRange,nativeRefinementStackBlock} from './whole-mesh-refine.js?v=0.36.18.1494';
 import {addKeepShapeEdges} from './subd-keep-shape-edges.js?v=0.36.18.1340';
-import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1497';
+import {createNativeUVCandidate} from './imported-uv-edit.js?v=0.36.18.1501';
 import * as THREE from 'three';
 import { editableBooleanEligibility } from './editable-boolean-core.js?v=0.36.18.1368';
 import { EditableMesh } from './mesh.js';
 import { subdivide, subdivideWithCornerUVs, directionalSubdLevels } from './subdivision.js?v=0.36.18.1340';
 import { applyMirror,mirrorOffset,mirrorInputValue } from './mirror.js';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1497';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1497';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1501';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1501';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1486';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1486';
-import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1497';
+import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1501';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -692,14 +692,14 @@ function addImportedMeshes(entries) {
   // All clones are prepared before scene mutation; a failed clone consumes
   // neither IDs nor names and cannot leave a half-imported assembly.
   for(const {mesh,name,options} of entries)addObject(mesh,name,options,staged);
-  const lastEditable=staged.records.findLastIndex(o=>!o.locked);
+  const lastEditable=staged.records.findLastIndex(o=>!o.locked||o.vertexPaint);
   // The serial path initialized default origins for intermediate parts when
   // Object mode was active. Preserve that saved metadata without a viewport
   // activation, through the existing origin owner (never invent a pivot).
   let objectMode=currentMode()==='object';
   for(let i=0;i<lastEditable;i++){
     const object=staged.records[i];
-    if(object.locked)continue;
+    if(object.locked&&!object.vertexPaint)continue;
     if(objectMode)globalThis.__boxlabObjectOrigins?.originFor?.(object,object.mesh);
     if(entries[i].options.enterObjectMode!==false)objectMode=true;
   }

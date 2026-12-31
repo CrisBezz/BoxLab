@@ -1,3 +1,4 @@
+import {isNomadVertexBase} from './nomad-material-resource.js?v=0.36.18.1501';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 export const VERTEX_PAINT_LIMIT=4000;
 export const VERTEX_SCALAR_DEFAULTS=Object.freeze({roughness:166,metalness:0});
@@ -8,7 +9,7 @@ export function vertexPaintBlock(object,mesh,{stored=false}={}){
  if(!object||object.kind==='reference'||!stored&&object.visible===false||object.sourceId||object.arrayRecipe||object.booleanRecipe||object.curveProfile||object.retopoReferenceId||object.architectureRecipe)return 'Select an independent visible Base mesh.';
  if(object.locked&&!object.vertexPaint)return 'Unlock this object first.';
  if(modified(object.settings))return 'Bake or reset modifiers before vertex painting.';
- const nativeUV=object.glbPassthrough?.source==='boxlab'&&object.glbPassthrough.uvTopologySignature===meshTopologySignature(mesh);
+ const nativeUV=(object.glbPassthrough?.source==='boxlab'||isNomadVertexBase(object.glbPassthrough))&&object.glbPassthrough.uvTopologySignature===meshTopologySignature(mesh);
  if(object.glbPassthrough&&!nativeUV||object.colourPaint||object.roughnessPaint||object.metalnessPaint||object.opacityPaint||object.normalPaint||object.textures||object.materials)return 'Vertex paint currently needs no imported maps or UV texture paint.';
  if(!mesh?.vertices?.length||!mesh.faces?.length||mesh.vertices.length>VERTEX_PAINT_LIMIT||mesh.faces.length>VERTEX_PAINT_LIMIT||mesh.faces.reduce((n,f)=>n+Math.max(0,f.length-2),0)>4000||mesh.looseEdges?.size||mesh.looseVertices?.size)return 'Vertex paint needs 1–4,000 vertices and triangles, with no loose geometry.';
  return '';
@@ -67,9 +68,10 @@ export function paintVertexDab(rgb,weighted,color,strength=1){
 
 // Copy-on-write channels are independently editable; a scalar edit creates both
 // arrays from the exact visible default. The v1 RGB-only payload stays compatible.
-export function vertexPaintDraft(mesh,old,channel='rgb'){
+export function vertexPaintDefaults(object){return isNomadVertexBase(object?.glbPassthrough)?{roughness:64,metalness:0}:VERTEX_SCALAR_DEFAULTS;}
+export function vertexPaintDraft(mesh,old,channel='rgb',object=null){
  const d=newVertexPaint(mesh,old?.rgb);
- if(vertexPaintHasScalars(old)||channel!=='rgb')for(const k of Object.keys(VERTEX_SCALAR_DEFAULTS))d[k]=old?.[k]?Array.from(old[k]):Array(mesh.vertices.length).fill(VERTEX_SCALAR_DEFAULTS[k]);
+ if(vertexPaintHasScalars(old)||channel!=='rgb')for(const k of Object.keys(VERTEX_SCALAR_DEFAULTS))d[k]=old?.[k]?Array.from(old[k]):Array(mesh.vertices.length).fill(vertexPaintDefaults(object)[k]);
  return d;
 }
 export function brushVertexChannel(draft,channel,weighted,value,strength=1){

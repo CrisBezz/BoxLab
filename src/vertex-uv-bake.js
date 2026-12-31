@@ -1,12 +1,13 @@
 // Explicit, bounded conversion of the authoritative vertex material to native
 // texture slots. Never edit/repack a pre-existing UV layout, or silently drop
 // its resources. The caller stages privately and records one scene checkpoint.
-import {validateVertexPaint,vertexPaintBlock,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
+import {validateVertexPaint,vertexPaintBlock,vertexPaintHasScalars,vertexPaintDefaults} from './vertex-paint-core.js?v=0.36.18.1501';
 import {prepareAutoUnwrapMesh,validateAutoUnwrapResult,autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {buildMaterialSlotsPayload} from './uv-material-slots.js?v=0.36.18.1497';
+import {buildMaterialSlotsPayload} from './uv-material-slots.js?v=0.36.18.1501';
 import {encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 import {padPaintPixels} from './paint-filter-domain.js?v=0.36.18.1497';
 
+import {isNomadVertexBase} from './nomad-material-resource.js?v=0.36.18.1501';
 const NATIVE_KEYS=['version','source','uvTopologySignature','uvCorners'];
 const fail=text=>{throw Error(text);};
 const triangleKey=ids=>ids.slice().sort((a,b)=>a-b).join(':');
@@ -24,7 +25,7 @@ export function vertexUVBakeError(object,mesh,owner){
  try{validateVertexPaint(object,mesh);}catch(e){return e.message;}
  if(!owner?.buildUVPreviewGeometry||!owner?.topologySignature)return 'UV tools are not ready.';
  const uv=object.glbPassthrough;
- if(uv&&!(uv.version===1&&uv.source==='boxlab'&&Object.keys(uv).every(k=>NATIVE_KEYS.includes(k))&&uv.uvTopologySignature===owner.topologySignature(mesh)))return 'Existing imported or stale UV/material resources are protected.';
+ if(uv&&!((uv.version===1&&uv.source==='boxlab'&&Object.keys(uv).every(k=>NATIVE_KEYS.includes(k))||isNomadVertexBase(uv))&&uv.uvTopologySignature===owner.topologySignature(mesh)))return 'Existing imported or stale UV/material resources are protected.';
  if(object.settings?.solidify||object.normalPaint||object.paint||object.materials||object.textures)return 'Bake or disable modifiers first; existing resources are protected.';
  return null;
 }
@@ -35,7 +36,13 @@ export function vertexUVBakeStage(object,mesh,owner,size=512){
  // Auto unwrap is private: use the existing worker/packing policy, with a
  // 4-pixel gutter at the chosen texture resolution. Do not commit UVs separately.
  input.packing={mapSize:1024,gutter:size===512?8:4,rotate:true};
- return {object,mesh,owner,input,size,source:object.glbPassthrough??null,sourceJSON:JSON.stringify(object.glbPassthrough??null),paint:object.vertexPaint,paintJSON:JSON.stringify(object.vertexPaint),settings:JSON.stringify(object.settings||{}),key:autoUVFingerprint(mesh)};
+ const source=object.glbPassthrough??null;
+ // BoxLab's native NOM writer supplies all-zero corners when no atlas exists.
+ // Treat that exact sentinel (or all-null unUV faces) as absent only for a
+ // verified ordinary native material. Partial or nonzero invalid UVs refuse.
+ const emptyNomadUV=isNomadVertexBase(source)&&(source.uvCorners.every(f=>f===null)||source.uvCorners.every(f=>Array.isArray(f)&&f.every(p=>p[0]===0&&p[1]===0)));
+ const uvCorners=emptyNomadUV?null:source?.uvCorners??null;
+ return {object,mesh,owner,input,size,uvCorners,source,sourceJSON:JSON.stringify(object.glbPassthrough??null),paint:object.vertexPaint,paintJSON:JSON.stringify(object.vertexPaint),settings:JSON.stringify(object.settings||{}),key:autoUVFingerprint(mesh)};
 }
 export function vertexUVBakeCurrent(stage,object=stage.object,mesh=stage.mesh){
  return stage.object===object&&stage.mesh===mesh&&(object.glbPassthrough??null)===stage.source&&JSON.stringify(object.glbPassthrough??null)===stage.sourceJSON&&object.vertexPaint===stage.paint&&JSON.stringify(object.vertexPaint)===stage.paintJSON&&JSON.stringify(object.settings||{})===stage.settings&&autoUVFingerprint(mesh)===stage.key&&!vertexUVBakeError(object,mesh,stage.owner);
@@ -71,7 +78,7 @@ export function rasterVertexUV(stage,uvCorners){
  const rounded=uvCorners.map(f=>f.map(p=>p.map(Math.fround)));
  validateAutoUnwrapResult(stage.input,{uvCorners:rounded});
  const fans=fanFor(stage,rounded),size=stage.size,total=size*size,p=stage.paint,scalars=vertexPaintHasScalars(p);
- const colour=new Uint8Array(total*4).fill(255),roughness=new Uint8Array(total*4).fill(166),metalness=new Uint8Array(total*4);
+ const defaults=vertexPaintDefaults(stage.object),colour=new Uint8Array(total*4).fill(255),roughness=new Uint8Array(total*4).fill(defaults.roughness),metalness=new Uint8Array(total*4).fill(defaults.metalness);
  const touched=new Uint8Array(total);
  for(let i=0;i<total;i++){roughness[i*4+3]=255;metalness[i*4+3]=255;}
  let count=0,work=0;
@@ -88,7 +95,7 @@ export function rasterVertexUV(stage,uvCorners){
    triangleCount++;
    const pixel=y*size+x,linear=channel=>t.ids.reduce((s,id,i)=>s+w[i]*p.rgb[id*3+channel],0),scalar=(name,def)=>scalars?t.ids.reduce((s,id,i)=>s+w[i]*p[name][id],0):def;
    const byte=n=>Math.max(0,Math.min(255,Math.round(n)));
-   const values=[...Array.from({length:3},(_,c)=>linearToSRGB(Math.max(0,Math.min(1,linear(c)/255)))),byte(scalar('roughness',166)),byte(scalar('metalness',0))];
+   const values=[...Array.from({length:3},(_,c)=>linearToSRGB(Math.max(0,Math.min(1,linear(c)/255)))),byte(scalar('roughness',defaults.roughness)),byte(scalar('metalness',defaults.metalness))];
    if(touched[pixel]){
     // Exact shared-edge vertex values are consistent, but UV-chart contacts
     // between different surfaces can be ambiguous at the texel sample.
@@ -120,9 +127,9 @@ export async function buildVertexUVMaterial(stage,uvCorners){
   roughness:{name:'Vertex roughness.png',width:size,height:size,data:await encodeNomadScalarPNG(roughness,size,size,1)},
   metalness:{name:'Vertex metalness.png',width:size,height:size,data:await encodeNomadScalarPNG(metalness,size,size,2)}
  };
- const result=buildMaterialSlotsPayload(payload,{maps,values:{roughness:1,metalness:1,normal:1,emissive:1,opacity:1,displacement:.1,displacementMid:.5}});
+ const result=buildMaterialSlotsPayload({...payload,...(stage.source?.nomadImportFit?{nomadImportFit:stage.source.nomadImportFit}:{})},{maps,values:{roughness:1,metalness:1,normal:1,emissive:1,opacity:1,displacement:.1,displacementMid:.5}});
  if(!result.payload)fail(result.reason);
- return {stage,payload:result.payload,maps,count,createdUV:!stage.source};
+ return {stage,payload:result.payload,maps,count,createdUV:!stage.uvCorners};
 }
 export function commitVertexUVMaterial(stage,candidate,history){
  if(candidate?.stage!==stage||!candidate?.payload||!vertexUVBakeCurrent(stage))return {ok:false,reason:'Object, vertex material or UVs changed. Prepare the bake again.'};

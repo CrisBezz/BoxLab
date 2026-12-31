@@ -1,10 +1,10 @@
-import {nativePlacement,nativeRecipeDonor} from './native-nomad-primitive.js?v=0.36.18.1500';
-import {validateVertexPaint,vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1494';
-import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1497';
+import {nativePlacement,nativeRecipeDonor} from './native-nomad-primitive.js?v=0.36.18.1501';
+import {validateVertexPaint,vertexPaintCorners,vertexPaintHasScalars} from './vertex-paint-core.js?v=0.36.18.1501';
+import {nomadMaterialMaps} from './nomad-material-resource.js?v=0.36.18.1501';
 import {faceGroupPalette} from './facegroup-colours-core.js?v=0.36.18.992';
-import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1500';
+import {preparedPaintImage,preparedNomadOpacityImage,preparedRoughnessImage,preparedMetalnessImage,paintExportGeometryObject} from './paint-export.js?v=0.36.18.1501';
 import {nomadDisplacementMap} from './nomad-displacement-map.js?v=0.36.18.1032';
-import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1497';
+import {uvImageSurfaceSource,uvImageMaterialSource} from './uv-image-surface-preview.js?v=0.36.18.1501';
 import {embeddedUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 // NOM container/header, field and scene-node conventions adapted from CrisBezz/

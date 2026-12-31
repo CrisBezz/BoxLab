@@ -1,5 +1,5 @@
 // Seed editable Paint from the existing imported colour-image owner.
-import {uvImageSurfaceSource} from './uv-image-surface-preview.js?v=0.36.18.1497';
+import {uvImageSurfaceSource} from './uv-image-surface-preview.js?v=0.36.18.1501';
 import {inspectPaintImage,importPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 export function importedPaintColourSource(payload){

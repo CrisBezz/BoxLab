@@ -1,15 +1,15 @@
-import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1494';
-import {validateVertexPaint} from './vertex-paint-core.js?v=0.36.18.1494';
-import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1497';
-import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1497';
+import {applyVertexPaintMaterial} from './vertex-paint-material.js?v=0.36.18.1501';
+import {validateVertexPaint} from './vertex-paint-core.js?v=0.36.18.1501';
+import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1501';
+import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1501';
 import {applyRetopoDisplay} from './retopo-display.js?v=0.36.18.1488';
 import {createFacegroupDrafts} from './facegroup-drafts.js?v=0.36.18.995';
 import {createFacegroupList} from './facegroup-list.js?v=0.36.18.995';
 import {createFacegroupPaintDock} from './facegroup-paint-dock.js?v=0.36.18.991';
 import {createFacegroupStroke} from './facegroup-stroke.js?v=0.36.18.1359';
 import {assignSelectedFacegroup,facegroupAuthoringTarget,selectedFacegroupName} from './facegroup-authoring.js?v=0.36.18.995';
-import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1500';
-import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1497';
+import {createCommittedPaintSurface} from './paint-target.js?v=0.36.18.1501';
+import {createUVImageOverlay} from './uv-image-surface-preview.js?v=0.36.18.1501';
 import {createUVCheckerOverlay} from './uv-checker-preview.js?v=0.36.18.879';
 import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
@@ -277,7 +277,7 @@ function applyMode(body){
   else{body.material=frontOnly(original);addBackface(body);}
   if(mode==='studio'||mode==='solid'){
     const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId),settings=object?.settings||{};
-    if(object?.vertexPaint){try{const mesh=inactive?object.mesh:bridge()?.mesh,p=validateVertexPaint(object,mesh);applyVertexPaintMaterial(body,mesh,p);}catch{}}
+    if(object?.vertexPaint){try{const mesh=inactive?object.mesh:bridge()?.mesh,p=validateVertexPaint(object,mesh);applyVertexPaintMaterial(body,mesh,p,object);}catch{}}
     const mirrors=Object.values(settings.mirror||{}).some(Boolean),subdPreview=settings.subd&&!mirrors?body.userData.boxlabSubdUVPreview:null;
     const regularPreview=!settings.subd&&!mirrors;
     // Use the existing read-only surface owner for conventional imported glTF
@@ -289,7 +289,7 @@ function applyMode(body){
       try{createUVImageOverlay(body,inactive?object.mesh:bridge()?.mesh,object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,glbLit:true,cutoutShadows:mode==='studio'});}
       finally{perf?.stage?.('uv-preview',previewStart);}
     }
-    if(object?.glbPassthrough?.source==='nomad'&&object.visible!==false&&body.visible!==false&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&(regularPreview||subdPreview?.payload?.source==='nomad')){const previewStart=perf?.start();try{createUVImageOverlay(body,subdPreview?.mesh||(inactive?object.mesh:bridge()?.mesh),subdPreview?.payload||object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,allowNativeSolid:!object.colourPaint&&!object.roughnessPaint&&!object.metalnessPaint&&!object.opacityPaint});}finally{perf?.stage?.('uv-preview',previewStart);}}
+    if(!object?.vertexPaint&&object?.glbPassthrough?.source==='nomad'&&object.visible!==false&&body.visible!==false&&object.kind!=='reference'&&!object.sourceId&&!object.booleanRecipe&&!object.arrayRecipe&&!object.curveProfile&&(regularPreview||subdPreview?.payload?.source==='nomad')){const previewStart=perf?.start();try{createUVImageOverlay(body,subdPreview?.mesh||(inactive?object.mesh:bridge()?.mesh),subdPreview?.payload||object.glbPassthrough,globalThis.__boxlabExportAs?.buildUVPreviewGeometry,checkerHiddenMaterial,{lit:true,allowNativeSolid:!object.colourPaint&&!object.roughnessPaint&&!object.metalnessPaint&&!object.opacityPaint});}finally{perf?.stage?.('uv-preview',previewStart);}}
   }
   if(['studio','solid','uvimage'].includes(mode)){const m=manager(),object=objectFor(inactive?body.userData.objectId:m?.activeId);if(object?.colourPaint||object?.roughnessPaint||object?.metalnessPaint||object?.opacityPaint){const previewStart=perf?.start();try{const owner=globalThis.__boxlabExportAs,base=inactive?object.mesh:bridge()?.mesh;
       const settings=object.settings||{},modified=settings.subd||Object.values(settings.mirror||{}).some(Boolean);

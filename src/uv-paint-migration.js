@@ -1,9 +1,9 @@
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1500';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1501';
 import {captureColourResource} from './paint-resource.js?v=898';
-import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1497';
-import {captureRoughnessResource} from './roughness-resource.js?v=0.36.18.1497';
-import {captureMetalnessResource} from './metalness-resource.js?v=0.36.18.1497';
-import {captureOpacityResource} from './opacity-resource.js?v=0.36.18.1497';
+import {captureLayeredColourResource,capturePaintResource} from './paint-layer-resource.js?v=0.36.18.1501';
+import {captureRoughnessResource} from './roughness-resource.js?v=0.36.18.1501';
+import {captureMetalnessResource} from './metalness-resource.js?v=0.36.18.1501';
+import {captureOpacityResource} from './opacity-resource.js?v=0.36.18.1501';
 import {validateAutoUnwrapResult} from './auto-unwrap-core.js?v=0.36.18.1200';
 
 const channels=[['colourPaint',4,captureColourResource,255],['roughnessPaint',1,captureRoughnessResource,255],['metalnessPaint',1,captureMetalnessResource,0],['opacityPaint',1,captureOpacityResource,255]];

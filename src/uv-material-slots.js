@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.951';
 import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
-import {validateNomadResource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1497';
-import {createUVImageOverlay,decodeSurfaceImage} from './uv-image-surface-preview.js?v=0.36.18.1497';
+import {validateNomadResource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1501';
+import {createUVImageOverlay,decodeSurfaceImage} from './uv-image-surface-preview.js?v=0.36.18.1501';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
 export const MATERIAL_SLOTS=['color','normal','roughness','metalness','emissive','opacity','displacement'];
 const labels={color:'Base colour',normal:'Normal',roughness:'Roughness',metalness:'Metalness',emissive:'Emissive',opacity:'Opacity',displacement:'Height · NOM displacement'};
@@ -39,6 +39,7 @@ export async function defaultMaterialDraft(){
 }
 export function buildMaterialSlotsPayload(base,draft){
  const {maps,values}=draft;
+ if(base.nomadImportFit&&(!Number.isFinite(base.nomadImportFit.scale)||base.nomadImportFit.scale<=0||!Array.isArray(base.nomadImportFit.center)||base.nomadImportFit.center.length!==3||!base.nomadImportFit.center.every(Number.isFinite)))return {reason:'Native source placement is invalid.'};
  if(!maps.color)return {reason:'Base colour is required (white is available).'};
  const rough=maps.roughness,metal=maps.metalness;
  if(rough&&metal&&(rough.width!==metal.width||rough.height!==metal.height))return {reason:'Roughness and metalness maps must have equal dimensions for lossless GLB packing.'};
@@ -55,7 +56,7 @@ export function buildMaterialSlotsPayload(base,draft){
  // Displacement has an exact native NOM representation but no editable mesh
  // or production viewport equivalent. Keep its bytes and native settings only.
  if(maps.displacement){nominal.factorDisplacement=clamp(values.displacement??.1);nominal.displacementMid=clamp(values.displacementMid??.5);nominal.displacementWorld=false;}
- const payload={version:1,source:'nomad',uvTopologySignature:base.uvTopologySignature,uvCorners:base.uvCorners,nomadMaterial:nominal,images};
+ const payload={version:1,source:'nomad',uvTopologySignature:base.uvTopologySignature,uvCorners:base.uvCorners,nomadMaterial:nominal,images,...(base.nomadImportFit?{nomadImportFit:{scale:base.nomadImportFit.scale,center:[...base.nomadImportFit.center]}}:{})};
  try{validateNomadResource(payload);}catch{return {reason:'Material source resources are invalid.'};}
  const color=nomadLitSurfaceSource(payload),valid=nomadPBRSurfaceSources(payload,color);
  if(!color||Object.keys(textures).some(slot=>!['color','displacement'].includes(slot)&&!valid[slot]))return {reason:'Material slots exceed supported native preview limits.'};
@@ -67,16 +68,23 @@ export function existingMaterialDraft(payload){
  if(payload?.source!=='nomad'||payload.nomadMaterial?.name!==materialName)return null;
  try{
   validateNomadResource(payload);
-  if(payload.nomadImportFit||Object.keys(payload).some(k=>!['version','source','uvTopologySignature','uvCorners','nomadMaterial','images'].includes(k)))return null;
-  const m=payload.nomadMaterial,maps={};
+  if(Object.keys(payload).some(k=>!['version','source','uvTopologySignature','uvCorners','nomadMaterial','images','nomadImportFit'].includes(k)))return null;
+  const m=payload.nomadMaterial,maps={},seen=new Set();
   for(const [slot,t] of Object.entries(m.textures||{})){
    if(!MATERIAL_SLOTS.includes(slot))return null;
-   const data=payload.images[t.index].data,v=new DataView(data.buffer,data.byteOffset,data.byteLength);
+   const resource=payload.images[t.index],data=resource.data,def=resource.definition;
+   if(def.type!=='image/png'||Object.keys(def).some(k=>!['type','offset','length'].includes(k))||(def.length!=null&&def.length!==data.length)||(def.offset!=null&&(!Number.isSafeInteger(def.offset)||def.offset<0))||data.length<45||!([137,80,78,71,13,10,26,10].every((b,i)=>data[i]===b)))return null;
+   seen.add(t.index);const v=new DataView(data.buffer,data.byteOffset,data.byteLength);
    maps[slot]={name:t.name,data,width:v.getUint32(16),height:v.getUint32(20)};
   }
   const values={roughness:m.roughness,metalness:m.metalness,normal:m.factorNormal,emissive:m.factorEmissive[0],opacity:maps.opacity?m.factorOpacity:m.opacity,displacement:m.factorDisplacement??.1,displacementMid:m.displacementMid??.5};
   const rebuilt=buildMaterialSlotsPayload(payload,{maps,values}).payload;
-  if(!rebuilt||!same(m,rebuilt.nomadMaterial)||rebuilt.images.length!==payload.images.length||rebuilt.images.some((im,i)=>im.data!==payload.images[i].data||!same(im.definition,payload.images[i].definition)))return null;
+  // File → NOM legitimately deduplicates identical image bytes and adds
+  // binary offsets/lengths to the descriptors. Compare the exact per-slot
+  // canonical material and image identity, not transport index numbering.
+  const semantic=material=>({...material,textures:Object.fromEntries(Object.entries(material.textures||{}).map(([slot,{index,...map}])=>[slot,map]))});
+  if(!rebuilt||seen.size!==payload.images.length||!same(semantic(m),semantic(rebuilt.nomadMaterial))||Object.entries(m.textures).some(([slot,t])=>rebuilt.images[rebuilt.nomadMaterial.textures[slot].index].data!==payload.images[t.index].data))return null;
+
   return {maps,values};
  }catch{return null;}
 }
@@ -97,7 +105,8 @@ export function applyMaterialSlots(object,mesh,signature,history,expected,draft)
  if(object!==expected.object||mesh!==expected.mesh||object.glbPassthrough!==expected.payload||signature(mesh)!==expected.signature)return {ok:false,reason:'Object or UVs changed; reopen the material setup.'};
  const next=buildMaterialSlotsPayload(expected.payload,draft);
  if(!next.payload)return {ok:false,reason:next.reason};
- const old=expected.payload;
+ const old=expected.payload,prior=existingMaterialDraft(old);
+ if(prior&&same(prior.values,draft.values)&&Object.keys(prior.maps).length===Object.keys(draft.maps).length&&Object.entries(prior.maps).every(([slot,map])=>draft.maps[slot]?.data===map.data&&draft.maps[slot]?.name===map.name))return {ok:true,changed:false};
  if(old.source==='nomad'&&same(old.nomadMaterial,next.payload.nomadMaterial)&&old.images.length===next.payload.images.length&&old.images.every((im,i)=>im.data===next.payload.images[i].data))return {ok:true,changed:false};
  if(!history?.capture||!history?.checkpointSnapshot)return {ok:false,reason:'Scene history is not ready.'};
  const before=history.capture();if(!before||!history.checkpointSnapshot(before,mesh))return {ok:false,reason:'Could not record the material edit.'};

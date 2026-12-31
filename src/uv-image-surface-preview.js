@@ -1,6 +1,6 @@
 import {opaqueNomadColourPNG} from './nomad-scalar-png.js?v=0.36.18.1497';
 import {paintMaterialEnvironments} from './paint-material-environment.js?v=0.36.18.925';
-import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1497';
+import {nomadColourSurfaceSource,nomadLitSurfaceSource,nomadPBRSurfaceSources} from './nomad-material-resource.js?v=0.36.18.1501';
 import * as THREE from 'three';
 import {inspectPaintImage} from './paint-image-source.js?v=0.36.18.1070';
 import {importedUVImageChoices,embeddedUVImage,decodeUVImage,opaqueRGBPNG} from './uv-image-preview.js?v=0.36.18.1446';

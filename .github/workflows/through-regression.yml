@@ -292,6 +292,8 @@ jobs:
         run: node scripts/vertex-paint-edit-headless.mjs
       - name: Test vertex material UV bake and texture export
         run: node scripts/vertex-uv-bake-headless.mjs
+      - name: Test native vertex material and authored PBR return through File
+        run: node scripts/nomad-vertex-return-headless.mjs
       - name: Test vertex painted component exact gizmo edits
         run: node scripts/vertex-paint-component-gizmo-headless.mjs
       - name: Run subdivision comparison in headless browser

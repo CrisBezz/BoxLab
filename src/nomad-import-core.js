@@ -1,13 +1,14 @@
-import {retainNomadMaterial} from './nomad-material-resource.js?v=0.36.18.1497';
+import {retainNomadMaterial,isNomadVertexBase} from './nomad-material-resource.js?v=0.36.18.1501';
 import * as THREE from 'three';
 import {EditableMesh} from './mesh.js?v=0.21.2';
+import {newVertexPaint,validateVertexPaint,VERTEX_PAINT_LIMIT} from './vertex-paint-core.js?v=0.36.18.1501';
 import {meshTopologySignature} from './mesh-topology-signature.js?v=0.36.18.939';
 
 // Independent browser reader of the NOM interchange layout documented by
 // Hexanomad's nomad-link nom_file.py (08391c8e). No Python/Blender dependency.
 // The existing export-template reader remains deliberately unchanged.
 const MB=1024*1024,MAX_FILE=128*MB,MAX_ARRAYS=64*MB,MAX_ELEMENTS=500000;
-const TYPES={f32vec3:[3,4,'getFloat32'],f32vec2:[2,4,'getFloat32'],i32vec4:[4,4,'getInt32'],u16:[1,2,'getUint16']};
+const TYPES={f32vec3:[3,4,'getFloat32'],f32vec2:[2,4,'getFloat32'],i32vec4:[4,4,'getInt32'],u16:[1,2,'getUint16'],u8rgbm:[4,1,'getUint8'],u8:[1,1,'getUint8']};
 const fail=message=>{throw Error('NOM '+message);};
 function nomadGroupNames(source){
   if(!Array.isArray(source?.groups))return[];
@@ -116,7 +117,7 @@ export function readNomadImport(input){
   return{json,version,array,image};
 }
 
-export function parseNomadMeshes(input,{nativeCandidates=false}={}){
+export function parseNomadMeshes(input,{nativeCandidates=false,vertexMaterials=true}={}){
   const file=readNomadImport(input),{json,array}=file,warnings=new Set(),meshes=[];
   if(!Array.isArray(json.scene)||!Array.isArray(json.meshes))fail('scene/meshes collections are missing');
   let verticesTotal=0,facesTotal=0,nodes=0;
@@ -143,7 +144,7 @@ export function parseNomadMeshes(input,{nativeCandidates=false}={}){
     if(layers.length)warnings.add('saved shape imported; Nomad layers are not editable in BoxLab');
     if(layers.some(layer=>['colors','roughness','metalness','opacity','masks'].some(key=>layer?.[key]?.count>0)))
       warnings.add('Nomad layer paint and masks were not imported');
-    if(['colors','roughness','metalness','opacity','masks'].some(k=>source[k]))warnings.add('vertex paint, materials on vertices and masks are not imported');
+
     return{source,positions,faces,uvs,uvFaces,groups,groupNames:nomadGroupNames(source),material:retainNomadMaterial(file,original.material??source.material)};
   }
   function walk(entries,parent,visible,depth){
@@ -190,8 +191,25 @@ export function parseNomadMeshes(input,{nativeCandidates=false}={}){
         const uvPayload=g.uvs?{version:1,source:'boxlab',uvTopologySignature:meshTopologySignature(mesh),uvCorners:cornerUVs}:null;
         const payload=g.material?{version:1,source:'nomad',uvTopologySignature:meshTopologySignature(mesh),uvCorners:cornerUVs,...g.material}:uvPayload;
         if(g.material)warnings.add('NOM maps retained; supported UV colour/normal/emissive/grayscale roughness/metalness/opacity preview up to 4 objects / 20,000 corners each; other maps/projections retained for NOM export');
+        let vertexPaint=null;
+        const paintFields=['colors','roughness','metalness','opacity','masks'],hasPaint=paintFields.some(k=>g.source[k]!=null&&g.source[k]?.count!==0);
+        if(hasPaint&&vertexMaterials&&g.source.colors?.type==='u8rgbm'&&!g.source.layers?.length&&!g.source.multires_levels?.length&&!g.source.mesh_type&&!g.source.opacity&&!g.source.masks&&(!g.material||isNomadVertexBase(payload))&&vertices.length<=VERTEX_PAINT_LIMIT&&faces.reduce((n,f)=>n+f.length-2,0)<=VERTEX_PAINT_LIMIT){
+          const colour=array(g.source,'colors','u8rgbm'),rough=g.source.roughness?array(g.source,'roughness','u8'):null,metal=g.source.metalness?array(g.source,'metalness','u8'):null;
+          if(colour?.count!==vertices.length||rough&&rough.count!==vertices.length||metal&&metal.count!==vertices.length)fail(name+': vertex material count does not match vertices');
+          // Nomad Link defines the fourth RGBM byte as a linear multiplier.
+          // Only full-range RGBM can round-trip exact original bytes; do not
+          // silently bake a different representation or drop masks/layers.
+          if(!!rough===!!metal&&Array.from({length:colour.count},(_,i)=>colour.get(i,3)).every(m=>m===255)){
+            const rgb=[];for(let i=0;i<colour.count;i++)for(let k=0;k<3;k++)rgb.push(colour.get(i,k));
+            const candidate=newVertexPaint(mesh,rgb);
+            if(rough){candidate.roughness=Array.from({length:rough.count},(_,i)=>rough.get(i));candidate.metalness=Array.from({length:metal.count},(_,i)=>metal.get(i));}
+            try{vertexPaint=validateVertexPaint({mesh,kind:'editable',locked:true,glbPassthrough:payload,vertexPaint:candidate},mesh);}catch{/* unsupported topology/finish stays an explicit omission */}
+          }
+        }
+        if(hasPaint&&!vertexPaint)warnings.add('vertex paint, materials on vertices and masks are not imported');
+        if(vertexPaint)warnings.add('Native vertex material retained · topology protected; edit in V Paint or bake to UV material');
         const proceduralType=g.source.mesh_type,eligibleNative=nativeCandidates&&!mirrored&&['tube','box','cylinder','torus'].includes(proceduralType)&&g.source['config_'+proceduralType]&&g.source.config_primitive_post&&!g.source.multires_levels?.length&&!g.source.layers?.length&&!['colors','roughness','metalness','opacity','masks'].some(k=>g.source[k])&&(!g.groups||Array.from({length:g.groups.count},(_,i)=>g.groups.get(i)).every(x=>!(x&0x8000)));
-        meshes.push({mesh,name,visible:shown,polygonPreserved:true,cornerUVs,glbPassthrough:payload,...(eligibleNative?{nativeCandidate:{type:proceduralType,config:g.source['config_'+proceduralType],post:g.source.config_primitive_post,metadata:Object.fromEntries(Object.entries(g.source).filter(([k])=>!['vertices','faces','uvs','faces_uv','faces_group','count_vertex','count_face','count_uv','material','name'].includes(k))),matrix:matrix.toArray()}}:{})});
+        meshes.push({mesh,name,visible:shown,polygonPreserved:true,cornerUVs,glbPassthrough:payload,...(vertexPaint?{vertexPaint}:{}),...(eligibleNative?{nativeCandidate:{type:proceduralType,config:g.source['config_'+proceduralType],post:g.source.config_primitive_post,metadata:Object.fromEntries(Object.entries(g.source).filter(([k])=>!['vertices','faces','uvs','faces_uv','faces_group','count_vertex','count_face','count_uv','material','name'].includes(k))),matrix:matrix.toArray()}}:{})});
       }else if(node.light!=null||node.camera!=null)warnings.add('scene lights/cameras omitted');
       if(node.children!=null)walk(node.children,matrix,shown,depth+1);
     }

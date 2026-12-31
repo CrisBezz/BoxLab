@@ -1,6 +1,6 @@
 import {projectUnit,setProjectUnit} from './project-units.js?v=0.36.18.1478';
 import {gizmoIcons} from './gizmo-corner-controls.js?v=0.36.18.1317';
-import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1500';
+import {encodeBoxlabScene,decodeBoxlabScene} from './boxlab-project-codec.js?v=0.36.18.1501';
 import {EditableMesh} from './mesh.js';
 import {installProjectRecovery} from './project-recovery.js?v=0.36.18.1462';
 const list=document.querySelector('#outlinerList');

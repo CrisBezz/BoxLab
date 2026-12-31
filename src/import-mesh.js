@@ -605,7 +605,7 @@ function addImported(meshes, baseName,{reconstructQuads=false,format='OBJ',keepS
     return{...entry,mesh:next,cornerUVs:nextUVs,cornerTangents:nextTangents,cornerColors:nextColors,morphTargets:nextMorphTargets,morphWeights:entry.morphWeights||[],glbPassthrough:passthrough};
   });
   const options={kind:isReference?'reference':'editable',locked:isReference,enterObjectMode:!isReference,settings:{mirror:{x:false,y:false,z:false},subd:false,subdLevel:1,cage:true}};
-  const additions=meshes.map((entry,index)=>({mesh:entry.mesh,name:format==='NOM'?(entry.name||baseName):meshes.length===1?baseName:`${baseName} • ${entry.name||index+1}`,options:{...options,...(entry.visible!=null?{visible:entry.visible}:{}),glbPassthrough:entry.glbPassthrough||null,...(!isReference&&entry.nativeNomadRecipe?{nativeNomadRecipe:entry.nativeNomadRecipe}:{})}}));
+  const additions=meshes.map((entry,index)=>({mesh:entry.mesh,name:format==='NOM'?(entry.name||baseName):meshes.length===1?baseName:`${baseName} • ${entry.name||index+1}`,options:{...options,...(entry.visible!=null?{visible:entry.visible}:{}),glbPassthrough:entry.glbPassthrough||null,...(!isReference&&entry.vertexPaint?{vertexPaint:entry.vertexPaint}:{}),...(!isReference&&entry.nativeNomadRecipe?{nativeNomadRecipe:entry.nativeNomadRecipe}:{})}}));
   if(manager.addImportedMeshes)manager.addImportedMeshes(additions);
   else additions.forEach(({mesh,name,options})=>manager.addMesh(mesh,name,options));
   const preserved=!isReference&&meshes.some(entry=>entry.polygonPreserved);
@@ -720,13 +720,13 @@ async function loadNOM(request){
   try{
     const file=request.file;
     if(file.size>128*1024*1024)throw Error('NOM file exceeds 128 MiB; decimate in Nomad first');
-    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1500');
+    const {parseNomadMeshes}=await import('./nomad-import-core.js?v=0.36.18.1501');
     if(!importCurrent(request))return;
     const bytes=await file.arrayBuffer();
     if(!importCurrent(request))return;
-    const result=parseNomadMeshes(bytes,{nativeCandidates:request.kind!=='reference'});
+    const result=parseNomadMeshes(bytes,{nativeCandidates:request.kind!=='reference',vertexMaterials:request.kind!=='reference'});
     if(request.kind!=='reference'&&result.meshes.some(e=>e.nativeCandidate)){
-      const {recogniseNativeImport}=await import('./native-nomad-primitive.js?v=0.36.18.1500');
+      const {recogniseNativeImport}=await import('./native-nomad-primitive.js?v=0.36.18.1501');
       if(!importCurrent(request))return;
       let retained=0;
       for(const entry of result.meshes){if(!entry.nativeCandidate)continue;const recipe=await recogniseNativeImport(entry);if(!importCurrent(request))return;if(recipe){entry.nativeNomadRecipe=recipe;retained++;}delete entry.nativeCandidate;}

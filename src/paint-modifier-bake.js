@@ -1,11 +1,11 @@
 // Native UV bake: the atlas itself never moves. Rebind the immutable paint
 // resources to exact evaluated face corners, with no raster resampling.
-import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1500';
-import {capturePaintResource,captureLayeredColourResource} from './paint-layer-resource.js?v=0.36.18.1497';
+import {paintTargetKey,paintTargetDigest} from './paint-target.js?v=0.36.18.1501';
+import {capturePaintResource,captureLayeredColourResource} from './paint-layer-resource.js?v=0.36.18.1501';
 import {captureColourResource} from './paint-resource.js?v=898';
-import {captureRoughnessResource,copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1497';
-import {captureMetalnessResource,copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1497';
-import {captureOpacityResource,copyOpacityResource} from './opacity-resource.js?v=0.36.18.1497';
+import {captureRoughnessResource,copyRoughnessResource} from './roughness-resource.js?v=0.36.18.1501';
+import {captureMetalnessResource,copyMetalnessResource} from './metalness-resource.js?v=0.36.18.1501';
+import {captureOpacityResource,copyOpacityResource} from './opacity-resource.js?v=0.36.18.1501';
 export const paintFields=['colourPaint','roughnessPaint','metalnessPaint','opacityPaint'];
 export const hasNativeModifierPaint=object=>paintFields.some(field=>!!object?.[field]);
 export const basePaintObject=object=>({...object,settings:{...object.settings,subd:false,mirror:{}}});
