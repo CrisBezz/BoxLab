@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {LIGHTING_FILE_LIMIT,lightingSetupText,parseLightingSetup,lightingSetupPatch,RENDER_SETUP_FILE_LIMIT,renderSetupText,parseRenderSetup,renderSetupPatch} from './helios-lighting-setup.js?v=0.36.18.1493';
-import {existingMaterialDraft,buildMaterialSlotsPayload,prepareMaterialSlot} from './uv-material-slots.js?v=0.36.18.1515';
+import {existingMaterialDraft,buildMaterialSlotsPayload,prepareMaterialSlot} from './uv-material-slots.js?v=0.36.18.1516';
 import {placed,bakeMaterialPlacement} from './material-placement.js?v=0.36.18.1507';
 import {installProjection} from './logo-viewcube.js?v=0.36.18.1190';
 
 const wrap=document.querySelector('#viewportWrap');
 const status=document.querySelector('#selectionStatus');
-const HELIOS_BUNDLE='./helios-tracer.bundle.js?v=0.36.18.1488';
+const HELIOS_BUNDLE='./helios-tracer.bundle.js?v=0.36.18.1516';
 const savedMaterialMaps=new Map();
 
 let active=false;
@@ -118,23 +118,25 @@ async function buildCurrentGLB(current){
   if(typeof owner?.buildGLB!=='function')throw new Error('BoxLab GLB exporter is not ready');
   const objects=visibleEditableObjects();
   if(!objects.length)throw new Error('There are no visible editable objects to trace');
-  // Trace uses a private GLB only. Canonical authored PBR's NOM-only
-  // height is not supported by this tracer, and its shared live placement
-  // can be sampled using the existing material bake without changing the
-  // document, export payload, original images or UVs.
-  const prepared=[],notes=new Set();
+  // Trace uses private GLB plus an exact native height sidecar. Live material
+  // placement is sampled without changing source images, UVs or exports.
+  const prepared=[],notes=new Set(),displacements=[];
   for(const object of objects){
     if(!current())throw Error('Helios preparation cancelled');
     const p=object.glbPassthrough,d=existingMaterialDraft(p);
     if(!d||(!d.maps.displacement&&!placed(d.placement))){prepared.push(object);continue;}
     let draft={...d,maps:{...d.maps}};
-    if(draft.maps.displacement){delete draft.maps.displacement;notes.add('NOM height retained, not rendered');}
     if(placed(draft.placement)){
       message('sampling material placement…',object.name||'Visible object');
       draft=await bakeMaterialPlacement(draft,prepareMaterialSlot,{uvCorners:p.uvCorners,current});
       notes.add('Placement sampled for render only');
     }
     if(!current())throw Error('Helios preparation cancelled');
+    if(draft.maps.displacement){
+      displacements.push({id:String(object.id),data:draft.maps.displacement.data,strength:draft.values.displacement,midpoint:draft.values.displacementMid});
+      delete draft.maps.displacement;
+      notes.add('Height: bounded render-only geometry; NOM map retained');
+    }
     const {payload,reason}=buildMaterialSlotsPayload(p,draft);
     if(!payload)throw Error(reason||'Could not prepare material for Helios');
     prepared.push({...object,glbPassthrough:payload});
@@ -142,7 +144,7 @@ async function buildCurrentGLB(current){
   if(!current())throw Error('Helios preparation cancelled');
   const result=await owner.buildGLB(prepared,false);
   if(!result?.verification?.pass||!(result.buffer instanceof ArrayBuffer))throw new Error('BoxLab GLB export did not pass verification');
-  return {buffer:result.buffer,notes:[...notes]};
+  return {buffer:result.buffer,notes:[...notes],displacements};
 }
 
 function resize(interactingNow=interacting){
@@ -167,15 +169,25 @@ async function rebuild(runId=generation){
     const source=getCamera();
     if(!renderer||!source)throw new Error('BoxLab renderer or camera is unavailable');
     const current=()=>active&&runId===generation&&!rebuildTimer;
-    const {buffer:glb,notes}=await buildCurrentGLB(current);
+    const {buffer:glb,notes,displacements}=await buildCurrentGLB(current);
     if(!current())return;
-    const fingerprint=globalThis.crypto?.subtle?Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',glb)),b=>b.toString(16).padStart(2,'0')).join(''):'';
+    // Private height sidecars are included in render setup identity even though
+    // the standards-compliant GLB transport cannot contain them.
+    let fingerprint='';
+    if(globalThis.crypto?.subtle){
+      const hash=async(bytes)=>Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      fingerprint=await hash(glb);
+      if(displacements.length){
+        const digests=[];for(const d of displacements)digests.push([d.id,d.strength,d.midpoint,await hash(d.data)]);
+        fingerprint=await hash(new TextEncoder().encode(JSON.stringify([fingerprint,digests])));
+      }
+    }
     const sceneKey=materialMapSceneKey()+'|'+fingerprint;
     if(!current())return;
     if(!modulePromise)modulePromise=import(HELIOS_BUNDLE);
     const helios=await modulePromise;
     if(!current())return;
-    const next=await helios.createBoxLabHeliosTrace(renderer,glb);
+    const next=await helios.createBoxLabHeliosTrace(renderer,glb,displacements);
     if(!current()){next.dispose();return;}
     const defaults=next.getState?.()||{};
     defaultLights=(defaults.lights||[]).map(light=>({...light}));

@@ -1,8 +1,8 @@
-// UV dock entry. Original UV and Edge controls remain the only action owners.
+// Materials dock entry (UV and PBR). Original UV and Edge controls remain the only action owners.
 const bar=document.querySelector('#selectionModes');
 const button=document.createElement('button');
-button.id='uvModeBtn';button.type='button';button.title='UV tools';button.setAttribute('aria-label','UV tools');button.setAttribute('aria-pressed','false');
-button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 11h18M11 3v18M11 11l10 10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span class="mode-label">UV</span>';
+button.id='uvModeBtn';button.type='button';button.title='Materials · UV editing and PBR';button.setAttribute('aria-label','Materials');button.setAttribute('aria-pressed','false');
+button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 11h18M11 3v18M11 11l10 10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span class="mode-label">Materials</span>';
 bar?.append(button);
 let active=false,previousMode='object',previousEdges=null,previousFaces=null;
 function sync(){button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active);bar?.classList.toggle('uv-mode-active',active);}

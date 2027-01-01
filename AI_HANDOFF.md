@@ -2,7 +2,8 @@
 Updated 2027-01-01 | .1397–.1456 user PASS; .1392 assembly and .1391 painted handoff user PASS; M11 closed at .1390. Earlier scoped outcomes remain in TEST_CHECKLIST and DEV_HISTORY.
 
 ## Current state
-- .1515 MM1–MM2 [procedural materials](docs/PROCEDURAL_MATERIALS_1515.md): ten offline recipes, live 256px preview, 1K/2K baked PBR maps, optional NOM height, portable My Materials recipes. Existing UV/maps, no Godot or live exported shader. Device pending. MM3/MM4 optional; final polish next.
+- .1516 [Materials and Helios parity](docs/MATERIALS_HELIOS_1516.md): MM3 whole local texture sets, MM4 surface-aware wear, Materials mode, direct island-zone pick, all seven PBR slots in Helios with bounded render-only height. User iPad pending.
+- .1515 MM1–MM2 [procedural materials](docs/PROCEDURAL_MATERIALS_1515.md): ten offline recipes and 1K/2K baked PBR maps, portable recipes. Cris PASS 1 Jan 13:27 AEST. [Exact checkpoint](docs/archive/2027-01-01-build-1515/README.md).
 - .1514 Join mixed mapped/unmapped Base, explicit geometry-only fallback; Distribution across 14 Add+ mesh types including Wedge. 4,208 tests and Pages, Cris PASS 1 Jan 12:11 AEST. [1514 checkpoint](docs/archive/2027-01-01-build-1514/README.md). .1513 Wedge feedback superseded.
 - .1512 exact midpoint and finger Surface Transform cycle, Apply/Undo correction; 4,204 local tests, 12 live assets and root. .1511 live Object snap PASS 1 Jan 11:05; .1510 material/UV return PASS 10:41. Earlier details in checkpoint.
 - .1509 slow Paint recovery, hosted PASS including 2K ZIP; .1508 compact UV review, .1507 final material bundles including wood/stale-UV repair and zone bake. [Material finish](docs/MATERIAL_FINISH_1507.md); prior scope/evidence in checkpoints.

@@ -1,7 +1,13 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1515 — MM1/MM2 acceptance
+## .1516 — Materials, Helios and MM3/MM4 iPad acceptance
+- [ ] Materials mode bottom icon and panel; standard UV editing, Paint and 2D editor return retained. Material zones → Pick on model → Pencil select visible island → Material for this island; amber preview, Cancel unchanged or Bake zone (one Undo).
+- [ ] Material slots → Import texture set; choose multiple PNG/JPEGs or ZIP, review roles, duplicate/unknown normal choice, ORM/ARM and transparent colour + alpha, Use complete set. Apply, My Materials, Save/Open, Nomad with all exact supported maps and compatible GLB after clearing Height. .ptex graph unsupported; export baked maps first.
+- [ ] Create or choose a PBR base, Smart Wear: Convex edge, Concave cavity, Occluded dirt or Top dust. Change strength/reach/colour, inspect private preview, Cancel or Bake 1K/2K and Apply. UVs/geometry retained; existing normal/emissive/height exact and opacity factor retained. Bake placement first. Overlapping UV refusal remains.
+- [ ] Helios Render → materials: all seven cards appear for canonical authored set, vary Emissive/Opacity in PBR and render; Height strength changes actual private geometry and silhouettes, no modelling mesh change. Height tessellation bounded to 65,536 triangles (<=32 segments), not Nomad's exact tessellation; actual NOM height retained, public GLB requires clearing height.
+
+## .1515 — MM1/MM2 accepted iPad 1 Jan 13:27 AEST
 - [ ] UV → Material slots · PBR → Create Material: ten visual presets, live scale/detail/relief/roughness/metalness, colours and seed. Sphere and model update without changing mesh or UVs; Cancel restores draft. Rapid edits/cancel terminate worker safely.
 - [ ] Generate full material 1K/2K, optional height (NOM only), Apply to UV, Undo/Redo, Save/Open and NOM; compatible GLB without height and layered Paint. Native UV texture maps, not shader-only export.
 - [ ] My Materials save/Use → Edit procedural recipe; regenerate and back up the individual file/library with exact maps and recipe. Project has baked maps independently; save recipe before Apply.

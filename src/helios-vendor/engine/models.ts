@@ -1069,6 +1069,8 @@ export async function importModelFromFile(
         const hasNormalImg = Boolean(stdMat?.normalMap?.image);
         const hasRoughImg = Boolean(stdMat?.roughnessMap?.image);
         const hasMetalImg = Boolean(stdMat?.metalnessMap?.image);
+        const hasEmissiveImg = Boolean(stdMat?.emissiveMap?.image);
+        const emissionPeak=stdMat?.emissive ? Math.max(stdMat.emissive.r,stdMat.emissive.g,stdMat.emissive.b) : 0;
 
         const normalScaleVal =
           stdMat?.normalScale && typeof stdMat.normalScale.x === 'number'
@@ -1085,7 +1087,15 @@ export async function importModelFromFile(
           ior: 1.5,
           transmission: 0,
           clearcoat: 0.1,
-          emissiveIntensity: 0,
+          // Separate the linear glTF factor into peak strength and normalized tint.
+          // Native grayscale factors now become the exact Helios emission slider,
+          // including zero (which can be increased without losing the source map).
+          emissiveIntensity: emissionPeak * (stdMat?.emissiveIntensity ?? 1),
+          emissiveColor: emissionPeak > 0 ? '#' + stdMat!.emissive.clone().multiplyScalar(1/emissionPeak).getHexString() : '#ffffff',
+          importedEmission: hasEmissiveImg || emissionPeak > 0,
+          hasCustomEmissive: hasEmissiveImg,
+          hasCustomOpacity: hasAlbedoImg && Boolean(stdMat?.transparent || stdMat?.alphaTest),
+          alphaCutoff: stdMat?.alphaTest || 0,
           texturePreset: 'none',
           uvScale: 1.0,
           normalStrength: normalScaleVal,
@@ -1130,7 +1140,7 @@ export async function importModelFromFile(
       const hasRoughImg = Boolean(stdMat?.roughnessMap?.image);
       const hasMetalImg = Boolean(stdMat?.metalnessMap?.image);
 
-      if (hasAlbedoImg || hasNormalImg || hasRoughImg || hasMetalImg) {
+      if (hasAlbedoImg || hasNormalImg || hasRoughImg || hasMetalImg || stdMat?.emissiveMap?.image) {
         const geoms = geometriesBySpecId.get(spec.id) ?? [];
         const uvInfo = analyzeGeometriesUV(geoms);
         const customLayer = textureManager.allocateCustomLayer('none', uvInfo.isAtlas);
@@ -1143,6 +1153,7 @@ export async function importModelFromFile(
             stdMat.map.image as CanvasImageSource,
             Boolean(stdMat.map.flipY),
             uvInfo,
+            spec.hasCustomOpacity,
           );
         }
         if (stdMat?.normalMap?.image) {
@@ -1171,6 +1182,9 @@ export async function importModelFromFile(
             Boolean(stdMat.metalnessMap.flipY),
             uvInfo,
           );
+        }
+        if (stdMat?.emissiveMap?.image) {
+          textureManager.writeImageToLayer(customLayer, 'emissive', stdMat.emissiveMap.image as CanvasImageSource, Boolean(stdMat.emissiveMap.flipY), uvInfo);
         }
         staged.set(spec.id, customLayer);
       } else {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createPaintFilterDomain} from './paint-filter-domain.js?v=0.36.18.1502';
+import {createPaintFilterDomain} from './paint-filter-domain.js?v=0.36.18.1516';
 import {createPaintTriangleGraph} from './paint-triangle-graph.js?v=0.36.18.1502';
 
 // Read-only object-local AO foundation. No scene, resource, history or UI writes.

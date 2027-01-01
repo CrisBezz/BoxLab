@@ -22,6 +22,7 @@ try{
  const open=async()=>{await page.locator('[data-material-open]').tap();await dialog.waitFor({state:'visible'});await ready();};
  // The side dock mirrors the Object Browser's shared responsive variables.
  const assertDock=async()=>{
+  const modeLabel=await page.locator('#uvModeBtn').evaluate(n=>{const t=n.querySelector('.mode-label'),r=t.getBoundingClientRect(),b=n.getBoundingClientRect();return {label:t.textContent,inside:r.left>=b.left&&r.right<=b.right};});assert.deepEqual(modeLabel,{label:'Materials',inside:true});
   const layout=await page.evaluate(()=>{
    const d=document.querySelector('#boxlabMaterialSlots'),w=document.querySelector('#viewportWrap');
    const probe=document.createElement('div');probe.className='boxlab-object-side-dock';probe.style.visibility='hidden';w.append(probe);

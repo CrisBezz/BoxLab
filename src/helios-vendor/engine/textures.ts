@@ -154,6 +154,8 @@ export class PbrTextureManager {
   public customAlbedoArray: THREE.DataArrayTexture;
   public customNormalArray: THREE.DataArrayTexture;
   public customRoughMetalArray: THREE.DataArrayTexture;
+  public customEmissiveArray: THREE.DataArrayTexture;
+  private customEmissiveBytes: Uint8Array | null = null;
 
   private readonly albedoBytes: Uint8Array;
   private readonly normalBytes: Uint8Array;
@@ -207,6 +209,7 @@ export class PbrTextureManager {
     this.customAlbedoArray = this.createDummyArrayTex([255, 255, 255, 255]);
     this.customNormalArray = this.createDummyArrayTex([128, 128, 255, 255]);
     this.customRoughMetalArray = this.createDummyArrayTex([255, 255, 255, 255]);
+    this.customEmissiveArray = this.createDummyArrayTex([0, 0, 0, 255]);
   }
 
   private createDummyArrayTex(rgba: [number, number, number, number]): THREE.DataArrayTexture {
@@ -548,6 +551,13 @@ export class PbrTextureManager {
     heightToNormalBytes(heights, size, normalStrength, this.normalBytes, sliceOffset);
   }
 
+  private ensureCustomEmissiveAllocated() {
+    if (this.customEmissiveBytes) return;
+    this.customEmissiveBytes = new Uint8Array(512 * 512 * 4 * MAX_CUSTOM_LAYERS);
+    this.customEmissiveArray.dispose();
+    this.customEmissiveArray = this.createArrayTexture(this.customEmissiveBytes, 512, MAX_CUSTOM_LAYERS);
+  }
+
   public allocateCustomLayer(basePreset: PbrTexturePresetId = 'none', isAtlas = false): number {
     if (this.disposed) throw new Error('Texture manager has been disposed.');
     let slice = 0;
@@ -561,6 +571,11 @@ export class PbrTextureManager {
       this.fillNeutralCustomSlice(slice);
     } else {
       this.upscalePresetToCustomSlice(srcLayer, slice);
+    }
+    if (this.customEmissiveBytes) {
+      this.customEmissiveBytes.fill(0, slice * 512 * 512 * 4, (slice + 1) * 512 * 512 * 4);
+      this.customEmissiveArray.addLayerUpdate(slice);
+      this.customEmissiveArray.needsUpdate = true;
     }
     this.customIsAtlas[slice] = isAtlas;
     const encoded = CUSTOM_LAYER_OFFSET + slice;
@@ -584,6 +599,7 @@ export class PbrTextureManager {
     image: CanvasImageSource,
     flipY = false,
     uvInfo?: GeometryUVInfo,
+    importAlpha = false,
   ) {
     if (this.disposed || !this.customLeases.has(encodedLayer)) throw new Error('Texture layer is no longer reserved.');
     this.ensureCustomAllocated();
@@ -592,7 +608,7 @@ export class PbrTextureManager {
     const slice = encodedLayer - CUSTOM_LAYER_OFFSET;
     if (slice < 0 || slice >= MAX_CUSTOM_LAYERS) return;
 
-    const size = CUSTOM_TEX_SIZE;
+    const size = slot === 'emissive' ? 512 : CUSTOM_TEX_SIZE;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
@@ -631,7 +647,20 @@ export class PbrTextureManager {
     processTextureAtlasEdges(sliceCopy, origAlpha, size, slot === 'normal', uvInfo);
 
     if (uvInfo) this.customIsAtlas[slice] = uvInfo.isAtlas;
-    if (slot === 'albedo') {
+    if (slot === 'emissive') {
+      this.ensureCustomEmissiveAllocated();
+      this.customEmissiveBytes!.set(sliceCopy, offset);
+      this.customEmissiveArray.addLayerUpdate(slice);
+      this.customEmissiveArray.needsUpdate = true;
+    } else if (slot === 'opacity') {
+      // A separate opacity upload replaces only alpha, never base colour.
+      for (let i = 0; i < totalPixels; i++) this.customAlbedoBytes[offset + i * 4 + 3] = imgData[i * 4 + 1];
+      this.customAlbedoArray.addLayerUpdate(slice);
+      this.customAlbedoArray.needsUpdate = true;
+    } else if (slot === 'albedo') {
+      // Preserve an existing independent opacity map on colour replacement.
+      // GLB import explicitly supplies the packed alpha (no seam dilation of coverage).
+      for (let i = 0; i < totalPixels; i++) sliceCopy[i * 4 + 3] = importAlpha ? origAlpha[i] : this.customAlbedoBytes[offset + i * 4 + 3];
       this.customAlbedoBytes.set(sliceCopy, offset);
       this.customAlbedoArray.addLayerUpdate(slice);
       this.customAlbedoArray.needsUpdate = true;
@@ -726,8 +755,8 @@ export class PbrTextureManager {
     if (cached) return cached;
     const isCustom = layer >= CUSTOM_LAYER_OFFSET;
     const slice = isCustom ? layer - CUSTOM_LAYER_OFFSET : layer;
-    const size = isCustom ? CUSTOM_TEX_SIZE : PBR_TEX_SIZE;
-    const source = slot === 'albedo'
+    const size = slot === 'emissive' ? 512 : isCustom ? CUSTOM_TEX_SIZE : PBR_TEX_SIZE;
+    const source = slot === 'emissive' ? this.customEmissiveBytes : slot === 'albedo' || slot === 'opacity'
       ? (isCustom ? this.customAlbedoBytes : this.albedoBytes)
       : slot === 'normal'
         ? (isCustom ? this.customNormalBytes : this.normalBytes)
@@ -747,7 +776,9 @@ export class PbrTextureManager {
         const sx = Math.min(size - 1, Math.floor((x / previewSize) * size));
         const src = sliceOffset + (sy * size + sx) * 4;
         const dst = (y * previewSize + x) * 4;
-        if (slot === 'roughness' || slot === 'metalness') {
+        if (slot === 'opacity') {
+          image.data[dst] = image.data[dst + 1] = image.data[dst + 2] = source[src + 3];
+        } else if (slot === 'roughness' || slot === 'metalness') {
           const value = source[src + (slot === 'roughness' ? 1 : 2)];
           image.data[dst] = value;
           image.data[dst + 1] = value;
@@ -864,6 +895,8 @@ export class PbrTextureManager {
     this.customAlbedoArray.dispose();
     this.customNormalArray.dispose();
     this.customRoughMetalArray.dispose();
+    this.customEmissiveArray.dispose();
+    this.customEmissiveBytes = null;
     this.clearThreeMapsCache();
   }
 }

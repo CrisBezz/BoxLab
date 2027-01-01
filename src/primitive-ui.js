@@ -108,7 +108,7 @@ function showSettings(type,gallery,edit=null){
  const uvProjection={cube:'box',plane:'xz',cylinder:'cylinder',cone:'cylinder',sphere:'sphere',torus:'torus',frustum:'cylinder',capsule:'cylinder'}[type];
  let withUV=null;
  if(uvProjection){const row=node('label'),input=node('input');input.type='checkbox';input.checked=true;input.dataset.addSetting='uv';input.setAttribute('aria-label','Generate UVs');row.append(input,node('span','Generate UVs · ready to paint'));body.append(row);withUV=input;input.addEventListener('change',update);}
- else body.append(node('small',(dimensions||type==='tube')?'Add without UVs, then unwrap in UV mode.':'Automatic UVs unavailable for this shape; add without UVs.'));
+ else body.append(node('small',(dimensions||type==='tube')?'Add without UVs, then unwrap in Materials mode.':'Automatic UVs unavailable for this shape; add without UVs.'));
  let word,thickness,data=null,infill=null,previewHost=body;
  if(dimensions){
   const pair=node('div'),form=node('div');previewHost=node('div');

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildSceneBVH } from './engine/bvh';
+import { applyRenderDisplacement, DisplacementSource } from './engine/displacement';
 import { importModelFromFile } from './engine/models';
 import { GPUPathTracer } from './engine/pathTracer';
 import { CUSTOM_LAYER_OFFSET, PbrTextureManager } from './engine/textures';
@@ -37,6 +38,7 @@ function disposeProject(project: Awaited<ReturnType<typeof importModelFromFile>>
 export async function createBoxLabHeliosTrace(
   renderer: THREE.WebGLRenderer,
   glb: ArrayBuffer,
+  displacements: DisplacementSource[] = [],
 ) {
   const textureManager = new PbrTextureManager(renderer.capabilities.getMaxAnisotropy());
   const materialLayerMap = new Map<string, number>();
@@ -46,6 +48,12 @@ export async function createBoxLabHeliosTrace(
   try {
     const file = new File([glb], 'BoxLab_Current.glb', { type: 'model/gltf-binary' });
     project = await importModelFromFile(file, softwareRenderer(renderer), textureManager, materialLayerMap);
+    if(displacements.length){
+      const results=await applyRenderDisplacement(project.group,displacements);
+      for(const material of project.materials){
+        const info=results.get(material.id);if(info){material.displacementPreview=info.preview;material.displacementTriangles=info.triangles;}
+      }
+    }
     const bvh = buildSceneBVH(project.group);
     pathTracer = new GPUPathTracer(renderer);
     pathTracer.setTextureArrays(textureManager);
@@ -78,6 +86,9 @@ export async function createBoxLabHeliosTrace(
               metalness: material.hasCustomMetalness
                 ? textureManager.getMapPreviewDataUrl(layer, 'metalness')
                 : null,
+              emissive: material.hasCustomEmissive ? textureManager.getMapPreviewDataUrl(layer, 'emissive') : null,
+              opacity: material.hasCustomOpacity ? textureManager.getMapPreviewDataUrl(layer, 'opacity') : null,
+              displacement: material.displacementPreview || null,
             },
           };
         }),
@@ -108,7 +119,7 @@ export async function createBoxLabHeliosTrace(
       }
       const hasImportedMaps = Boolean(
         material.hasCustomAlbedo || material.hasCustomNormal ||
-        material.hasCustomRoughness || material.hasCustomMetalness,
+        material.hasCustomRoughness || material.hasCustomMetalness || material.hasCustomEmissive || material.hasCustomOpacity,
       );
       if (hasImportedMaps) delete safePatch.texturePreset;
       Object.assign(material, safePatch);
@@ -141,6 +152,15 @@ export async function createBoxLabHeliosTrace(
       else if (slot === 'normal') material.hasCustomNormal = true;
       else if (slot === 'roughness') material.hasCustomRoughness = true;
       else if (slot === 'metalness') material.hasCustomMetalness = true;
+      else if (slot === 'emissive') {
+        material.hasCustomEmissive = true;
+        material.importedEmission = true;
+        material.emissiveColor = '#ffffff';
+        if (material.emissiveIntensity <= 0.01) material.emissiveIntensity = 1;
+      } else if (slot === 'opacity') {
+        material.hasCustomOpacity = true;
+        material.alphaCutoff = 0;
+      }
       pathTracer?.resetAccumulation();
     }
 
@@ -156,6 +176,10 @@ export async function createBoxLabHeliosTrace(
       material.hasCustomNormal = false;
       material.hasCustomRoughness = false;
       material.hasCustomMetalness = false;
+      material.hasCustomEmissive = false;
+      material.hasCustomOpacity = false;
+      if(material.importedEmission)material.emissiveIntensity=0;
+      material.importedEmission = false;
       pathTracer?.resetAccumulation();
     }
 

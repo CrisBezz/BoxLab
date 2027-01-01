@@ -1,5 +1,5 @@
-import {bakePaintAO,bakePaintAOAsync,runPaintAOTask} from './paint-ao-bake.js?v=0.36.18.1502';
-import {createPaintFilterDomain} from './paint-filter-domain.js?v=0.36.18.1502';
+import {bakePaintAO,bakePaintAOAsync,runPaintAOTask} from './paint-ao-bake.js?v=0.36.18.1516';
+import {createPaintFilterDomain} from './paint-filter-domain.js?v=0.36.18.1516';
 
 // Convert the bounded object-local bake into ordinary colour-layer pixels.
 // Original UV raster owns both grids; atlas proximity never connects faces.

@@ -43,6 +43,7 @@ uniform sampler2DArray uRoughMetalArray;
 uniform sampler2DArray uCustomAlbedoArray;
 uniform sampler2DArray uCustomNormalArray;
 uniform sampler2DArray uCustomRoughMetalArray;
+uniform sampler2DArray uCustomEmissiveArray;
 
 uniform int uTexWidth;
 uniform int uSampleIndex;
@@ -64,19 +65,21 @@ uniform float uOrthoHeight;
 uniform vec4 uLightPosRadius[${MAX_LIGHTS}];
 uniform vec4 uLightColorEnabled[${MAX_LIGHTS}];
 
-// Material uniforms: 6 vec4s per material
+// Material uniforms: 7 vec4s per material
 // matA = (albedo.r, albedo.g, albedo.b, roughness)
 // matB = (metalness, ior, transmission, clearcoat)
 // matC = (emissiveIntensity, emitterOpacity, surfaceOpacity, 0)
 // matD = (texSlice, legacyScale, normalStrength, modeFlag: 0=preset, 1=custom tile, 2=custom atlas)
 // matE = (scaleU, scaleV, rotationRadians, offsetU)
-// matF = (offsetV, customMetalnessFlag, 0, 0)
+// matF = (offsetV, customMetalnessFlag, opacity map flag + alpha cutoff, emissive map flag)
+// matG = (linear emission RGB, imported emission flag)
 uniform vec4 uMatA[${MAX_MATERIALS}];
 uniform vec4 uMatB[${MAX_MATERIALS}];
 uniform vec4 uMatC[${MAX_MATERIALS}];
 uniform vec4 uMatD[${MAX_MATERIALS}];
 uniform vec4 uMatE[${MAX_MATERIALS}];
 uniform vec4 uMatF[${MAX_MATERIALS}];
+uniform vec4 uMatG[${MAX_MATERIALS}];
 
 const float PI = 3.14159265359;
 const float INF = 1e20;
@@ -265,6 +268,22 @@ bool intersectBVH(vec3 ro, vec3 rd, inout HitInfo hit) {
   return found;
 }
 
+float mappedOpacity(int matIdx, vec2 uv) {
+  vec4 mD = uMatD[matIdx];
+  vec4 mF = uMatF[matIdx];
+  if (mF.z < 0.5 || mD.w < 0.5) return 1.0;
+  vec4 mE = uMatE[matIdx];
+  float c = cos(mE.z), s = sin(mE.z);
+  vec2 tiled = mat2(c, s, -s, c) * (uv - vec2(0.5)) * mE.xy + vec2(0.5 + mE.w, 0.5 + mF.x);
+  if (mD.w > 1.5) tiled = clamp(tiled, vec2(0.5 / 1024.0), vec2(1.0 - 0.5 / 1024.0));
+  return texture(uCustomAlbedoArray, vec3(tiled, mD.x)).a;
+}
+float materialOpacity(int matIdx, vec2 uv) {
+  float coverage = clamp(uMatC[matIdx].z, 0.0, 1.0) * mappedOpacity(matIdx, uv);
+  float cutoff = uMatF[matIdx].z - 1.0;
+  return cutoff > 0.00001 ? step(cutoff, coverage) : coverage;
+}
+
 vec3 intersectShadow(vec3 ro, vec3 rd, float maxT) {
   vec3 invRd = 1.0 / (rd + vec3(
     abs(rd.x) < 1e-7 ? 1e-7 : 0.0,
@@ -304,6 +323,11 @@ vec3 intersectShadow(vec3 ro, vec3 rd, float maxT) {
           }
           float trans = uMatB[matIdx].z;
           float surfaceOpacity = uMatC[matIdx].x > 0.01 ? 1.0 : clamp(uMatC[matIdx].z, 0.0, 1.0);
+          if (uMatF[matIdx].z > 0.5 || uMatG[matIdx].w > 0.5) {
+            vec4 uv01 = fetchTexel(uTriUvTex, triIdx * 2);
+            vec2 uv2 = fetchTexel(uTriUvTex, triIdx * 2 + 1).xy;
+            surfaceOpacity = materialOpacity(matIdx, uv01.xy * (1.0-u-v) + uv01.zw*u + uv2*v);
+          }
           if (trans < 0.15 && surfaceOpacity >= 0.999) {
             return vec3(0.0);
           }
@@ -609,6 +633,8 @@ void main() {
     float emissiveIntensity = 0.0;
     float emitterOpacity = 1.0;
     float surfaceOpacity = 1.0;
+    vec3 emission = vec3(0.0);
+    bool mappedEmitter = false;
 
     if (hit.isFloor) {
       albedo = hit.floorAlbedo;
@@ -636,6 +662,11 @@ void main() {
       emitterOpacity = clamp(mC.y, 0.0, 1.0);
       surfaceOpacity = emissiveIntensity > 0.01 ? 1.0 : clamp(mC.z, 0.0, 1.0);
 
+      vec4 mG = uMatG[safeMatIdx];
+      mappedEmitter = mG.w > 0.5 || uMatF[safeMatIdx].w > 0.5;
+      if (mappedEmitter || uMatF[safeMatIdx].z > 0.5) surfaceOpacity = materialOpacity(safeMatIdx, hit.uv);
+      if (mappedEmitter) emission = mG.rgb * emissiveIntensity;
+
       if (mD.w > 0.5 || mD.x > 0.5) {
         vec4 mE = uMatE[safeMatIdx];
         vec4 mF = uMatF[safeMatIdx];
@@ -655,6 +686,9 @@ void main() {
           ? texture(uCustomRoughMetalArray, texCoords)
           : texture(uRoughMetalArray, texCoords);
         albedo *= texAlbedo;
+        if (mF.w > 0.5 && mD.w > 0.5) {
+          emission *= pow(texture(uCustomEmissiveArray, texCoords).rgb, vec3(2.2));
+        }
         roughness = clamp(roughness * rm.g, 0.025, 1.0);
         if (mF.y > 0.5) metalness = clamp(metalness * rm.b, 0.0, 1.0);
 
@@ -688,7 +722,15 @@ void main() {
       }
     }
 
-    if (emissiveIntensity > 0.01) {
+    if (mappedEmitter) {
+      // Imported PBR emission is additive; unlit texels still scatter light.
+      if (surfaceOpacity < 0.999 && rand() >= surfaceOpacity) {
+        ro = hit.pos + rd * 0.002;
+        continue;
+      }
+      radiance += throughput * emission * emitterOpacity;
+      surfaceOpacity = 1.0;
+    } else if (emissiveIntensity > 0.01) {
       radiance += throughput * albedo * emissiveIntensity * emitterOpacity;
       if (emitterOpacity < 0.999) {
         throughput *= 1.0 - emitterOpacity;
@@ -955,6 +997,7 @@ export class GPUPathTracer {
     const matDArr = Array.from({ length: MAX_MATERIALS }, () => new THREE.Vector4(0.0, 1.0, 1.0, 0.0));
     const matEArr = Array.from({ length: MAX_MATERIALS }, () => new THREE.Vector4(1.0, 1.0, 0.0, 0.0));
     const matFArr = Array.from({ length: MAX_MATERIALS }, () => new THREE.Vector4(0.0, 0.0, 0.0, 0.0));
+    const matGArr = Array.from({ length: MAX_MATERIALS }, () => new THREE.Vector4(0.0, 0.0, 0.0, 0.0));
 
     this.dummyTex = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
     this.dummyTex.needsUpdate = true;
@@ -984,6 +1027,7 @@ export class GPUPathTracer {
         uCustomAlbedoArray: { value: this.dummyArrayTex },
         uCustomNormalArray: { value: this.dummyArrayTex },
         uCustomRoughMetalArray: { value: this.dummyArrayTex },
+        uCustomEmissiveArray: { value: this.dummyArrayTex },
         uTexWidth: { value: 1024 },
         uSampleIndex: { value: 0 },
         uMaxBounces: { value: 4 },
@@ -1006,6 +1050,7 @@ export class GPUPathTracer {
         uMatD: { value: matDArr },
         uMatE: { value: matEArr },
         uMatF: { value: matFArr },
+        uMatG: { value: matGArr },
       },
     });
 
@@ -1051,6 +1096,7 @@ export class GPUPathTracer {
     this.traceMat.uniforms.uCustomAlbedoArray.value = textureManager.customAlbedoArray;
     this.traceMat.uniforms.uCustomNormalArray.value = textureManager.customNormalArray;
     this.traceMat.uniforms.uCustomRoughMetalArray.value = textureManager.customRoughMetalArray;
+    this.traceMat.uniforms.uCustomEmissiveArray.value = textureManager.customEmissiveArray;
     this.resetAccumulation();
   }
 
@@ -1137,6 +1183,14 @@ export class GPUPathTracer {
     const matD = this.traceMat.uniforms.uMatD.value as THREE.Vector4[];
     const matE = this.traceMat.uniforms.uMatE.value as THREE.Vector4[];
     const matF = this.traceMat.uniforms.uMatF.value as THREE.Vector4[];
+    const matG = this.traceMat.uniforms.uMatG.value as THREE.Vector4[];
+    // The first render-only upload may replace lazy 1x1 textures.
+    if (textureManager) {
+      this.traceMat.uniforms.uCustomAlbedoArray.value = textureManager.customAlbedoArray;
+      this.traceMat.uniforms.uCustomNormalArray.value = textureManager.customNormalArray;
+      this.traceMat.uniforms.uCustomRoughMetalArray.value = textureManager.customRoughMetalArray;
+      this.traceMat.uniforms.uCustomEmissiveArray.value = textureManager.customEmissiveArray;
+    }
 
     for (const spec of materials) {
       const idx = this.bvhData.materialIdToIndex.get(spec.id);
@@ -1156,7 +1210,9 @@ export class GPUPathTracer {
         ((spec.uvRotation ?? 0) * Math.PI) / 180,
         spec.uvOffsetX ?? 0,
       );
-      matF[idx].set(spec.uvOffsetY ?? 0, spec.hasCustomMetalness ? 1 : 0, 0, 0);
+      matF[idx].set(spec.uvOffsetY ?? 0, spec.hasCustomMetalness ? 1 : 0, spec.hasCustomOpacity ? 1 + (spec.alphaCutoff ?? 0) : 0, spec.hasCustomEmissive ? 1 : 0);
+      const [er,eg,eb] = hexToLinearRgb(spec.emissiveColor || '#ffffff');
+      matG[idx].set(er,eg,eb,spec.importedEmission ? 1 : 0);
     }
   }
 

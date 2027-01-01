@@ -77,7 +77,7 @@ test('1000 missing-UV handoff opens the original UV session and puts its reminde
  const r=uiFixture();delete r.object.glbPassthrough;
  assert.equal(r.context.__boxlabUVTools.open({notice:'Valid UVs required for UV Paint.'}),true);
  assert.equal(r.node('uvToolsNotice').hidden,false);assert.equal(r.node('uvToolsNotice').textContent,'Valid UVs required for UV Paint.');
- assert.equal(r.node('meshHealthTitle').textContent,'UV');assert.deepEqual(r.session,['uv-tools']);assert.equal(r.context.__boxlabUVTools.busy,false);
+ assert.equal(r.node('meshHealthTitle').textContent,'Materials');assert.deepEqual(r.session,['uv-tools']);assert.equal(r.context.__boxlabUVTools.busy,false);
  r.context.__boxlabUVTools.close();assert.equal(r.context.__boxlabUVTools.active,false);
 });
 

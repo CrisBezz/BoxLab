@@ -274,8 +274,14 @@ jobs:
         run: node scripts/polyhaven-material-headless-1503.mjs
       - name: Material placement and portable My Materials
         run: node scripts/material-placement-library-headless-1505.mjs
+      - name: Helios actual seven-map GPU PBR and displacement
+        run: node scripts/helios-pbr-parity-headless-1516.mjs
       - name: Test procedural material recipes, native texture bakes and NOM/GLB export
         run: node scripts/procedural-material-headless-1515.mjs
+      - name: Local PBR texture-set review, 2K conversion and native export
+        run: node scripts/material-set-import-headless-1516.mjs
+      - name: Geometry-aware Smart Wear, private UV bakes and exports
+        run: node scripts/smart-material-headless-1516.mjs
       - name: Material workflow shortcuts and export preflight
         run: node scripts/material-workflow-headless-1507.mjs
       - name: Bake selected chart material zones and native export

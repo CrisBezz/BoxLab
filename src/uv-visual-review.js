@@ -2,7 +2,7 @@
 // Existing unwrap, seam and island transactions remain the only writers.
 import * as THREE from 'three';
 import {inspectImportedUV,drawImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
-import {makeSurfaceIslandGeometry,colourSurfaceIslands,seamPositions} from './uv-surface-islands.js?v=0.36.18.1504';
+import {makeSurfaceIslandGeometry,colourSurfaceIslands,seamPositions} from './uv-surface-islands.js?v=0.36.18.1516';
 import {measureUVStretch} from './uv-stretch-metric.js?v=0.36.18.1502';
 import {measureUVAtlas} from './uv-workspace.js?v=0.36.18.1502';
 import {measureUVOverlap} from './uv-overlap-metric.js?v=0.36.18.1492';

@@ -40,8 +40,8 @@ function installWorkflowGuide(){
   <div style="display:grid;gap:8px;line-height:1.4">
    <div><strong>Navigate &amp; model</strong><br>One finger orbits; two fingers pan and pinch. Two-finger tap Undo, three-finger tap Redo. Pick Vertex, Edge, Face or Object, select the geometry and tap the gizmo puck → Tools. Shared tools stay in the same radial place.</div>
    <div><strong>Reuse &amp; distribute</strong><br>Objects → + Add → My Components opens your local gallery. Save a named mesh in Object mode; use single-part assets in Object → Surface Distribution. Back up selected components to Files.</div>
-   <div><strong>Retopo &amp; UV</strong><br>Import a Reference for retopology and use Retopo tools to create an editable patch. In UV mode, draw Surface seams on the visible model, unwrap and inspect checker or Surface islands · 3D. Apply a valid preview before painting.</div>
-   <div><strong>Materials &amp; paint</strong><br>UV → PBR slots previews and applies material maps. Paint uses UVs; V Paint colours a mesh without UVs and Bake UV material converts colour, roughness and metalness to texture maps. Save the native .boxlab before editing or exporting.</div>
+   <div><strong>Retopo &amp; UV</strong><br>Import a Reference for retopology and use Retopo tools to create an editable patch. In Materials mode, draw Surface seams on the visible model, unwrap and inspect checker or Surface islands · 3D. Apply a valid preview before painting.</div>
+   <div><strong>Materials &amp; paint</strong><br>Materials → PBR slots previews and applies material maps. Paint uses UVs; V Paint colours a mesh without UVs and Bake UV material converts colour, roughness and metalness to texture maps. Save the native .boxlab before editing or exporting.</div>
    <div><strong>Nomad &amp; Files</strong><br>Object or Edge → Tube Network creates linked straight tubes or a continuous open curve. File → NOMAD / Open in Nomad, or export to GLB/OBJ. .boxlab is your editable project; export is a separate snapshot. File → Offline workspace lets you prepare a downloaded copy.</div>
   </div>`;
   const project=content.querySelector('#fileProjectActions');
@@ -78,6 +78,7 @@ style.textContent=`
 #viewportWrap{top:var(--boxlab-topbar-h)!important}
 #viewportWrap > #selectionModes{visibility:visible;position:absolute;z-index:130!important;left:max(16px,env(safe-area-inset-left));bottom:max(10px,calc(env(safe-area-inset-bottom) + 6px));top:auto;right:auto;display:flex!important;align-items:center;padding:4px;gap:4px;background:rgba(18,21,27,.92);border:1px solid rgba(255,255,255,.14);border-radius:13px;box-shadow:0 10px 28px rgba(0,0,0,.28);backdrop-filter:blur(16px);pointer-events:auto}
 #viewportWrap > #selectionModes button{width:47px;min-width:47px;min-height:58px;padding:4px 3px 3px;display:flex;flex-direction:column;gap:2px;justify-content:center;align-items:center;border-radius:8px}
+#viewportWrap > #selectionModes #uvModeBtn{width:58px;min-width:58px}
 #viewportWrap > #selectionModes svg{width:32px;height:32px;flex:0 0 32px;padding:6px;border:1px solid currentColor;border-radius:7px}
 #viewportWrap > #selectionModes .mode-label{display:block;font-size:10px;line-height:12px;white-space:nowrap}
 #viewportWrap > #selectionModes button.mode-locked.active{background:#245b91;color:#eef6ff;box-shadow:inset 0 0 0 2px #83bfff}
@@ -89,6 +90,7 @@ style.textContent=`
 @media(max-width:900px){
     #viewportWrap > #selectionModes{left:max(8px,env(safe-area-inset-left));bottom:max(8px,calc(env(safe-area-inset-bottom) + 4px));gap:2px;padding:3px}
   #viewportWrap > #selectionModes button{width:43px;min-width:43px;min-height:56px;padding:4px 2px 3px}
+  #viewportWrap > #selectionModes #uvModeBtn{width:53px;min-width:53px}
   #viewportWrap > #selectionModes svg{width:30px;height:30px;flex-basis:30px}
     #viewportWrap > .floating-panel.left-panel{bottom:66px;max-height:none;padding-bottom:14px}
   .top-actions>button,.top-actions>#viewModes>summary{min-height:38px;height:38px;padding:7px 9px;font-size:13px!important}
