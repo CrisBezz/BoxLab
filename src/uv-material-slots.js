@@ -1,7 +1,7 @@
 // Author a private native material draft on an existing UV layout; never
 // mutate texture-paint layers or reinterpret imported materials.
 import * as THREE from 'three';
-import {materialZoneTargets,bakeMaterialZone} from './material-zone-core.js?v=0.36.18.1507';
+import {materialZoneTargets,bakeMaterialZone} from './material-zone-core.js?v=0.36.18.1510';
 import {materialPlacement,placed,mapPlacement,placementFromTexture,updatePlacementTexture,bakeMaterialPlacement} from './material-placement.js?v=0.36.18.1507';
 import {installMyMaterials} from './my-materials.js?v=0.36.18.1507';
 import {installPolyHavenMaterialLibrary} from './polyhaven-material-library.js?v=0.36.18.1507';

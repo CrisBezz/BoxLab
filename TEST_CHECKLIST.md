@@ -1,6 +1,11 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1510 — iPad acceptance
+- [ ] Apply full PBR material with normal map, edit Repeat/Rotate/Offset then Apply. Choose a separated Facegroup, load a different PBR set, optionally rotate it independently, Preview and Bake. Original material appearance stays on unselected islands, replacement on the target; normal direction follows the rotation. Check Undo/Redo, native Save/Open, NOM/compatible GLB. Existing partial-chart, overlap and incompatible height guards remain.
+- [ ] UV → 2D UV Editor → Back to 3D: original UV menu remains visible, reopening and returning repeat safely. Close exits UV mode. No UV/history change merely on return.
+- .1509 exact hosted Topology and Pages PASS at 1 Jan 01:14 AEST; prior physical scope unchanged.
+
 ## .1509 corrective overnight polish — iPad acceptance
 - [ ] Apply a 2K PBR material, Paint → + Layer, add brush strokes and change a material channel; Undo/Redo. While rebuilding the paint session, Preparing paint layers / Cancel replaces stale controls. When ready, tap Bake map set · ZIP; actual full-resolution PNG set downloads. Save project and verify editable layers on reopen, export NOM or compatible GLB.
 - [ ] Cancel preparation during a slower restore: return to modelling with the restored project unchanged; reopening Paint succeeds. No 2K preview memory expansion.

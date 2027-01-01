@@ -67,6 +67,15 @@ try{
  await get('undo').tap();assert.deepEqual(await state(),before);
  await get('redo').tap();assert.deepEqual(await state(),after);
  await get('done').tap();
+ assert(await page.locator('#meshHealthUVOpen').isVisible(),'Back to 3D returns to open UV dock');
+ assert.equal(await page.evaluate(()=>__boxlabUVWorkspace.active),false);
+ assert.equal(await page.evaluate(()=>__boxlabToolSession.current()?.id),'uv-tools');
+ assert.deepEqual(await state(),after,'returning to UV menu does not edit UVs or history');
+ await page.locator('#meshHealthUVOpen').tap();
+ await get('done').tap();
+ assert(await page.locator('#meshHealthUVOpen').isVisible(),'second Back to 3D restores same UV dock');
+ await page.locator('#meshHealthClose').tap();
+ assert.equal(await page.evaluate(()=>__boxlabToolSession.isActive('uv-tools')),false);
  await page.locator('#fileMenu summary').first().tap();
  const download=page.waitForEvent('download');await page.locator('#projectSaveBasicBtn').tap();
  const saved=await fs.readFile(await (await download).path());

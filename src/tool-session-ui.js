@@ -301,6 +301,12 @@ function mountUVSurface(){
   window.visualViewport?.addEventListener('resize',positionUVSurface);
   return true;
 }
+function resumeUVSurface(id){
+  if(active?.id!=='uv-tools'||id!==active.id)return false;
+  host.hidden=false;
+  if(!uvSurfaceMounted&&!mountUVSurface())Object.assign(host.style,{position:'absolute',top:'12px',bottom:'',maxHeight:'calc(100% - 24px)'});
+  return true;
+}
 function suspendUVSurface(id){
   if(active?.id!=='uv-tools'||id!==active.id)return false;
   releaseUVSurface();host.hidden=true;return true;
@@ -427,6 +433,7 @@ function current(){return active?{id:active.id,title:active.title}:null;}
 
 globalThis.__boxlabToolSession={begin,end,isActive,current,host};
 globalThis.__boxlabToolSession.suspendSurface=suspendUVSurface;
+globalThis.__boxlabToolSession.resumeSurface=resumeUVSurface;
 
 
 function installBooleanToolSession(){

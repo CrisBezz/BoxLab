@@ -48,11 +48,17 @@ test('867 actual workspace moves original nodes, sizes canvas, scopes navigation
  }finally{f.restore();}
 });
 test('867 Mesh Health opens one workspace with original controls and native Undo/Redo/session exit owners',()=>{
- const source=fs.readFileSync(new URL('../src/mesh-health.js',import.meta.url),'utf8'),controls={},canvas={},note={},panel={hidden:false};let options,refreshes=0,undo=0,redo=0,ends=0,autoCancels=0;
+ const source=fs.readFileSync(new URL('../src/mesh-health.js',import.meta.url),'utf8'),controls={},canvas={},note={},panel={hidden:false};let options,refreshes=0,undo=0,redo=0,ends=0,autoCancels=0,resumes=0;
  const workspace={active:false,setReport(){},open(){this.active=true;return true;},close(){this.active=false;}};
- const c={visualUV:{close(){}},facegroupUVFlow:{busy:false},materialSlots:{close(){}},autoUVFlow:{cancel(){autoCancels++;}},active:true,objectId:1,uvMenuEntryLook:null,islandRefinementJob:null,uvWorkspace:null,uvPreview:canvas,uvNote:note,uvRotate:{parentElement:controls},transformUVs(){},panel,uvOnly:false,sessionId:()=> 'mesh-health',activeObject:()=>({id:1}),currentMode:()=> 'object',createUVWorkspace:o=>(options=o,workspace),renderReport:()=>refreshes++,document:{querySelector:s=>({click:()=>s==='#undoBtn'?undo++:redo++})},queueMicrotask:fn=>fn(),toolSession:()=>({end:id=>{assert.equal(id,'mesh-health');ends++;}}),setStatus(){}};
- vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function openUVEditor(){'),source.indexOf("uvOpen.addEventListener"))+source.slice(source.indexOf('function close(){'),source.indexOf('function launch(')),c);
+ const c={visualUV:{close(){}},facegroupUVFlow:{busy:false},materialSlots:{close(){}},autoUVFlow:{cancel(){autoCancels++;}},active:true,objectId:1,uvMenuEntryLook:null,islandRefinementJob:null,uvWorkspace:null,uvPreview:canvas,uvNote:note,uvRotate:{parentElement:controls},transformUVs(){},panel,uvOnly:false,sessionId:()=> c.uvOnly?'uv-tools':'mesh-health',activeObject:()=>({id:1}),currentMode:()=> 'object',createUVWorkspace:o=>(options=o,workspace),renderReport:()=>refreshes++,document:{querySelector:s=>({click:()=>s==='#undoBtn'?undo++:redo++})},queueMicrotask:fn=>fn(),toolSession:()=>({isActive:id=>id==='uv-tools',resumeSurface:id=>{assert.equal(id,'uv-tools');resumes++;return true;},end:id=>{assert.equal(id,c.sessionId());ends++;}}),setStatus(){}};
+ vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function returnFromUVEditor(){'),source.indexOf("uvOpen.addEventListener"))+source.slice(source.indexOf('function close(){'),source.indexOf('function launch(')),c);
  assert.equal(c.openUVEditor(),true);assert.equal(panel.hidden,true);assert.equal(options.canvas,canvas);assert.equal(options.controls,controls);options.onHistory('undo');options.onHistory('redo');assert.equal(undo,1);assert.equal(redo,1);assert.equal(refreshes,3);options.onDone();assert.equal(workspace.active,false);assert.equal(c.active,false);assert.equal(ends,1);assert.equal(autoCancels,1);assert.equal(c.openUVEditor(),false);
+ c.uvOnly=true;c.active=true;c.objectId=1;panel.hidden=false;
+ assert(c.openUVEditor());options.onDone();assert.equal(workspace.active,false);
+ assert.equal(panel.hidden,false);assert(c.active);assert.equal(c.objectId,1);
+ assert.equal(resumes,1);assert.equal(ends,1);assert.equal(autoCancels,1);
+ assert(c.openUVEditor());c.activeObject=()=>({id:2});options.onDone();
+ assert.equal(c.active,false);assert.equal(panel.hidden,true);assert.equal(resumes,1);assert.equal(ends,2);
 });
 test('867 both actual Delete keyboard owners yield to active UV workspace and retain normal 3D deletion outside it',()=>{
  const router=fs.readFileSync(new URL('../src/delete-key-router.js',import.meta.url),'utf8'),manager=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');let deletes=0;const handlers=[];

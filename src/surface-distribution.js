@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {surfaceAlignmentQuaternion} from './surface-transform-core.js?v=0.36.18.437';
 import {arrayNativeUVSource} from './array-native-uv.js?v=0.36.18.1502';
 import {openComponentGallery} from './component-gallery-store.js?v=0.36.18.1482';
-import {decodeUserComponent} from './component-library.js?v=0.36.18.1508';
+import {decodeUserComponent} from './component-library.js?v=0.36.18.1510';
 
 const LIMIT=32, MAX_VERTICES=100000, MAX_CORNERS=200000;
 const finite=v=>[v.x,v.y,v.z].every(Number.isFinite);

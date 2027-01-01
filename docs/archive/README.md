@@ -85,3 +85,5 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 - [Exact .1507 active documents](2026-12-31-build-1507/README.md) — final material bundles, scope and device checks.
 
 - [Exact .1508 overnight preview checkpoint](2026-12-31-build-1508/README.md).
+
+- [Exact .1509 overnight repair checkpoint](2027-01-01-build-1509/README.md).

@@ -72,10 +72,8 @@ test('all seven channels bake into one native atlas with neutral fallbacks and n
  const {json}=decodeGLB((await glb.build([{...reopened,glbPassthrough:buildMaterialSlotsPayload(payload,noHeight).payload}])).buffer);
  const material=json.materials[json.meshes[0].primitives[0].material];assert.equal(material.alphaMode,'BLEND');assert(material.normalTexture);assert(material.emissiveTexture);assert(material.pbrMetallicRoughness.metallicRoughnessTexture);
 });
-test('rotated normal map, unequal displacement midpoint and cancellation refuse before source mutation',async()=>{
+test('unequal displacement midpoint and cancellation refuse before source mutation',async()=>{
  const {payload,mesh,object}=fixture(),base=await defaultMaterialDraft(),replacement=await defaultMaterialDraft(),args={mesh,payload,owner,target,base,replacement,prepare:prepareMaterialSlot};
- replacement.maps.normal=await make('normal',[128,128,255,255]);replacement.placement={repeat:2,rotation:1,u:0,v:0};
- await assert.rejects(bakeMaterialZone(args),/rotated normal/);delete replacement.placement;delete replacement.maps.normal;
  base.maps.displacement=replacement.maps.displacement=await prepareMaterialSlot('displacement',await encodeNomadHeight16PNG(new Uint16Array(256).fill(30000),16,16));
  replacement.values.displacementMid=.7;await assert.rejects(bakeMaterialZone(args),/midpoints/);replacement.values.displacementMid=.5;
  await assert.rejects(bakeMaterialZone({...args,current:()=>false}),/cancelled/);assert.equal(object.glbPassthrough,payload);
@@ -110,4 +108,28 @@ test('successive material zones preserve exact samples of every previously baked
  for(const at of [i1,i3])assert.equal(nextRough[at/4],priorRough[at/4]);
  const colors=await rgba(b,'color');assert.deepEqual([...colors.subarray(i2,i2+4)],[23,99,201,255]);
  assert.equal(payload.uvCorners,uvCorners);assert.deepEqual(mesh.faceGroups,['First','Second','Third']);
+});
+
+test('material zones bake both independently rotated tangent normals and original placement without mutating the source',async()=>{
+ const {mesh,payload,object}=fixture(),base=await defaultMaterialDraft(),replacement=await defaultMaterialDraft();
+ const original=[191,128,238,255];
+ base.maps.normal=await make('normal',original);replacement.maps.normal=await make('normal',original);
+ base.placement={repeat:2,rotation:Math.PI/2,u:.17,v:-.2};
+ replacement.placement={repeat:3,rotation:-Math.PI/2,u:-.1,v:.25};replacement.values.normal=.5;
+ const before=structuredClone({base,replacement});
+ const {draft,size}=await bakeMaterialZone({mesh,payload,owner,target,base,replacement,prepare:prepareMaterialSlot});
+ const {rgba}=await decodeNomadColourPixels(draft.maps.normal.data,true);
+ const pixel=(u,v)=>[...rgba.subarray(4*point(size,u,v),4*point(size,u,v)+4)];
+ const expected=(angle,strength)=>{
+  const x=(original[0]/127.5-1)*strength,y=(original[1]/127.5-1)*strength,z=original[2]/127.5-1;
+  const n=Math.hypot(x,y,z);return [x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle),z].map(k=>Math.round(127.5*(1+k/n))).concat(255);
+ };
+ assert.deepEqual(pixel(.25,.5),expected(Math.PI/2,1));
+ assert.deepEqual(pixel(.75,.5),expected(-Math.PI/2,.5));
+ assert.equal(draft.placement,undefined);assert.equal(draft.values.normal,1);
+ assert.deepEqual({base,replacement},before);assert.equal(object.glbPassthrough,payload);
+ // The next zone must preserve already-baked normal samples on its neighbour.
+ const after=await bakeMaterialZone({mesh,payload,owner,target,base:draft,replacement,prepare:prepareMaterialSlot});
+ const next=(await decodeNomadColourPixels(after.draft.maps.normal.data,true)).rgba;
+ assert.deepEqual([...next.subarray(4*point(size,.25,.5),4*point(size,.25,.5)+4)],pixel(.25,.5));
 });

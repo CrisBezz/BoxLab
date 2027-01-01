@@ -1,13 +1,13 @@
 import {installUVVisualReview} from './uv-visual-review.js?v=0.36.18.1504';
-import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1508';
+import {installUVMaterialSlots} from './uv-material-slots.js?v=0.36.18.1510';
 import {installUVSurfaceIslands,surfaceIslandEditBlock} from './uv-surface-islands.js?v=0.36.18.1504';
 import {installSurfaceSeamWorkflow} from './uv-surface-seams.js?v=0.36.18.1502';
 import {prepareIslandRefinement,prepareIslandsRefinement,prepareFacegroupRefinement,fitRefinedIsland,refinementSource,prepareCurvedStitch,fitCurvedStitch} from './uv-island-refine.js?v=0.36.18.1502';
 import {startAutoUnwrapJob} from './auto-unwrap-job.js?v=0.36.18.1491';
 import {autoUVFingerprint} from './auto-unwrap-core.js?v=0.36.18.1200';
-import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1508';
-import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1508';
-import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1508';
+import {installAutoUnwrapWorkflow} from './auto-unwrap-workflow.js?v=0.36.18.1510';
+import {paintMigrationError} from './uv-paint-migration.js?v=0.36.18.1510';
+import {embeddedMigrationError} from './uv-embedded-migration.js?v=0.36.18.1510';
 import {installFacegroupUVWorkflow} from './facegroup-uv-workflow.js?v=0.36.18.1502';
 import {analyzeMeshHealth} from './mesh-health-core.js?v=0.36.18.443';
 import {safeRepairMesh} from './mesh-health-repair-core.js?v=0.36.18.443';
@@ -298,12 +298,20 @@ function showUVChecker(){
  if(visualUV&&uvOnly)return;
  document.querySelector('#viewportRenderLooks [data-render="uvchecker"]')?.click();
 }
+function returnFromUVEditor(){
+ if(!uvOnly||!active||currentMode()!=='object'||activeObject()?.id!==objectId||!uvWorkspace?.active){close();return;}
+ const session=toolSession();
+ if(!session?.isActive?.(sessionId())){close();return;}
+ uvWorkspace.close();panel.hidden=false;
+ if(!session.resumeSurface?.(sessionId())){close();return;}
+ renderReport();
+}
 function openUVEditor(){
  if(autoUVFlow?.pending)autoUVFlow.cancel();if(facegroupUVFlow?.busy)facegroupUVFlow.cancel();
  globalThis.__boxlabUVSurfaceIslands?.close?.();
  globalThis.__boxlabUVSurfaceSeams?.close?.();
  const object=activeObject();if(!active||currentMode()!=='object'||!object||object.id!==objectId||uvWorkspace?.active)return false;
- uvWorkspace??=createUVWorkspace({canvas:uvPreview,note:uvNote,controls:uvRotate.parentElement,onDone:close,onTransform:transformUVs,onRelax:(settings,expected)=>relaxUVs(settings,expected),getTransformContext:()=>({object:activeObject(),mesh:liveMesh(),payload:uvPayload}),canEdit:()=>!uvRotate.disabled,onHistory:action=>{
+ uvWorkspace??=createUVWorkspace({canvas:uvPreview,note:uvNote,controls:uvRotate.parentElement,onDone:returnFromUVEditor,onTransform:transformUVs,onRelax:(settings,expected)=>relaxUVs(settings,expected),getTransformContext:()=>({object:activeObject(),mesh:liveMesh(),payload:uvPayload}),canEdit:()=>!uvRotate.disabled,onHistory:action=>{
   document.querySelector(action==='redo'?'#redoBtn':'#undoBtn')?.click();
   queueMicrotask(()=>{if(active)renderReport();});
  }});

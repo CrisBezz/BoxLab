@@ -103,8 +103,7 @@ export function createMaterialZoneMask(mesh,payload,owner,target,size){
 function zoneCompatibility(base,over){
  for(const d of [base,over]){
   if(!d?.maps?.color||!Object.keys(d.maps).every(s=>SLOTS.includes(s)))fail('Choose a complete supported PBR material.');
-  const p=materialPlacement(d.placement);
-  if(d.maps.normal&&Math.abs(p.rotation)>1e-10)fail('Reset rotated normal-map placement before using material zones.');
+  materialPlacement(d.placement);
   for(const [slot,m] of Object.entries(d.maps)){
    if(!m||!(m.data instanceof Uint8Array)||![m.width,m.height].every(n=>Number.isInteger(n)&&n>=16&&n<=2048))fail('Invalid zone material map.');
   }
@@ -125,7 +124,8 @@ async function source(d,slot){
  if(raw.rgba?.some((n,i)=>i%4===3&&n!==255))fail('Zone material requires opaque RGB maps and separate opacity.');
  // Precompute affine terms and channel data here; each destination pixel only
  // samples the active owner's wrapped source. No full per-map resampled copy.
- return {p,c:Math.cos(p.rotation)*p.repeat,s:Math.sin(p.rotation)*p.repeat,has:true,d,w:raw.width,h:raw.height,pixels:raw.rgba??raw.samples,depth:raw.bitDepth??8};
+ const cos=Math.cos(p.rotation),sin=Math.sin(p.rotation);
+ return {p,cos,sin,c:cos*p.repeat,s:sin*p.repeat,has:true,d,w:raw.width,h:raw.height,pixels:raw.rgba??raw.samples,depth:raw.bitDepth??8};
 }
 function sampleAt(s,u,v,channels,linearColour,out){
  const su=s.c*u+s.s*v+s.p.u,sv=-s.s*u+s.c*v+s.p.v,fx=su*s.w-.5,fy=sv*s.h-.5,bx=Math.floor(fx),by=Math.floor(fy),tx=fx-bx,ty=fy-by;
@@ -147,8 +147,13 @@ function effectivePixels(slot,sources,labels,size,hs){
   const o=at*4;out[o+3]=255;
   if(slot==='normal'){
    if(!s.has){out[o]=128;out[o+1]=128;out[o+2]=255;continue;}
-   if(f===1){out[o]=Math.round(tmp[0]);out[o+1]=Math.round(tmp[1]);out[o+2]=Math.round(tmp[2]);continue;}
-   const x=(tmp[0]/127.5-1)*f,y=(tmp[1]/127.5-1)*f,z=tmp[2]/127.5-1,n=Math.hypot(x,y,z);
+   // Unrotated strength-one samples stay byte-identical, including previous
+   // baked zones. Live placement uses source UV = R(-angle) * atlas UV;
+   // tangent components must return to the atlas basis via R(+angle).
+   // Repeat changes sampling frequency, not normal strength.
+   if(f===1&&s.p.rotation===0){out[o]=Math.round(tmp[0]);out[o+1]=Math.round(tmp[1]);out[o+2]=Math.round(tmp[2]);continue;}
+   const sx=(tmp[0]/127.5-1)*f,sy=(tmp[1]/127.5-1)*f;
+   const x=s.cos*sx-s.sin*sy,y=s.sin*sx+s.cos*sy,z=tmp[2]/127.5-1,n=Math.hypot(x,y,z);
    if(n<1e-12)fail('Invalid zero-length normal vector in zone material.');
    out[o]=Math.round(127.5*(1+x/n));out[o+1]=Math.round(127.5*(1+y/n));out[o+2]=Math.round(127.5*(1+z/n));
   }else if(isColour){
