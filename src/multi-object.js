@@ -14,7 +14,7 @@ import {mirrorBaseForUV} from './uv-mirror-preparation.js?v=0.36.18.1502';
 import {subdBaseForUV} from './uv-subd-preparation.js?v=0.36.18.1502';
 import { createSubdDisplayCache, subdCornerUVPreviewSource } from './subd-display-cache.js?v=0.36.18.1486';
 import { combineEditableMeshes, modifierSettingsCompatible } from './object-join-core.js?v=0.36.18.1486';
-import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1502';
+import {stageJoinedUV} from './object-join-uv.js?v=0.36.18.1514';
 import { matrixForInstance, setInstanceMatrix, transformEditableMesh, meshesNear, deriveInstancePlacement, localMeshFromWorld } from './instance-core.js?v=0.36.18.343';
 
 const canvas = document.querySelector('#viewport');
@@ -815,7 +815,7 @@ function makeActiveUnique() {
   return !!detached.length;
 }
 
-function joinObjects(ids = []) {
+function joinObjects(ids = [], options = {}) {
   const requested = [...new Set((ids || []).map(Number).filter(Number.isFinite))];
   const chosen = objects.filter(object => requested.includes(object.id));
   if (chosen.length < 2 || chosen.length!==requested.length) return { ok:false, reason:'Select at least two existing objects' };
@@ -837,7 +837,7 @@ function joinObjects(ids = []) {
   if(inputs.some(m=>!m?.vertices?.length||m.vertices.some(v=>![v.x,v.y,v.z].every(Number.isFinite))||m.faces.some(f=>f.length<3||f.some(i=>!Number.isInteger(i)||i<0||i>=m.vertices.length))))return {ok:false,reason:'One selected mesh has invalid or empty geometry'};
   const combined = combineEditableMeshes(inputs);
   if (!combined) return { ok:false, reason:'Could not combine selected meshes' };
-  const uv=stageJoinedUV(chosen,inputs,combined,globalThis.__boxlabExportAs?.topologySignature);
+  const uv=stageJoinedUV(chosen,inputs,combined,globalThis.__boxlabExportAs?.topologySignature,options);
   if(!uv.ok)return uv;
   const sceneHistory=globalThis.__boxlabObjectHistory,before=sceneHistory?.capture?.(),oldMesh=live.clone();
   if(!before||!sceneHistory?.checkpointSnapshot)return {ok:false,reason:'Scene history is not ready'};
@@ -845,6 +845,9 @@ function joinObjects(ids = []) {
 
   primary.mesh = combined.clone();
   if(uv.payload)primary.glbPassthrough=uv.payload;
+  else if(uv.clearedUV)delete primary.glbPassthrough;
+  // Joining changes the Base topology; the original recipe no longer describes it.
+  delete primary.architectureRecipe;delete primary.nativeNomadRecipe;
   detachLinkedObject(primary);
   replaceMeshInPlace(live, combined);
   primary.history = captureHistory();
@@ -856,7 +859,7 @@ function joinObjects(ids = []) {
   forceRender();
   renderOutliner();
   sceneHistory.checkpointSnapshot(before,oldMesh);
-  if (status) status.textContent = `${chosen.length} objects joined • ${uv.payload?uv.islandCount+' UV islands packed • ':''}${primary.name} remains active`;
+  if (status) status.textContent = `${chosen.length} objects joined • ${uv.payload?uv.islandCount+' UV islands packed'+(uv.generated?' (missing UVs created)':'')+' • ':uv.clearedUV?'UVs cleared • ':''}${primary.name} remains active`;
   return { ok:true, primaryId:primary.id, removedIds:[...removedIds], objectCount:chosen.length, vertexCount:combined.vertices.length, faceCount:combined.faces.length };
 }
 
@@ -1320,7 +1323,7 @@ function initialize() {
     addImportedMeshes,
     activate(id) { return activateObject(id); },
     pickObject(event, options) { return pickViewportObject(event, options); },
-    joinObjects(ids) { return joinObjects(ids); },
+    joinObjects(ids,options) { return joinObjects(ids,options); },
     linkedDuplicate() { return linkedDuplicateActive(); },
     linkedDuplicateObject(id, options={}) { return linkedDuplicateObject(objects.find(item=>item.id===id),options); },
     nextDuplicateName(name) { return nextDuplicateName(name); },

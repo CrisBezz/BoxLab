@@ -58,7 +58,10 @@ function buildToolbar(){if(!drawer||toolbar)return;injectStyle();toolbar=documen
   allButton.addEventListener('click',()=>{multiEnabled=true;const all=objects(),every=all.length&&all.every(o=>selectedIds.has(o.id));selectedIds=every?new Set():new Set(all.map(o=>o.id));updateUI();});
   joinButton.addEventListener('click',()=>{
     const chosen=selectedObjects();if(chosen.length<2)return;
-    const result=manager()?.joinObjects?.([...selectedIds]);
+    let result=manager()?.joinObjects?.([...selectedIds]);
+    if(result?.canJoinWithoutUV&&window.confirm(result.reason+'\n\nJoin the meshes without UVs instead? Existing plain UVs will be removed from the result; Undo restores both original objects and UVs. No paint or imported materials will be removed.')){
+      result=manager()?.joinObjects?.([...selectedIds],{withoutUV:true});
+    }
     if(!result?.ok){setStatus(result?.reason||'Join failed');updateUI();return;}
     multiEnabled=false;selectedIds=new Set([result.primaryId]);updateUI();
   });

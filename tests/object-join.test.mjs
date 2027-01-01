@@ -64,7 +64,7 @@ test('277 modifier compatibility blocks destructive mixed modifier joins',()=>{
 test('277 object manager and Selection toolbar own Join',()=>{
   const multi=fs.readFileSync(new URL('../src/multi-object.js',import.meta.url),'utf8');
   const management=fs.readFileSync(new URL('../src/object-management.js',import.meta.url),'utf8');
-  assert.match(multi,/joinObjects\(ids\)/);
+  assert.match(multi,/joinObjects\(ids,options\) \{ return joinObjects\(ids,options\); \}/);
   assert.match(multi,/combineEditableMeshes/);
   assert.match(management,/const joinButton=document\.querySelector\('#joinObjectsBtn'\)/);
   assert.match(management,/manager\(\)\?\.joinObjects/);

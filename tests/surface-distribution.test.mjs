@@ -37,4 +37,33 @@ test('1513 fresh default Cube has implicit editable kind and retains native UV t
  assert.match(distributionSourceError({...o,visible:false},false),/visible/);
  assert.match(distributionSourceError({...o,glbPassthrough:{...o.glbPassthrough,source:'nomad'}},false),/plain native UVs/);
  assert.equal(distributionSourceError({...o,kind:'editable',glbPassthrough:null},true),null);
+ assert.equal(distributionSourceError({...o,glbPassthrough:{...o.glbPassthrough,uvTopologySignature:'stale'}},false),null);
+ assert.match(distributionSourceError({...o,glbPassthrough:{...o.glbPassthrough,uvTopologySignature:'stale'},colourPaint:{}},false),/Painted/);
+});
+
+test('1514 every ordinary Add+ primitive distributes on every other bounded Base primitive, including editable architectural recipes',async()=>{
+ const {makePrimitive,primitiveDensity}=await import('../src/primitive-factory.js');
+ const {architectureControls}=await import('../src/architectural-primitives.js');
+ const {createNativeUVCandidate}=await import('../src/imported-uv-edit.js');
+ const types=[...Object.keys(primitiveDensity),...Object.keys(architectureControls)];
+ const projection={cube:'box',plane:'xz',cylinder:'cylinder',cone:'cylinder',sphere:'sphere',torus:'torus',frustum:'cylinder',capsule:'cylinder'};
+ const objects=types.map(type=>{
+  const arch=architectureControls[type],params=arch?{...Object.fromEntries(arch.map(x=>[x.id,x.value])),...(type==='frame'?{infill:false}:{})}:null;
+  const mesh=makePrimitive(type,params||primitiveDensity[type]),object={kind:'editable',visible:true,name:type,mesh};
+  if(arch)object.architectureRecipe={version:1,type,params};
+  if(projection[type])object.glbPassthrough=createNativeUVCandidate(mesh,projection[type]);
+  return object;
+ });
+ const {makeTextObject}=await import('../src/text-object-core.js');
+ const {readFile}=await import('node:fs/promises');
+ objects.push({kind:'editable',name:'text',mesh:makeTextObject(JSON.parse(await readFile(new URL('../src/fonts/helvetiker_regular.typeface.json',import.meta.url),'utf8')),'BoxLab')});
+ for(const a of objects){
+  assert.equal(distributionSourceError(a,false),null,a.name);
+  if(a.architectureRecipe)assert.match(distributionSourceError(a,true),/independent/);
+  for(const b of objects)for(const mode of ['face','edge','vertex']){
+   const plan=distributionPlan(a.mesh,b.mesh,{mode,count:2,size:25});
+   assert.equal(plan.length,Math.min(2,distributionSites(b.mesh,mode).length),a.name+' → '+b.name+' '+mode);assert(plan.length>0);
+   assert(plan.every(p=>p.matrix.elements.every(Number.isFinite)));
+  }
+ }
 });

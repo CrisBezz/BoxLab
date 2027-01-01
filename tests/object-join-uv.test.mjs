@@ -27,9 +27,9 @@ test('Join packs independent native chart sets while preserving face/corner orde
  }
  assert.equal(JSON.stringify(objects.map(o=>o.glbPassthrough)),before);
 });
-test('Join refuses partial, painted, stale, imported and mixed UV sources before committing',()=>{
+test('Join refuses partial, painted, stale and imported UV sources before committing',()=>{
  for(const change of [
-  o=>delete o[0].glbPassthrough,o=>o[0].colourPaint={},
+  o=>o[0].colourPaint={},o=>o[0].vertexPaint={},
   o=>o[0].glbPassthrough.uvTopologySignature='stale',
   o=>o[0].glbPassthrough.uvCorners[0]=null,
   o=>o[0].glbPassthrough.source='glb',
@@ -37,4 +37,26 @@ test('Join refuses partial, painted, stale, imported and mixed UV sources before
   o=>o[0].sourceId=1
  ]){const {objects,inputs,joined}=fixture();change(objects);const before=JSON.stringify(objects);assert.equal(stageJoinedUV(objects,inputs,joined,sig).ok,false);assert.equal(JSON.stringify(objects),before);}
  const {objects,inputs,joined}=fixture();objects.forEach(o=>delete o.glbPassthrough);assert.deepEqual(stageJoinedUV(objects,inputs,joined,sig),{ok:true,payload:null});
+});
+
+test('1514 mixed native and unmapped geometry creates missing private charts, preserves old charts and requires no manual UV unwrap',()=>{
+ const {objects,inputs,joined}=fixture();
+ delete objects[0].glbPassthrough;
+ const before=JSON.stringify(objects),result=stageJoinedUV(objects,inputs,joined,sig);
+ assert.equal(result.ok,true,result.reason);assert.equal(result.generated,1);
+ const report=inspectImportedUV(joined,result.payload,sig);
+ assert.equal(report.mappedFaces,joined.faces.length);assert.equal(report.missingFaces,0);
+ assert.deepEqual(measureUVOverlap(result.payload,report),{state:'ready',faces:0});assert.equal(JSON.stringify(objects),before);
+});
+test('1514 mixed unsafe atlas offers explicit geometry-only Join, never discards paint or imported resources',()=>{
+ const {objects,inputs,joined}=fixture();
+ delete objects[0].glbPassthrough;objects[1].glbPassthrough.uvTopologySignature='stale';
+ const before=JSON.stringify(objects),result=stageJoinedUV(objects,inputs,joined,sig);
+ assert.equal(result.ok,false);assert.equal(result.canJoinWithoutUV,true);
+ assert.deepEqual(stageJoinedUV(objects,inputs,joined,sig,{withoutUV:true}),{ok:true,payload:null,clearedUV:true});
+ assert.equal(JSON.stringify(objects),before);
+ for(const field of ['vertexPaint','colourPaint','roughnessPaint','metalnessPaint','opacityPaint','normalPaint','materials','textures']){
+  objects[0][field]={};assert.equal(stageJoinedUV(objects,inputs,joined,sig,{withoutUV:true}).ok,false);delete objects[0][field];
+ }
+ objects[1].glbPassthrough.source='glb';assert.equal(stageJoinedUV(objects,inputs,joined,sig,{withoutUV:true}).ok,false);
 });

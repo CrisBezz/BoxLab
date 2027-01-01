@@ -55,11 +55,24 @@ export function distributionPlan(source,target,{mode='face',count=12,seed=1,norm
  if(result.length*source.vertices.length>MAX_VERTICES||result.length*source.faces.reduce((n,f)=>n+f.length,0)>MAX_CORNERS)throw Error('Reduce count or use a lighter source mesh.');
  return result;
 }
+function distributionUV(o){
+ const p=o.glbPassthrough;if(!p)return {payload:null,unmapped:false};
+ try{return {payload:arrayNativeUVSource(o,o.mesh),unmapped:false};}
+ catch(e){
+  // An edited Base can retain a stale native UV channel. The source is untouched;
+  // allow geometry-only independent copies, never losing a valid texture resource.
+  if(p?.version===1&&p.source==='boxlab'&&Object.keys(p).every(k=>['version','source','uvTopologySignature','uvCorners'].includes(k)))return {payload:null,unmapped:true};
+  throw e;
+ }
+}
 export function distributionSourceError(o,linked){
- if(!o?.mesh?.faces?.length||(o.kind!=null&&o.kind!=='editable')||o.locked||o.visible===false||o.booleanRecipe||o.arrayRecipe||o.curveProfile||o.architectureRecipe||o.retopoReferenceId||o.sourceId&&!linked)return 'Choose a visible, editable Base mesh; bake live recipes first.';
+ if(!o?.mesh?.faces?.length||(o.kind!=null&&o.kind!=='editable')||o.locked||o.visible===false||o.booleanRecipe||o.arrayRecipe||o.curveProfile||o.retopoReferenceId||o.sourceId&&!linked)return 'Choose a visible, editable Base mesh; bake live recipes first.';
  if(o.settings?.subd||o.settings?.meshRelax>0||o.settings?.meshSmooth>0||Object.values(o.settings?.mirror||{}).some(Boolean))return 'Bake or turn off live modifiers first.';
  if(o.vertexPaint||o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint||o.normalPaint||o.paint||o.materials||o.textures||o.mesh.uvs||o.mesh.faceUVs||o.mesh.uvLayers||o.mesh.materialSlots)return 'Painted/imported resources are not supported.';
- if(o.glbPassthrough){if(linked)return 'Native UVs require independent copies.';try{arrayNativeUVSource(o,o.mesh);}catch(e){return e.message.replace(/\bArray\b/g,'Distribution');}}
+ // Architectural parameters are provenance, not evaluated geometry. Keep the
+ // original editable recipe independent; transformed copies are ordinary Base meshes.
+ if(o.architectureRecipe&&linked)return 'Architectural shapes require independent copies.';
+ if(o.glbPassthrough){if(linked)return 'Native UVs require independent copies.';try{distributionUV(o);}catch(e){return e.message.replace(/\bArray\b/g,'Distribution');}}
  return null;
 }
 const g=globalThis,manager=()=>g.__boxlabObjectManager,history=()=>g.__boxlabObjectHistory,tools=()=>g.__boxlabToolSession;
@@ -109,7 +122,7 @@ function install(){
   const onlyIndependent=!!linkedError&&!independentError,onlyLinked=!!independentError&&!linkedError;
   const linked=onlyIndependent?false:onlyLinked?true:state.preferLinked;
   el('Linked').checked=linked;el('Linked').disabled=onlyIndependent||onlyLinked||!!(linkedError&&independentError);
-  el('CopyHelp').textContent=onlyIndependent?'Native UVs retained with independent copies.':onlyLinked?'Linked source uses linked copies.':'';
+  el('CopyHelp').textContent=onlyIndependent?(distributionUV(s).unmapped?'Source UVs no longer match. New copies have no UVs; original unchanged.':s.architectureRecipe?'Original shape parameters retained with independent copies.':'Native UVs retained with independent copies.'):onlyLinked?'Linked source uses linked copies.':'';
   return {linked,error:linkedError&&independentError?independentError:(linked?linkedError:independentError)};
  }
  async function refresh(){
@@ -171,7 +184,7 @@ function install(){
     }
     if(!m.validateBasicProjectLinks(m.objects))throw Error('Linked placements failed project validation.');
    }else{
-    const payload=s.glbPassthrough?arrayNativeUVSource(s,s.mesh):null;
+    const payload=distributionUV(s).payload;
     created=m.addImportedMeshes(placements.map(({matrix})=>{const mesh=s.mesh.clone();mesh.vertices.forEach(v=>v.applyMatrix4(matrix));return {mesh,name:s.name,options:{settings:s.settings,enterObjectMode:false,origin:s.origin?new THREE.Vector3().copy(s.origin).applyMatrix4(matrix):null,...(payload?{glbPassthrough:{...payload,uvCorners:payload.uvCorners.map(f=>f.map(p=>[...p]))}}:{})}};}));
    }
    if(created?.length!==placements.length||!h.checkpointSnapshot(before,old))throw Error('Could not commit placement history.');

@@ -1,6 +1,11 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1514 — iPad acceptance
+- [ ] Add+ Wedge (no UVs) and default Cube (native UVs). Object radial → Surface Distribution: Wedge source / Cube target, then swap. Independent copies, live preview and Apply, original geometry/UV/parameters unchanged. Test other primitive shapes. Edited Base with stale plain UVs: explain new copies have no UVs, original untouched. Unbaked/painted/imported source guards remain.
+- [ ] Multi-select Wedge and Cube, Join: one editable mesh, missing native charts generated and existing charts packed; Undo restores both. All-unmapped still works directly. If safe native atlas cannot be made, explicit Join without UVs confirmation; Cancel unchanged, Undo restores original UVs. Never discard imported material or paint silently.
+- [ ] .1513 source/target and linked plain mesh tests below remain required; Wedge refusal corrected in .1514.
+
 ## .1513 — iPad acceptance
 - [ ] Start with the ordinary UV-mapped Cube and at least two different visible Base objects. Object radial → Surface Distribution: default independent copies selected with visible UV preservation explanation. Tap another target with finger or Pencil without losing the tool; target dropdown/list matches. Select a different scene source; source excluded from Target, same-source tap refuses. Recover by choosing a valid target.
 - [ ] Apply preview, verify original objects/material UVs unchanged, independent copies retain native UVs, one Undo/Redo. Plain mesh → Linked remains available; saved single-part My Components still work. Painted/imported/unsupported live sources and hidden or live-modified targets remain guarded, with readable reason.

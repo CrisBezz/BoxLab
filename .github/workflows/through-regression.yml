@@ -195,6 +195,8 @@ jobs:
         run: node scripts/object-join-headless-1474.mjs
       - name: Test native UV-aware multi-object Join and export
         run: node scripts/object-join-uv-headless.mjs
+      - name: Test Add+ Wedge distribution and mixed UV Join
+        run: node scripts/object-assembly-headless-1514.mjs
       - name: Test direct Pencil UV Cut and Stitch preview with exact Undo
         run: node scripts/uv-surface-cut-stitch-headless.mjs
       - name: Test curved UV Stitch worker, exact adjacent charts and scene history
