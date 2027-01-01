@@ -1,6 +1,7 @@
 // Author a private native material draft on an existing UV layout; never
 // mutate texture-paint layers or reinterpret imported materials.
 import * as THREE from 'three';
+import {packPBRMapSet} from './pbr-paint-layers.js?v=0.36.18.1516';
 import {materialZoneTargets,bakeMaterialZone} from './material-zone-core.js?v=0.36.18.1510';
 import {materialPlacement,placed,mapPlacement,placementFromTexture,updatePlacementTexture,bakeMaterialPlacement} from './material-placement.js?v=0.36.18.1507';
 import {installMaterialSetImport} from './material-set-import-ui.js?v=0.36.18.1516';
@@ -130,7 +131,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]'),zoneSelect=zonePanel.querySelector('[data-zone-target]'),zoneLaunch=zonePanel.querySelector('[data-zone-open]'),zoneNote=zonePanel.querySelector('[data-zone-note]'),zonePick=zonePanel.querySelector('[data-zone-pick]');
  let zoneChoices=[],zoneListKey='',zoneListMesh=null,zoneListPayload=null;
  const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';dialog.setAttribute('aria-labelledby','pbrMaterialHeading');
- dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><p class="pbr-zone-intro" data-zone-intro hidden></p><div class="pbr-sources" role="group" aria-label="Material sources"><button type="button" data-material-library>Poly Haven</button><button type="button" data-my-materials>My Materials</button><button type="button" data-procedural-open>Create Material · procedural</button><button type="button" data-texture-set-open>Import texture set</button></div><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag sphere to inspect · model preview is live</small></div><details class="pbr-placement"><summary>Material placement</summary><div data-pbr-placement-controls></div><small data-placement-error role="status"></small><div class="pbr-placement-actions"><button type="button" data-placement-reset>Reset placement</button><button type="button" data-placement-bake>Bake placement</button></div><small>Tap a value to type precisely, or drag the slider. Repeat, rotate and offset all maps together. Live placement is editable in NOM; bake at current source resolution before layered Paint or GLB.</small></details><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height renders in Helios and is retained for NOM (no modelling viewport displacement). AO remains separate.</p><div class="pbr-actions"><button type="button" data-zone-preview hidden>Preview zone</button><button type="button" data-zone-edit hidden>Edit replacement</button><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
+ dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><p class="pbr-zone-intro" data-zone-intro hidden></p><div class="pbr-sources" role="group" aria-label="Material sources"><button type="button" data-material-library>Poly Haven</button><button type="button" data-my-materials>My Materials</button><button type="button" data-procedural-open>Create Material · procedural</button><button type="button" data-texture-set-open>Import texture set</button></div><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag sphere to inspect · model preview is live</small></div><details class="pbr-placement"><summary>Material placement</summary><div data-pbr-placement-controls></div><small data-placement-error role="status"></small><div class="pbr-placement-actions"><button type="button" data-placement-reset>Reset placement</button><button type="button" data-placement-bake>Bake placement</button></div><small>Tap a value to type precisely, or drag the slider. Repeat, rotate and offset all maps together. Live placement is editable in NOM; bake at current source resolution before layered Paint or GLB.</small></details><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height renders in Helios and is retained for NOM (no modelling viewport displacement). AO remains separate.</p><div class="pbr-actions"><button type="button" data-zone-preview hidden>Preview zone</button><button type="button" data-zone-edit hidden>Edit replacement</button><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-zip disabled>Save map set · ZIP</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
  const viewport=document.querySelector('#viewportWrap');document.body.append(dialog);
  // The existing modal is a body-level top-layer element, so it remains
  // cancellable even if BoxLab's opt-in compact/portrait gate hides #app.
@@ -206,6 +207,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  #boxlabMaterialSlots [data-ph-large]{width:100%;aspect-ratio:1;object-fit:contain;background:#222b38;border-radius:6px}
  #boxlabMaterialSlots [data-ph-download]{background:#265e83;width:100%}
  #boxlabMaterialSlots [data-ph-status]{color:#c7dffa;overflow-wrap:anywhere;margin-top:4px}
+ #boxlabMaterialSlots [data-material-zip]{width:100%;margin-top:3px}
  #boxlabMaterialSlots [data-material-apply],#boxlabMaterialSlots [data-zone-preview],#boxlabMaterialSlots [data-zone-edit]{width:100%;background:#265e83;margin-top:3px}
  #boxlabMaterialSlots .pbr-zone-intro{font-size:11px;color:#c7dffa;margin:4px 0}
  #boxlabMaterialSlots.pbr-zone-review :is([data-material-library],[data-my-materials],.pbr-placement,.pbr-maps,.pbr-caption){display:none}
@@ -220,7 +222,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  @media(max-width:740px){#boxlabMaterialSlots .pbr-row{grid-template-columns:30px minmax(0,1fr) auto auto;gap:2px 3px}#boxlabMaterialSlots .pbr-row img,#boxlabMaterialSlots .pbr-empty{width:30px;height:30px}#boxlabMaterialSlots .pbr-row button{padding-inline:4px}}
  `;
  document.head.append(style);
- const select=q=>dialog.querySelector(q),status=select('[data-material-status]'),apply=select('[data-material-apply]'),retry=select('[data-material-retry]');let canvas=select('[data-material-preview]');
+ const select=q=>dialog.querySelector(q),status=select('[data-material-status]'),apply=select('[data-material-apply]'),zip=select('[data-material-zip]'),retry=select('[data-material-retry]');let canvas=select('[data-material-preview]');
  const controlRows={},sliders={};let session=null,draft=null,renderer=null,scene=null,camera=null,body=null,overlay=null,hidden=null,frame=0,delay=0,token=0,ready=false,loading=false,drag=null,urls=[],notice='',factorEnvironment=null,modelMesh=null,modelSource=null,modelEnvironment=null,restoreReview=null,materialLabel='My Material',zonePrepared=false,zoneOriginal=null,zoneHighlight=null;
  const zonePreview=select('[data-zone-preview]'),zoneEdit=select('[data-zone-edit]'),zoneIntro=select('[data-zone-intro]');
  function updateZoneControls(){
@@ -375,7 +377,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  // author may choose to apply already-decoded/validated maps while the
  // optional lit sphere is still rendering on a slower device.
  function syncApply(){
-  apply.disabled=true;updateZoneControls();
+  apply.disabled=zip.disabled=true;zip.textContent='Save map set · ZIP';updateZoneControls();
   if(!session||!draft||loading||placementErrors.size)return null;
   const current=context();
   if(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload||current.signature(current.mesh)!==session.signatureValue){
@@ -383,17 +385,32 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   }
   const check=buildMaterialSlotsPayload(session.payload,draft);
   if(!check.payload){status.textContent=check.reason;return null;}
-  apply.disabled=procedural.active||smart.active||textureSet.active||!!session.zone&&(!zonePrepared||!ready||!modelMesh);return check.payload;
+  apply.disabled=procedural.active||smart.active||textureSet.active||!!session.zone&&(!zonePrepared||!ready||!modelMesh);
+  // The shared ZIP format contains map bytes + factors, not live placement.
+  // Refuse until placement is baked and any per-zone replacement is combined.
+  zip.disabled=apply.disabled||placed(draft.placement);
+  zip.textContent=placed(draft.placement)?'Bake placement before ZIP':'Save map set · ZIP';
+  return check.payload;
  }
  function markReady(){
   if(session?.zone&&zonePrepared&&!modelMesh){previewFailure('Combined model preview unavailable.');return;}
   ready=true;retry.hidden=true;
-  if(syncApply())status.textContent=(notice?notice+' Previous map retained. ':'')+(session?.zone?(zonePrepared?'Zone preview ready · Bake material zone commits the combined atlas.':'Replacement material ready · Preview zone to see the combined atlas.'):'Preview ready · Apply places these maps on the entire UV layout.')+(draft.maps.displacement?' Height renders in Helios and is retained for NOM; clear Height for GLB.':'')+(placed(draft.placement)?' Bake placement before Paint or GLB.':'');
+  if(syncApply())status.textContent=(notice?notice+' Previous map retained. ':'')+(session?.zone?(zonePrepared?'Zone preview ready · Bake material zone commits the combined atlas.':'Replacement material ready · Preview zone to see the combined atlas.'):'Preview ready · Apply places these maps on the entire UV layout.')+(draft.maps.displacement?' Height renders in Helios and is retained for NOM; clear Height for GLB.':'')+(placed(draft.placement)?' Bake placement before Paint, map ZIP or GLB.':'');
  }
  function previewFailure(reason){
   ready=false;retry.hidden=false;
   if(syncApply())status.textContent=(notice?notice+' Previous map retained. ':'')+reason+(session?.zone?(zonePrepared?' Retry preview before baking the material zone.':' Preview zone once the replacement maps are ready.'):' Validated maps can still be applied.');
  }
+ zip.onclick=()=>{
+  const payload=syncApply();
+  if(!payload||zip.disabled)return;
+  try{
+   const blob=packPBRMapSet(payload),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=(String(materialLabel||'BoxLab material').replace(/[^a-z0-9 _.-]/gi,'_').replace(/\.+$/,'')||'BoxLab material')+'-maps.zip';
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   status.textContent='Map set ZIP download requested · check Files. Draft and model unchanged.';
+  }catch(e){status.textContent='Map set ZIP: '+e.message;}
+ };
  retry.onclick=()=>{if(session&&!loading)schedule();};
  function redraw(){if(renderer&&scene&&camera)renderer.render(scene,camera);}
  function schedule(){stopPreview();if(!syncApply())return;status.textContent=(notice?notice+' Previous map retained. ':'')+'Maps validated · sphere preview updating…';delay=setTimeout(preview,100);}

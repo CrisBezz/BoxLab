@@ -1,8 +1,14 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1518 — final device review
+- [ ] Materials → Material slots · PBR: import or create a material, optionally Smart Wear or zone bake. Save map set · ZIP; import that ZIP into another material draft or Helios Texture set, confirm maps and factors. Live placement requires Bake Placement before ZIP; no model/history edit from saving. Save .boxlab for editable layers.
+- [ ] Open a real artist project, perform a modelling edit and Undo/Redo, save/open, Check NOM / GLB, and import the chosen supported output into Nomad.
+- [ ] One quick Retopo → Materials surface seams/unwrap → Paint check; return to viewport and verify navigation, selection, compact right dock and menus. View → Helios → Studio and standalone launch unchanged.
+- [ ] Optional prepare offline and test launch/native NOM; no requirement to reinstall or clear caches. File → Workflow guide identifies current paths. Older device checks below retain exact scope; no blanket acceptance inferred.
+
 ## .1517 — iPad acceptance
-- [ ] View → Open Helios Studio: external 0.1.6 opens in a new tab, return to unchanged BoxLab model. Finger/Pencil; no automatic model transfer. Export GLB… opens existing File options with GLB selected, choose Base/SubD and export to Files before importing in standalone. Height remains embedded-Helios/NOM only.
+- [ ] View → Open Helios Studio: external Helios Studio opens in a new tab, return to unchanged BoxLab model. Finger/Pencil; no automatic model transfer. Export GLB… opens existing File options with GLB selected, choose Base/SubD and export to Files before importing in standalone. Height remains embedded-Helios/NOM only.
 - [ ] View → Helios (embedded): inspect Materials, scroll, switch to Lights/Camera and return to Materials at the top. Collapse the dock, Studio ↩ returns directly to modelling; trace stops, original model, UV and history unchanged. No new modelling or rendering owner.
 - [ ] Compact/Split View: both standalone launch controls fit and are tappable. Existing view look, keyboard disclosure and scrolling remain.
 

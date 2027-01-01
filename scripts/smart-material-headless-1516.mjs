@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';import http from 'node:http';import path from 'node:path';import assert from 'node:assert/strict';import {chromium} from 'playwright';
-import {decodeMaterialFile,decodeMaterialBackup} from '../src/my-materials.js';import {prepareMaterialSlot} from '../src/uv-material-slots.js';
+import {decodeMaterialFile,decodeMaterialBackup} from '../src/my-materials.js';import {prepareMaterialSlot} from '../src/uv-material-slots.js';import {collectMaterialSet,prepareMaterialSet} from '../src/material-set-import.js';
 import {decodeNomadHeightPNG,decodeNomadColourPixels} from '../src/nomad-scalar-png.js';
 import {readNomadProject} from '../src/nomad-export-core.js';import {decodeGLB} from '../tests/helpers/glb-owner-runtime.mjs';
 const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm'};
@@ -36,9 +36,16 @@ try{
  await dialog.locator('[data-smart-use]').tap();await ready();
  assert.equal(await dialog.locator('[data-procedural-open]').textContent(),'Create Material · procedural');
  for(const slot of ['color','normal','roughness','metalness'])assert.match(await dialog.locator('[data-slot="'+slot+'"] small').textContent(),/1024×1024/);
- assert.deepEqual(await snap(),before);await dialog.locator('[data-material-apply]').tap();await dialog.waitFor({state:'hidden'});
+ assert.deepEqual(await snap(),before);
+ const [zfile]=await Promise.all([page.waitForEvent('download'),dialog.locator('[data-material-zip]').tap()]);
+ const zip=await fs.readFile(await zfile.path()),review=await collectMaterialSet([Object.assign(new Blob([zip]),{name:'Wear.zip'})]);
+ const portable=await prepareMaterialSet(review.rows,prepareMaterialSlot,{manifest:review.manifest});
+ assert.deepEqual(Object.keys(portable.maps).sort(),['color','metalness','normal','roughness']);
+ assert.deepEqual(await snap(),before);
+ await dialog.locator('[data-material-apply]').tap();await dialog.waitFor({state:'hidden'});
  const applied=await snap();assert.equal(applied.undo,before.undo+1);assert.deepEqual(applied.corners,before.corners);assert.deepEqual(applied.verts,before.verts);
- assert.equal(applied.source,'nomad');assert.deepEqual(Object.keys(applied.material.textures).sort(),['color','metalness','normal','roughness']);
+ assert.equal(applied.source,'nomad');
+ for(const [slot,map] of Object.entries(portable.maps)){const im=applied.images[applied.material.textures[slot].index];assert.equal(im.length,map.data.length);assert.equal(im.sha,Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',map.data))).join(','));}assert.deepEqual(Object.keys(applied.material.textures).sort(),['color','metalness','normal','roughness']);
  await page.locator('#undoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().glbPassthrough.source==='boxlab');assert.deepEqual(await snap(),before);
  await page.locator('#redoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().glbPassthrough.source==='nomad');assert.deepEqual(await snap(),applied);
  console.log('MM4 UV material applied + Undo/Redo');

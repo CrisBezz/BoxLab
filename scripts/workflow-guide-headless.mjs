@@ -24,6 +24,8 @@ try{
  assert.equal(await page.locator('#workflowGuide').evaluate(n=>n.open),true);
  assert.match(await page.locator('#workflowGuide').innerText(),/Two-finger tap Undo/);
  assert.match(await page.locator('#workflowGuide').innerText(),/Surface Distribution/);
+ assert.match(await page.locator('#workflowGuide').innerText(),/Save map set · ZIP/);
+ assert.match(await page.locator('#workflowGuide').innerText(),/Check NOM \/ GLB/);
  await page.locator('#workflowGuide > summary').tap();
  await page.locator('#projectOpenBasicInput').setInputFiles({name:'Surface.boxlab',mimeType:'application/octet-stream',buffer:Buffer.from(JSON.stringify(fixture))});
  await page.waitForFunction(()=>__boxlabObjectManager.objects.length===2);await hideMenu();

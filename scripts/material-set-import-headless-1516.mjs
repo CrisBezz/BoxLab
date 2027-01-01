@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';import http from 'node:http';import path from 'node:path';import assert from 'node:assert/strict';import {chromium} from 'playwright';
-import {decodeMaterialFile,decodeMaterialBackup} from '../src/my-materials.js';import {prepareMaterialSlot} from '../src/uv-material-slots.js';
+import {decodeMaterialFile,decodeMaterialBackup} from '../src/my-materials.js';import {prepareMaterialSlot} from '../src/uv-material-slots.js';import {collectMaterialSet,prepareMaterialSet} from '../src/material-set-import.js';
 import {encodeNomadColourPNG,encodeNomadDataPNG,encodeNomadHeight16PNG,encodeImportedRGBAPNG,decodeNomadHeightPNG,decodeNomadColourPixels} from '../src/nomad-scalar-png.js';
 import {readNomadProject} from '../src/nomad-export-core.js';import {decodeGLB} from '../tests/helpers/glb-owner-runtime.mjs';
 const root=path.resolve(new URL('..',import.meta.url).pathname),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.wasm':'application/wasm'};
@@ -49,7 +49,21 @@ try{
  const r=(await decodeNomadHeightPNG(decoded.draft.maps.roughness.data,true)).samples;assert.equal(r[0],105);
  const m=(await decodeNomadHeightPNG(decoded.draft.maps.metalness.data,true)).samples;assert.equal(m[0],220);
  assert.deepEqual(decoded.draft.maps.displacement.data,h);
- await q('[data-mm-back]').tap();await ready();await q('[data-material-apply]').tap();await dialog.waitFor({state:'hidden'});const applied=await snap();assert.equal(applied.undo,before.undo+1);assert.deepEqual(applied.corners,before.corners);assert.deepEqual(applied.verts,before.verts);
+ await q('[data-mm-back]').tap();await ready();
+ // Direct map ZIP saves the seven validated draft maps without touching history.
+ const savedZip=await get('#boxlabMaterialSlots [data-material-zip]');
+ const reviewed=await collectMaterialSet([Object.assign(new Blob([savedZip]),{name:'Brick.zip'})]);
+ const round=await prepareMaterialSet(reviewed.rows,prepareMaterialSlot,{manifest:reviewed.manifest});
+ assert.deepEqual(round.values,decoded.draft.values);
+ for(const k of Object.keys(decoded.draft.maps))assert.deepEqual(round.maps[k].data,decoded.draft.maps[k].data,k);
+ assert.deepEqual(await snap(),before);
+ // Explicitly forbid a portable archive that would silently lose placement.
+ await q('.pbr-placement > summary').tap();
+ const repeat=q('[data-placement-exact="repeat"]');await repeat.fill('2');await repeat.press('Enter');
+ assert(await q('[data-material-zip]').isDisabled());assert.match(await q('[data-material-zip]').textContent(),/Bake placement/);
+ await q('[data-placement-reset]').tap();await ready();
+ assert(!await q('[data-material-zip]').isDisabled());assert.deepEqual(await snap(),before);
+ await q('[data-material-apply]').tap();await dialog.waitFor({state:'hidden'});const applied=await snap();assert.equal(applied.undo,before.undo+1);assert.deepEqual(applied.corners,before.corners);assert.deepEqual(applied.verts,before.verts);
  await page.locator('#undoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().glbPassthrough.source==='boxlab');assert.deepEqual(await snap(),before);
  await page.locator('#redoBtn').tap();await page.waitForFunction(()=>__boxlabObjectManager.activeObject().glbPassthrough.source==='nomad');assert.deepEqual(await snap(),applied);
  await page.locator('[data-uv-next="export"]').tap();await openFile();const nom=readNomadProject(await get('#exportShareBtn')),mat=nom.json.materials[nom.json.meshes[0].material];assert.deepEqual(Object.keys(mat.textures).sort(),['color','displacement','emissive','metalness','normal','opacity','roughness']);

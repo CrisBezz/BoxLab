@@ -13,6 +13,9 @@ test('import map is valid JSON and canonical UV imports resolve to the reviewed 
  const canonical=contract.references.find(r=>r.owner==='index.html'&&r.target==='src/imported-uv-edit.js');
  assert.ok(canonical,'canonical UV implementation has a reviewed shell pin');
  assert.equal(imports['./src/imported-uv-edit.js'],canonical.url);
+ const slots=contract.references.find(r=>r.owner==='index.html'&&r.target==='src/uv-material-slots.js');
+ assert.equal(imports['./src/uv-material-slots.js'],slots.url);
+ assert.equal(imports['./src/uv-material-slots.js?v=0.36.18.1516'],slots.url);
  for(const old of ['0.36.18.1075','0.36.18.1189','0.36.18.1290','0.36.18.1339'])assert.equal(imports[`./src/imported-uv-edit.js?v=${old}`],imports['./src/imported-uv-edit.js']);
 });
 test('reviewed runtime asset references retain actual cache pins and bytes',()=>{

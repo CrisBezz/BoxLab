@@ -1,96 +1,27 @@
-# BoxLab v0.5
+# BoxLab
 
-Box modelling with minimal UI on iPad.
+**[Launch BoxLab](https://crisbezz.github.io/BoxLab/)** — the iPad-first, Pencil-friendly polygon modelling companion to Nomad Sculpt. The public link always opens the online edition; no installation or subscription required by BoxLab.
 
-A small Pencil/touch-first box and subdivision modeller intended to create clean base meshes for export into Nomad Sculpt.
+## From mesh to finished model
 
-## v0.5 changes
+- **Build:** Add parametric shapes, architectural elements, reusable components or imported OBJ, GLB/glTF and supported Nomad projects.
+- **Model:** Vertex, Edge, Face and Object radials; precision transforms, extrude, inset, bevel, cutting, bridging and subdivision. Live modifiers, symmetry, soft selection and brushes, with explicit baking.
+- **Retopology:** Draw and edit quads over a locked reference, using patches, ribbons, transitions, live symmetry, surface-aware smoothing and relax.
+- **Materials:** Direct on-model UV seam and island editing, automatic atlas unwrap, checker/stretch preview and 2D editing. Seven PBR slots, Poly Haven downloads, procedural materials, texture-set import, material zones, Smart Wear and My Materials.
+- **Paint:** Layered UV colour/material painting or vertex colour, roughness and metalness. Source maps up to 2K; the editable paint coverage remains bounded. Export full baked map sets.
+- **Present:** Studio viewport and integrated Helios ray tracing, with lighting/render setups, sized PNG output and a link to [standalone Helios Studio](https://crisbezz.github.io/HeliosStudio/).
+- **Export:** Native NOM, GLB and OBJ, including supported live Nomad primitives and material maps. The File menu's **Check NOM / GLB** reports compatibility for the selected export geometry before creating a file.
 
-- Selected-edge SubD crease workflow
-- Crease strength from 0–100%
-- Apply Crease / Clear Crease controls
-- Creased source edges display distinctly in the editable cage
-- Catmull-Clark edge points blend between smooth and sharp based on crease weight
-- Crease-aware vertex rules preserve sharper corners where multiple creased edges meet
-- Crease weights propagate through subdivision levels
-- Crease state is stored with the editable mesh so Undo / Redo restores it with geometry
-- Mirrored SubD is generated from the creased source, so mirror symmetry inherits the same sharpness
-- SubD OBJ export includes the crease result
+## Getting started
 
-## Existing modelling scope
+Use one finger to orbit, two fingers to pan/pinch, two-finger tap to undo and three-finger tap to redo. Choose a mode, select geometry and tap the gizmo puck for its tools. **File → Workflow guide** provides the in-app overview.
 
-- Starts from a cube
-- Vertex / Edge / Face selection
-- Move selected component
-- Scale selected component
-- Face extrusion with projected outward drag direction
-- Face inset with quad side ring
-- Delete face / create open boundary
-- Centered Loop Cut from a selected edge
-- Non-destructive Mirror X / Y / Z
-- Two-finger tap = Undo
-- Three-finger tap = Redo
-- Catmull-Clark subdivision preview, levels 1–2
-- Cage overlay
-- Reset cube
-- OBJ export of base mesh
-- OBJ export of subdivided mesh
-- iPad-friendly one-finger orbit / two-finger pan / pinch zoom via Three.js OrbitControls
+Save an editable **.boxlab** project to Files/iCloud Drive before export. Exported files are separate snapshots. Use NOM when you need supported native editable information or Height; standard GLB requires baked placement and has no native Height slot. OBJ is geometry-only. In Materials → Material slots, **Save map set · ZIP** saves the complete validated, baked-position map set and factors for reuse in BoxLab or Helios. It does not change your model. Use My Materials portable files for editable recipes and live placement. Preserve separate backups of both My Components and My Materials.
 
-## Architecture
+Offline is optional: use **File → Prepare offline**, then Open downloaded build. Offline work opens under `/BoxLab/offline/` and does not take over the public URL. If an older installed offline worker keeps opening a stale build, save your scene and close other BoxLab tabs, then use [the one-time migration entry](https://crisbezz.github.io/BoxLab/live.html) → File → Restore original online link. This retains your downloaded copy and local recovery data. After that, use the normal public URL.
 
-The project is intentionally modular.
+## Release and development
 
-- `src/mesh.js` — editable polygon mesh data, modelling operations and crease metadata
-- `src/mirror.js` — non-destructive X/Y/Z mirror modifier and deduplication
-- `src/subdivision.js` — crease-aware Catmull-Clark subdivision
-- `src/export.js` — OBJ export
-- `src/history.js` — snapshot undo/redo
-- `src/main.js` — viewport, selection, touch interaction and UI wiring
+The numbered active release is in [version.json](version.json). The release is tested against the established regression suite, with physical iPad acceptance recorded separately. Built-in guards intentionally refuse unsupported geometry/material combinations rather than discard user data.
 
-Do not move experimental geometry code into the viewport module. New modelling operations should remain isolated so known-good versions stay easy to preserve.
-
-## Version preservation
-
-- `main` is the live GitHub Pages build.
-- v0.1 through v0.4 remain recoverable from Git history and development branches.
-- v0.5 is developed on `boxlab-v0.5` before promotion to `main`.
-
-## GitHub Pages
-
-Repository: `CrisBezz/BoxLab`
-
-**[Launch BoxLab](https://crisbezz.github.io/BoxLab/)** — permanent public online address; share this link for new builds.
-
-Offline is optional: use File → Prepare offline, then Open downloaded build. Offline work opens under `/BoxLab/offline/` and does not take over the public URL.
-
-If an older installed offline worker keeps opening a stale build, save your scene and close other BoxLab tabs, then use [the one-time migration entry](https://crisbezz.github.io/BoxLab/live.html) → File → Restore original online link. This retains your downloaded copy and local recovery data. After that, use the normal BoxLab URL above.
-
-## Next candidates
-
-Loop-slide positioning, bridge/weld, multi-object support, GLB export and a true geometry bevel tool.
-
-## Future development
-
-- Auto Close / Make Watertight: detect open boundaries and repair/close an object into a watertight mesh where topology can be resolved safely.
-- Direct Pencil Bevel / Chamfer Width: select one or more bevel-capable edges and Pencil-drag directly on the selection to control bevel width live; Pencil lift commits the result. Segments remain independently adjustable.
-- Connected Edge-Chain Bevel Corner Solver: continuous bevel/chamfer across touching selected edges using a shared miter/corner patch instead of overlapping sequential bevels.
-
-
-## AI development handoff
-
-Active development state is intentionally documented in the repository rather than in this README.
-
-Before continuing BoxLab development, read in this order:
-1. `AI_WORKFLOW.md`
-2. `AI_HANDOFF.md`
-3. `TEST_CHECKLIST.md`
-4. recent entries in `DEV_HISTORY.md`
-5. `ROADMAP.md`
-
-The repository is the source of truth. Do not infer the current build from this README's historical product-version heading.
-
-## Beta 6
-
-[Launch frozen Beta 6](https://crisbezz.github.io/BoxLab/beta-6/) — accepted
-v0.36.18.736, frozen 2026-10-05. See [release notes](BETA6_RELEASE_NOTES.md).
+Read [AI_WORKFLOW.md](AI_WORKFLOW.md), [AI_HANDOFF.md](AI_HANDOFF.md), [ROADMAP.md](ROADMAP.md), [TEST_CHECKLIST.md](TEST_CHECKLIST.md) and [DEV_HISTORY.md](DEV_HISTORY.md) before maintenance. Main is authoritative. Frozen Beta 2–7 directories remain untouched. The [prior historical README](https://github.com/CrisBezz/BoxLab/blob/26ef096dba7c0f57d3ee1d512d15b363babcb494/README.md) retains the original v0.5 release history and beta links.
