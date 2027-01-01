@@ -1102,6 +1102,7 @@ function rebuildInactiveLayer(body){
       }else geometry=display.triangulatedGeometry();
       const inactive=new THREE.Mesh(geometry,material);
       inactive.userData={kind:'boxlab-inactive-body',objectId:object.id};
+      inactive.userData.boxlabSnapName=object.name;inactive.userData.boxlabSnapMesh=display;
       const uvPayload=displayUVPreviewFor(display);
       if(uvPayload)inactive.userData.boxlabSubdUVPreview={mesh:display,payload:uvPayload};
       if(cachedGeometry)inactive.userData.boxlabCachedGeometry=cachedGeometry;

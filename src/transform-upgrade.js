@@ -95,7 +95,26 @@ function referenceAlongAxis(g,delta,dir){
   });
   return best;
 }
+function objectMoveScene(m,t){
+ if(m!=='object'||t!=='move'||!inferenceSnapOn()||!globalThis.__boxlabLocalPivot?.pickMoveGeometry)return null;
+ const owner=globalThis.__boxlabObjectHistory,before=owner?.capture?.();
+ return before&&owner?.checkpointSnapshot?{owner,before}:null;
+}
+function objectMoveInference(g,delta){
+ if(!inferenceSnapOn()||!g.objectSnapAnchor){clearRefVisual();return {delta,snap:null};}
+ // Probe the raw moving source, not the previous snapped position or the
+ // offset axis handle. Moving away naturally releases the snap.
+ const raw=g.objectSnapAnchor.clone().add(delta),p=screenPoint(raw,g.camera);
+ const ref=globalThis.__boxlabLocalPivot?.pickMoveGeometry?.({clientX:p.x,clientY:p.y});
+ if(!ref){clearRefVisual();return {delta,snap:null};}
+ let snapped=ref.point.clone().sub(g.objectSnapAnchor);
+ if(g.axis){const dir=axisVector(g.axis,g);snapped=dir.multiplyScalar(snapped.dot(dir));}
+ else if(g.planeConstraint){const normal=g.plane.normal;snapped.addScaledVector(normal,-snapped.dot(normal));}
+ showRefVisual(ref,g.objectSnapAnchor.clone().add(snapped),g.camera);
+ return {delta:snapped,snap:ref};
+}
 function applyReferenceInference(g,delta,event){
+  if(g.m==='object'&&g.objectSnapAnchor)return objectMoveInference(g,delta);
   const dir=g.axis?axisVector(g.axis,g):delta.clone().normalize();
   if(!inferenceSnapOn()||(!g.axis&&delta.lengthSq()<1e-10)){
     clearRefVisual();
@@ -160,12 +179,18 @@ function startGesture(event){
   if(event.target!==canvas||!event.isPrimary||event.pointerType==='touch'||directFaceToolActive()||globalThis.__boxlabSweepPath?.editing||globalThis.__boxlabEdgeExtrude?.isArmed?.()||globalThis.__boxlabSymmetryBisect?.active)return;
   const s=state(),mesh=s?.mesh,camera=s?.camera,m=mode(),ids=selected(),gizmo=activeGizmoSpec();
   if(m==='object'&&!gizmo&&globalThis.__boxlabObjectSelection?.multi)return;
-  if(m==='object'&&!gizmo&&!globalThis.__boxlabObjectManager?.pickObject?.(event))return;
+  if(m==='object'&&!gizmo){const hit=globalThis.__boxlabObjectManager?.pickObject?.(event);if(!hit||hit.inactive)return;}
   // Component viewport drags remain owned by main.js. transform-upgrade owns
   // component transforms only when Total Gizmo explicitly launched the gesture.
   if(['vertex','edge','face'].includes(m)&&!gizmo)return;
-  const t=gizmo?.tool||tool();
+  const armedTool=gizmo?.tool||tool();
+  const directObjectSnap=m==='object'&&!gizmo&&!armedTool&&inferenceSnapOn()&&
+    globalThis.__boxlabTotalGizmo?.hubState?.()==='transform'&&globalThis.__boxlabTotalGizmo?.visible?.()&&
+    !globalThis.__boxlabLocalPivot?.editing?.()&&!globalThis.__boxlabToolSession?.current?.()&&
+    !globalThis.__boxlabViewportPaint?.active&&!globalThis.__boxlabVertexPaint?.active&&!globalThis.__boxlabRetopo?.active;
+  const t=armedTool||(directObjectSnap?'move':null);
   if(!mesh||!camera||!['move','scale','rotate'].includes(t))return;
+  if(m==='object'&&directObjectSnap){const o=globalThis.__boxlabObjectManager?.activeObject?.();if(!o||o.kind==='reference'||o.locked&&!o.vertexPaint)return;}
   const indices=selectionVertices(mesh,m,ids);
   if(!indices.length)return;
   const gizmoConstraint=gizmo?.constraint||null;
@@ -174,7 +199,8 @@ function startGesture(event){
   if(!gizmo&&t!=='rotate'&&m!=='object'&&!Number.isInteger(hitIndex))return;
   const localFrame=gizmo?pivotFrame():null,c=localFrame?.center.clone()||center(mesh,indices),normal=new THREE.Vector3();
   camera.getWorldDirection(normal).normalize();
-  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(normal,c),start=planePoint(event,plane,camera);
+  const objectAnchor=m==='object'&&t==='move'&&inferenceSnapOn()?globalThis.__boxlabLocalPivot?.pickMoveGeometry?.(event,{source:true})?.point:null;
+  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(normal,objectAnchor||c),start=planePoint(event,plane,camera);
   if(!start)return;
   const cs=screenPoint(c,camera);
   gesture={
@@ -187,7 +213,8 @@ function startGesture(event){
     screenRotate:t==='rotate'&&gizmo?.kind==='screen',
     gizmoConstraint:gizmoConstraint||null,
     original:new Map(indices.map(i=>[i,mesh.vertices[i].clone()])),
-    before:mesh.clone(),changed:false,snap:null
+    before:mesh.clone(),changed:false,snap:null,
+    objectSnapAnchor:m==='object'&&t==='move'?(objectAnchor||c.clone()):null,objectSnapScene:objectMoveScene(m,t)
   };
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -232,7 +259,8 @@ function beginGizmoGesture(spec,event){
     gizmoConstraint:spec.constraint||'free',
     weights,slide,history:globalThis.__boxlabHistory,
     original:new Map((weights?[...weights.keys()]:indices).map(i=>[i,mesh.vertices[i].clone()])),
-    before:mesh.clone(),changed:false,snap:null
+    before:mesh.clone(),changed:false,snap:null,
+    objectSnapAnchor:m==='object'&&t==='move'?c.clone():null,objectSnapScene:objectMoveScene(m,t)
   };
   if(status)status.textContent=`Component Gizmo • ${t[0].toUpperCase()+t.slice(1)} • ${axis?axis.toUpperCase():spec.constraint==='free'?'Free':spec.constraint}`;
   gestureDebug('OWNER BEGIN',{mode:m,tool:t,constraint:spec.constraint,pid:event.pointerId});
@@ -252,11 +280,11 @@ if(g.slide){
   render();if(status)status.textContent='Move · Following Reference';
   return;
 }
-if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;if(!g.weights)globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const gridAmount=g.axis&&g.gizmoOwned&&['x','y','z'].includes(g.gizmoConstraint)
+if(!g.changed&&d.length()<DRAG_THRESHOLD)return;if(!g.changed){g.changed=true;if(!g.weights&&!g.objectSnapScene)globalThis.__boxlabHistory?.push(g.before);if(!g.screenRotate&&(g.auto||(!g.gizmoOwned&&axisSnapOn())))g.axis=chooseAxis(d,g.axes);}restore(g);if(g.t==='move'){let delta;if(g.axis)delta=axisVector(g.axis,g).multiplyScalar(axisAmount(g,d));else{const now=planePoint(event,g.plane,g.camera);if(!now)return;delta=now.sub(g.start);}const gridAmount=g.axis&&g.gizmoOwned&&['x','y','z'].includes(g.gizmoConstraint)
   ?globalThis.__boxlabProjectGrid?.snapAmount?.(axisAmount(g,d)):null;
 const gridSnapped=Number.isFinite(gridAmount);
 const inferred=gridSnapped?{delta:axisVector(g.axis,g).multiplyScalar(gridAmount),snap:null}:applyReferenceInference(g,delta,event);
-if(gridSnapped)clearRefVisual();delta=inferred.delta;g.snap=inferred.snap;moveTargets(g.mesh,g.indices,delta,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{delta});if(status)status.textContent=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${gridSnapped?' • Grid increment':g.snap?` • Reference ${g.snap.type}`:''}`;}else if(g.t==='scale'){
+if(gridSnapped)clearRefVisual();delta=inferred.delta;g.snap=inferred.snap;moveTargets(g.mesh,g.indices,delta,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{delta});g.moveStatus=`Move • ${g.axis?g.axis.toUpperCase():g.planeConstraint?g.planeConstraint.toUpperCase():g.auto||axisSnapOn()?'Auto':'Free'}${gridSnapped?' • Grid increment':g.snap?` • Reference ${g.snap.name?g.snap.name+' ':''}${g.snap.type}`:''}`;if(status)status.textContent=g.moveStatus;}else if(g.t==='scale'){
   clearRefVisual();
   let gestureAmount;
   if(g.gizmoOwned&&g.axis){
@@ -271,13 +299,17 @@ if(gridSnapped)clearRefVisual();delta=inferred.delta;g.snap=inferred.snap;moveTa
   factor=detent.value;
   scaleTargets(g.mesh,g.indices,g,g.axis,factor,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{factor,axis:g.axis});
   if(status)status.textContent=`Scale • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → Uniform':'Uniform'} • ${factor.toFixed(2)}×${detent.snapped?' • detent':''}`;
-}else{clearRefVisual();const cv=new THREE.Vector2(event.clientX,event.clientY).sub(g.centerScreen);let angle;if(g.startVector.length()>18&&cv.length()>18){const a=g.startVector.clone().normalize(),b=cv.clone().normalize();angle=Math.atan2(a.x*b.y-a.y*b.x,THREE.MathUtils.clamp(a.dot(b),-1,1));}else angle=dx*.012;if(g.gizmoOwned&&g.axis&&axisVector(g.axis,g).dot(g.camera.getWorldDirection(new THREE.Vector3()))<0)angle=-angle;const giz=activeGizmoSpec();let deg=THREE.MathUtils.radToDeg(angle),detent={value:deg,snapped:false};if(giz?.tool==='rotate'){detent=softAngleDetent(deg);deg=detent.value;angle=THREE.MathUtils.degToRad(deg);}else if(angleSnap){deg=Math.round(deg/15)*15;angle=THREE.MathUtils.degToRad(deg);}const av=g.axis?axisVector(g.axis,g):(()=>{const a=new THREE.Vector3();g.camera.getWorldDirection(a);return a.normalize();})(),q=new THREE.Quaternion().setFromAxisAngle(av,angle);rotateTargets(g.mesh,g.indices,g.center,av,angle,q,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{rotation:q});if(status)status.textContent=`Rotate • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → View':'View'} • ${deg.toFixed(1)}°${detent.snapped?' • detent':''}`;}render();},true);
+}else{clearRefVisual();const cv=new THREE.Vector2(event.clientX,event.clientY).sub(g.centerScreen);let angle;if(g.startVector.length()>18&&cv.length()>18){const a=g.startVector.clone().normalize(),b=cv.clone().normalize();angle=Math.atan2(a.x*b.y-a.y*b.x,THREE.MathUtils.clamp(a.dot(b),-1,1));}else angle=dx*.012;if(g.gizmoOwned&&g.axis&&axisVector(g.axis,g).dot(g.camera.getWorldDirection(new THREE.Vector3()))<0)angle=-angle;const giz=activeGizmoSpec();let deg=THREE.MathUtils.radToDeg(angle),detent={value:deg,snapped:false};if(giz?.tool==='rotate'){detent=softAngleDetent(deg);deg=detent.value;angle=THREE.MathUtils.degToRad(deg);}else if(angleSnap){deg=Math.round(deg/15)*15;angle=THREE.MathUtils.degToRad(deg);}const av=g.axis?axisVector(g.axis,g):(()=>{const a=new THREE.Vector3();g.camera.getWorldDirection(a);return a.normalize();})(),q=new THREE.Quaternion().setFromAxisAngle(av,angle);rotateTargets(g.mesh,g.indices,g.center,av,angle,q,g.weights);globalThis.__boxlabLocalPivot?.update?.(g,{rotation:q});if(status)status.textContent=`Rotate • ${g.axis?g.axis.toUpperCase():g.auto?'Auto → View':'View'} • ${deg.toFixed(1)}°${detent.snapped?' • detent':''}`;}render();if(g.m==='object'&&g.t==='move'&&inferenceSnapOn()&&g.moveStatus&&status)status.textContent=g.moveStatus;},true);
 function finish(event){const g=gesture;if(!g||g.id!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();clearRefVisual();
 if((g.weights||g.slide)&&(state()?.mesh!==g.mesh||g.history!==globalThis.__boxlabHistory||g.slide&&!g.slide.valid()))event={...event,type:'pointercancel'};
 // The drag owner distinguishes a relaxed tap from a zero-result drag.
 const tappedAxis=g.gizmoOwned&&!g.slide&&!g.changed&&event.type==='pointerup'&&event.isPrimary!==false&&
   ['x','y','z'].includes(g.gizmoConstraint)&&Math.hypot(event.clientX-g.startX,event.clientY-g.startY)<DRAG_THRESHOLD&&
   state()?.mesh===g.mesh&&mode()===g.m&&!multiObjectTransformActive()&&selected().join(',')===g.ids.join(',');
+if(g.objectSnapScene&&event.type==='pointerup'&&g.changed){
+  if(![...g.original].some(([i,v])=>!g.mesh.vertices[i].equals(v))){g.changed=false;globalThis.__boxlabLocalPivot?.restore?.(g);}
+  else if(!g.objectSnapScene.owner.checkpointSnapshot(g.objectSnapScene.before,g.before))event={...event,type:'pointercancel'};
+}
 if((g.weights||g.slide)&&event.type==='pointerup'&&g.changed){
   if([...g.original].some(([i,v])=>!g.mesh.vertices[i].equals(v)))g.history?.push(g.before);
   else {g.changed=false;globalThis.__boxlabLocalPivot?.restore?.(g);}
@@ -330,6 +362,7 @@ function setTransformContext(toolName,constraintName='free'){
 globalThis.__boxlabTransformUpgrade={
   ...(globalThis.__boxlabTransformUpgrade||{}),
   selectionVertices,
+  ownsObjectGeometrySnap:()=>!!globalThis.__boxlabLocalPivot?.pickMoveGeometry,
   surfaceMoveActive:()=>!!gesture?.slide,
   applyExact:(toolName,constraintName,value,spec)=>applyExactTransform(toolName,constraintName,value,spec),
   setContext:(toolName,constraintName)=>setTransformContext(toolName,constraintName),

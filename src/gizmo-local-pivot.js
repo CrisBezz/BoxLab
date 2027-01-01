@@ -52,7 +52,7 @@ function pivotScreen(point,camera,r){
  const p=point.clone().project(camera);if(!p.toArray().every(Number.isFinite)||p.z<-1||p.z>1)return null;
  return new THREE.Vector2(r.left+(p.x*.5+.5)*r.width,r.top+(-p.y*.5+.5)*r.height);
 }
-export function nearestPivotEdge(surface,event,camera,canvas,held=null){
+export function nearestPivotEdge(surface,event,camera,canvas,held=null,requireFrame=true){
  const points=surface?.boundary,r=canvas.getBoundingClientRect();if(!points?.length||!r.width||!r.height)return null;
  const p=new THREE.Vector2(event.clientX,event.clientY);let best=null,previous=null;
  for(let i=0;i<points.length;i++){
@@ -65,10 +65,49 @@ export function nearestPivotEdge(surface,event,camera,canvas,held=null){
   const da=-a.clone().applyMatrix4(camera.matrixWorldInverse).z,db=-b.clone().applyMatrix4(camera.matrixWorldInverse).z;
   const depth=(1-t)*db+t*da;if(da<=0||db<=0||depth<=0)continue;
   const candidate={index:i,point:a.clone().lerp(b,t*da/depth),direction:b.clone().sub(a),distance};
-  if(!edgePivotFrame(candidate.point,surface.normal,candidate.direction,surface.basis))continue;
+  if(requireFrame&&!edgePivotFrame(candidate.point,surface.normal,candidate.direction,surface.basis))continue;
   if(i===held)previous=candidate;if(!best||distance<best.distance)best=candidate;
  }
  return previous&&(!best||previous.distance<=best.distance+3)?previous:best;
+}
+// The live Move owner uses the same real rendered face boundary as pivot
+// placement, never a triangulation diagonal or a hidden object's cage.
+// Exclude the moving body for destination hits (it may cover the target).
+export function pickMoveGeometry(state,canvas,event,{source=false}={}){
+ const r=canvas.getBoundingClientRect(),camera=state?.camera;
+ if(!r.width||!r.height||!camera||!state.scene||!Number.isFinite(event.clientX)||!Number.isFinite(event.clientY))return null;
+ const bodies=[];state.scene.traverseVisible(o=>{
+  if(source?['body','boxlab-inactive-body'].includes(o.userData?.kind):o.userData?.kind==='boxlab-inactive-body')bodies.push(o);
+ });
+ if(!bodies.length)return null;
+ const ray=new THREE.Raycaster(),screen=new THREE.Vector2(event.clientX,event.clientY);
+ function at(x,y,allowFace){
+  if(x<r.left||x>r.left+r.width||y<r.top||y>r.top+r.height)return null;
+  ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)),camera);
+  const hit=ray.intersectObjects(bodies,false)[0];if(!hit?.face||source&&hit.object.userData.kind!=='body')return null;
+  const mesh=source?state.mesh:hit.object.userData.boxlabSnapMesh;
+  const boundary=faceBoundary(hit,mesh);
+  const objectId=hit.object.userData.objectId??null,common={objectId,name:hit.object.userData.boxlabSnapName||'',faceIndex:boundary.faceIndex};
+  const visiblePoint=point=>{const p=pivotScreen(point,camera,r);if(!p)return false;ray.setFromCamera(new THREE.Vector2((p.x-r.left)/r.width*2-1,-((p.y-r.top)/r.height*2-1)),camera);const nearer=ray.intersectObjects(bodies,false)[0],d=ray.ray.origin.distanceTo(point);return !nearer||nearer.distance>=d-Math.max(1,d)*1e-5;};
+  let vertex=null;
+  for(let i=0;i<(boundary.boundary?.length||0);i++){
+   const point=boundary.boundary[i],p=pivotScreen(point,camera,r);if(!p)continue;
+   const d=screen.distanceTo(p);if(d<=18&&(!vertex||d<vertex.distance))vertex={...common,type:'Vertex',point,distance:d};
+  }
+  if(vertex&&visiblePoint(vertex.point))return vertex;
+  const edge=nearestPivotEdge(boundary,event,camera,canvas,null,false);
+  if(edge&&visiblePoint(edge.point))return {...common,type:'Edge',point:edge.point,distance:edge.distance};
+  return allowFace?{...common,type:'Face',point:hit.point.clone(),distance:0}:null;
+ }
+ const exact=at(screen.x,screen.y,true);if(exact||source)return exact;
+ // Eight bounded silhouette probes allow forgiving Pencil acquisition just
+ // outside a face. A probe can acquire its real vertex/edge, never a face.
+ let best=null;
+ for(const [dx,dy] of [[-10,0],[10,0],[0,-10],[0,10],[-7,-7],[7,-7],[-7,7],[7,7]]){
+  const p=at(screen.x+dx,screen.y+dy,false);
+  if(p&&(!best||p.type==='Vertex'&&best.type!=='Vertex'||p.type===best.type&&p.distance<best.distance))best=p;
+ }
+ return best;
 }
 export function localScaleVector(point,center,axis,factor,frame){
  point.sub(center);
@@ -251,6 +290,6 @@ export function installLocalPivot({root,canvas,status,getMode=()=>globalThis.__b
   o.origin={...saved.record,x:p.x,y:p.y,z:p.z};if(saved.record.gizmoLocal||['qx','qy','qz','qw'].every(k=>Number.isFinite(saved.record[k])))Object.assign(o.origin,{qx:q.x,qy:q.y,qz:q.z,qw:q.w});
  }
  function restore(g){const saved=g.originState;if(!saved||g.m!=='object')return;const o=objects().find(o=>o.id===saved.objectId);if(o)o.origin={...saved.record};}
- const api={available,frame,capture,update,restore,scale:localScaleVector,toggleEdit,toggleSpace,handle,finish,editing:()=>{sync();return !!edit;},local:()=>!!(edit?.draft||active()?.origin)?.gizmoLocal};
+ const api={available,frame,capture,update,restore,pickMoveGeometry:(event,options)=>pickMoveGeometry(state(),canvas,event,options),scale:localScaleVector,toggleEdit,toggleSpace,handle,finish,editing:()=>{sync();return !!edit;},local:()=>!!(edit?.draft||active()?.origin)?.gizmoLocal};
  globalThis.__boxlabLocalPivot=api;return api;
 }

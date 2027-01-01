@@ -238,6 +238,9 @@ function begin(event){
   if(!geometryToggle?.checked||!moveArmed())return;
   const s=state(),mesh=s?.mesh,camera=s?.camera,m=mode(),ids=[...new Set(bridge()?.indices?.()||[])];
   if(!mesh||!camera||!['vertex','edge','face','object'].includes(m))return;
+  // Object Move now resolves geometry in the authoritative transform gesture.
+  // Do not mutate the mesh a second time after that owner's live preview.
+  if(m==='object'&&globalThis.__boxlabTransformUpgrade?.ownsObjectGeometrySnap?.())return;
   const verts=selectedVertices(mesh,m,ids);
   if(!verts.length)return;
   const source=sourceAnchor(mesh,m,ids,event,camera);

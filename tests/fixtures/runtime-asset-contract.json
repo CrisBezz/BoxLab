@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1510",
+      "url": "./src/drawer-ui.js?v=0.36.18.1511",
       "target": "src/drawer-ui.js",
-      "sha256": "d92abdf6d161daa0b86a32113401b2244776394d2b563c7ddfc039532d0be63d"
+      "sha256": "68733e147abf7a491f3a8227ac7f0e974edcbc5edf559edb98d758e2c3311abc"
     },
     {
       "owner": "index.html",
@@ -323,9 +323,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-object.js?v=0.36.18.1510",
+      "url": "./src/multi-object.js?v=0.36.18.1511",
       "target": "src/multi-object.js",
-      "sha256": "0f92c642e6146da37dd531d2e718bab101b89abd1747f837c775eb6c83837113"
+      "sha256": "7a3e051edd3b75d050cea09871c0db9d1c43a4eabf8bdfb1123cbfe9a67321ee"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1510",
+      "url": "./src/release-version.js?v=0.36.18.1511",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
@@ -545,9 +545,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1500",
+      "url": "./src/total-gizmo.js?v=0.36.18.1511",
       "target": "src/total-gizmo.js",
-      "sha256": "6b534a442aaf958f0b0ff5bbe91189e4af382702c7bbd0d80a9cb0a8124611f0"
+      "sha256": "529e457007e504cf1cb16b379cc599e44c7f0c8f4b96b1be561ec30196e1e5a4"
     },
     {
       "owner": "index.html",
@@ -557,9 +557,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/transform-upgrade.js?v=0.36.18.1478",
+      "url": "./src/transform-upgrade.js?v=0.36.18.1511",
       "target": "src/transform-upgrade.js",
-      "sha256": "dab04f2802f3174e562e17224c2143364cdada1ea894091aa43611377138e375"
+      "sha256": "8aad8c8d6dcffb039e68e87a8831dd525eab2d40f0a95362cb476580348963e1"
     },
     {
       "owner": "index.html",
@@ -828,9 +828,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./cross-object-snap.js?v=0.36.18.1101",
+      "url": "./cross-object-snap.js?v=0.36.18.1511",
       "target": "src/cross-object-snap.js",
-      "sha256": "41bfde28f2d4848d2596a65f7daac68bb66304818f368931378686db75dfc418"
+      "sha256": "47362dceae020e9f164c0123745a2c1b299be2e84ec3fb159ea2f92557214337"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1510",
+      "url": "./face-workflow-layout.js?v=0.36.18.1511",
       "target": "src/face-workflow-layout.js",
-      "sha256": "7573471d3f6f647fddd303fd0fd766d18c0e34e2a7d5b54b27b9b2aadfdf15f7"
+      "sha256": "a58ad70399963eebb8c3b504eca3b8bf2c7b6ded129ab43ea48fda891286ad26"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1510",
+      "url": "./release-version.js?v=0.36.18.1511",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1510",
+      "url": "./src/shell-comparison.js?v=0.36.18.1511",
       "target": "src/shell-comparison.js",
-      "sha256": "f2ffe3902bbf1019225f0263fd196895e2feffd2a8fcebbacc470bbdd4834fdf"
+      "sha256": "37526244b4e6f1253bcc67831748c01c0fd590e79de7e460db96eefbf8481684"
     },
     {
       "owner": "src/main.js",
@@ -3428,9 +3428,9 @@
     },
     {
       "owner": "src/total-gizmo.js",
-      "url": "./gizmo-local-pivot.js?v=0.36.18.1023",
+      "url": "./gizmo-local-pivot.js?v=0.36.18.1511",
       "target": "src/gizmo-local-pivot.js",
-      "sha256": "e50a68e9ff930b2a7ffa7b7f4b598b71dd6423a4b6ab01894813913174ab9341"
+      "sha256": "e63effc166dad450dbf57d2bbe748dbcee301e29f129503f8f35ec786cef3832"
     },
     {
       "owner": "src/nomad-import-core.js",

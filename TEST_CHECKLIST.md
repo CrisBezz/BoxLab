@@ -1,6 +1,11 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1511 — iPad acceptance
+- [ ] Object mode with two visible separate objects; enable GEO SNAP, free centre-puck drag to another object's vertex, edge and face. Actual moving pivot lands in 3D while pressed; target highlighted and untouched. Move away to release, return to reacquire. Finger orbit stays separate. Undo/Redo once, cancel retains prior scene. GEO SNAP off gives regular drag.
+- [ ] Place custom local pivot at the preferred source point or Pencil drag on the visible active object with transform gizmo open. Source follows the target; axis and plane constraints retain permitted world/local motion. Reference/locked targets are read-only; hidden objects excluded. Save/Open and existing precise input/Multi unaffected.
+- .1510 user PASS 1 Jan 10:41 AEST.
+
 ## .1510 — iPad acceptance
 - [ ] Apply full PBR material with normal map, edit Repeat/Rotate/Offset then Apply. Choose a separated Facegroup, load a different PBR set, optionally rotate it independently, Preview and Bake. Original material appearance stays on unselected islands, replacement on the target; normal direction follows the rotation. Check Undo/Redo, native Save/Open, NOM/compatible GLB. Existing partial-chart, overlap and incompatible height guards remain.
 - [ ] UV → 2D UV Editor → Back to 3D: original UV menu remains visible, reopening and returning repeat safely. Close exits UV mode. No UV/history change merely on return.
