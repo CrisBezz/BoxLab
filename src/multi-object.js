@@ -966,6 +966,11 @@ function handleViewportActivation(event, stopEvent = true) {
   if ((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)) return false;
   if (currentMode() === 'object') {
     const objectHit = pickViewportObject(event);
+    // A distribution draft owns target taps without activating another object.
+    if(globalThis.__boxlabSurfaceDistribution?.active&&objectHit){
+      if(stopEvent){event.preventDefault();event.stopImmediatePropagation();}
+      globalThis.__boxlabSurfaceDistribution.chooseTarget?.(objectHit.id);return true;
+    }
     if (objectHit?.inactive) {
       if (stopEvent) {
         event.preventDefault();
@@ -1039,7 +1044,7 @@ function installViewportActivation() {
     const candidate=touchTap;touchTap=null;
     if ((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active||globalThis.__boxlabSurfaceTransform?.active) || candidate.cancelled || !candidate.objectMode || currentMode() !== 'object') return;
     if(performance.now()-candidate.startedAt>350)return;
-    if(!pickViewportObject(event)){window.dispatchEvent(new CustomEvent('boxlab-pencil-background-tap',{detail:{pointerId:event.pointerId,timeStamp:event.timeStamp,clientX:event.clientX,clientY:event.clientY,source:'object-activation'}}));return;}
+    if(!pickViewportObject(event)){if(globalThis.__boxlabSurfaceDistribution?.active)return;window.dispatchEvent(new CustomEvent('boxlab-pencil-background-tap',{detail:{pointerId:event.pointerId,timeStamp:event.timeStamp,clientX:event.clientX,clientY:event.clientY,source:'object-activation'}}));return;}
     handleViewportActivation(event, false);
   }, true);
 

@@ -26,3 +26,15 @@ test('walls and size mode; rejects invalid parameters, unsafe linked UV source a
  assert.match(distributionSourceError({kind:'editable',mesh:source,vertexPaint:{}},false),/Painted/);
  assert.match(distributionSourceError({kind:'editable',mesh:source,normalPaint:{}},false),/Painted/);
 });
+
+test('1513 fresh default Cube has implicit editable kind and retains native UV through independent distribution',async()=>{
+ const {createNativeUVCandidate}=await import('../src/imported-uv-edit.js');
+ const m=EditableMesh.cube(1),o={id:1,name:'Cube',visible:true,locked:false,mesh:m,glbPassthrough:createNativeUVCandidate(m,'box')};
+ assert.equal(o.kind,undefined);
+ assert.equal(distributionSourceError(o,false),null);
+ assert.match(distributionSourceError(o,true),/Native UVs require independent copies/);
+ assert.match(distributionSourceError({...o,kind:'reference'},false),/editable/);
+ assert.match(distributionSourceError({...o,visible:false},false),/visible/);
+ assert.match(distributionSourceError({...o,glbPassthrough:{...o.glbPassthrough,source:'nomad'}},false),/plain native UVs/);
+ assert.equal(distributionSourceError({...o,kind:'editable',glbPassthrough:null},true),null);
+});

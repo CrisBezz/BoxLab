@@ -1,6 +1,10 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1513 — iPad acceptance
+- [ ] Start with the ordinary UV-mapped Cube and at least two different visible Base objects. Object radial → Surface Distribution: default independent copies selected with visible UV preservation explanation. Tap another target with finger or Pencil without losing the tool; target dropdown/list matches. Select a different scene source; source excluded from Target, same-source tap refuses. Recover by choosing a valid target.
+- [ ] Apply preview, verify original objects/material UVs unchanged, independent copies retain native UVs, one Undo/Redo. Plain mesh → Linked remains available; saved single-part My Components still work. Painted/imported/unsupported live sources and hidden or live-modified targets remain guarded, with readable reason.
+
 ## .1512 — iPad acceptance
 - [ ] Enable GEO SNAP, move toward another visible polygon edge centre: Midpoint appears, exact world midpoint, slightly away arbitrary Edge, endpoints Vertex. Pencil grab from true source midpoint also possible. No target mutation.
 - [ ] Object radial → Transform. Pencil tap source and target faces; short finger tap after placement cycles Move → Rotate → Scale → Move, with no geometry/history/selection change. Finger drag or pinch navigates without cycling; Pencil drag transforms, Pencil tap still cycles. Apply/Undo restores original source, target fixed.

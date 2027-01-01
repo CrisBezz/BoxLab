@@ -56,10 +56,10 @@ export function distributionPlan(source,target,{mode='face',count=12,seed=1,norm
  return result;
 }
 export function distributionSourceError(o,linked){
- if(!o?.mesh?.faces?.length||o.kind!=='editable'||o.locked||o.visible===false||o.booleanRecipe||o.arrayRecipe||o.curveProfile||o.architectureRecipe||o.retopoReferenceId||o.sourceId&&!linked)return 'Choose a visible, editable Base mesh; bake live recipes first.';
+ if(!o?.mesh?.faces?.length||(o.kind!=null&&o.kind!=='editable')||o.locked||o.visible===false||o.booleanRecipe||o.arrayRecipe||o.curveProfile||o.architectureRecipe||o.retopoReferenceId||o.sourceId&&!linked)return 'Choose a visible, editable Base mesh; bake live recipes first.';
  if(o.settings?.subd||o.settings?.meshRelax>0||o.settings?.meshSmooth>0||Object.values(o.settings?.mirror||{}).some(Boolean))return 'Bake or turn off live modifiers first.';
  if(o.vertexPaint||o.colourPaint||o.roughnessPaint||o.metalnessPaint||o.opacityPaint||o.normalPaint||o.paint||o.materials||o.textures||o.mesh.uvs||o.mesh.faceUVs||o.mesh.uvLayers||o.mesh.materialSlots)return 'Painted/imported resources are not supported.';
- if(o.glbPassthrough){if(linked)return 'Native UVs require independent copies.';try{arrayNativeUVSource(o,o.mesh);}catch(e){return e.message;}}
+ if(o.glbPassthrough){if(linked)return 'Native UVs require independent copies.';try{arrayNativeUVSource(o,o.mesh);}catch(e){return e.message.replace(/\bArray\b/g,'Distribution');}}
  return null;
 }
 const g=globalThis,manager=()=>g.__boxlabObjectManager,history=()=>g.__boxlabObjectHistory,tools=()=>g.__boxlabToolSession;
@@ -74,7 +74,7 @@ function install(){
  panel.innerHTML=`<div class="boxlab-tool-session-title">Surface Distribution</div><small>Copies use source Base (+Y upward) on target Base. Preview is not saved until Apply.</small>
  <label class="range-row"><span>Source</span><select id="distributionSource"><option value="scene">Selected object</option></select></label>
  <label class="range-row"><span>Target</span><select id="distributionTarget"></select></label>
- <small id="distributionSourceHelp" aria-live="polite">Select a different target for a scene source, or pick a saved single-part component and the active target.</small>
+ <small id="distributionSourceHelp" aria-live="polite">Choose Source, then tap a target in the viewport or use the Target list.</small>
  <details id="distributionHelp"><summary>Workflow &amp; My Components</summary><small>Choose faces, edges or vertices for sites. Count caps the number of repeatable random sites; Scale and Roll shape the teal preview. Linked updates geometry together; use independent copies for native UVs. Save a one-mesh asset via File → My Components → Save selected to gallery.</small><button type="button" id="distributionOpenGallery">Cancel preview &amp; open My Components</button></details>
  <label class="range-row"><span>Sites</span><select id="distributionMode"><option value="face">Face centres</option><option value="edge">Edge centres</option><option value="vertex">Vertices</option></select></label>
  <label class="range-row"><span>Count cap</span><input id="distributionCount" type="range" min="1" max="32" value="12"><output id="distributionCountOut">12</output></label>
@@ -83,7 +83,7 @@ function install(){
  <label class="range-row"><span>Size</span><select id="distributionRelative"><option value="constant">Constant</option><option value="relative">Relative to site</option></select></label>
  <label class="range-row"><span>Scale</span><input id="distributionSize" type="range" min="5" max="200" value="100"><output id="distributionSizeOut">100%</output></label>
  <label class="range-row"><span>Random roll</span><input id="distributionRoll" type="range" min="0" max="180" value="0"><output id="distributionRollOut">0°</output></label>
- <label class="toggle-row"><input id="distributionLinked" type="checkbox" checked>Linked copies</label>
+ <label class="toggle-row"><input id="distributionLinked" type="checkbox" checked>Linked copies</label><small id="distributionCopyHelp" aria-live="polite"></small>
  <output class="drawer-hint" id="distributionStatus" role="status"></output>
  <div class="outliner-actions" style="grid-template-columns:repeat(2,1fr)"><button type="button" id="distributionCancel">Cancel</button><button type="button" id="distributionApply" class="boxlab-tool-session-primary" disabled>Apply</button></div>`;
  for(const select of panel.querySelectorAll('select'))Object.assign(select.style,{gridColumn:'2 / -1',width:'100%',minWidth:'0',minHeight:'40px'});
@@ -96,17 +96,34 @@ function install(){
  function stop(){token++;clearPreview();state=null;records.clear();panel.hidden=true;tools()?.end?.('surface-distribution');}
  function readOptions(){return {mode:el('Mode').value,count:+el('Count').value,seed:+el('Seed').value,normal:el('Normals').checked,relative:el('Relative').value==='relative',size:+el('Size').value,roll:+el('Roll').value};}
  function valid(){return state&&manager()?.projectIdentity===state.identity&&objectMode()&&!busy()&&manager()?.activeId===state.id&&!(g.__boxlabObjectSelection?.ids?.size>1)&&tools()?.isActive?.('surface-distribution');}
+ const sceneId=()=>el('Source').value==='scene'?state?.id:el('Source').value.startsWith('scene:')?Number(el('Source').value.slice(6)):null;
+ const visible=o=>o.visible!==false&&(manager()?.soloId==null||manager()?.soloId===o.id);
+ function targetOptions(preferred=null){
+  const old=el('Target').value,sourceId=sceneId(),targets=manager().objects.filter(o=>targetAllowed(o)&&visible(o)&&o.id!==sourceId);
+  const placeholder=option('','Choose target');placeholder.disabled=true;
+  el('Target').replaceChildren(placeholder,...targets.map(o=>option(String(o.id),o.name)));
+  const match=targets.find(o=>String(o.id)===String(preferred??old))||targets[0];el('Target').value=match?String(match.id):'';
+ }
+ function copyMode(s){
+  const linkedError=distributionSourceError(s,true),independentError=distributionSourceError(s,false);
+  const onlyIndependent=!!linkedError&&!independentError,onlyLinked=!!independentError&&!linkedError;
+  const linked=onlyIndependent?false:onlyLinked?true:state.preferLinked;
+  el('Linked').checked=linked;el('Linked').disabled=onlyIndependent||onlyLinked||!!(linkedError&&independentError);
+  el('CopyHelp').textContent=onlyIndependent?'Native UVs retained with independent copies.':onlyLinked?'Linked source uses linked copies.':'';
+  return {linked,error:linkedError&&independentError?independentError:(linked?linkedError:independentError)};
+ }
  async function refresh(){
   const request=++token;clearPreview();source=null;
   el('CountOut').textContent=el('Count').value;el('SizeOut').textContent=el('Size').value+'%';el('RollOut').textContent=el('Roll').value+'°';
   if(!valid())return;
   try{
-   const m=manager(),target=m.objects.find(o=>String(o.id)===el('Target').value),linked=el('Linked').checked,fromGallery=el('Source').value!=='scene';
-   if(!targetAllowed(target)||(m.soloId!=null&&m.soloId!==target.id))throw Error('Choose a visible target Base without live modifiers.');
-   let s=m.objects.find(o=>o.id===state.id);
+   const m=manager(),id=sceneId(),fromGallery=id==null;
+   let s=m.objects.find(o=>o.id===id);
    if(fromGallery){const record=records.get(el('Source').value);if(!record)throw Error('Choose a saved single-part component.');notice('Loading component…');const latest=(await galleryStore.list()).find(r=>r.id===record.id);if(latest?.revision!==record.revision)throw Error('Component changed; reopen distribution.');const decoded=decodeUserComponent(await latest.blob.text(),latest.blob.size);if(decoded.name!==latest.name||decoded.objects.length!==latest.parts)throw Error('Invalid saved component.');if(request!==token||!valid())return;if(decoded.objects.length!==1)throw Error('Distribution supports single-part components only.');s=decoded.objects[0];s={...s,name:decoded.name};}
+   const {linked,error}=copyMode(s);if(error)throw Error(error);
+   const target=m.objects.find(o=>String(o.id)===el('Target').value);
+   if(!targetAllowed(target)||!visible(target))throw Error('Choose a different visible target Base without live modifiers. Exit Solo if needed.');
    if(!fromGallery&&s.id===target.id)throw Error('Pick a different target, or choose a saved My Component as Source.');
-   const error=distributionSourceError(s,linked);if(error)throw Error(error);
    const result=distributionPlan(s.mesh,target.mesh,readOptions());
    const scene=g.__boxlabBridgeState?.scene;if(!scene)throw Error('Viewport not ready.');
    const geometry=s.mesh.triangulatedGeometry();if(!geometry)throw Error('Source preview unavailable.');
@@ -121,16 +138,16 @@ function install(){
   const m=manager();if(!m||!history()?.capture)return;
   m.saveActive?.();const s=m.objects.find(o=>o.id===m.activeId);
   if(!s)return;
-  state={identity:m.projectIdentity,id:s.id,targetTouched:false,sourceValue:'scene'};
-  el('Source').replaceChildren(option('scene','Selected · '+s.name));el('Target').replaceChildren(...m.objects.filter(o=>targetAllowed(o)&&(m.soloId==null||m.soloId===o.id)).map(o=>option(String(o.id),o.name)));
-  const other=m.objects.find(o=>o.id!==s.id&&targetAllowed(o)&&(m.soloId==null||m.soloId===o.id));if(other)el('Target').value=String(other.id);
-  el('SourceHelp').textContent='Select another target or choose a saved single-part component. Loading local gallery…';
+  state={identity:m.projectIdentity,id:s.id,targetTouched:false,sourceValue:'scene',preferLinked:el('Linked').disabled?true:el('Linked').checked};
+  el('Source').replaceChildren(option('scene','Selected · '+s.name),...m.objects.filter(o=>o.id!==s.id&&visible(o)&&o.kind!=='reference'&&o.mesh?.faces?.length).map(o=>option('scene:'+o.id,'Scene · '+o.name)));
+  targetOptions();el('SourceHelp').textContent='Choose Source and tap a target in the viewport or use the Target list. Loading local gallery…';
   panel.hidden=false;if(!tools()?.begin?.({id:'surface-distribution',title:'Surface Distribution',node:panel,modifierDock:true})){stop();return;}
+  g.__boxlabTransformArming?.disarm?.();
   refresh();
   const capture=state;
   try{const rows=await galleryStore.list();if(state!==capture||!valid())return;
    for(const r of rows.filter(r=>r.parts===1)){records.set('gallery:'+r.id,r);el('Source').append(option('gallery:'+r.id,'My component · '+r.name));}
-   el('SourceHelp').textContent=records.size?records.size+' saved single-part '+(records.size===1?'asset':'assets')+' available under Source. Choose independent copies for native UVs.':'No saved single-part assets yet. Expand Workflow & My Components to open the gallery.';
+   el('SourceHelp').textContent='Tap a target in the viewport or use Target list. '+(records.size?records.size+' saved single-part '+(records.size===1?'asset':'assets')+' under Source.':'No saved single-part assets yet. Expand Workflow & My Components for gallery.');
   }catch{if(state===capture&&valid())el('SourceHelp').textContent='Local gallery unavailable. You can still use a scene source and different target.';}
  }
  function apply(){
@@ -161,19 +178,25 @@ function install(){
    stop();const ids=created.map(o=>o.id);if(ids.length>1)g.__boxlabObjectSelection?.select(ids);else g.__boxlabObjectSelection?.single(ids[0]);siteStatus('Surface Distribution · '+ids.length+(ids.length===1?' copy':' copies')+' · one Undo');
   }catch(e){h.restore(before);stop();siteStatus('Distribution refused · '+e.message);}finally{committing=false;}
  }
- g.__boxlabSurfaceDistribution={get active(){return !!state;},cancel:()=>{stop();return true;}};
+ function chooseTarget(id){
+  if(!valid())return false;
+  const choice=manager().objects.find(o=>o.id===id);
+  state.targetTouched=true;
+  if(!targetAllowed(choice)||!visible(choice)||id===sceneId()){
+   token++;clearPreview();source=null;el('Target').value='';notice(id===sceneId()?'Pick a different target from Source.':'Target must be visible Base geometry without live modifiers.');return true;
+  }
+  targetOptions(id);refresh();return true;
+ }
+ g.__boxlabSurfaceDistribution={get active(){return !!state;},cancel:()=>{stop();return true;},chooseTarget};
  function settingsChanged(event){
   if(!state)return;
   if(event.target===el('Target'))state.targetTouched=true;
+  if(event.target===el('Linked')&&!el('Linked').disabled)state.preferLinked=el('Linked').checked;
   if(event.target===el('Source')&&el('Source').value!==state.sourceValue){
    state.sourceValue=el('Source').value;
-   // Scene source → another object; gallery source → active target.
-   // Never override a deliberate target selection.
-   if(!state.targetTouched){
-    const options=[...el('Target').options];
-    const target=state.sourceValue==='scene'?options.find(o=>o.value!==String(state.id)):options.find(o=>o.value===String(state.id));
-    if(target)el('Target').value=target.value;
-   }
+   // Deliberate target remains selected if compatible with the new source.
+   // Gallery defaults to launch target; scene sources need a different Base.
+   targetOptions(!state.targetTouched?(sceneId()==null?state.id:null):null);
   }
   refresh();
  }

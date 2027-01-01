@@ -91,3 +91,5 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 - [Exact .1510 material and UV return checkpoint](2027-01-01-build-1510/README.md).
 
 - [Exact .1511 live object snap checkpoint](2027-01-01-build-1511/README.md).
+
+- [Exact .1512 midpoint and finger Transform checkpoint](2027-01-01-build-1512/README.md).
