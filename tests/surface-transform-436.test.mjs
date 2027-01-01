@@ -51,7 +51,7 @@ test('436 UI owns a surface-relative transactional Tool Session',()=>{
   assert.ok(ui.includes('cycleSurfaceTransformMode(mode)'));
   assert.ok(ui.includes('state.point.copy(hit.point)'));
   assert.ok(ui.includes('state.normal.copy(hit.normal)'));
-  assert.ok(ui.includes('checkpointSnapshot?.(beforeScene)'));
+  assert.ok(ui.includes('checkpointSnapshot?.(beforeScene,sourceMesh)'));
   assert.ok(ui.includes("id:'surface-transform'"));
   assert.ok(hasAssetReference(index,'surface-transform.js'));
   assert.equal(beta4.version,'0.36.18.427');

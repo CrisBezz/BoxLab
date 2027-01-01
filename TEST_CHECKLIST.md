@@ -1,6 +1,11 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
+## .1512 — iPad acceptance
+- [ ] Enable GEO SNAP, move toward another visible polygon edge centre: Midpoint appears, exact world midpoint, slightly away arbitrary Edge, endpoints Vertex. Pencil grab from true source midpoint also possible. No target mutation.
+- [ ] Object radial → Transform. Pencil tap source and target faces; short finger tap after placement cycles Move → Rotate → Scale → Move, with no geometry/history/selection change. Finger drag or pinch navigates without cycling; Pencil drag transforms, Pencil tap still cycles. Apply/Undo restores original source, target fixed.
+- .1511 user PASS 1 Jan 11:05 AEST.
+
 ## .1511 — iPad acceptance
 - [ ] Object mode with two visible separate objects; enable GEO SNAP, free centre-puck drag to another object's vertex, edge and face. Actual moving pivot lands in 3D while pressed; target highlighted and untouched. Move away to release, return to reacquire. Finger orbit stays separate. Undo/Redo once, cancel retains prior scene. GEO SNAP off gives regular drag.
 - [ ] Place custom local pivot at the preferred source point or Pencil drag on the visible active object with transform gizmo open. Source follows the target; axis and plane constraints retain permitted world/local motion. Reference/locked targets are read-only; hidden objects excluded. Save/Open and existing precise input/Multi unaffected.

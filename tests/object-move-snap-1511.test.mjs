@@ -19,13 +19,13 @@ function fixture(){
  return {scene,camera,active,target,quad,state,screen,pick};
 }
 test('live Move targets real visible polygon vertices, edges and face; not triangle diagonals or moving body',()=>{
- const f=fixture(),a=f.pick([1,-1,0]),b=f.pick([2,-1,0]),c=f.pick([2,0,0]);
+ const f=fixture(),a=f.pick([1,-1,0]),b=f.pick([2.4,-1,0]),c=f.pick([2,0,0]);
  assert.equal(a.type,'Vertex');assert.deepEqual(a.point.toArray(),[1,-1,0]);assert.equal(a.objectId,2);
- assert.equal(b.type,'Edge');assert.ok(b.point.distanceTo(new THREE.Vector3(2,-1,0))<1e-9);
+ assert.equal(b.type,'Edge');assert.ok(b.point.distanceTo(new THREE.Vector3(2.4,-1,0))<1e-9);
  assert.equal(c.type,'Face');assert.ok(c.point.distanceTo(new THREE.Vector3(2,0,0))<1e-9);
  assert.equal(f.pick([-2,0,1]),null);
  assert.equal(f.pick([-2,0,1],{source:true}).type,'Face');
- const outside=f.screen([2,-1,0]);outside.clientY+=5;
+ const outside=f.screen([2.4,-1,0]);outside.clientY+=5;
  assert.equal(pickMoveGeometry(f.state,canvas,outside).type,'Edge');
  f.target.body.visible=false;assert.equal(f.pick([2,0,0]),null);
 });
@@ -37,10 +37,25 @@ test('nearest target visibility and perspective-correct edge snap; locked read-o
  // A slanted polygon edge must interpolate in world depth, not in screen t.
  const mesh=new EditableMesh([[1,-1,0],[3,-1,2],[3,1,2],[1,1,0]],[[0,1,2,3]]);
  f.target.body.geometry.dispose();f.target.body.geometry=mesh.triangulatedGeometry();f.target.body.userData.boxlabSnapMesh=mesh;
- const actual=new THREE.Vector3(2,-1,1);
+ const actual=new THREE.Vector3(1.65,-1,.65);
  const hit=f.pick(actual.toArray());assert.equal(hit.type,'Edge');assert.ok(hit.point.distanceTo(actual)<1e-8);
 });
 
+test('Geo Snap chooses exact world edge midpoints after vertex and before arbitrary edge, for source and target',()=>{
+ const f=fixture(),targetMid=new THREE.Vector3(2,-1,0);
+ const m=f.pick(targetMid.toArray());assert.equal(m.type,'Midpoint');assert.deepEqual(m.point.toArray(),targetMid.toArray());
+ const near=f.screen(targetMid.toArray());near.clientX+=7;assert.deepEqual(pickMoveGeometry(f.state,canvas,near).point.toArray(),targetMid.toArray());
+ const outside=f.screen(targetMid.toArray());outside.clientY+=5;assert.equal(pickMoveGeometry(f.state,canvas,outside).type,'Midpoint');
+ const sourceMid=f.pick([-2,-.66,1],{source:true});assert.equal(sourceMid?.type,'Midpoint');assert.deepEqual(sourceMid.point.toArray(),[-2,-.7,1]);
+ const cover=f.quad(2,-1,1,.25,5);f.scene.updateMatrixWorld(true);
+ assert.equal(f.pick(targetMid.toArray()).objectId,5);cover.body.visible=false;
+ // The geometric midpoint projects differently from the screen midpoint on
+ // a tilted perspective edge. A nearby cursor must land at geometric 50%.
+ const mesh=new EditableMesh([[1,-1,0],[3,-1,2],[3,1,2],[1,1,0]],[[0,1,2,3]]);
+ f.target.body.geometry.dispose();f.target.body.geometry=mesh.triangulatedGeometry();f.target.body.userData.boxlabSnapMesh=mesh;
+ const point=[2,-1,1],s=f.screen(point);s.clientX+=5;
+ const result=pickMoveGeometry(f.state,canvas,s);assert.equal(result.type,'Midpoint');assert.deepEqual(result.point.toArray(),point);
+});
 // Exercise the actual Move owner's inference branch with a fixed target and
 // the real vector math. World/local axes and plane constraints must not jump.
 test('object Move preserves constrained axis and plane while free snap lands exactly and releases when moved away',async()=>{

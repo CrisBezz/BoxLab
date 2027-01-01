@@ -574,6 +574,7 @@ globalThis.__boxlabFirstComponentSelection={choose:chooseFirstComponentMode,prev
 // Existing background tap owner runs before canvas consumers, without consuming events.
 function beginBackgroundTap(event){
   if(globalThis.__boxlabVertexTweak?.active||globalThis.__boxlabKnifeTool?.armed?.())return;
+  if(globalThis.__boxlabSurfaceTransform?.active)return;
   if(globalThis.__boxlabUVSurfaceSeams?.active||globalThis.__boxlabUVSurfaceIslands?.active)return;
   if(globalThis.__boxlabFacegroupStroke?.selecting)return;
   globalThis.__boxlabFirstComponentSelection?.choose?.(event);

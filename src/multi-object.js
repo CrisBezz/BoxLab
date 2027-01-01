@@ -1003,6 +1003,7 @@ function installViewportActivation() {
   const beginActivation = event => {
     if((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active)){touchTap=null;return;}
     if(event.target!==canvas)return;
+    if(event.pointerType==='touch'&&globalThis.__boxlabSurfaceTransform?.active){touchTap=null;return;}
     if(event.pointerType!=='touch'&&globalThis.__boxlabLasso?.isArmed?.())return;
     if(currentMode()==='object'&&pickViewportObject(event))window.dispatchEvent(new CustomEvent('boxlab-background-tap-cancelled'));
     if (event.pointerType === 'touch'||(globalThis.__boxlabObjectSelection?.multi&&!pickViewportObject(event))) {
@@ -1036,7 +1037,7 @@ function installViewportActivation() {
   window.addEventListener('pointerup', event => {
     if (!touchTap || event.pointerId !== touchTap.pointerId) return;
     const candidate=touchTap;touchTap=null;
-    if ((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active) || candidate.cancelled || !candidate.objectMode || currentMode() !== 'object') return;
+    if ((globalThis.__boxlabViewportPaint?.active||globalThis.__boxlabVertexPaint?.active||globalThis.__boxlabSurfaceTransform?.active) || candidate.cancelled || !candidate.objectMode || currentMode() !== 'object') return;
     if(performance.now()-candidate.startedAt>350)return;
     if(!pickViewportObject(event)){window.dispatchEvent(new CustomEvent('boxlab-pencil-background-tap',{detail:{pointerId:event.pointerId,timeStamp:event.timeStamp,clientX:event.clientX,clientY:event.clientY,source:'object-activation'}}));return;}
     handleViewportActivation(event, false);

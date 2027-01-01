@@ -6,6 +6,7 @@ const canvas=document.querySelector('#viewport');
 const status=document.querySelector('#selectionStatus');
 const objectTools=document.querySelector('.mode-tools[data-mode-tools="object"]');
 const DRAG_THRESHOLD=8;
+const FINGER_TAP_MS=350;
 
 const launchRow=document.createElement('div');
 launchRow.className='outliner-actions surface-transform-launch-row';
@@ -19,7 +20,7 @@ controls.id='surfaceTransformSession';
 controls.className='boxlab-tool-session-shell surface-transform-session';
 controls.hidden=true;
 controls.innerHTML=`
-  <div class="boxlab-tool-session-title"><span>Transform</span><span class="boxlab-tool-session-subtitle">Pick surface · drag · tap to cycle</span></div>
+  <div class="boxlab-tool-session-title"><span>Transform</span><span class="boxlab-tool-session-subtitle">Pick surface · Pencil drag · finger tap cycles</span></div>
   <div class="boxlab-tool-session-section">Mode</div>
   <div class="outliner-actions" style="grid-template-columns:repeat(3,1fr)">
     <button id="surfaceTransformMove" type="button" class="active">Move</button>
@@ -43,7 +44,7 @@ const applyButton=controls.querySelector('#surfaceTransformApply');
 
 let active=false,sourceId=null,sourceMesh=null,sourceCenter=new THREE.Vector3(),sourceFace=null,beforeScene=null;
 let target=null,phase='source',mode='move',state={point:new THREE.Vector3(),normal:new THREE.Vector3(0,1,0),spin:0,scale:1};
-let gesture=null;
+let gesture=null,fingerTap=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 
 function manager(){return globalThis.__boxlabObjectManager;}
@@ -75,7 +76,7 @@ function updateModeUI(){
   moveButton?.classList.toggle('active',mode==='move');
   rotateButton?.classList.toggle('active',mode==='rotate');
   scaleButton?.classList.toggle('active',mode==='scale');
-  if(hint)hint.textContent=phase==='source'?'Tap a face on selected object':phase==='target'?'Tap a target face':`${mode[0].toUpperCase()+mode.slice(1)} on surface · tap to cycle`;
+  if(hint)hint.textContent=phase==='source'?'Tap a face on selected object':phase==='target'?'Tap a target face':`${mode[0].toUpperCase()+mode.slice(1)} · Pencil drag · finger tap cycles`;
 }
 function setMode(next){mode=next;updateModeUI();setStatus(`Transform • ${mode[0].toUpperCase()+mode.slice(1)} • surface frame`);}
 function cycleMode(){setMode(cycleSurfaceTransformMode(mode));}
@@ -94,15 +95,15 @@ function cancel({silent=false}={}){
     live.creases=new Map(snapshot.mesh.creases||[]);
     forceRender();
   }
-  gesture=null;target=null;sourceFace=null;phase='source';active=false;sourceId=null;sourceMesh=null;beforeScene=null;mode='move';endSession();
+  gesture=null;fingerTap=null;target=null;sourceFace=null;phase='source';active=false;sourceId=null;sourceMesh=null;beforeScene=null;mode='move';endSession();
   if(!silent)setStatus('Transform cancelled');
 }
 function finishApply(){
   if(!active||!sourceValid())return cancel({silent:true});
   if(!sourceFace||!target){setStatus('Transform • pick source and target faces first');return;}
-  globalThis.__boxlabObjectHistory?.checkpointSnapshot?.(beforeScene);
+  globalThis.__boxlabObjectHistory?.checkpointSnapshot?.(beforeScene,sourceMesh);
   manager()?.saveActive?.();
-  active=false;gesture=null;beforeScene=null;sourceMesh=null;sourceId=null;sourceFace=null;target=null;phase='source';mode='move';endSession();forceRender();
+  active=false;gesture=null;fingerTap=null;beforeScene=null;sourceMesh=null;sourceId=null;sourceFace=null;target=null;phase='source';mode='move';endSession();forceRender();
   setStatus('Transform applied • one Object Undo step');
 }
 function sourceFaceHit(event){
@@ -191,8 +192,32 @@ function screenPoint(v){
   const p=v.clone().project(cam);
   return new THREE.Vector2(r.left+(p.x*.5+.5)*r.width,r.top+(-p.y*.5+.5)*r.height);
 }
+// Observe native finger contacts without capturing them. A genuine single
+// tap changes only the existing surface mode; drags, pinch, two/three-finger
+// history gestures and Pencil remain owned by their original listeners.
+function beginFingerTap(event){
+ if(!active||phase!=='placed'||gesture){fingerTap=null;return;}
+ if(event.touches.length!==1){fingerTap=null;return;}
+ if(event.target!==canvas)return;
+ const t=event.touches[0];
+ fingerTap={id:t.identifier,x:t.clientX,y:t.clientY,start:event.timeStamp};
+}
+function moveFingerTap(event){
+ if(!fingerTap)return;
+ const t=event.touches[0];
+ if(event.touches.length!==1||!t||t.identifier!==fingerTap.id||Math.hypot(t.clientX-fingerTap.x,t.clientY-fingerTap.y)>=DRAG_THRESHOLD)fingerTap=null;
+}
+function endFingerTap(event){
+ const tap=fingerTap;fingerTap=null;
+ if(!tap||event.touches.length||!active||phase!=='placed'||gesture||!sourceValid())return;
+ const t=Array.from(event.changedTouches).find(t=>t.identifier===tap.id),elapsed=event.timeStamp-tap.start;
+ if(!t||elapsed<0||elapsed>FINGER_TAP_MS||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>=DRAG_THRESHOLD)return;
+ cycleMode();
+}
+function cancelFingerTap(){fingerTap=null;}
 function beginGesture(event){
   if(!active||event.target!==canvas||!event.isPrimary||event.pointerType==='touch')return;
+  cancelFingerTap();
   if(!sourceValid())return cancel({silent:true});
   if(phase==='source'){
     event.preventDefault();event.stopImmediatePropagation();
@@ -267,7 +292,7 @@ launchButton?.addEventListener('click',()=>{
   beforeScene=globalThis.__boxlabObjectHistory?.capture?.()||null;
   if(!beforeScene){setStatus('Transform • object history unavailable');return;}
   sourceId=object.id;sourceMesh=live.clone();sourceCenter=objectCenter(sourceMesh);
-  active=true;sourceFace=null;target=null;phase='source';mode='move';state={point:sourceCenter.clone(),normal:new THREE.Vector3(0,1,0),spin:0,scale:1};
+  active=true;fingerTap=null;sourceFace=null;target=null;phase='source';mode='move';state={point:sourceCenter.clone(),normal:new THREE.Vector3(0,1,0),spin:0,scale:1};
   beginSession();updateModeUI();
   globalThis.__boxlabTransformArming?.disarm?.();
   setStatus('Transform • tap a face on the selected object');
@@ -278,6 +303,11 @@ scaleButton?.addEventListener('click',()=>setMode('scale'));
 cancelButton?.addEventListener('click',()=>cancel());
 applyButton?.addEventListener('click',finishApply);
 
+window.addEventListener('touchstart',beginFingerTap,{capture:true,passive:true});
+window.addEventListener('touchmove',moveFingerTap,{capture:true,passive:true});
+window.addEventListener('touchend',endFingerTap,{capture:true,passive:true});
+window.addEventListener('touchcancel',cancelFingerTap,{capture:true,passive:true});
+window.addEventListener('blur',cancelFingerTap);
 window.addEventListener('pointerdown',beginGesture,true);
 window.addEventListener('pointermove',moveGesture,true);
 window.addEventListener('pointerup',endGesture,true);

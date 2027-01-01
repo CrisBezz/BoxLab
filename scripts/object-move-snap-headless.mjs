@@ -27,7 +27,7 @@ try{
   const r=el.getBoundingClientRect(),p=[r.x+r.width/2,r.y+r.height/2];if(document.elementFromPoint(...p)!==el)throw Error('Centre puck is not reachable');return p;
  });
  const status=page.locator('#selectionStatus');
- for(const [type,w] of [['Face',[1.6,0,.25]],['Edge',[1.6,.75,.25]],['Vertex',[.85,.75,.25]]]){
+ for(const [type,w] of [['Face',[1.6,0,.25]],['Midpoint',[1.6,.75,.25]],['Edge',[1.95,.75,.25]],['Vertex',[.85,.75,.25]]]){
   const before=await snapshot(),p=await puck(),dest=await worldScreen(w);
   await touch('touchStart',p);await touch('touchMove',dest);
   await page.waitForFunction(t=>document.querySelector('#selectionStatus').textContent.includes('Fixed guide '+t),type,{timeout:12000});
@@ -75,5 +75,5 @@ try{
  await page.locator('#projectOpenBasicInput').setInputFiles({name:'Snap.boxlab',mimeType:'application/octet-stream',buffer:file});
  await page.waitForFunction(()=>document.querySelector('#projectAuditResult').textContent.startsWith('Opened .boxlab'),null,{timeout:20000}).catch(async e=>{console.error('Open result:',await page.locator('#projectAuditResult').textContent());throw e;});
  const reopened=await snapshot();assert.deepEqual(reopened.vertices,savedState.vertices);assert.deepEqual(reopened.target,savedState.target);assert.equal(reopened.active,1);
- assert.deepEqual(errors,[]);console.log('PASS live object Move Geo Snap: Face, Edge, Vertex, release/reacquire, fixed Reference unchanged, one Undo/Redo, Cancel, Geo Snap Off, a Pencil source-corner drag and exact native Save/Open.');
+ assert.deepEqual(errors,[]);console.log('PASS live object Move Geo Snap: Face, Midpoint, Edge, Vertex, release/reacquire, fixed Reference unchanged, one Undo/Redo, Cancel, Geo Snap Off, a Pencil source-corner drag and exact native Save/Open.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

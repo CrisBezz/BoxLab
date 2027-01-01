@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1511",
+      "url": "./src/drawer-ui.js?v=0.36.18.1512",
       "target": "src/drawer-ui.js",
-      "sha256": "68733e147abf7a491f3a8227ac7f0e974edcbc5edf559edb98d758e2c3311abc"
+      "sha256": "f65151818dff85631c8dbd854d5f199b2a14086bc51c986ac5a2bc8443e5500c"
     },
     {
       "owner": "index.html",
@@ -297,9 +297,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/main.js?v=0.36.18.1494",
+      "url": "./src/main.js?v=0.36.18.1512",
       "target": "src/main.js",
-      "sha256": "b152be212ddcb7a5ee43ba5c3938f0465f3fe948260aca8cea2360ae51336e90",
+      "sha256": "80aa955b707db4904a91ea304fb4aa931b6f651e3f837dbbc07ac184a3d1c25e",
       "sourceVersion": "0.35.1"
     },
     {
@@ -323,9 +323,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/multi-object.js?v=0.36.18.1511",
+      "url": "./src/multi-object.js?v=0.36.18.1512",
       "target": "src/multi-object.js",
-      "sha256": "7a3e051edd3b75d050cea09871c0db9d1c43a4eabf8bdfb1123cbfe9a67321ee"
+      "sha256": "28da2bc87e18712ecbe1e32db404a4b4c6f48285439feed878db77e754263c1b"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1511",
+      "url": "./src/release-version.js?v=0.36.18.1512",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
@@ -506,9 +506,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/surface-transform.js?v=0.36.18.444",
+      "url": "./src/surface-transform.js?v=0.36.18.1512",
       "target": "src/surface-transform.js",
-      "sha256": "dc3bf43e0b62397e1b6d393a0bef8b79cacf4edfdc28f8214298052eba47e58b",
+      "sha256": "dc16b84d1acc22dcfcd309c09f69c156597ca4af4abd925b14708ec0ad9c6fd6",
       "sourceVersion": "0.36.18.442"
     },
     {
@@ -545,9 +545,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/total-gizmo.js?v=0.36.18.1511",
+      "url": "./src/total-gizmo.js?v=0.36.18.1512",
       "target": "src/total-gizmo.js",
-      "sha256": "529e457007e504cf1cb16b379cc599e44c7f0c8f4b96b1be561ec30196e1e5a4"
+      "sha256": "87a17fd029bbb1f717e679439aa8c7a1203275b6f006096aa407074e3ebd6726"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1511",
+      "url": "./face-workflow-layout.js?v=0.36.18.1512",
       "target": "src/face-workflow-layout.js",
-      "sha256": "a58ad70399963eebb8c3b504eca3b8bf2c7b6ded129ab43ea48fda891286ad26"
+      "sha256": "7eed3499e35a1ffbbc708873034fbaf3d6e15dca8e21196a3229f6695f3e03bd"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1511",
+      "url": "./release-version.js?v=0.36.18.1512",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1511",
+      "url": "./src/shell-comparison.js?v=0.36.18.1512",
       "target": "src/shell-comparison.js",
-      "sha256": "37526244b4e6f1253bcc67831748c01c0fd590e79de7e460db96eefbf8481684"
+      "sha256": "c96b169d7e180172783e643ac3c857baf1e4f148586f4356d577e2bd46ed7165"
     },
     {
       "owner": "src/main.js",
@@ -3428,9 +3428,9 @@
     },
     {
       "owner": "src/total-gizmo.js",
-      "url": "./gizmo-local-pivot.js?v=0.36.18.1511",
+      "url": "./gizmo-local-pivot.js?v=0.36.18.1512",
       "target": "src/gizmo-local-pivot.js",
-      "sha256": "e63effc166dad450dbf57d2bbe748dbcee301e29f129503f8f35ec786cef3832"
+      "sha256": "13a2103077083f3d669580dec5655effee51c0f76446d950e4149a8a2efb086d"
     },
     {
       "owner": "src/nomad-import-core.js",

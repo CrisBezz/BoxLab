@@ -95,17 +95,29 @@ export function pickMoveGeometry(state,canvas,event,{source=false}={}){
    const d=screen.distanceTo(p);if(d<=18&&(!vertex||d<vertex.distance))vertex={...common,type:'Vertex',point,distance:d};
   }
   if(vertex&&visiblePoint(vertex.point))return vertex;
+  // Match the established Geo Snap midpoint tolerance. Project the true 3D
+  // midpoint (not the average of projected endpoints), using the same visible
+  // polygon boundary and depth proof as vertices and arbitrary edge points.
+  let midpoint=null;
+  const points=boundary.boundary||[];
+  for(let i=0;i<points.length;i++){
+   const a=points[i],b=points[(i+1)%points.length];if(a.distanceToSquared(b)<1e-16)continue;
+   const point=a.clone().lerp(b,.5),p=pivotScreen(point,camera,r);if(!p)continue;
+   const d=screen.distanceTo(p);
+   if(d<=11&&(!midpoint||d<midpoint.distance)&&visiblePoint(point))midpoint={...common,type:'Midpoint',point,distance:d};
+  }
+  if(midpoint)return midpoint;
   const edge=nearestPivotEdge(boundary,event,camera,canvas,null,false);
   if(edge&&visiblePoint(edge.point))return {...common,type:'Edge',point:edge.point,distance:edge.distance};
   return allowFace?{...common,type:'Face',point:hit.point.clone(),distance:0}:null;
  }
  const exact=at(screen.x,screen.y,true);if(exact||source)return exact;
  // Eight bounded silhouette probes allow forgiving Pencil acquisition just
- // outside a face. A probe can acquire its real vertex/edge, never a face.
- let best=null;
+ // outside a face. A probe can acquire a real vertex/midpoint/edge, never a face.
+ let best=null;const rank={Vertex:0,Midpoint:1,Edge:2};
  for(const [dx,dy] of [[-10,0],[10,0],[0,-10],[0,10],[-7,-7],[7,-7],[-7,7],[7,7]]){
   const p=at(screen.x+dx,screen.y+dy,false);
-  if(p&&(!best||p.type==='Vertex'&&best.type!=='Vertex'||p.type===best.type&&p.distance<best.distance))best=p;
+  if(p&&(!best||rank[p.type]<rank[best.type]||p.type===best.type&&p.distance<best.distance))best=p;
  }
  return best;
 }
