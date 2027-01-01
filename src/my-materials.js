@@ -1,6 +1,7 @@
 // Portable material snapshots, independent of any mesh or project storage.
 // PNG bytes are stored directly, not base64-expanded. Local gallery is an
 // optional bounded cache; a Files backup never depends on browser site data.
+import {validateProceduralMetadata} from './procedural-material-recipe.js?v=0.36.18.1515';
 import {materialPlacement,placed} from './material-placement.js?v=0.36.18.1507';
 const MB=1024*1024,MAX=24*MB,LIB=48*MB,COUNT=24,HEADER=128*1024;
 const MAGIC='BLMAT001',BUNDLE='BLMLB001',enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
@@ -27,7 +28,8 @@ export function encodeMaterialFile({name,draft,thumbnail=''}){
  const maps=[],parts=[];let bytes=0;
  for(const slot of slots){const m=draft.maps[slot];if(!m)continue;if(!(m.data instanceof Uint8Array)||m.data.length<45||m.data.length>16*MB||typeof m.name!=='string'||m.name.length>100)throw Error('Invalid material map.');bytes+=m.data.length;maps.push({slot,name:m.name,length:m.data.length});parts.push(m.data);}
  if(bytes>MAX)throw Error('Material exceeds 24 MiB.');
- return frame(MAGIC,{name,thumbnail,values,placement,maps},parts);
+ const procedural=draft.procedural?validateProceduralMetadata(draft.procedural,draft.maps):null;
+ return frame(MAGIC,{name,thumbnail,values,placement,maps,...(procedural?{procedural}:{})},parts);
 }
 export async function decodeMaterialFile(blob,prepare){
  const {meta,at}=await readFrame(blob,MAGIC,MAX);const name=nameOf(meta.name),thumbnail=thumbnailOf(meta.thumbnail),values=valuesOf(meta.values),placement=materialPlacement(meta.placement);
@@ -40,7 +42,8 @@ export async function decodeMaterialFile(blob,prepare){
  }
  if(offset!==blob.size||!maps.color)throw Error('Material file is incomplete.');
  if(maps.roughness&&maps.metalness&&(maps.roughness.width!==maps.metalness.width||maps.roughness.height!==maps.metalness.height))throw Error('Roughness and metalness resolutions differ.');
- return {name,thumbnail,draft:{maps,values,...(placed(placement)?{placement}:{})}};
+ const procedural=meta.procedural===undefined?null:validateProceduralMetadata(meta.procedural,maps);
+ return {name,thumbnail,draft:{maps,values,...(placed(placement)?{placement}:{}),...(procedural?{procedural}:{})}};
 }
 export function encodeMaterialBackup(records){
  if(records.length>COUNT||records.some(r=>!(r.blob instanceof Blob)||r.blob.size<13||r.blob.size>MAX+HEADER+12)||records.reduce((n,r)=>n+r.blob.size,0)>LIB)throw Error('Material library exceeds backup budget.');
@@ -56,20 +59,20 @@ function storage(indexedDB){
  let opening;
  const open=()=>opening||=new Promise((resolve,reject)=>{if(!indexedDB){reject(Error('Local browser storage unavailable.'));return;}const r=indexedDB.open('boxlab-my-materials-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('materials',{keyPath:'id'});r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{db.close();opening=null;};resolve(db);};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Material storage blocked by another tab.'));});
  const run=async(mode,fn)=>{const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('materials',mode),store=tx.objectStore('materials');let result,error;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(error||tx.error||Error('Material storage unavailable.'));const r=store.getAll();r.onsuccess=()=>{try{const rows=r.result;if(rows.some(x=>!x||!(x.blob instanceof Blob)||x.blob.size>MAX+HEADER+12||typeof x.id!=='string'||nameOf(x.name)!==x.name||thumbnailOf(x.thumbnail)!==x.thumbnail))throw Error('Invalid local material records.');result=fn(store,rows);}catch(e){error=e;tx.abort();}};});};
- const record=({entry,blob})=>({id:crypto.randomUUID(),name:entry.name,thumbnail:entry.thumbnail,blob,updated:Date.now()});
+ const record=({entry,blob})=>({id:crypto.randomUUID(),name:entry.name,thumbnail:entry.thumbnail,blob,updated:Date.now(),...(entry.draft.procedural?{procedural:true}:{})});
  const validate=rows=>{if(rows.length>COUNT||rows.reduce((n,r)=>n+r.blob.size,0)>LIB)throw Error('My Materials is full (24 materials / 48 MiB). Back up and remove entries.');if(new Set(rows.map(r=>r.name.toLowerCase())).size!==rows.length)throw Error('Material name already exists. Choose another name.');};
  return {list:()=>run('readonly',(_,rows)=>rows.sort((a,b)=>b.updated-a.updated)),add:entry=>run('readwrite',(s,rows)=>{const r=record(entry);validate([...rows,r]);s.add(r);}),remove:id=>run('readwrite',(s)=>s.delete(id)),restore:entries=>run('readwrite',(s)=>{const rows=entries.map(record);validate(rows);s.clear();for(const r of rows)s.add(r);})};
 }
 function download(name,blob,extension){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=(name.replace(/[^a-z0-9 _.-]/gi,'_').replace(/\.+$/,'')||'Material')+extension;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 export function installMyMaterials({dialog,prepare,getDraft,thumbnail,onLoad,onOpen,onClose}){
- const panel=document.createElement('section');panel.className='my-materials-panel';panel.hidden=true;panel.innerHTML='<div class="my-material-heading"><strong>My Materials</strong><button type="button" data-mm-back>Back to slots</button></div><label>Material name<input data-mm-name maxlength="100" placeholder="Name material"></label><div class="my-material-actions"><button type="button" data-mm-save>Save to gallery</button><button type="button" data-mm-file>Save to Files</button><button type="button" data-mm-open>Load material file</button><button type="button" data-mm-backup>Backup library</button><button type="button" data-mm-restore>Restore library</button></div><input type="file" data-mm-input hidden><input type="file" data-mm-backup-input hidden><div data-mm-list></div><output data-mm-status role="status"></output><small>Device gallery is temporary site data. Back up to Files or iCloud Drive; saved projects keep applied maps independently. 24 materials / 48 MiB.</small>';
+ const panel=document.createElement('section');panel.className='my-materials-panel';panel.hidden=true;panel.innerHTML='<div class="my-material-heading"><strong>My Materials</strong><button type="button" data-mm-back>Back to slots</button></div><label>Material name<input data-mm-name maxlength="100" placeholder="Name material"></label><div class="my-material-actions"><button type="button" data-mm-save>Save to gallery</button><button type="button" data-mm-file>Save to Files</button><button type="button" data-mm-open>Load material file</button><button type="button" data-mm-backup>Backup library</button><button type="button" data-mm-restore>Restore library</button></div><input type="file" data-mm-input hidden><input type="file" data-mm-backup-input hidden><div data-mm-list></div><output data-mm-status role="status"></output><small>Device gallery is temporary site data. Portable backups retain recipes and maps. Use an editable recipe, then open Edit procedural recipe in PBR slots. Saved projects keep applied maps independently. 24 materials / 48 MiB.</small>';
  dialog.querySelector('.pbr-heading').after(panel);
  const q=s=>panel.querySelector(s),status=q('[data-mm-status]'),list=q('[data-mm-list]'),name=q('[data-mm-name]'),db=storage(globalThis.indexedDB);
  let visible=false,busy=false,generation=0,preview='';
  const current=token=>visible&&token===generation;
  function sync(){for(const b of panel.querySelectorAll('button'))if(!b.matches('[data-mm-back]'))b.disabled=busy;}
  async function refresh(token=generation){try{const rows=await db.list();if(!current(token))return;list.replaceChildren();for(const r of rows){
-  const card=document.createElement('div');card.className='my-material-card';const thumb=document.createElement('img');thumb.alt='';if(r.thumbnail)thumb.src=r.thumbnail;const n=document.createElement('strong');n.textContent=r.name;card.append(thumb,n);
+  const card=document.createElement('div');card.className='my-material-card';const thumb=document.createElement('img');thumb.alt='';if(r.thumbnail)thumb.src=r.thumbnail;const n=document.createElement('strong');n.textContent=r.name;if(r.procedural){const badge=document.createElement('small');badge.textContent='Editable recipe';badge.style.display='block';badge.style.color='#9ee4c8';n.append(badge);}card.append(thumb,n);
   for(const [label,fn] of [['Use',async()=>{const record=await decodeMaterialFile(r.blob,prepare);return record;}],['Files',async()=>{download(r.name,r.blob,'.boxlab-material');return 'Material backup download requested · check Files.';}],['Delete',async()=>{if(!confirm('Delete '+r.name+' from the local gallery? Files backups and projects are unaffected.'))return 'Delete cancelled.';await db.remove(r.id);return 'Local material deleted.';}]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>operate(fn,label==='Use');card.append(b);}list.append(card);
   }if(!rows.length)list.textContent='No saved materials yet.';sync();}catch(e){if(current(token)){list.textContent='Gallery unavailable. Portable Files still work.';status.textContent=e.message;}}}
  async function operate(fn,load=false){if(!visible||busy)return;const token=generation;busy=true;sync();status.textContent='Working…';try{const result=await fn();if(!current(token))return;if(load){onLoad(result);close();return;}status.textContent=result;await refresh(token);}catch(e){if(current(token))status.textContent=e.message||'Material operation failed.';}finally{if(current(token)){busy=false;sync();}}}

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {LIGHTING_FILE_LIMIT,lightingSetupText,parseLightingSetup,lightingSetupPatch,RENDER_SETUP_FILE_LIMIT,renderSetupText,parseRenderSetup,renderSetupPatch} from './helios-lighting-setup.js?v=0.36.18.1493';
-import {existingMaterialDraft,buildMaterialSlotsPayload,prepareMaterialSlot} from './uv-material-slots.js?v=0.36.18.1510';
+import {existingMaterialDraft,buildMaterialSlotsPayload,prepareMaterialSlot} from './uv-material-slots.js?v=0.36.18.1515';
 import {placed,bakeMaterialPlacement} from './material-placement.js?v=0.36.18.1507';
 import {installProjection} from './logo-viewcube.js?v=0.36.18.1190';
 

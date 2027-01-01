@@ -1,7 +1,12 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1514 — iPad acceptance
+## .1515 — MM1/MM2 acceptance
+- [ ] UV → Material slots · PBR → Create Material: ten visual presets, live scale/detail/relief/roughness/metalness, colours and seed. Sphere and model update without changing mesh or UVs; Cancel restores draft. Rapid edits/cancel terminate worker safely.
+- [ ] Generate full material 1K/2K, optional height (NOM only), Apply to UV, Undo/Redo, Save/Open and NOM; compatible GLB without height and layered Paint. Native UV texture maps, not shader-only export.
+- [ ] My Materials save/Use → Edit procedural recipe; regenerate and back up the individual file/library with exact maps and recipe. Project has baked maps independently; save recipe before Apply.
+
+## .1514 — accepted iPad 1 Jan 12:11 AEST
 - [ ] Add+ Wedge (no UVs) and default Cube (native UVs). Object radial → Surface Distribution: Wedge source / Cube target, then swap. Independent copies, live preview and Apply, original geometry/UV/parameters unchanged. Test other primitive shapes. Edited Base with stale plain UVs: explain new copies have no UVs, original untouched. Unbaked/painted/imported source guards remain.
 - [ ] Multi-select Wedge and Cube, Join: one editable mesh, missing native charts generated and existing charts packed; Undo restores both. All-unmapped still works directly. If safe native atlas cannot be made, explicit Join without UVs confirmation; Cancel unchanged, Undo restores original UVs. Never discard imported material or paint silently.
 - [ ] .1513 source/target and linked plain mesh tests below remain required; Wedge refusal corrected in .1514.

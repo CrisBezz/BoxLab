@@ -95,3 +95,5 @@ The root [ROADMAP.md](../../ROADMAP.md) is now the active forward queue. Search 
 - [Exact .1512 midpoint and finger Transform checkpoint](2027-01-01-build-1512/README.md).
 
 - [Exact .1513 Surface Distribution checkpoint](2027-01-01-build-1513/README.md).
+
+- [Exact .1514 Join and Distribution checkpoint](2027-01-01-build-1514/README.md).

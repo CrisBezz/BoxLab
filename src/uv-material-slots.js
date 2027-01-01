@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import {materialZoneTargets,bakeMaterialZone} from './material-zone-core.js?v=0.36.18.1510';
 import {materialPlacement,placed,mapPlacement,placementFromTexture,updatePlacementTexture,bakeMaterialPlacement} from './material-placement.js?v=0.36.18.1507';
-import {installMyMaterials} from './my-materials.js?v=0.36.18.1507';
+import {installProceduralMaterials} from './procedural-material-ui.js?v=0.36.18.1515';
+import {installMyMaterials} from './my-materials.js?v=0.36.18.1515';
 import {installPolyHavenMaterialLibrary} from './polyhaven-material-library.js?v=0.36.18.1507';
 import {inspectImportedUV} from './imported-uv-inspection.js?v=0.36.18.1502';
 import {decodeNomadColourPixels,decodeNomadHeightPNG,encodeNomadColourPNG,encodeNomadScalarPNG} from './nomad-scalar-png.js?v=0.36.18.1507';
@@ -126,7 +127,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
  const launch=section.querySelector('[data-material-open]'),note=section.querySelector('[data-material-note]'),zoneSelect=zonePanel.querySelector('[data-zone-target]'),zoneLaunch=zonePanel.querySelector('[data-zone-open]'),zoneNote=zonePanel.querySelector('[data-zone-note]');
  let zoneChoices=[],zoneListKey='',zoneListMesh=null,zoneListPayload=null;
  const dialog=document.createElement('dialog');dialog.id='boxlabMaterialSlots';dialog.setAttribute('aria-labelledby','pbrMaterialHeading');
- dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><p class="pbr-zone-intro" data-zone-intro hidden></p><button type="button" data-material-library>Browse Poly Haven materials</button><button type="button" data-my-materials>My Materials</button><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag sphere to inspect · model preview is live</small></div><details class="pbr-placement"><summary>Material placement</summary><div data-pbr-placement-controls></div><small data-placement-error role="status"></small><div class="pbr-placement-actions"><button type="button" data-placement-reset>Reset placement</button><button type="button" data-placement-bake>Bake placement</button></div><small>Tap a value to type precisely, or drag the slider. Repeat, rotate and offset all maps together. Live placement is editable in NOM; bake at current source resolution before layered Paint or GLB.</small></details><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><button type="button" data-zone-preview hidden>Preview zone</button><button type="button" data-zone-edit hidden>Edit replacement</button><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
+ dialog.innerHTML='<div class="pbr-heading"><strong id="pbrMaterialHeading">Material slots · PBR</strong><button type="button" data-material-cancel autofocus>Cancel</button></div><p class="pbr-zone-intro" data-zone-intro hidden></p><button type="button" data-material-library>Browse Poly Haven materials</button><button type="button" data-my-materials>My Materials</button><button type="button" data-procedural-open>Create Material · procedural</button><div class="pbr-preview"><canvas width="240" height="240" data-material-preview aria-label="Lit material sphere preview"></canvas><small>Drag sphere to inspect · model preview is live</small></div><details class="pbr-placement"><summary>Material placement</summary><div data-pbr-placement-controls></div><small data-placement-error role="status"></small><div class="pbr-placement-actions"><button type="button" data-placement-reset>Reset placement</button><button type="button" data-placement-bake>Bake placement</button></div><small>Tap a value to type precisely, or drag the slider. Repeat, rotate and offset all maps together. Live placement is editable in NOM; bake at current source resolution before layered Paint or GLB.</small></details><div class="pbr-maps"></div><p class="pbr-caption">PNG maps up to 2048px · whole UV · 24 MiB set. Separate opacity. Height is retained for NOM (no viewport displacement). AO remains separate.</p><div class="pbr-actions"><button type="button" data-zone-preview hidden>Preview zone</button><button type="button" data-zone-edit hidden>Edit replacement</button><div role="status" data-material-status class="pbr-status"></div><button type="button" data-material-retry hidden>Retry sphere preview</button><button type="button" data-material-apply disabled>Apply to whole UV</button></div>';
  const viewport=document.querySelector('#viewportWrap');document.body.append(dialog);
  // The existing modal is a body-level top-layer element, so it remains
  // cancellable even if BoxLab's opt-in compact/portrait gate hides #app.
@@ -264,7 +265,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
     if(f.size>MAX)throw Error('Map exceeds 16 MiB.');
     const prepared=await prepareMaterialSlot(slot,new Uint8Array(await f.arrayBuffer()),f.name);
     if(session!==identity||generation!==token)return;
-    const candidate={...draft,maps:{...draft.maps,[slot]:prepared}},check=buildMaterialSlotsPayload(session.payload,candidate);
+    const candidate={...draft,maps:{...draft.maps,[slot]:prepared}};delete candidate.procedural;const check=buildMaterialSlotsPayload(session.payload,candidate);
     if(!check.payload)throw Error(check.reason);
     draft=candidate;notice='';loading=false;refreshRows();if(slot==='metalness'&&draft.values.metalness===0){draft.values={...draft.values,metalness:1};refreshSliders();}
     schedule();
@@ -274,7 +275,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
    const identity=session;if(!identity||!draft)return;
    const generation=++token;stopPreview();ready=false;loading=true;apply.disabled=true;
    const maps={...draft.maps};if(slot==='color')maps.color=(await defaultMaterialDraft()).maps.color;else delete maps[slot];
-   if(session!==identity||generation!==token)return;draft={...draft,maps};notice='';loading=false;refreshRows();schedule();
+   if(session!==identity||generation!==token)return;draft={...draft,maps};delete draft.procedural;notice='';loading=false;refreshRows();schedule();
   };
   controlRows[slot]=row;select('.pbr-maps').append(row);
  }
@@ -324,10 +325,11 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   input.oninput=()=>{if(!draft||loading)return;let value=Number(input.value);if(input.step==='any'){value=Number((min+Math.round((value-min)/step)*step).toFixed(8));input.step=String(step);}changePlacement(key,value);};
  }
  const bake=select('[data-placement-bake]');select('[data-placement-reset]').onclick=()=>{if(!draft||loading)return;clearPlacementErrors();draft={...draft,placement:materialPlacement()};refreshPlacement();if(ready&&overlay){updatePreviewValues();markReady();}else schedule();};
- bake.onclick=async()=>{if(!draft||!session||loading||placementErrors.size||!placed(draft.placement))return;const prior=draft,identity=session,generation=++token;loading=true;stopPreview();refreshPlacement();syncApply();try{const next=await bakeMaterialPlacement(prior,prepareMaterialSlot,{current:()=>session===identity&&token===generation,uvCorners:identity.payload.uvCorners,progress:slot=>{status.textContent='Baking material placement · '+labels[slot]+'…';}});if(session!==identity||token!==generation)return;const check=buildMaterialSlotsPayload(session.payload,next);if(!check.payload)throw Error(check.reason);draft=next;notice='';refreshRows();}catch(e){if(session===identity&&token===generation)notice=e.message;}finally{if(session===identity&&token===generation){loading=false;refreshSliders();schedule();}}};
+ bake.onclick=async()=>{if(!draft||!session||loading||placementErrors.size||!placed(draft.placement))return;const prior=draft,identity=session,generation=++token;loading=true;stopPreview();refreshPlacement();syncApply();try{const next=await bakeMaterialPlacement(prior,prepareMaterialSlot,{current:()=>session===identity&&token===generation,uvCorners:identity.payload.uvCorners,progress:slot=>{status.textContent='Baking material placement · '+labels[slot]+'…';}});if(session!==identity||token!==generation)return;const check=buildMaterialSlotsPayload(session.payload,next);if(!check.payload)throw Error(check.reason);draft=next;delete draft.procedural;notice='';refreshRows();}catch(e){if(session===identity&&token===generation)notice=e.message;}finally{if(session===identity&&token===generation){loading=false;refreshSliders();schedule();}}};
  function refreshPlacement(){if(!draft)return;const p=materialPlacement(draft.placement);for(const [k,{input,exact,step}] of Object.entries(placementInputs)){const n=shownPlacement(p,k),lo=Number(input.min),aligned=Math.abs((n-lo)/step-Math.round((n-lo)/step))<1e-8;input.step=aligned?String(step):'any';input.value=n;input.disabled=exact.disabled=loading;if(!placementErrors.has(k))exact.value=displayPlacement(n);input.setAttribute('aria-valuetext',displayPlacement(n)+(k==='rotation'?' degrees':''));}bake.disabled=loading||!!placementErrors.size||!placed(p);}
  function refreshSliders(){refreshPlacement();for(const [key,el] of Object.entries(sliders)){el.input.value=draft.values[key];el.output.value=Number(draft.values[key]).toFixed(2);}}
  function refreshRows(){
+  select('[data-procedural-open]').textContent=draft.procedural?'Edit procedural recipe':'Create Material · procedural';
   urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
   for(const [slot,row] of Object.entries(controlRows)){
    const map=draft.maps[slot],thumb=document.createElement(map?'img':'span');
@@ -373,7 +375,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   }
   const check=buildMaterialSlotsPayload(session.payload,draft);
   if(!check.payload){status.textContent=check.reason;return null;}
-  apply.disabled=!!session.zone&&(!zonePrepared||!ready||!modelMesh);return check.payload;
+  apply.disabled=procedural.active||!!session.zone&&(!zonePrepared||!ready||!modelMesh);return check.payload;
  }
  function markReady(){
   if(session?.zone&&zonePrepared&&!modelMesh){previewFailure('Combined model preview unavailable.');return;}
@@ -422,7 +424,7 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   frame=setTimeout(loop,0);
  }
  function close(){
-  ++token;stopPreview();stopZoneHighlight();session=null;draft=null;zonePrepared=false;zoneOriginal=null;updateZoneControls();clearPlacementErrors();library.close();myMaterials.close();restoreReview?.();restoreReview=null;loading=false;drag=null;urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
+  ++token;stopPreview();stopZoneHighlight();session=null;draft=null;zonePrepared=false;zoneOriginal=null;updateZoneControls();clearPlacementErrors();library.close();myMaterials.close();procedural.close(false);restoreReview?.();restoreReview=null;loading=false;drag=null;urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
   if(renderer){body?.geometry.dispose();body?.material.dispose();hidden?.dispose();renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;body=null;hidden=null;const fresh=canvas.cloneNode();canvas.replaceWith(fresh);canvas=fresh;bindCanvas();}
   if(dialog.open)dialog.close();
  }
@@ -452,11 +454,30 @@ export function installUVMaterialSlots({details,context,history,onApplied,setMod
   onLoad(record){if(!session||!draft)throw Error('Material setup closed.');const check=buildMaterialSlotsPayload(session.payload,record.draft);if(!check.payload)throw Error(check.reason);clearPlacementErrors();draft=record.draft;materialLabel=record.name;notice='';refreshRows();refreshSliders();},
   onOpen(){++token;loading=true;stopPreview();},onClose(){loading=false;if(session&&draft)schedule();}
  });
+ let proceduralOriginal=null;
+ function proceduralDraft(maps,metadata=null){
+  if(!session||!proceduralOriginal)throw Error('Material setup closed.');
+  const current=context();
+  if(!current||current.object!==session.object||current.mesh!==session.mesh||current.object.glbPassthrough!==session.payload||current.signature(current.mesh)!==session.signatureValue)throw Error('Object or UVs changed; reopen material setup.');
+  const old=proceduralOriginal.draft,editing=!!old.procedural;
+  const values=editing?{...old.values}:{roughness:1,metalness:1,normal:1,emissive:1,opacity:1,displacement:.1,displacementMid:.5};
+  const next={maps,values,...(editing&&old.placement?{placement:old.placement}:{}),...(metadata?{procedural:metadata}:{})};
+  const check=buildMaterialSlotsPayload(session.payload,next);if(!check.payload)throw Error(check.reason);
+  return next;
+ }
+ const procedural=installProceduralMaterials({dialog,prepare:prepareMaterialSlot,
+  onOpen(){proceduralOriginal={draft,label:materialLabel};++token;loading=true;syncApply();},
+  onBusy(){loading=true;syncApply();},
+  onPreview(maps,label){draft=proceduralDraft(maps);materialLabel=label;loading=false;notice='';schedule();},
+  onUse(maps,metadata,label){draft=proceduralDraft(maps,metadata);materialLabel=proceduralOriginal.draft.procedural?proceduralOriginal.label:label;clearPlacementErrors();notice='';},
+  onClose(accepted){const original=proceduralOriginal;proceduralOriginal=null;loading=false;if(!session||!original)return;if(!accepted){draft=original.draft;materialLabel=original.label;}refreshRows();refreshSliders();schedule();}
+ });
+ select('[data-procedural-open]').onclick=()=>{if(session&&draft&&!loading&&!placementErrors.size&&!zonePrepared)procedural.open(draft.procedural||null);};
  select('[data-my-materials]').onclick=()=>{if(session&&draft&&!loading&&!placementErrors.size)myMaterials.open();};
  select('[data-material-library]').onclick=()=>{if(session&&draft&&!loading&&!placementErrors.size)library.open();};
  launch.onclick=()=>open();zoneLaunch.onclick=()=>{const chosen=zoneChoices[Number(zoneSelect.value)];if(chosen)open(chosen);};select('[data-material-cancel]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  apply.addEventListener('click',()=>{
-  if(!session||loading||session.zone&&(!zonePrepared||!ready||!modelMesh)||!syncApply())return;
+  if(!session||loading||procedural.active||session.zone&&(!zonePrepared||!ready||!modelMesh)||!syncApply())return;
   const current=context();
   if(!current){status.textContent='Object changed; reopen material setup.';return;}
   const expected={object:session.object,mesh:session.mesh,payload:session.payload,signature:session.signatureValue};

@@ -74,6 +74,15 @@ try{
  offline=true;await context.setOffline(true);
  await boot();console.log('Cold offline boot',page.url());assert(new URL(page.url()).pathname.includes('/offline/')&&new URL(page.url()).searchParams.has('offline-release'));
  assert.equal(await page.locator('#appVersion').textContent(),'v'+vA);
+ // MM1: a truly cold procedural Worker must also resolve from the sealed
+ // release, with network physically disabled, then produce a real native draft.
+ await page.locator('#selectionModes [data-mode="object"]').tap();await page.locator('#uvModeBtn').tap();
+ await page.locator('[data-material-open]').tap();await page.waitForFunction(()=>!document.querySelector('[data-material-apply]').disabled);
+ await page.locator('[data-procedural-open]').tap();await page.waitForFunction(()=>document.querySelector('[data-proc-status]').textContent.startsWith('Preview ready'));
+ await page.locator('[data-proc-use]').tap();await page.waitForFunction(()=>!document.querySelector('[data-material-apply]').disabled&&document.querySelector('[data-slot="color"] small').textContent.includes('1024×1024'));
+ await page.locator('[data-material-cancel]').tap();await page.locator('#meshHealthClose').tap();
+ assert.equal(await page.evaluate(()=>__boxlabObjectManager.activeObject().glbPassthrough.source),'boxlab');
+ console.log('Cold offline procedural Worker, 1K material and Cancel PASS');
  // First lazy Text and UV worker after cold offline relaunch.
  await page.locator('#selectionModes [data-mode="object"]').tap();
  const cube=await download('#projectSaveBasicBtn');
