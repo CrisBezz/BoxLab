@@ -1,7 +1,12 @@
 # BoxLab active regression checklist
 Baseline .1305 Group1 inward extrusion PASS, 2026-12-07; .1300 UV7 PASS. See archive sections before touching protected owners.
 
-## .1516 — Materials, Helios and MM3/MM4 iPad acceptance
+## .1517 — iPad acceptance
+- [ ] View → Open Helios Studio: external 0.1.6 opens in a new tab, return to unchanged BoxLab model. Finger/Pencil; no automatic model transfer. Export GLB… opens existing File options with GLB selected, choose Base/SubD and export to Files before importing in standalone. Height remains embedded-Helios/NOM only.
+- [ ] View → Helios (embedded): inspect Materials, scroll, switch to Lights/Camera and return to Materials at the top. Collapse the dock, Studio ↩ returns directly to modelling; trace stops, original model, UV and history unchanged. No new modelling or rendering owner.
+- [ ] Compact/Split View: both standalone launch controls fit and are tappable. Existing view look, keyboard disclosure and scrolling remain.
+
+## .1516 — Materials, Helios and MM3/MM4 iPad accepted 1 Jan 15:02 AEST
 - [ ] Materials mode bottom icon and panel; standard UV editing, Paint and 2D editor return retained. Material zones → Pick on model → Pencil select visible island → Material for this island; amber preview, Cancel unchanged or Bake zone (one Undo).
 - [ ] Material slots → Import texture set; choose multiple PNG/JPEGs or ZIP, review roles, duplicate/unknown normal choice, ORM/ARM and transparent colour + alpha, Use complete set. Apply, My Materials, Save/Open, Nomad with all exact supported maps and compatible GLB after clearing Height. .ptex graph unsupported; export baked maps first.
 - [ ] Create or choose a PBR base, Smart Wear: Convex edge, Concave cavity, Occluded dirt or Top dust. Change strength/reach/colour, inspect private preview, Cancel or Bake 1K/2K and Apply. UVs/geometry retained; existing normal/emissive/height exact and opacity factor retained. Bake placement first. Overlapping UV refusal remains.

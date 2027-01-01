@@ -16,7 +16,7 @@ function button(label,attrs='',selected=false){return `<button type="button" cla
 function makeDock(){
   if(dock||!wrap)return;
   dock=document.createElement('section');dock.id='boxlabHeliosDock';dock.className='helios-dock';dock.hidden=true;dock.setAttribute('aria-label','Helios render controls');
-  dock.innerHTML='<button type="button" class="helios-dock-toggle" aria-expanded="true"><span class="helios-chevron">⌄</span><span>Ray Trace</span><span class="helios-status">Loading…</span></button><div class="helios-dock-panel"><nav class="helios-tabs" role="tablist" aria-label="Helios controls"></nav><div class="helios-panel-body"></div></div><input class="helios-map-file" type="file" accept="image/*" aria-label="Choose a material map"/><input class="helios-lighting-file" type="file" hidden aria-label="Open BoxLab lighting file"/><input class="helios-render-file" type="file" hidden aria-label="Open BoxLab render setup"/>';
+  dock.innerHTML='<div class="helios-dock-header"><button type="button" class="helios-dock-toggle" aria-expanded="true"><span class="helios-chevron">⌄</span><span>Ray Trace</span><span class="helios-status">Loading…</span></button><button type="button" class="helios-choice helios-return-studio" data-do="return-studio" title="Return to Studio modelling view (stops any current trace)" aria-label="Return to Studio modelling view">Studio ↩</button></div><div class="helios-dock-panel"><nav class="helios-tabs" role="tablist" aria-label="Helios controls"></nav><div class="helios-panel-body"></div></div><input class="helios-map-file" type="file" accept="image/*" aria-label="Choose a material map"/><input class="helios-lighting-file" type="file" hidden aria-label="Open BoxLab lighting file"/><input class="helios-render-file" type="file" hidden aria-label="Open BoxLab render setup"/>';
   wrap.append(dock);
   dock.addEventListener('pointerdown',event=>event.stopPropagation());
   dock.addEventListener('touchstart',event=>event.stopPropagation(),{passive:true});
@@ -120,11 +120,18 @@ function drawCamera(){
 function escapeText(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 function onClick(event){
   const tabButton=event.target.closest('[data-tab]');
-  if(tabButton){if(!outputRunning){tab=tabButton.dataset.tab;drawTabs();}return;}
+  if(tabButton){
+    if(!outputRunning&&tab!==tabButton.dataset.tab){
+      tab=tabButton.dataset.tab;drawTabs();
+      dock.querySelector('.helios-panel-body').scrollTop=0;
+    }
+    return;
+  }
   const buttonNode=event.target.closest('[data-do]');
   if(!buttonNode)return;
   const action=buttonNode.dataset.do,id=buttonNode.dataset.id;
-  if(action==='select-light'){selectedLight=id;drawPanel();}
+  if(action==='return-studio'){document.querySelector('#viewportRenderLooks [data-render="studio"]')?.click();}
+  else if(action==='select-light'){selectedLight=id;drawPanel();}
   else if(action==='toggle-light'){const light=state?.lights.find(item=>item.id===selectedLight);if(light)emit({action:'light',id:selectedLight,patch:{enabled:!light.enabled}});}
   else if(action==='reset-light')emit({action:'reset-light',id:selectedLight});
   else if(action==='select-material'){selectedMaterial=id;drawPanel();}
@@ -172,7 +179,7 @@ function onInput(event){
 }
 document.addEventListener('boxlab-helios-output-notice',event=>{
   const prior=outputRunning;outputRunning=!!event.detail?.running;outputAvailable=!!event.detail?.available;outputStatus=String(event.detail?.text||'');
-  if(prior!==outputRunning){tab='raytracer';collapsed=false;syncVisibility();drawTabs();}
+  if(prior!==outputRunning){tab='raytracer';collapsed=false;syncVisibility();drawTabs();if(dock)dock.querySelector('.helios-panel-body').scrollTop=0;}
   else{const note=dock?.querySelector('[data-output-status]');if(note)note.textContent=outputStatus;const save=dock?.querySelector('[data-do="save-sized-output"]');if(save)save.disabled=!outputAvailable;}
 });
 document.addEventListener('boxlab-helios-lighting-notice',event=>{

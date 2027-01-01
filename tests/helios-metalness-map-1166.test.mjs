@@ -52,7 +52,7 @@ test('1190 release pins refresh the changed Helios dock and tracer bundle',()=>{
   const index=read('index.html');
   const mode=read('src/pathtrace-mode.js');
   assertShellRelease(index,version);
-  assert.match(index,/helios-dock\.css\?v=0\.36\.18\.1166/);
+  assert.match(index,/helios-dock\.css\?v=0\.36\.18\.1517/);
   assertAssetReference(index,'helios-dock.js');
   assertAssetReference(index,'pathtrace-mode.js');
   assertAssetReference(mode,'helios-tracer.bundle.js');

@@ -66,6 +66,10 @@ function ensureUI(){
 .viewport-menu-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;margin:0 2px 6px}
 .viewport-view-grid,.viewport-render-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .viewport-view-grid button,.viewport-render-grid button{min-width:0;min-height:34px;padding:5px 7px;font-size:11px;white-space:nowrap;touch-action:manipulation}
+.viewport-launch-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:5px}
+.viewport-launch-row a,.viewport-launch-row button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:6px 7px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.045);color:#eef1f7;font:600 11px/1.25 Inter,ui-sans-serif,system-ui,sans-serif;text-align:center;text-decoration:none;touch-action:manipulation}
+.viewport-launch-row a:focus-visible,.viewport-launch-row button:focus-visible{outline:2px solid #eef1f7;outline-offset:-2px}
+.viewport-launch-note{margin:5px 2px 0;font-size:10px;line-height:1.4;color:#b4bdca}
 .viewport-view-grid button.active,.viewport-render-grid button.active{background:#f2f5fa;color:#111318;border-color:#f2f5fa}
 @media(max-width:900px){#viewModes>summary{padding:5px 8px}.viewport-menu-panel{right:max(8px,env(safe-area-inset-right));width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - var(--boxlab-topbar-h,60px) - 14px)}}
 `;
@@ -178,6 +182,19 @@ function toggleFocusView(){
 const ui=ensureUI();
 const viewSurface=mountViewMenuSurface({menu:ui,panel:document.querySelector('#viewModesPanel')||ui?.querySelector('.viewport-menu-panel'),parent:document.querySelector('#app')||document.body});
 const viewPanel=viewSurface?.panel;
+// A separate browser tab is a deliberate external launch; keep the current
+// scene, selection and history in BoxLab, and use the existing GLB export owner.
+function mountStandaloneHelios(panel){
+  if(!panel||panel.querySelector('#heliosStandaloneLink'))return;
+  const render=panel.querySelector('#viewportRenderLooks')?.closest('.viewport-menu-section');
+  if(!render)return;
+  const section=document.createElement('section');
+  section.className='viewport-menu-section';
+  section.innerHTML='<div class="viewport-menu-label">Separate renderer</div><div class="viewport-launch-row"><a id="heliosStandaloneLink" href="https://crisbezz.github.io/HeliosStudio/" target="_blank" rel="noopener noreferrer">Open Helios Studio ↗</a><button type="button" id="heliosExportOptionsBtn">Export GLB…</button></div><p class="viewport-launch-note">New online tab. Export a compatible GLB here and import it in Helios Studio. For all seven PBR maps including Height, use the embedded Helios above.</p>';
+  render.insertAdjacentElement('afterend',section);
+  section.querySelector('#heliosStandaloneLink').addEventListener('click',()=>{ui.open=false;});
+}
+mountStandaloneHelios(viewPanel);
 mountGeneralSettings(viewPanel);
 const gestureDebugButton=document.querySelector('#gestureDebugToggle');
 function syncGestureDebugButton(){
@@ -214,6 +231,13 @@ function activateObjectListFromView(){
 function activateButton(button){
   if(!button)return false;
   if(button.id==='viewObjectListBtn')return activateObjectListFromView();
+  if(button.id==='heliosExportOptionsBtn'){
+    const exportOwner=globalThis.__boxlabExportAs;
+    if(!exportOwner?.openOptions?.())return false;
+    document.querySelector('#exportFormat [data-export-format="glb"]')?.click();
+    ui.open=false;
+    return true;
+  }
   if(button.dataset.view){setView(button.dataset.view);return true;}
   if(button.dataset.render){button.click();return true;}
   if(button.id==='focusViewBtn'){toggleFocusView();return true;}
@@ -224,7 +248,7 @@ const focusTopButton=document.querySelector('#focusViewBtn');
 focusTopButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleFocusView();});
 let suppressSyntheticClickUntil=0;
 viewPanel?.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-view],#viewObjectListBtn');
+  const button=event.target.closest('button[data-view],#viewObjectListBtn,#heliosExportOptionsBtn');
   if(!button)return;
   if(performance.now()<suppressSyntheticClickUntil){event.preventDefault();event.stopPropagation();return;}
   event.preventDefault();event.stopPropagation();activateButton(button);
@@ -234,7 +258,7 @@ viewPanel?.addEventListener('click',event=>{
 // on pointerup. Suppress the following synthetic click so toggles fire only once.
 viewPanel?.addEventListener('pointerup',event=>{
   if(event.pointerType==='mouse')return;
-  const button=event.target.closest('button[data-view],button[data-render],#viewObjectListBtn');
+  const button=event.target.closest('button[data-view],button[data-render],#viewObjectListBtn,#heliosExportOptionsBtn');
   if(!button)return;
   suppressSyntheticClickUntil=performance.now()+700;
   event.preventDefault();event.stopPropagation();activateButton(button);

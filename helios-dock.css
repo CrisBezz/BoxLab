@@ -46,3 +46,10 @@
 .helios-map-info span{color:var(--helios-muted);font-size:9px}
 .helios-map-info .helios-choice{min-height:27px;padding:3px 7px;font-size:9px;white-space:nowrap}
 @media(max-width:430px){.helios-map-grid{grid-template-columns:1fr}.helios-map-card{min-height:68px}.helios-map-preview{width:52px;height:52px;flex-basis:52px}}
+
+/* Keep the direct modelling return accessible even when the trace dock is collapsed. */
+.helios-dock-header{display:flex;align-items:stretch;pointer-events:auto}
+.helios-dock-header .helios-dock-toggle{flex:1;min-width:0;border-radius:12px 0 0 0}
+.helios-dock-header .helios-return-studio{flex:0 0 auto;min-height:40px;border-radius:0 12px 0 0;background:var(--helios-panel);border-left:0;padding:0 10px}
+.helios-dock.is-collapsed .helios-dock-header .helios-dock-toggle{border-radius:12px 0 0 12px}
+.helios-dock.is-collapsed .helios-return-studio{border-radius:0 12px 12px 0}

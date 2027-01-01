@@ -245,6 +245,8 @@ jobs:
         run: node scripts/uv-surface-snap-headless.mjs
       - name: Live on-model UV overlap diagnostic through Pencil
         run: node scripts/uv-surface-overlap-headless.mjs
+      - name: Standalone Helios launch and direct return to Studio
+        run: node scripts/helios-launch-headless-1517.mjs
       - name: Helios sized PNG output
         run: node scripts/helios-render-output-headless.mjs
       - name: Compact Retopo workflow to UV and exports

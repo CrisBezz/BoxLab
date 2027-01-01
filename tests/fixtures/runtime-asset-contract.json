@@ -161,9 +161,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/drawer-ui.js?v=0.36.18.1516",
+      "url": "./src/drawer-ui.js?v=0.36.18.1517",
       "target": "src/drawer-ui.js",
-      "sha256": "05946380bfb9129db1891332931709308b2c3ff2fcae8bc6149c518363fa136c"
+      "sha256": "b51516f8c8bd6afae9155e615e053eb7d7ee5e6b157f7bc13058f40a6277ab10"
     },
     {
       "owner": "index.html",
@@ -378,7 +378,7 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/release-version.js?v=0.36.18.1516",
+      "url": "./src/release-version.js?v=0.36.18.1517",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
@@ -575,9 +575,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/view-modes.js?v=0.36.18.1389",
+      "url": "./src/view-modes.js?v=0.36.18.1517",
       "target": "src/view-modes.js",
-      "sha256": "d339812efabec4658679caefba8e7d6985d26aa6793f90a825e870fee42fa568"
+      "sha256": "a1c8f7e9cc03d01567c99f4e040b492f34baf4b6219f0dd390d1b1deeb7af710"
     },
     {
       "owner": "index.html",
@@ -864,9 +864,9 @@
     },
     {
       "owner": "src/drawer-ui.js",
-      "url": "./face-workflow-layout.js?v=0.36.18.1516",
+      "url": "./face-workflow-layout.js?v=0.36.18.1517",
       "target": "src/face-workflow-layout.js",
-      "sha256": "57d2343eae8c223540474c6300bdc610f113bcf23c44d575e6089479c9cd7dcf"
+      "sha256": "348ef5f76980dea649498f8d35cf919a5b8d4e36fb795d7fe34a1e72c6ded381"
     },
     {
       "owner": "src/drawer-ui.js",
@@ -1361,7 +1361,7 @@
     },
     {
       "owner": "src/face-workflow-layout.js",
-      "url": "./release-version.js?v=0.36.18.1516",
+      "url": "./release-version.js?v=0.36.18.1517",
       "target": "src/release-version.js",
       "sha256": "6ac1d179afb92828119581b3b938571ff95f98893a8a3f143e8a56b78c8fdce3"
     },
@@ -3356,9 +3356,9 @@
     },
     {
       "owner": "index.html",
-      "url": "./src/shell-comparison.js?v=0.36.18.1516",
+      "url": "./src/shell-comparison.js?v=0.36.18.1517",
       "target": "src/shell-comparison.js",
-      "sha256": "9bf436beb399c6910c80200535b7d383176c964174664bf7c607f14411019f6c"
+      "sha256": "12b72d9e23dc4ce7182d7a04a018b87cb15697b5a089043ebc52fc9053762e1f"
     },
     {
       "owner": "src/main.js",
@@ -3830,15 +3830,15 @@
     },
     {
       "owner": "index.html",
-      "url": "./helios-dock.css?v=0.36.18.1166",
+      "url": "./helios-dock.css?v=0.36.18.1517",
       "target": "helios-dock.css",
-      "sha256": "86c11bde00b9c071f990a151084e8c3bccc30b92425c7bda5d874c8113991167"
+      "sha256": "7a061b16a6b62f9af3641b1ef3857f4fae902bd35bb0ec87955a825c71352c3f"
     },
     {
       "owner": "index.html",
-      "url": "./src/helios-dock.js?v=0.36.18.1516",
+      "url": "./src/helios-dock.js?v=0.36.18.1517",
       "target": "src/helios-dock.js",
-      "sha256": "7926d4ba8117b19d50c538a9ff6ceaa74056e0845c0e609b3509e37c04c23f99"
+      "sha256": "ed71b20356e21916794c6164e0a51bf7b1ab3f65b7803570b790b4f37f363a09"
     },
     {
       "owner": "src/view-modes.js",
